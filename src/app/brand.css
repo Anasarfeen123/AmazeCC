@@ -1012,10 +1012,10 @@
   animation: logo-a-in 0.42s cubic-bezier(0.3, 0.9, 0.3, 1) 0.14s both;
 }
 .logo-mark.is-intro .logo-page-l {
-  animation: logo-page-l-in 0.36s cubic-bezier(0.25, 0.9, 0.3, 1.1) 0.38s both;
+  animation: logo-page-l-in 0.36s cubic-bezier(0.25, 0.9, 0.3, 1) 0.38s both;
 }
 .logo-mark.is-intro .logo-page-r {
-  animation: logo-page-r-in 0.36s cubic-bezier(0.25, 0.9, 0.3, 1.1) 0.44s both;
+  animation: logo-page-r-in 0.36s cubic-bezier(0.25, 0.9, 0.3, 1) 0.44s both;
 }
 .logo-mark.is-intro .logo-star {
   animation:

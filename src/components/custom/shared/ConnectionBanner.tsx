@@ -40,7 +40,7 @@ export default function ConnectionBanner({ enabled }: { enabled: boolean }) {
       className={`fixed inset-x-0 top-0 z-[60] flex justify-center px-3 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] pointer-events-none`}
     >
       <div
-        className={`pointer-events-auto flex max-w-xl items-start gap-2.5 rounded-[12px] border-2 px-3 py-2 text-xs font-medium shadow-brutal-sm ${
+        className={`pointer-events-auto flex w-full max-w-xl items-start gap-2.5 rounded-[12px] border-2 px-3 py-2.5 text-sm font-medium shadow-brutal-sm ${
           offline
             ? "border-border-ink bg-warning-surface text-warning-foreground"
             : "border-border-ink bg-danger-surface text-danger-foreground"
@@ -65,8 +65,8 @@ export default function ConnectionBanner({ enabled }: { enabled: boolean }) {
             </>
           ) : (
             <>
-              <strong>VTOP isn&apos;t responding right now.</strong> This is on VIT&apos;s side, not your password.
-              Showing your saved data; we&apos;ll check again in a few minutes.
+              <strong>Can&apos;t reach VTOP right now.</strong> Your saved data is still here. We&apos;ll retry in a few
+              minutes.
             </>
           )}
         </p>

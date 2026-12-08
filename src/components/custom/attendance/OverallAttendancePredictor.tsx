@@ -164,6 +164,7 @@ export default function OverallAttendancePredictor({
    * Structures and nothing else on the timetable.
    */
   const [courseSkips, setCourseSkips] = useState<CourseDateSkips>({});
+  const [skipCountInputs, setSkipCountInputs] = useState<Record<string, string>>({});
   // Active calendar month index
   const [monthIdx, setMonthIdx] = useState<number>(0);
   // Search and Filter
@@ -635,11 +636,11 @@ export default function OverallAttendancePredictor({
                     aria-pressed={state === 1}
                     className={`group relative flex flex-col items-center justify-between p-2.5 rounded-2xl border text-center transition-all duration-200 cursor-pointer select-none ${
                       state === 1
-                        ? "bg-danger-surface text-danger-foreground border-border-ink shadow-brutal-sm"
+                        ? "bg-danger-surface text-danger-foreground border-danger shadow-brutal-sm"
                         : state === 2
-                          ? "bg-surface-tertiary text-text-muted border-dashed border-border-ink opacity-60"
+                          ? "bg-surface-secondary text-text-muted border-dashed border-border-muted"
                           : isToday
-                            ? "bg-primary text-primary-foreground border-border-ink shadow-brutal-sm"
+                            ? "bg-success-surface text-success-foreground border-success shadow-brutal-sm"
                             : "bg-surface text-text-primary border-border-ink hover:border-border-ink dark:hover:border-border-ink shadow-2xs"
                     }`}
                   >
@@ -653,7 +654,7 @@ export default function OverallAttendancePredictor({
                             : state === 2
                               ? "bg-surface-tertiary text-text-muted"
                               : isToday
-                                ? "bg-primary text-primary-foreground"
+                                ? "bg-success-surface text-success-foreground"
                                 : "bg-surface-secondary text-text-muted"
                         }`}
                       >
@@ -831,6 +832,27 @@ export default function OverallAttendancePredictor({
                                 ? "A lab session counts as two hours, so skipping one costs two classes."
                                 : "Skipped dates count as absent for this subject only — nothing else on the timetable moves."}
                             </p>
+                            <label className="mb-2 flex flex-wrap items-center gap-2 px-1 text-xs font-semibold text-text-heading">
+                              <span>What if I skip</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={dates.length}
+                                inputMode="numeric"
+                                aria-label={`Number of upcoming ${course.isLab ? "lab sessions" : "classes"} to skip for ${course.courseCode}`}
+                                value={skipCountInputs[course.courseCode] ?? String(course.skippedCount)}
+                                onChange={(event) => {
+                                  const raw = event.target.value;
+                                  setSkipCountInputs((prev) => ({ ...prev, [course.courseCode]: raw }));
+                                  const count = Math.max(0, Math.min(dates.length, Number.parseInt(raw, 10) || 0));
+                                  const next: Record<number, true> = {};
+                                  dates.slice(0, count).forEach((date) => (next[date.getTime()] = true));
+                                  setCourseSkips((prev) => ({ ...prev, [course.courseCode]: next }));
+                                }}
+                                className="h-10 w-16 rounded-[8px] border border-border-muted bg-surface px-2 text-center text-sm font-bold tabular-nums text-text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                              />
+                              <span>{course.isLab ? "lab sessions" : "classes"}?</span>
+                            </label>
                             <ListShell>
                               {dates.map((date) => {
                                 const time = date.getTime();
@@ -908,13 +930,13 @@ export default function OverallAttendancePredictor({
               return (
                 <div
                   key={base}
-                  className="relative overflow-hidden rounded-[14px] border-[1.5px] py-2 pl-3.5 pr-2"
+                  className="relative overflow-hidden rounded-[14px] border py-2 pl-3 pr-2"
                   style={{
-                    borderColor: `color-mix(in oklab, ${accent} 65%, transparent)`,
-                    backgroundColor: `color-mix(in oklab, ${accent} 9%, var(--surface))`,
+                    borderColor: `color-mix(in oklab, ${accent} 42%, transparent)`,
+                    backgroundColor: `color-mix(in oklab, ${accent} 4%, var(--surface))`,
                   }}
                 >
-                  <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: accent }} />
+                  <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: accent }} />
                   <div className="flex items-baseline justify-between gap-2 px-2">
                     <h3 className="min-w-0 truncate font-title text-[15px] font-extrabold text-text-heading">
                       {parts[0].courseTitle || base}

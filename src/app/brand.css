@@ -265,8 +265,7 @@
   --text-muted: #8fb5aa;
   --text-disabled: #5a8279;
 
-  /* Darker outline (owner, 2026-11-28: borders too bright, busy): #3f8f84 -> #2f7369. */
-  --border-ink: #2f7369;
+  --border-ink: #3f8f84;
   /* Same colour as the border, like light mode (ink border + ink shadow), so
      cards read as solid cut-outs. The old near-black (#000807) vanished on
      the dark page and made dark look flat next to light (user, 2026-11-20). */
@@ -847,9 +846,8 @@
     0 0,
     11px 11px;
   background-repeat: no-repeat, no-repeat, repeat;
-  /* Dots stay put while the page scrolls, so cards look like they float
-     above them (teammate suggestion, 2026-11-28). */
-  background-attachment: fixed, fixed, fixed;
+  /* The corner glows stay at the top; the dot grid moves with the page. */
+  background-attachment: fixed, fixed, scroll;
 }
 .dashboard-content::before,
 .page-dots::before {

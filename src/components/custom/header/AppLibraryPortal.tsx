@@ -167,7 +167,7 @@ const AppLibraryPortal = memo(
           aria-label={external ? `${label} (opens in a new tab)` : label}
         >
           <span
-            className={`relative flex h-14 w-14 items-center justify-center rounded-[16px] border-2 !border-border-ink shadow-brutal-sm transition-transform duration-150 group-hover/tile:-translate-y-0.5 group-active/tile:translate-y-0.5 ${tone}`}
+            className={`relative flex h-14 w-14 items-center justify-center rounded-[16px] border-2 dark:border !border-border-ink shadow-brutal-sm transition-transform duration-150 group-hover/tile:-translate-y-0.5 group-active/tile:translate-y-0.5 ${tone}`}
           >
             <Icon className="h-6 w-6 stroke-[2.2]" aria-hidden />
             {external ? (

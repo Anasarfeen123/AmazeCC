@@ -161,6 +161,21 @@ function paperStatsLine(papers: CalendarDayEvent[]): string {
   return bits.join(" · ");
 }
 
+/** True once an exam's published start time has passed today. */
+function examIsPast(event: CalendarDayEvent, day: CalendarDayModel, now: Date): boolean {
+  if (day.fullDate.toDateString() !== now.toDateString()) return day.fullDate < now;
+  const time = String((event.raw as any)?.examTime ?? "").match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!time) return false;
+  let hour = Number(time[1]);
+  const minute = Number(time[2]);
+  const meridiem = time[3]?.toUpperCase();
+  if (meridiem === "PM" && hour < 12) hour += 12;
+  if (meridiem === "AM" && hour === 12) hour = 0;
+  const starts = new Date(day.fullDate);
+  starts.setHours(hour, minute, 0, 0);
+  return starts <= now;
+}
+
 /**
  * Whether the college is open, for a row whose title does not already say.
  *
@@ -213,6 +228,11 @@ export default function CalendarSubpage({
 }) {
   const [tasks, setTasks] = useAtom(tasksAtom);
   const [type, setType] = useState<CalendarTypeKey>(calendarType);
+  const [clockNow, setClockNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [reloading, setReloading] = useState(false);
   const registeredEvents = useAtomValue(registeredEventsAtom);
   const settings = useAtomValue(settingsAtom);
@@ -368,7 +388,7 @@ export default function CalendarSubpage({
    * each — see the comment where they are pushed.
    */
   const upcoming = useMemo(() => {
-    const now = new Date();
+    const now = new Date(clockNow);
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const items: UpcomingItem[] = [];
 
@@ -395,7 +415,14 @@ export default function CalendarSubpage({
           });
         });
 
-        const dated = day.events.filter((e) => e.kind !== "class" && e.kind !== "working" && e.kind !== "assignment");
+        const dated = day.events.filter(
+          (e) =>
+            e.kind !== "class" &&
+            e.kind !== "working" &&
+            e.kind !== "assignment" &&
+            !(e.kind === "exam" && examIsPast(e, day, now)) &&
+            !(e.kind === "milestone" && e.papers?.length && e.papers.every((paper) => examIsPast(paper, day, now))),
+        );
         if (!dated.length) return;
 
         // The same precedence the day sheet leads with, so the sheet and this
@@ -403,16 +430,16 @@ export default function CalendarSubpage({
         // empty on an ordinary teaching day that happens to carry an OD or a
         // club event, and dropping that would lose the event, so fall back to
         // the highest-priority thing on the day.
-        const { kind: headlineKind, events: headlineEvents } = dayHeadline(day);
+        const { kind: headlineKind, events: headlineEvents } = dayHeadline({ ...day, events: dated });
         const headline = headlineEvents[0] ?? dated[0];
 
         // The subjects this row stands for: the papers of a milestone that owns
         // them, or every loose paper when the paper slot is the headline.
         const subjects =
           headlineKind === "milestone"
-            ? (headlineEvents[0]?.papers ?? [])
+            ? (headlineEvents[0]?.papers ?? []).filter((paper) => !examIsPast(paper, day, now))
             : headlineKind === "exam"
-              ? headlineEvents
+              ? headlineEvents.filter((paper) => !examIsPast(paper, day, now))
               : [];
         const hasSubjects = subjects.length > 0;
 
@@ -439,7 +466,7 @@ export default function CalendarSubpage({
     });
 
     return items.sort((a, b) => a.when.getTime() - b.when.getTime()).slice(0, 6);
-  }, [months]);
+  }, [months, clockNow]);
 
   const isMoodleConnected = Boolean(moodleData?.length || IDs?.MoodleUsername || IDs?.MoodlePassword);
 

@@ -1204,9 +1204,9 @@ export default function SimplifiedMobileHome({
         isToday,
         exams: matchingDayExams,
         hasExam: matchingDayExams.length > 0,
-        isInstructional,
         holidayInfo: isInstructional ? null : holidayInfo,
         detectedDayOrder,
+        isInstructional,
         orderInfo,
         hasDeadline,
         isLabFatDay,
@@ -1960,9 +1960,11 @@ export default function SimplifiedMobileHome({
                 >
                   {weekDays.map((item) => {
                     const isSelected = selectedDay === item.dayCode;
-                    const count = isAfterTeaching(item.fullDate)
-                      ? 0
-                      : timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0;
+                    const isSaturday = item.dayCode === "SAT";
+                    const count =
+                      isAfterTeaching(item.fullDate) || (isSaturday && !item.isInstructional && !item.detectedDayOrder)
+                        ? 0
+                        : timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0;
                     const flavour = weekStripFlavour(item);
                     const tint = WEEK_STRIP_TINT[flavour];
                     // Today keeps its green number only when nothing more

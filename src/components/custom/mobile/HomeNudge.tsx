@@ -166,16 +166,16 @@ export default function HomeNudge({
   return (
     <div
       role="status"
-      className="flex items-center gap-2 rounded-[12px] border-2 border-border-ink bg-surface px-3 py-2 shadow-brutal-sm"
+      className="relative flex flex-col items-stretch gap-2 rounded-[12px] border-2 border-border-ink bg-surface px-3 py-3 pr-12 shadow-brutal-sm sm:flex-row sm:items-center sm:px-3 sm:py-2 sm:pr-3"
     >
-      <p className="min-w-0 flex-1 text-sm text-text-primary">{text}</p>
-      {action}
+      <p className="w-full min-w-0 text-sm leading-snug text-text-primary sm:flex-1">{text}</p>
+      {(action || id === "install") && <div className="flex flex-wrap items-center gap-2">{action}</div>}
       <button
         type="button"
         onClick={() => dismiss(id!)}
         aria-label={`Dismiss for ${SNOOZE_DAYS[id]} days`}
         title={`Hide for ${SNOOZE_DAYS[id]} days`}
-        className="relative hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-text-muted hover:bg-surface-secondary cursor-pointer"
+        className="absolute right-2 top-2 hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-text-muted hover:bg-surface-secondary cursor-pointer sm:static"
       >
         <X className="h-4 w-4" aria-hidden />
       </button>

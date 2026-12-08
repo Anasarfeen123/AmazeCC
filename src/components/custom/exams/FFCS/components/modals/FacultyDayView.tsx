@@ -88,7 +88,7 @@ export default function FacultyDayView({
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-5 gap-1.5" role="tablist" aria-label="Day">
+      <div className="grid grid-cols-5 gap-1" role="tablist" aria-label="Day">
         {DAY_CHIPS.map((d) => {
           const on = d.id === day;
           const count = byDay[d.id]?.length ?? 0;
@@ -99,14 +99,14 @@ export default function FacultyDayView({
               role="tab"
               aria-selected={on}
               onClick={() => setDay(d.id)}
-              className={`flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-[10px] border-2 text-xs font-semibold transition-colors ${
+              className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[8px] border text-[11px] font-semibold transition-colors ${
                 on
                   ? "border-border-ink bg-text-primary text-background"
                   : "border-border-muted bg-surface text-text-heading hover:bg-surface-secondary"
               }`}
             >
               {d.short}
-              <span className={`text-[12px] font-normal ${on ? "opacity-80" : "text-text-muted"}`}>
+              <span className={`text-[10px] font-normal ${on ? "opacity-80" : "text-text-muted"}`}>
                 {count ? `${count} class${count === 1 ? "" : "es"}` : "Free"}
               </span>
             </button>
@@ -123,10 +123,10 @@ export default function FacultyDayView({
           {list.map((e, i) => (
             <li
               key={`${e.course.id}-${e.start}-${i}`}
-              className="flex items-center gap-3 rounded-[12px] border-2 border-border-muted bg-surface px-3 py-2.5"
+              className="flex items-center gap-2 rounded-[10px] border border-border-muted bg-surface px-2.5 py-2"
             >
-              <div className="w-[4.5rem] shrink-0 text-xs font-bold leading-tight text-text-heading">
-                <Clock className="mb-0.5 h-3.5 w-3.5 text-primary" aria-hidden />
+              <div className="w-[3.75rem] shrink-0 text-[11px] font-bold leading-tight tabular-nums text-text-heading sm:w-[4.5rem] sm:text-xs">
+                <Clock className="mb-0.5 h-3 w-3 text-primary" aria-hidden />
                 {clock(e.start)}–{clock(e.end)}
               </div>
               <div className="min-w-0 flex-1">

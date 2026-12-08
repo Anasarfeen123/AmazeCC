@@ -43,6 +43,8 @@ export interface WeekStripDay {
   holidayInfo: string | null;
   /** The day the academic calendar reorders classes onto, e.g. `MON`. */
   detectedDayOrder: string | null;
+  /** The academic calendar explicitly marks this date as instructional. */
+  isInstructional?: boolean;
 }
 
 /**
@@ -53,7 +55,7 @@ export interface WeekStripDay {
  * how much is on it, and a seven-day strip that gives them separate colours
  * would spend a fifth of its palette saying nothing.
  */
-export type WeekStripFlavour = "exam" | "holiday" | "reordered" | "teaching";
+export type WeekStripFlavour = "exam" | "holiday" | "reordered" | "instructional" | "nonInstructional" | "teaching";
 
 /**
  * Precedence, in one place, because it is the one thing that must not drift.
@@ -67,6 +69,8 @@ export function weekStripFlavour(day: WeekStripDay): WeekStripFlavour {
   if (day.hasExam) return "exam";
   if (day.holidayInfo) return "holiday";
   if (day.detectedDayOrder) return "reordered";
+  if (day.dayCode === "SAT" && day.isInstructional) return "instructional";
+  if (day.dayCode === "SAT") return "nonInstructional";
   return "teaching";
 }
 
@@ -114,6 +118,16 @@ export const WEEK_STRIP_TINT: Record<WeekStripFlavour, WeekStripTint> = {
     ink: "text-secondary-foreground",
     edge: "border-primary",
   },
+  instructional: {
+    fill: "cal-day-teaching",
+    ink: "text-text-primary",
+    edge: "border-border-ink",
+  },
+  nonInstructional: {
+    fill: "cal-day-quiet",
+    ink: "text-text-muted",
+    edge: "border-border-muted",
+  },
   // No hue. A teaching day is the default state and must recede — it is a
   // white disc with a hairline, and it is the one circle in a normal week that
   // you can look straight past.
@@ -128,6 +142,8 @@ export const WEEK_STRIP_LABEL: Record<Exclude<WeekStripFlavour, "teaching">, str
   exam: "Exam day",
   holiday: "Academic holiday",
   reordered: "Reordered timetable",
+  instructional: "Instructional day",
+  nonInstructional: "No classes scheduled",
 };
 
 /**
@@ -169,7 +185,9 @@ export function weekStripTitle(day: WeekStripDay, classCount = 0): string {
         ? classCount > 0
           ? `${classCount} ${classCount === 1 ? "session" : "sessions"}`
           : "No classes"
-        : WEEK_STRIP_LABEL[flavour];
+        : flavour === "nonInstructional"
+          ? "No classes scheduled"
+          : WEEK_STRIP_LABEL[flavour];
   return `${formatWhen(day.fullDate)} · ${what}`;
 }
 

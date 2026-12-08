@@ -67,11 +67,11 @@ const ACCENTS = [
   "#9ED9B5",
   "#ABD1C6",
   "#F2A7B5",
-  "#7FC4C9",
+  "#42AEB7",
   "#C8D96F",
-  "#B8A6D9",
+  "#A17ACB",
   "#F4A259",
-  "#8FB8DE",
+  "#397FB5",
 ];
 
 export function courseAccent(code: string | null | undefined): string {

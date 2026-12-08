@@ -863,21 +863,15 @@
   100% {
     transform: rotate(0);
   }
-  20% {
-    transform: rotate(-14deg) scale(1.08);
+  35% {
+    transform: rotate(-6deg);
   }
-  40% {
-    transform: rotate(12deg) scale(1.08);
-  }
-  60% {
-    transform: rotate(-8deg);
-  }
-  80% {
-    transform: rotate(5deg);
+  70% {
+    transform: rotate(3deg);
   }
 }
 .logo-wobble {
-  animation: logo-wobble 0.7s ease-in-out;
+  animation: logo-wobble 180ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
   .logo-wobble {
@@ -955,12 +949,9 @@
     transform: scale(0.6);
     opacity: 0;
   }
-  70% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
   100% {
     transform: scale(1);
+    opacity: 1;
   }
 }
 @keyframes logo-a-in {
@@ -968,15 +959,9 @@
     transform: translateY(-38%);
     opacity: 0;
   }
-  60% {
-    transform: translateY(4%);
-    opacity: 1;
-  }
-  80% {
-    transform: translateY(-2%);
-  }
   100% {
     transform: none;
+    opacity: 1;
   }
 }
 @keyframes logo-page-l-in {
@@ -984,12 +969,9 @@
     transform: rotate(38deg) scaleX(0.2);
     opacity: 0;
   }
-  70% {
-    transform: rotate(-5deg) scaleX(1.04);
-    opacity: 1;
-  }
   100% {
     transform: none;
+    opacity: 1;
   }
 }
 @keyframes logo-page-r-in {
@@ -997,12 +979,9 @@
     transform: rotate(-38deg) scaleX(0.2);
     opacity: 0;
   }
-  70% {
-    transform: rotate(5deg) scaleX(1.04);
-    opacity: 1;
-  }
   100% {
     transform: none;
+    opacity: 1;
   }
 }
 @keyframes logo-star-in {
@@ -1010,12 +989,9 @@
     transform: scale(0) rotate(-120deg);
     opacity: 0;
   }
-  65% {
-    transform: scale(1.35) rotate(10deg);
-    opacity: 1;
-  }
   100% {
     transform: scale(1) rotate(0);
+    opacity: 1;
   }
 }
 @keyframes logo-twinkle {
@@ -1030,7 +1006,7 @@
   }
 }
 .logo-mark.is-intro .logo-tile {
-  animation: logo-tile-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: logo-tile-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .logo-mark.is-intro .logo-a {
   animation: logo-a-in 0.42s cubic-bezier(0.3, 0.9, 0.3, 1) 0.14s both;
@@ -1043,7 +1019,7 @@
 }
 .logo-mark.is-intro .logo-star {
   animation:
-    logo-star-in 0.3s cubic-bezier(0.3, 1.4, 0.4, 1) 0.68s both,
+    logo-star-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.68s both,
     logo-twinkle 0.5s ease-in-out 1.05s 1;
 }
 
@@ -1174,7 +1150,7 @@
    has passed, as a mint wash with a solid edge at the current time. */
 .live-progress-fill {
   background: color-mix(in oklab, #9ed9b5 34%, transparent);
-  border-right: 3px solid #4fb3a5;
+  border-right: 2px solid #4fb3a5;
 }
 .dark .live-progress-fill {
   background: color-mix(in oklab, #9ed9b5 16%, transparent);

@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "animate-bounce",
+        "createdAt": "2026-12-08T08:11:02.956Z",
+        "reason": "Agent: this selector appears only inside prefers-reduced-motion to disable Tailwind bounce; it is a safeguard, not an authored bounce"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "logo-wobble",
+        "createdAt": "2026-12-08T08:11:02.966Z",
+        "reason": "Agent: existing seven-tap BrandLogo easter egg remains a restrained 180ms ease-out rotation within 6 degrees, with no overshoot"
+      }
+    ]
+  }
+}

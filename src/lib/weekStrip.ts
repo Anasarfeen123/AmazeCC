@@ -36,6 +36,8 @@
 export interface WeekStripDay {
   /** `MON` … `SUN`. */
   dayCode: string;
+  /** The same published day kind used by the academic month calendar. */
+  dayType?: "instructional" | "semiholiday" | "nonInstructional" | "holiday" | "other";
   dayNumber: number;
   fullDate: Date;
   isToday: boolean;
@@ -67,6 +69,9 @@ export type WeekStripFlavour = "exam" | "holiday" | "reordered" | "instructional
  */
 export function weekStripFlavour(day: WeekStripDay): WeekStripFlavour {
   if (day.hasExam) return "exam";
+  if (day.dayType === "holiday") return "holiday";
+  if (day.dayType === "nonInstructional" || day.dayType === "other") return "nonInstructional";
+  if (day.dayType === "instructional" || day.dayType === "semiholiday") return "instructional";
   if (day.holidayInfo) return "holiday";
   if (day.detectedDayOrder) return "reordered";
   if (day.dayCode === "SAT" && day.isInstructional) return "instructional";
@@ -181,13 +186,19 @@ export function weekStripTitle(day: WeekStripDay, classCount = 0): string {
   const what =
     flavour === "reordered"
       ? `${WEEK_STRIP_LABEL.reordered} (${day.detectedDayOrder})`
-      : flavour === "teaching"
-        ? classCount > 0
-          ? `${classCount} ${classCount === 1 ? "session" : "sessions"}`
-          : "No classes"
-        : flavour === "nonInstructional"
-          ? "No classes scheduled"
-          : WEEK_STRIP_LABEL[flavour];
+      : flavour === "instructional"
+        ? day.dayType === "semiholiday"
+          ? `Shortened day${classCount > 0 ? ` · ${classCount} ${classCount === 1 ? "class" : "classes"}` : ""}`
+          : classCount > 0
+            ? `${classCount} ${classCount === 1 ? "class" : "classes"}`
+            : "No classes"
+        : flavour === "teaching"
+          ? classCount > 0
+            ? `${classCount} ${classCount === 1 ? "session" : "sessions"}`
+            : "No classes"
+          : flavour === "nonInstructional"
+            ? "No classes scheduled"
+            : WEEK_STRIP_LABEL[flavour];
   return `${formatWhen(day.fullDate)} · ${what}`;
 }
 

@@ -99,7 +99,7 @@ import { tasksAtom } from "@/store/dataAtoms";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import type { NormalizedCourse, UnifiedUserIdentity } from "@/types";
 import { classTaskSummary, tasksForDay, isDueOnDay } from "@/lib/taskMatch";
-import { SELECTED_RING, TODAY_RING, weekStripExamNote, weekStripFlavour, weekStripTitle } from "@/lib/weekStrip";
+import { SELECTED_RING, TODAY_RING, weekStripExamNote, weekStripTitle } from "@/lib/weekStrip";
 import TaskBadge from "../tasks/TaskBadge";
 import { KIND_CONFIG } from "../tasks/TaskCard";
 import { parseCachedCourses, type FreeRoomCourse } from "@/lib/freeClassrooms";
@@ -1108,7 +1108,8 @@ export default function SimplifiedMobileHome({
         fullDate: d,
         isToday,
         exams: matchingDayExams,
-        hasExam: matchingDayExams.length > 0,
+        hasExam:
+          (matchingDayExams.length > 0 || Boolean(calendarDay && calendarIsExamDay(calendarDay))) && !isLabFatDay,
         holidayInfo: hasScheduledClasses ? null : holidayInfo,
         detectedDayOrder,
         isInstructional: hasScheduledClasses,
@@ -1869,11 +1870,18 @@ export default function SimplifiedMobileHome({
                       item.hasClasses && (!item.isExamDay || item.isLabFatDay) && !isAfterTeaching(item.fullDate)
                         ? timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0
                         : 0;
-                    const flavour = weekStripFlavour(item);
                     const tint = CALENDAR_DAY_TINT[item.dayType];
                     const ink = CALENDAR_DAY_INK[item.dayType];
                     const title = weekStripTitle(item, count);
                     const labFatNote = item.isLabFatDay ? " · Lab FAT" : "";
+                    const status =
+                      item.hasExam && !item.isLabFatDay
+                        ? "Exam"
+                        : count > 0
+                          ? `${count} cls`
+                          : item.dayType === "holiday"
+                            ? "Off"
+                            : "No class";
 
                     return (
                       <button
@@ -1887,28 +1895,21 @@ export default function SimplifiedMobileHome({
                         // visual only.
                         aria-current={item.isToday ? "date" : undefined}
                         className={cn(
-                          "w-full min-h-12 sm:min-h-[72px] rounded-[10px] border-2 flex flex-col items-center justify-center gap-1 py-1.5 transition-colors duration-150 cursor-pointer",
+                          "w-full min-h-[60px] sm:min-h-[76px] rounded-[10px] border-2 border-transparent shadow-brutal-sm flex flex-col items-center justify-center gap-1 py-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                           tint,
-                          "border-transparent",
                           isSelected ? SELECTED_RING : item.isToday ? TODAY_RING : "hover:bg-surface-hover",
                         )}
                       >
-                        <span className="font-label text-xs font-semibold leading-none text-text-muted">
+                        <span className="font-mono text-[9px] sm:text-xs font-bold leading-none tracking-[0.04em] text-text-secondary">
                           {item.dayCode}
                         </span>
-                        <span className={cn("text-base sm:text-xl font-bold font-display leading-none", ink)}>
+                        <span
+                          className={cn("text-lg sm:text-2xl font-bold font-display leading-none tabular-nums", ink)}
+                        >
                           {item.dayNumber}
                         </span>
-                        {/* What the day holds; tablet and desktop only (no
-                            room in a 48px phone card). */}
-                        <span className="hidden sm:block font-mono text-xs leading-none text-text-muted">
-                          {flavour === "exam"
-                            ? "Exam"
-                            : flavour === "holiday"
-                              ? "Holiday"
-                              : count > 0
-                                ? `${count} ${count === 1 ? "class" : "classes"}`
-                                : "Free"}
+                        <span className="block font-mono text-[9px] sm:text-xs font-semibold leading-none text-text-secondary">
+                          {status}
                         </span>
                       </button>
                     );

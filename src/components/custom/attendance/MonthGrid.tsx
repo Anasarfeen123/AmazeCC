@@ -6,6 +6,8 @@ import { cn } from "@amazecontinuityprojects/amazeui";
 import { ChipTabs, ToneDot, ToneLegend } from "../shared/primitives";
 import {
   dayMarkers,
+  CALENDAR_DAY_INK,
+  CALENDAR_DAY_TINT,
   leadingBlanks,
   LEGEND_ITEMS,
   todayKey,
@@ -22,30 +24,6 @@ import {
 // calendar was big empty boxes).
 const CELL =
   "relative h-12 sm:h-14 lg:h-24 rounded-[10px] border-2 border-transparent flex flex-col items-center justify-center gap-1 lg:items-start lg:justify-start lg:gap-1.5 lg:p-2 lg:text-left transition-colors duration-150 cursor-pointer";
-
-/**
- * Day-type tint.
- *
- * Only two day types are tinted. `nonInstructional` is a *working* day at an
- * open college — there just is no teaching — so tinting it like a holiday
- * would paint a normal day red. It gets no fill and reads through its dot row
- * and the legend instead. `holiday` is the only genuinely-red day, and
- * `semiholiday` amber because a shortened list is still a list.
- */
-const TINT: Record<CalendarDayModel["dayType"], string> = {
-  // Teaching days get a quiet tile so the month reads as a grid; in dark the
-  // holiday/shortened tints were muddy brown, so they become solid fills.
-  // A sage tint, not surface-secondary: that matched the card behind it
-  // (owner: the date cells and the background were the same colour).
-  instructional: "cal-day-teaching",
-  semiholiday: "bg-warning-surface dark:bg-ochre",
-  // No-class and outside-calendar days get a quiet neutral cell too (owner:
-  // with no fill they merged into the card).
-  nonInstructional: "cal-day-quiet",
-  // Green: no college is good news (team review: a red holiday read as danger).
-  holiday: "bg-success-surface dark:bg-mint",
-  other: "cal-day-quiet",
-};
 
 const DAY_TYPE_TEXT: Record<CalendarDayModel["dayType"], string> = {
   instructional: "Instructional day",
@@ -159,23 +137,14 @@ export default function MonthGrid({
                 aria-current={isToday ? "date" : undefined}
                 className={cn(
                   CELL,
-                  TINT[day.dayType],
+                  CALENDAR_DAY_TINT[day.dayType],
                   isSelected && RING,
                   isToday && !isSelected && "ring-2 ring-inset ring-primary",
                   "hover:bg-surface-hover",
                 )}
               >
                 <span
-                  className={cn(
-                    "text-xs lg:text-sm font-bold font-outfit leading-none",
-                    day.dayType === "holiday"
-                      ? "text-danger-foreground dark:text-obsidian"
-                      : day.dayType === "semiholiday"
-                        ? "text-warning-foreground dark:text-obsidian"
-                        : day.dayType === "nonInstructional"
-                          ? "text-primary"
-                          : "text-text-heading",
-                  )}
+                  className={cn("text-xs lg:text-sm font-bold font-outfit leading-none", CALENDAR_DAY_INK[day.dayType])}
                 >
                   {day.date}
                 </span>

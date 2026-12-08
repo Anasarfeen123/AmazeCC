@@ -402,7 +402,7 @@ export default function AmazeOnboardingFlow({
           <SelectField
             value={temp.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
             onChange={(val) => update("currSemesterID", val)}
-            options={config.semesterIDs.map((semId: string) => ({
+            options={[...config.semesterIDs].reverse().map((semId: string) => ({
               value: semId,
               label: formatSemesterName(semId),
             }))}

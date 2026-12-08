@@ -236,7 +236,7 @@ const AppLibraryPortal = memo(
               onChange={(val) => {
                 if (val !== (settings.currSemesterID || "")) setPendingSemester(val);
               }}
-              options={config.semesterIDs.map((semId: string) => ({
+              options={[...config.semesterIDs].reverse().map((semId: string) => ({
                 value: semId,
                 label: formatSemesterName(semId),
               }))}

@@ -56,7 +56,15 @@ import { summariseAttendance } from "@/lib/attendanceSummary";
 import { shouldShowGpa, shouldShowProfilePhoto } from "@/lib/settingsVisibility";
 import { analyzeAllCalendars } from "@/lib/analyzeCalendar";
 import { buildExamRows, classifyExamState } from "@/lib/examSchedule";
-import { dateKey } from "@/lib/calendarDay";
+import {
+  buildEnrichedCalendars,
+  CALENDAR_TYPES,
+  CALENDAR_DAY_INK,
+  CALENDAR_DAY_TINT,
+  dateKey,
+  hasClasses,
+  isExamDay as calendarIsExamDay,
+} from "@/lib/calendarDay";
 import { isLabFatMarked, labFatPapersByDate, labSlotTokens, type LabFatPaper } from "@/lib/labFatWeek";
 import { cn } from "@amazecontinuityprojects/amazeui";
 import { ICON_BUTTON, TONE_BADGE, TONE_ICON_TILE } from "@/lib/uiTokens";
@@ -91,15 +99,7 @@ import { tasksAtom } from "@/store/dataAtoms";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import type { NormalizedCourse, UnifiedUserIdentity } from "@/types";
 import { classTaskSummary, tasksForDay, isDueOnDay } from "@/lib/taskMatch";
-import {
-  SELECTED_RING,
-  TODAY_INK,
-  TODAY_RING,
-  WEEK_STRIP_TINT,
-  weekStripExamNote,
-  weekStripFlavour,
-  weekStripTitle,
-} from "@/lib/weekStrip";
+import { SELECTED_RING, TODAY_RING, weekStripExamNote, weekStripFlavour, weekStripTitle } from "@/lib/weekStrip";
 import TaskBadge from "../tasks/TaskBadge";
 import { KIND_CONFIG } from "../tasks/TaskCard";
 import { parseCachedCourses, type FreeRoomCourse } from "@/lib/freeClassrooms";
@@ -132,24 +132,6 @@ interface SimplifiedMobileHomeProps {
   ODhoursData?: any;
   setGradesDisplayIsOpen?: (open: boolean) => void;
   setODhoursIsOpen?: (open: boolean) => void;
-}
-
-// Helper to extract day order override from academic calendar text
-function extractDayOrderOverride(eventText: string): AttendanceDay | null {
-  const norm = String(eventText || "").toLowerCase();
-  if (norm.includes("mon") && (norm.includes("order") || norm.includes("timetable") || norm.includes("table")))
-    return "MON";
-  if (norm.includes("tue") && (norm.includes("order") || norm.includes("timetable") || norm.includes("table")))
-    return "TUE";
-  if (norm.includes("wed") && (norm.includes("order") || norm.includes("timetable") || norm.includes("table")))
-    return "WED";
-  if (norm.includes("thu") && (norm.includes("order") || norm.includes("timetable") || norm.includes("table")))
-    return "THU";
-  if (norm.includes("fri") && (norm.includes("order") || norm.includes("timetable") || norm.includes("table")))
-    return "FRI";
-  if (norm.includes("sat") && (norm.includes("order") || norm.includes("timetable") || norm.includes("table")))
-    return "SAT";
-  return null;
 }
 
 /**
@@ -733,12 +715,6 @@ export default function SimplifiedMobileHome({
     [scheduleRows],
   );
 
-  // Every FAT paper is behind us: the semester is over (HomeNudge offers the next one).
-  const allFatsDone = useMemo(() => {
-    const fats = scheduleRows.filter((r) => /FAT/i.test(String(r.examType)));
-    return fats.length > 0 && fats.every((r) => classifyExamState(r.date, r.endAt, minuteNow) === "past");
-  }, [scheduleRows, minuteNow]);
-
   // Keep the schedule list stable while reclassifying the next exam once per minute.
   const nextUpcomingExam = useMemo(
     () => scheduleRows.find((row) => classifyExamState(row.date, row.endAt, minuteNow) !== "past") ?? null,
@@ -1041,6 +1017,27 @@ export default function SimplifiedMobileHome({
     return buildAttendanceDayCardsMap(attendanceList, undefined, satOverride);
   }, [attendanceList, satOverride]);
 
+  const calendarMonths = useMemo(() => {
+    let calendars: any[] = [];
+    if (Array.isArray(calendarData)) calendars = calendarData;
+    else if (Array.isArray(calendarData?.calendars)) calendars = calendarData.calendars;
+    else if (calendarData?.days) calendars = [calendarData];
+
+    const preferredType = CALENDAR_TYPES[settings?.calendarType || "ALL"].toLowerCase();
+    let selectedCalendars = calendars.filter((calendar) => {
+      const name = String(calendar.calendarType || calendar.title || calendar.name || "").toLowerCase();
+      return name.includes(preferredType);
+    });
+    if (!selectedCalendars.length) selectedCalendars = calendars;
+
+    return buildEnrichedCalendars({
+      calendars: selectedCalendars,
+      schedule: ScheduleData,
+      moodle: moodleData,
+      attendance: attendanceList,
+    });
+  }, [calendarData, settings?.calendarType, ScheduleData, moodleData, attendanceList]);
+
   // Integrated Calendar week days with accurate month-matched event detection
   const weekDays = useMemo(() => {
     const base = new Date();
@@ -1053,36 +1050,6 @@ export default function SimplifiedMobileHome({
     monday.setDate(base.getDate() + distanceToMonday);
 
     const todayDate = new Date();
-
-    // Prepare calendar list
-    let baseCals: any[] = [];
-    if (calendarData) {
-      if (Array.isArray(calendarData)) baseCals = calendarData;
-      else if (calendarData.calendars && Array.isArray(calendarData.calendars)) baseCals = calendarData.calendars;
-      else if (calendarData.days) baseCals = [calendarData];
-    }
-
-    const preferredCalType = String(settings?.calendarType || "General Semester").toLowerCase();
-    let userCals = baseCals.filter((c: any) => {
-      const name = String(c.calendarType || c.title || c.name || "").toLowerCase();
-      return name.includes(preferredCalType) || name.includes("general") || name.includes("all");
-    });
-    if (userCals.length === 0) userCals = baseCals;
-
-    const MONTH_NAME_MAP: Record<string, number> = {
-      jan: 0,
-      feb: 1,
-      mar: 2,
-      apr: 3,
-      may: 4,
-      jun: 5,
-      jul: 6,
-      aug: 7,
-      sep: 8,
-      oct: 9,
-      nov: 10,
-      dec: 11,
-    };
 
     return ATTENDANCE_DAYS.map((code, index) => {
       const d = new Date(monday);
@@ -1108,86 +1075,24 @@ export default function SimplifiedMobileHome({
         return examTs >= targetDateStart && examTs <= targetDateEnd;
       });
 
-      // Check for academic calendar events with strict month and year matching
-      let holidayInfo: string | null = null;
-      let detectedDayOrder: AttendanceDay | null = null;
-      let orderInfo: string | null = null;
-      let isInstructional = false;
-      let isLabFatDay = false;
-
-      for (const cal of userCals) {
-        if (!cal.days || !Array.isArray(cal.days)) continue;
-
-        const rawMonth = String(cal.month || "").toLowerCase();
-        const yearMatch = rawMonth.match(/\d{4}/);
-        const calYear = yearMatch ? parseInt(yearMatch[0], 10) : Number(cal.year) || yearNum;
-
-        let calMonth = -1;
-        for (const [mName, mIdx] of Object.entries(MONTH_NAME_MAP)) {
-          if (rawMonth.includes(mName)) {
-            calMonth = mIdx;
-            break;
-          }
-        }
-
-        // Strictly verify both year and month
-        if (calYear !== yearNum || (calMonth !== -1 && calMonth !== monthNum)) {
-          continue;
-        }
-
-        const dayEntry = cal.days.find((cd: any) => Number(cd.date) === dayNum);
-        if (!dayEntry) continue;
-
-        let rawEvents: any[] = [];
-        if (Array.isArray(dayEntry.events)) rawEvents = dayEntry.events;
-        else if (typeof dayEntry.events === "string" && dayEntry.events.trim()) {
-          rawEvents = [{ text: dayEntry.events.trim(), type: "event" }];
-        }
-
-        for (const ev of rawEvents) {
-          const text = String(ev.text || ev.category || "").trim();
-          const norm = text.toLowerCase();
-          if (!norm) continue;
-
-          // "(Working Day / LAB FAT)" marks the day; the schedule supplies the
-          // paper. The two meet per-date in the return below.
-          if (isLabFatMarked(text, ev.category)) isLabFatDay = true;
-
-          const hasNoInstructional =
-            norm.includes("no instructional") || norm.includes("non instructional") || norm.includes("noinstructional");
-
-          const hasInstructionalWord =
-            norm.includes("instructional day") ||
-            norm.includes("instructional") ||
-            norm.includes("working day") ||
-            norm.includes("working");
-
-          const hasHolidayWord =
-            norm.includes("holiday") ||
-            norm.includes("vacation") ||
-            norm.includes("pooja") ||
-            norm.includes("puja") ||
-            norm.includes("diwali") ||
-            norm.includes("pongal") ||
-            norm.includes("eid") ||
-            norm.includes("christmas") ||
-            norm.includes("independence") ||
-            norm.includes("republic");
-
-          if (hasNoInstructional || (hasHolidayWord && !hasInstructionalWord)) {
-            holidayInfo = text;
-          } else if (hasInstructionalWord && !hasNoInstructional) {
-            isInstructional = true;
-          }
-
-          const orderMatch = extractDayOrderOverride(text);
-          if (orderMatch) {
-            detectedDayOrder = orderMatch;
-            orderInfo = text;
-            isInstructional = true;
-          }
-        }
-      }
+      const calendarDay = calendarMonths
+        .find((month) => month.year === yearNum && month.monthIndex === monthNum)
+        ?.days.find((day) => day.date === dayNum);
+      const holidayInfo =
+        calendarDay?.dayType === "holiday" || calendarDay?.dayType === "nonInstructional"
+          ? (calendarDay.events.find((event) => event.kind === "holiday" || event.kind === "working")?.title ??
+            (calendarDay.dayType === "holiday" ? "Holiday" : "No classes scheduled"))
+          : null;
+      const detectedDayOrder = calendarDay?.dayOrder ?? null;
+      const orderInfo = calendarDay?.dayOrder ? `Following the ${calendarDay.dayOrder} timetable` : null;
+      const isLabFatDay = Boolean(
+        calendarDay?.events.some((event) => isLabFatMarked(event.raw?.text, event.raw?.category)),
+      );
+      const hasScheduledClasses = Boolean(
+        calendarDay &&
+        (hasClasses(calendarDay) ||
+          (isLabFatDay && (calendarDay.dayType === "instructional" || calendarDay.dayType === "semiholiday"))),
+      );
 
       // Check for moodle deadline
       const hasDeadline = moodleData.some((t: any) => {
@@ -1204,16 +1109,19 @@ export default function SimplifiedMobileHome({
         isToday,
         exams: matchingDayExams,
         hasExam: matchingDayExams.length > 0,
-        holidayInfo: isInstructional ? null : holidayInfo,
+        holidayInfo: hasScheduledClasses ? null : holidayInfo,
         detectedDayOrder,
-        isInstructional,
+        isInstructional: hasScheduledClasses,
         orderInfo,
         hasDeadline,
         isLabFatDay,
+        dayType: calendarDay?.dayType ?? "other",
+        hasClasses: hasScheduledClasses,
+        isExamDay: Boolean(calendarDay && calendarIsExamDay(calendarDay)),
         labFatPapers: isLabFatDay ? (labFatByDate.get(dateKey(d)) ?? []) : [],
       };
     });
-  }, [weekOffset, allExams, calendarData, settings?.calendarType, moodleData, labFatByDate]);
+  }, [weekOffset, allExams, calendarMonths, moodleData, labFatByDate]);
 
   // Active selected day's detailed calendar context
   const selectedDayMeta = useMemo(() => {
@@ -1262,9 +1170,10 @@ export default function SimplifiedMobileHome({
 
   // Classes for the selected day (or day order override)
   const selectedDayClasses = useMemo(() => {
-    if (classesOver) return [];
+    if (classesOver || !selectedDayMeta?.hasClasses || (selectedDayMeta.isExamDay && !selectedDayMeta.isLabFatDay))
+      return [];
     return timetableMap[effectiveTimetableDay] || [];
-  }, [timetableMap, effectiveTimetableDay, classesOver]);
+  }, [timetableMap, effectiveTimetableDay, classesOver, selectedDayMeta]);
 
   // The day's Lab FAT papers (calendar mark + schedule join).
   const selectedDayLabFat: LabFatPaper[] = selectedDayMeta?.labFatPapers ?? [];
@@ -1648,7 +1557,7 @@ export default function SimplifiedMobileHome({
                     <OptionPicker
                       value={settings?.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
                       onChange={(val) => void handleReloadRequest(val)}
-                      options={config.semesterIDs.map((semId: string) => ({
+                      options={[...config.semesterIDs].reverse().map((semId: string) => ({
                         value: semId,
                         label: formatSemesterName(semId),
                       }))}
@@ -1736,11 +1645,9 @@ export default function SimplifiedMobileHome({
               to the home screen (one at a time; snoozed for days). */}
             {!isDemoMode ? (
               <HomeNudge
-                currentSemesterId={config.semesterIDs[config.semesterIDs.length - 2] ?? null}
+                semesterIds={config.semesterIDs}
                 viewingSemesterId={settings?.currSemesterID ?? null}
                 onSwitchSemester={(id) => void handleReloadRequest(id)}
-                examsDone={allFatsDone}
-                nextSemesterId={config.semesterIDs[config.semesterIDs.length - 1] ?? null}
               />
             ) : null}
 
@@ -1925,11 +1832,9 @@ export default function SimplifiedMobileHome({
             the date for the same band. The words now live in the title and the
             sub-header below; the circle only says "there is something here".
 
-            The circles sit straight on the page — the `rounded-2xl bg-surface-secondary`
-            plate they used to be pinned to is gone, so every one of them draws
-            its own fill and its own hairline (`WEEK_STRIP_TINT`). That is what
-            the negative space is for: a row of discs with room around the
-            numbers instead of five badges crammed against each other.
+            Each date uses the matching Calendar day fill and number color, so
+            teaching days, shortened days, holidays and empty days mean the
+            same thing in both places.
 
             `data-prevent-swipe` is load-bearing. `Dashboard` decides a
             horizontal drag means "change tab" by looking at the element the
@@ -1960,17 +1865,13 @@ export default function SimplifiedMobileHome({
                 >
                   {weekDays.map((item) => {
                     const isSelected = selectedDay === item.dayCode;
-                    const isSaturday = item.dayCode === "SAT";
                     const count =
-                      isAfterTeaching(item.fullDate) || (isSaturday && !item.isInstructional && !item.detectedDayOrder)
-                        ? 0
-                        : timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0;
+                      item.hasClasses && (!item.isExamDay || item.isLabFatDay) && !isAfterTeaching(item.fullDate)
+                        ? timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0
+                        : 0;
                     const flavour = weekStripFlavour(item);
-                    const tint = WEEK_STRIP_TINT[flavour];
-                    // Today keeps its green number only when nothing more
-                    // important is going on that day. An exam outranks "it is
-                    // Tuesday" for attention, and the emerald ring still marks it.
-                    const ink = flavour === "teaching" && item.isToday && !isSelected ? TODAY_INK : tint.ink;
+                    const tint = CALENDAR_DAY_TINT[item.dayType];
+                    const ink = CALENDAR_DAY_INK[item.dayType];
                     const title = weekStripTitle(item, count);
                     const labFatNote = item.isLabFatDay ? " · Lab FAT" : "";
 
@@ -1987,8 +1888,8 @@ export default function SimplifiedMobileHome({
                         aria-current={item.isToday ? "date" : undefined}
                         className={cn(
                           "w-full min-h-12 sm:min-h-[72px] rounded-[10px] border-2 flex flex-col items-center justify-center gap-1 py-1.5 transition-colors duration-150 cursor-pointer",
-                          tint.fill,
-                          tint.edge,
+                          tint,
+                          "border-transparent",
                           isSelected ? SELECTED_RING : item.isToday ? TODAY_RING : "hover:bg-surface-hover",
                         )}
                       >
@@ -2205,7 +2106,13 @@ export default function SimplifiedMobileHome({
                 const from = weekDays.findIndex((d) => d.dayCode === selectedDay);
                 const next = weekDays
                   .slice(from + 1)
-                  .map((d) => ({ d, n: timetableMap[d.detectedDayOrder || d.dayCode]?.length || 0 }))
+                  .map((d) => ({
+                    d,
+                    n:
+                      d.hasClasses && (!d.isExamDay || d.isLabFatDay) && !isAfterTeaching(d.fullDate)
+                        ? timetableMap[d.detectedDayOrder || d.dayCode]?.length || 0
+                        : 0,
+                  }))
                   .find((x) => x.n > 0);
                 const dayName = next ? next.d.dayCode.charAt(0) + next.d.dayCode.slice(1).toLowerCase() : "";
                 return (

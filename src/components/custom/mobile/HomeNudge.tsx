@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { usePwaInstall } from "@/lib/pwaInstall";
 import { formatSemesterName } from "@/lib/formatSemesterName";
+import { semesterIdForDate } from "@/lib/semesterDate";
 
 /**
  * One small, dismissible notice at the top of Home (user: "small
@@ -13,9 +14,8 @@ import { formatSemesterName } from "@/lib/formatSemesterName";
  * - install: the browser offers "add to home screen" (or iPhone Safari,
  *   which never offers it) -> Install / how-to.
  *
- * - next-semester: every FAT is done -> Switch to the next term / Not now
- *   (owner: "if all FATs are done, show something to switch to the newer
- *   semester").
+ * - next-semester: the selected term differs from the term inferred from
+ *   today's month and year -> Switch to that term / Not now.
  *
  * At most one shows, in that order. Dismissing hides that notice for its
  * number of days (localStorage, this device only).
@@ -59,19 +59,16 @@ function isIosSafari(): boolean {
 }
 
 export default function HomeNudge({
-  currentSemesterId,
+  semesterIds,
+  currentSemesterId = null,
   viewingSemesterId,
   onSwitchSemester,
-  examsDone = false,
-  nextSemesterId = null,
 }: {
-  currentSemesterId: string | null;
+  semesterIds?: string[];
+  /** Compatibility for older call sites that do not pass the semester list. */
+  currentSemesterId?: string | null;
   viewingSemesterId: string | null;
   onSwitchSemester: (id: string) => void;
-  /** Every FAT in the exam schedule is in the past. */
-  examsDone?: boolean;
-  /** The term after the current one (config's upcoming entry). */
-  nextSemesterId?: string | null;
 }) {
   const { canInstall, promptInstall } = usePwaInstall();
   // Client-only checks; decided after mount so the server HTML matches.
@@ -83,6 +80,7 @@ export default function HomeNudge({
   });
   const [ios, setIos] = useState(false);
   const [firefox, setFirefox] = useState(false);
+  const [latestSemesterId, setLatestSemesterId] = useState<string | null>(null);
   useEffect(() => {
     setHidden({
       "next-semester": snoozed("next-semester"),
@@ -91,8 +89,12 @@ export default function HomeNudge({
     });
     setIos(isIosSafari());
     setFirefox(isAndroidFirefox());
+    const inferredId = semesterIds ? semesterIdForDate(new Date()) : currentSemesterId;
+    setLatestSemesterId(
+      semesterIds ? (inferredId && semesterIds.includes(inferredId) ? inferredId : null) : inferredId,
+    );
     setReady(true);
-  }, []);
+  }, [semesterIds, currentSemesterId]);
   if (!ready) return null;
 
   const dismiss = (id: NudgeId) => {
@@ -101,16 +103,22 @@ export default function HomeNudge({
   };
 
   let id: NudgeId | null = null;
-  if (!hidden["next-semester"] && examsDone && nextSemesterId && viewingSemesterId !== nextSemesterId)
+  if (semesterIds && !hidden["next-semester"] && latestSemesterId && viewingSemesterId !== latestSemesterId)
     id = "next-semester";
-  else if (!hidden.semester && currentSemesterId && viewingSemesterId && viewingSemesterId !== currentSemesterId)
+  else if (
+    !semesterIds &&
+    !hidden.semester &&
+    latestSemesterId &&
+    viewingSemesterId &&
+    viewingSemesterId !== latestSemesterId
+  )
     id = "semester";
   else if (!hidden.install && (canInstall || ios || firefox)) id = "install";
   if (!id) return null;
 
   const text =
     id === "next-semester"
-      ? "All your FATs are done. Move to the new semester?"
+      ? `Switch to ${formatSemesterName(latestSemesterId!)}?`
       : id === "semester"
         ? `You're viewing ${formatSemesterName(viewingSemesterId!)}.`
         : canInstall
@@ -125,11 +133,11 @@ export default function HomeNudge({
           type="button"
           onClick={() => {
             dismiss("next-semester");
-            onSwitchSemester(nextSemesterId!);
+            onSwitchSemester(latestSemesterId!);
           }}
           className="shrink-0 rounded-[8px] border-2 border-border-ink bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground cursor-pointer"
         >
-          Switch to {formatSemesterName(nextSemesterId!)}
+          Switch to {formatSemesterName(latestSemesterId!)}
         </button>
         <button
           type="button"
@@ -144,11 +152,11 @@ export default function HomeNudge({
         type="button"
         onClick={() => {
           dismiss("semester");
-          onSwitchSemester(currentSemesterId!);
+          onSwitchSemester(latestSemesterId!);
         }}
         className="shrink-0 rounded-[8px] border-2 border-border-ink bg-primary px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground cursor-pointer"
       >
-        Switch to {formatSemesterName(currentSemesterId!)}
+        Switch to {formatSemesterName(latestSemesterId!)}
       </button>
     ) : canInstall ? (
       <button

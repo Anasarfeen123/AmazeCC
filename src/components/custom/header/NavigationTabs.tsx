@@ -1185,7 +1185,7 @@ export default function NavigationTabs({
                         onChange={(val) => {
                           handleReloadRequest(val);
                         }}
-                        options={config.semesterIDs.map((semId: string) => ({
+                        options={[...config.semesterIDs].reverse().map((semId: string) => ({
                           value: semId,
                           label: formatSemesterName(semId),
                         }))}

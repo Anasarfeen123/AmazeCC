@@ -152,6 +152,24 @@ export type CalendarDayEvent = {
  */
 export type DayType = "instructional" | "semiholiday" | "nonInstructional" | "holiday" | "other";
 
+/** Shared day fills used by MonthGrid and Home's week strip. */
+export const CALENDAR_DAY_TINT: Record<DayType, string> = {
+  instructional: "cal-day-teaching",
+  semiholiday: "bg-warning-surface dark:bg-ochre",
+  nonInstructional: "cal-day-quiet",
+  holiday: "bg-success-surface dark:bg-mint",
+  other: "cal-day-quiet",
+};
+
+/** Date number colors paired with the calendar's day fills. */
+export const CALENDAR_DAY_INK: Record<DayType, string> = {
+  instructional: "text-text-heading",
+  semiholiday: "text-warning-foreground dark:text-obsidian",
+  nonInstructional: "text-primary",
+  holiday: "text-danger-foreground dark:text-obsidian",
+  other: "text-text-heading",
+};
+
 export type DayClassRecord = {
   courseCode: string;
   courseTitle: string;

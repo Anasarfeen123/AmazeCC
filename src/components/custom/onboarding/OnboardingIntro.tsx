@@ -445,6 +445,7 @@ function SignInRejection({
   }
 
   const badCredentials = authFailure === "bad-credentials";
+  const captchaRejected = /captcha/i.test(message);
 
   return (
     <div role="alert" className="space-y-3 rounded-xl border border-border-ink bg-warning-surface p-3.5 text-left">
@@ -452,7 +453,11 @@ function SignInRejection({
         <KeyRound size={14} className="mt-0.5 shrink-0 text-warning-foreground" />
         <div className="min-w-0 space-y-1">
           <p className="font-label text-xs font-bold text-warning-foreground">
-            {badCredentials ? "Check your password" : "Sign-in rejected"}
+            {badCredentials
+              ? "Check your password"
+              : captchaRejected
+                ? "VTOP couldn’t verify the CAPTCHA"
+                : "Sign-in rejected"}
           </p>
           <p className="text-xs font-semibold leading-relaxed text-text-secondary">
             {badCredentials ? (
@@ -460,11 +465,15 @@ function SignInRejection({
                 VTOP says that user ID and password don&apos;t match. If you changed your password recently, update it
                 here — otherwise VTOP may lock the account after more failed attempts.
               </>
+            ) : captchaRejected ? (
+              <>
+                Open VTOP in your browser and complete any verification prompt, then come back and try again. Your
+                password may be fine.
+              </>
             ) : (
               <>
-                VTOP refused the sign-in (a captcha, a rate limit or a lock-out). A new password here won&apos;t clear
-                it — please log in to <span className="font-bold text-warning-foreground">vtopcc.vit.ac.in</span> and
-                change your password there.
+                VTOP refused the sign-in. Open the portal to check for a CAPTCHA or a temporary sign-in lock, then try
+                again. Your password may be fine.
               </>
             )}
           </p>
@@ -494,7 +503,7 @@ function SignInRejection({
         }`}
       >
         <ExternalLink size={11} />
-        <span>{badCredentials ? "Reset on VTOP" : "Change Password on VTOP"}</span>
+        <span>{badCredentials ? "Reset on VTOP" : captchaRejected ? "Open VTOP" : "Check VTOP"}</span>
       </a>
     </div>
   );

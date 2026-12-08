@@ -24,8 +24,7 @@ export function isAuthError(e: unknown): e is AuthError {
 
 export function toEngineError(e: unknown): EngineError {
   if (e instanceof AuthError) return { kind: "auth", domain: e.domain, message: e.message };
-  if (e instanceof TransientError)
-    return { kind: "transient", message: e.message, retryAfterMs: e.retryAfterMs };
+  if (e instanceof TransientError) return { kind: "transient", message: e.message, retryAfterMs: e.retryAfterMs };
   if (e && typeof e === "object" && "name" in e && (e as { name?: string }).name === "AbortError")
     return { kind: "aborted" };
   return { kind: "unknown", message: e instanceof Error ? e.message : String(e) };
@@ -37,11 +36,7 @@ export function toEngineError(e: unknown): EngineError {
  * persisted or displayed as if it were real data.
  */
 export function assertApiSuccess(result: unknown, label: string): void {
-  if (
-    result &&
-    typeof result === "object" &&
-    (result as { success?: unknown }).success === false
-  ) {
+  if (result && typeof result === "object" && (result as { success?: unknown }).success === false) {
     const r = result as { message?: unknown; error?: unknown };
     const detail =
       typeof r.message === "string" && r.message
@@ -88,8 +83,9 @@ export function isAuthFailMessage(msg?: string): boolean {
  *
  * `"unknown"` — the sign-in failed for a reason the app cannot name: a rate
  * limit, a lock-out, a captcha, or a bare "login failed". The password may
- * still need changing, but only VTOP can say so — the student has to go
- * there. `null` means this is not a sign-in failure at all.
+ * still be fine; only VTOP can say what needs attention, so the student should
+ * check the portal before changing credentials. `null` means this is not a
+ * sign-in failure at all.
  */
 export type AuthFailureKind = "bad-credentials" | "unknown";
 
@@ -156,8 +152,8 @@ const AUTH_CONTEXT_HINTS = [
  * about, or `null` when it is not a sign-in failure.
  *
  * The "unknown" bucket is deliberately wide: a bare "login failed" says
- * nothing about the cause, and the advice for it is the same as for a
- * rate-limit — go and change the password on VTOP.
+ * nothing about the cause, so the app directs the student to check VTOP before
+ * changing credentials.
  */
 export function classifyAuthFailure(msg?: string): AuthFailureKind | null {
   if (!msg) return null;

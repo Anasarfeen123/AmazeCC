@@ -10,6 +10,7 @@ import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage
 import { syncPastSemesters } from "@/lib/pastDataSync";
 import { loadActivityTree, saveActivityTree } from "@/lib/activity-tree";
 import { reportError } from "@/lib/error-utils";
+import { AuthError } from "@/lib/sync-engine/errors";
 import { DEMO_OFFICIAL_OD } from "@/lib/officialOd";
 import { pingVtopDirectly } from "@/lib/vtopHealth";
 import { BUILT_IN_MODES, resolveMode, resolveReloadModeId, type SyncMode } from "@/lib/sync-engine/sync-modes";
@@ -253,6 +254,11 @@ export function useAppDataActions({
         if (isTimeout) {
           reportError(err, { context: "handleLogin", level: "warn" });
           appendSyncLine("Login timed out (server took too long), check your connection and try again", "error");
+        } else if (err instanceof AuthError) {
+          // A rejected captcha or credential is an expected sign-in outcome,
+          // already shown in the sync log and onboarding UI. Do not report it
+          // as an application exception in the browser console or telemetry.
+          appendSyncLine(err.message, "error");
         } else {
           reportError(err, { context: "handleLogin" });
           appendSyncLine(err instanceof Error ? err.message : "Login failed", "error");

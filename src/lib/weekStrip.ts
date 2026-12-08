@@ -57,7 +57,8 @@ export interface WeekStripDay {
  * how much is on it, and a seven-day strip that gives them separate colours
  * would spend a fifth of its palette saying nothing.
  */
-export type WeekStripFlavour = "exam" | "holiday" | "reordered" | "instructional" | "nonInstructional" | "teaching";
+export type WeekStripFlavour =
+  "exam" | "holiday" | "reordered" | "instructional" | "nonInstructional" | "unspecified" | "teaching";
 
 /**
  * Precedence, in one place, because it is the one thing that must not drift.
@@ -70,7 +71,8 @@ export type WeekStripFlavour = "exam" | "holiday" | "reordered" | "instructional
 export function weekStripFlavour(day: WeekStripDay): WeekStripFlavour {
   if (day.hasExam) return "exam";
   if (day.dayType === "holiday") return "holiday";
-  if (day.dayType === "nonInstructional" || day.dayType === "other") return "nonInstructional";
+  if (day.dayType === "nonInstructional") return "nonInstructional";
+  if (day.dayType === "other") return "unspecified";
   if (day.dayType === "instructional" || day.dayType === "semiholiday") return "instructional";
   if (day.holidayInfo) return "holiday";
   if (day.detectedDayOrder) return "reordered";
@@ -129,7 +131,12 @@ export const WEEK_STRIP_TINT: Record<WeekStripFlavour, WeekStripTint> = {
     edge: "border-border-ink",
   },
   nonInstructional: {
-    fill: "cal-day-quiet",
+    fill: "bg-surface-secondary",
+    ink: "text-text-muted",
+    edge: "border-border-muted",
+  },
+  unspecified: {
+    fill: "bg-background",
     ink: "text-text-muted",
     edge: "border-border-muted",
   },
@@ -139,7 +146,7 @@ export const WEEK_STRIP_TINT: Record<WeekStripFlavour, WeekStripTint> = {
   teaching: {
     fill: "bg-surface",
     ink: "text-text-primary",
-    edge: "border-border-ink",
+    edge: "border-border-muted",
   },
 };
 
@@ -149,6 +156,7 @@ export const WEEK_STRIP_LABEL: Record<Exclude<WeekStripFlavour, "teaching">, str
   reordered: "Reordered timetable",
   instructional: "Instructional day",
   nonInstructional: "No classes scheduled",
+  unspecified: "Not in the academic calendar",
 };
 
 /**
@@ -198,7 +206,9 @@ export function weekStripTitle(day: WeekStripDay, classCount = 0): string {
             : "No classes"
           : flavour === "nonInstructional"
             ? "No classes scheduled"
-            : WEEK_STRIP_LABEL[flavour];
+            : flavour === "unspecified"
+              ? "Not listed in the academic calendar"
+              : WEEK_STRIP_LABEL[flavour];
   return `${formatWhen(day.fullDate)} · ${what}`;
 }
 

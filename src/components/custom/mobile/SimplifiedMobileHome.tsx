@@ -59,8 +59,12 @@ import { buildExamRows, classifyExamState } from "@/lib/examSchedule";
 import {
   buildEnrichedCalendars,
   CALENDAR_TYPES,
+  CALENDAR_DAY_EDGE,
   CALENDAR_DAY_INK,
   CALENDAR_DAY_TINT,
+  CALENDAR_EXAM_EDGE,
+  CALENDAR_EXAM_INK,
+  CALENDAR_EXAM_TINT,
   dateKey,
   hasClasses,
   isExamDay as calendarIsExamDay,
@@ -1827,15 +1831,13 @@ export default function SimplifiedMobileHome({
             </div>
 
             {/* ── INTEGRATED CALENDAR WEEK ROW ──
-            Seven circles, one per day, each tinted by what kind of day it is.
-            The day kind used to be a pill that spelled it out (`Exam` / `Off` /
-            `3 cls`), which at this size was an eight-pixel smudge competing with
-            the date for the same band. The words now live in the title and the
-            sub-header below; the circle only says "there is something here".
+            Seven compact day cards with the day, date, and class/status label
+            visible together. Everyday teaching dates stay on the card surface;
+            the shared Calendar palette is reserved for shortened days,
+            non-instructional days, holidays, and exams.
 
-            Each date uses the matching Calendar day fill and number color, so
-            teaching days, shortened days, holidays and empty days mean the
-            same thing in both places.
+            Each date uses the matching Calendar fill, edge, and number color,
+            so both views explain the same day in the same way.
 
             `data-prevent-swipe` is load-bearing. `Dashboard` decides a
             horizontal drag means "change tab" by looking at the element the
@@ -1870,8 +1872,9 @@ export default function SimplifiedMobileHome({
                       item.hasClasses && (!item.isExamDay || item.isLabFatDay) && !isAfterTeaching(item.fullDate)
                         ? timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0
                         : 0;
-                    const tint = CALENDAR_DAY_TINT[item.dayType];
-                    const ink = CALENDAR_DAY_INK[item.dayType];
+                    const tint = item.hasExam ? CALENDAR_EXAM_TINT : CALENDAR_DAY_TINT[item.dayType];
+                    const edge = item.hasExam ? CALENDAR_EXAM_EDGE : CALENDAR_DAY_EDGE[item.dayType];
+                    const ink = item.hasExam ? CALENDAR_EXAM_INK : CALENDAR_DAY_INK[item.dayType];
                     const title = weekStripTitle(item, count);
                     const labFatNote = item.isLabFatDay ? " · Lab FAT" : "";
                     const status =
@@ -1881,7 +1884,13 @@ export default function SimplifiedMobileHome({
                           ? `${count} cls`
                           : item.dayType === "holiday"
                             ? "Off"
-                            : "No class";
+                            : item.dayType === "nonInstructional"
+                              ? "No class"
+                              : item.dayType === "semiholiday"
+                                ? "Short day"
+                                : item.dayType === "other"
+                                  ? "No data"
+                                  : "No class";
 
                     return (
                       <button
@@ -1895,20 +1904,26 @@ export default function SimplifiedMobileHome({
                         // visual only.
                         aria-current={item.isToday ? "date" : undefined}
                         className={cn(
-                          "w-full min-h-[60px] sm:min-h-[76px] rounded-[10px] border-2 border-transparent shadow-brutal-sm flex flex-col items-center justify-center gap-1 py-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+                          "w-full min-w-0 min-h-[82px] sm:min-h-[92px] rounded-[12px] border flex flex-col items-center justify-center gap-1 py-2 px-0.5 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight focus-visible:ring-offset-2",
                           tint,
+                          edge,
                           isSelected ? SELECTED_RING : item.isToday ? TODAY_RING : "hover:bg-surface-hover",
                         )}
                       >
-                        <span className="font-mono text-[9px] sm:text-xs font-bold leading-none tracking-[0.04em] text-text-secondary">
+                        <span className={cn("font-mono text-xs font-bold leading-none tracking-[0.02em]", ink)}>
                           {item.dayCode}
                         </span>
                         <span
-                          className={cn("text-lg sm:text-2xl font-bold font-display leading-none tabular-nums", ink)}
+                          className={cn("text-xl sm:text-2xl font-bold font-display leading-none tabular-nums", ink)}
                         >
                           {item.dayNumber}
                         </span>
-                        <span className="block font-mono text-[9px] sm:text-xs font-semibold leading-none text-text-secondary">
+                        <span
+                          className={cn(
+                            "block max-w-full text-center font-mono text-xs font-semibold leading-tight",
+                            ink,
+                          )}
+                        >
                           {status}
                         </span>
                       </button>
@@ -1924,6 +1939,11 @@ export default function SimplifiedMobileHome({
                   and the header the month (user: the date showed twice). */}
               <div>
                 <p className="text-sm font-semibold text-text-heading">
+                  {selectedDayMeta ? (
+                    <span className="mr-2 font-mono text-xs font-bold uppercase tracking-wide text-text-muted">
+                      {selectedDayMeta.weekdayShort}
+                    </span>
+                  ) : null}
                   {isLabFatDay ? (
                     <span className="inline-flex items-center gap-1.5">
                       <span className="font-bold text-danger-foreground">
@@ -1939,6 +1959,8 @@ export default function SimplifiedMobileHome({
                     "Classes have ended"
                   ) : isHolidayOrOff ? (
                     "Academic Holiday / Non-Instructional"
+                  ) : selectedDayMeta?.dayType === "other" ? (
+                    "No calendar data"
                   ) : (
                     ((nowNextCard ? null : nowNextLine) ??
                     (selectedDayClasses.length === 0

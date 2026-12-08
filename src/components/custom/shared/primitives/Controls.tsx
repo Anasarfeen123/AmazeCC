@@ -78,15 +78,23 @@ export function GhostButton({
   onClick,
   children,
   title,
+  disabled = false,
   className = "",
 }: {
   onClick: () => void;
   children: ReactNode;
   title?: string;
+  disabled?: boolean;
   className?: string;
 }) {
   return (
-    <button type="button" onClick={onClick} title={title} className={`${GHOST_BUTTON} ${className}`.trim()}>
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      disabled={disabled}
+      className={`${GHOST_BUTTON} ${disabled ? "cursor-not-allowed opacity-60" : ""} ${className}`.trim()}
+    >
       {children}
     </button>
   );

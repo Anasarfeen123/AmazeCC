@@ -5,14 +5,23 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { RefreshCcw } from "lucide-react";
 import type { Creds } from "../exams/courseHelpers";
+import { PageSkeleton } from "../shared/primitives/PageSkeleton";
 
 import HostelOverview from "../hostel/HostelOverview";
 
-const MessDisplay = dynamic(() => import("../hostel/MessDisplay"));
-const LaundryDisplay = dynamic(() => import("../hostel/LaundryDisplay"));
-const LeaveDisplay = dynamic(() => import("../hostel/LeaveDisplay"));
-const HostelCounsellingView = dynamic(() => import("../hostel/HostelCounsellingView"));
-const PaymentsTab = dynamic(() => import("../PaymentsTab"));
+const subpageLoading = (label: string) => {
+  const LoadingSubpage = () => <PageSkeleton label={`Loading ${label}`} tiles={0} rows={4} />;
+  LoadingSubpage.displayName = `Loading ${label}`;
+  return LoadingSubpage;
+};
+
+const MessDisplay = dynamic(() => import("../hostel/MessDisplay"), { loading: subpageLoading("mess menu") });
+const LaundryDisplay = dynamic(() => import("../hostel/LaundryDisplay"), { loading: subpageLoading("laundry") });
+const LeaveDisplay = dynamic(() => import("../hostel/LeaveDisplay"), { loading: subpageLoading("leave history") });
+const HostelCounsellingView = dynamic(() => import("../hostel/HostelCounsellingView"), {
+  loading: subpageLoading("hostel counselling"),
+});
+const PaymentsTab = dynamic(() => import("../PaymentsTab"), { loading: subpageLoading("hostel payments") });
 
 interface DashboardHostelFeatureProps {
   activeSubTab: string;

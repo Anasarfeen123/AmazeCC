@@ -8,6 +8,7 @@ import type { attendanceRes } from "@/types/data/attendance";
 import type { AllGradesRes } from "@/types/data/allgrades";
 import type { Settings } from "@/store/settingsAtoms";
 import type { Creds } from "../exams/courseHelpers";
+import { PageSkeleton } from "../shared/primitives/PageSkeleton";
 
 interface DashboardAcademicsFeatureProps {
   activeSubTab: string;
@@ -30,12 +31,7 @@ interface DashboardAcademicsFeatureProps {
 }
 
 function FeatureLoading() {
-  return (
-    <div className="min-h-40 space-y-4 p-4" role="status" aria-label="Loading academics">
-      <div className="h-6 w-32 animate-pulse rounded-lg bg-surface-tertiary " />
-      <div className="h-36 w-full animate-pulse rounded-2xl bg-surface-tertiary " />
-    </div>
-  );
+  return <PageSkeleton label="Loading academics" tiles={0} rows={4} />;
 }
 
 const CourseDashboard = dynamic(() => import("../exams/CourseDashboard"), { loading: FeatureLoading });

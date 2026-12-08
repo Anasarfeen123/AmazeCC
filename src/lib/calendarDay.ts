@@ -154,21 +154,35 @@ export type DayType = "instructional" | "semiholiday" | "nonInstructional" | "ho
 
 /** Shared day fills used by MonthGrid and Home's week strip. */
 export const CALENDAR_DAY_TINT: Record<DayType, string> = {
-  instructional: "cal-day-teaching",
-  semiholiday: "bg-warning-surface dark:bg-ochre",
-  nonInstructional: "cal-day-quiet",
-  holiday: "bg-success-surface dark:bg-mint",
-  other: "cal-day-quiet",
+  instructional: "bg-surface",
+  semiholiday: "bg-warning-surface",
+  nonInstructional: "bg-surface-secondary",
+  holiday: "bg-success-surface",
+  other: "bg-background",
+};
+
+/** Quiet edges keep the dense seven-column grid from looking like buttons in a row. */
+export const CALENDAR_DAY_EDGE: Record<DayType, string> = {
+  instructional: "border-border-muted",
+  semiholiday: "border-warning-foreground/35",
+  nonInstructional: "border-border-muted",
+  holiday: "border-success-foreground/35",
+  other: "border-border-muted",
 };
 
 /** Date number colors paired with the calendar's day fills. */
 export const CALENDAR_DAY_INK: Record<DayType, string> = {
   instructional: "text-text-heading",
-  semiholiday: "text-warning-foreground dark:text-obsidian",
-  nonInstructional: "text-primary",
-  holiday: "text-danger-foreground dark:text-obsidian",
-  other: "text-text-heading",
+  semiholiday: "text-warning-foreground",
+  nonInstructional: "text-text-muted",
+  holiday: "text-success-foreground",
+  other: "text-text-muted",
 };
+
+/** An exam is more urgent than the day type in both Calendar and Home. */
+export const CALENDAR_EXAM_TINT = "bg-danger-surface";
+export const CALENDAR_EXAM_EDGE = "border-danger-foreground/35";
+export const CALENDAR_EXAM_INK = "text-danger-foreground";
 
 export type DayClassRecord = {
   courseCode: string;

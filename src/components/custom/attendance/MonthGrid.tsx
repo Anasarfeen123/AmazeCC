@@ -2,12 +2,17 @@
 
 import { useMemo } from "react";
 import { AnimatePresence, m } from "framer-motion";
-import { cn } from "@amazecontinuityprojects/amazeui";
+import { cn, Skeleton } from "@amazecontinuityprojects/amazeui";
 import { ChipTabs, ToneDot, ToneLegend } from "../shared/primitives";
 import {
   dayMarkers,
+  CALENDAR_DAY_EDGE,
   CALENDAR_DAY_INK,
   CALENDAR_DAY_TINT,
+  CALENDAR_EXAM_EDGE,
+  CALENDAR_EXAM_INK,
+  CALENDAR_EXAM_TINT,
+  isExamDay,
   leadingBlanks,
   LEGEND_ITEMS,
   todayKey,
@@ -23,7 +28,7 @@ import {
 // date top-left and the day's first event written out (owner: the laptop
 // calendar was big empty boxes).
 const CELL =
-  "relative h-12 sm:h-14 lg:h-24 rounded-[10px] border-2 border-transparent flex flex-col items-center justify-center gap-1 lg:items-start lg:justify-start lg:gap-1.5 lg:p-2 lg:text-left transition-colors duration-150 cursor-pointer";
+  "relative h-12 sm:h-14 lg:h-24 rounded-[10px] border flex flex-col items-center justify-center gap-1 lg:items-start lg:justify-start lg:gap-1.5 lg:p-2 lg:text-left transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight focus-visible:ring-offset-2";
 
 const DAY_TYPE_TEXT: Record<CalendarDayModel["dayType"], string> = {
   instructional: "Instructional day",
@@ -33,8 +38,8 @@ const DAY_TYPE_TEXT: Record<CalendarDayModel["dayType"], string> = {
   other: "Not in the calendar",
 };
 
-/** Selected day: ink tile (same as the Home week strip); today: a primary ring. */
-const RING = "!bg-text-primary !text-background [&_span]:!text-background shadow-brutal-sm";
+/** Selected day: ink tile (same as Home); today: a distinct ochre ring. */
+const RING = "!bg-text-primary !text-background !border-border-ink [&_span]:!text-background shadow-brutal-sm";
 
 /**
  * The month grid.
@@ -120,16 +125,21 @@ export default function MonthGrid({
             const isToday = day.dateKey === today;
             const isSelected = day.dateKey === selectedDateKey;
             const markers = dayMarkers(day, hideAttendance);
+            const examDay = isExamDay(day);
+            const tint = examDay ? CALENDAR_EXAM_TINT : CALENDAR_DAY_TINT[day.dayType];
+            const edge = examDay ? CALENDAR_EXAM_EDGE : CALENDAR_DAY_EDGE[day.dayType];
+            const ink = examDay ? CALENDAR_EXAM_INK : CALENDAR_DAY_INK[day.dayType];
             const notable = day.events.filter((e) => e.kind !== "class" && e.kind !== "working");
             const eventCount = notable.length;
+            const accessibleDayType = examDay ? "Exam scheduled" : DAY_TYPE_TEXT[day.dayType];
 
             return (
               <button
                 key={day.dateKey}
                 type="button"
                 onClick={() => onSelectDay(day, month)}
-                title={`${formatDayLabel(day)} · ${DAY_TYPE_TEXT[day.dayType]}`}
-                aria-label={`${formatDayLabel(day)}, ${DAY_TYPE_TEXT[day.dayType]}${
+                title={`${formatDayLabel(day)} · ${accessibleDayType}`}
+                aria-label={`${formatDayLabel(day)}, ${accessibleDayType}${
                   eventCount ? `, ${eventCount} events` : ""
                 }${day.taskCount ? `, ${day.taskCount} tasks due` : ""}`}
                 // A day cell navigates, it does not toggle: `aria-current="date"`
@@ -137,17 +147,14 @@ export default function MonthGrid({
                 aria-current={isToday ? "date" : undefined}
                 className={cn(
                   CELL,
-                  CALENDAR_DAY_TINT[day.dayType],
+                  tint,
+                  edge,
                   isSelected && RING,
-                  isToday && !isSelected && "ring-2 ring-inset ring-primary",
-                  "hover:bg-surface-hover",
+                  isToday && !isSelected && "ring-2 ring-inset ring-highlight",
+                  "hover:brightness-[0.97] dark:hover:brightness-110",
                 )}
               >
-                <span
-                  className={cn("text-xs lg:text-sm font-bold font-outfit leading-none", CALENDAR_DAY_INK[day.dayType])}
-                >
-                  {day.date}
-                </span>
+                <span className={cn("text-xs lg:text-sm font-bold font-outfit leading-none", ink)}>{day.date}</span>
 
                 {/* Dots are the cell's second line. With one dot it sits in the
                     same optical position as the theory/lab grids; with three it
@@ -155,14 +162,9 @@ export default function MonthGrid({
                     worth opening. */}
                 {/* Laptops: the first event in words, "+N" for the rest. */}
                 {notable.length > 0 ? (
-                  <span
-                    className={cn(
-                      "hidden lg:block w-full truncate text-xs font-semibold leading-tight text-text-primary",
-                      (day.dayType === "holiday" || day.dayType === "semiholiday") && "dark:text-obsidian",
-                    )}
-                  >
+                  <span className={cn("hidden lg:block w-full truncate text-xs font-semibold leading-tight", ink)}>
                     {notable[0].title}
-                    {notable.length > 1 ? <span className="text-text-muted"> +{notable.length - 1}</span> : null}
+                    {notable.length > 1 ? <span className="font-normal"> +{notable.length - 1}</span> : null}
                   </span>
                 ) : null}
                 <span className={cn("flex items-center gap-0.5 h-1.5", notable.length > 0 && "lg:mt-auto")}>
@@ -181,7 +183,53 @@ export default function MonthGrid({
         </m.div>
       </AnimatePresence>
 
-      <ToneLegend items={LEGEND_ITEMS} />
+      <div className="space-y-2 pt-1">
+        <div className="space-y-1.5">
+          <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Day type</p>
+          <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs font-semibold text-text-secondary">
+            {[
+              ["bg-surface", "Teaching"],
+              ["bg-warning-surface", "Short day"],
+              ["bg-surface-secondary", "No classes"],
+              ["bg-background", "Not listed"],
+              ["bg-success-surface", "Holiday"],
+              ["bg-danger-surface", "Exam"],
+            ].map(([swatch, label]) => (
+              <span key={label} className="inline-flex items-center gap-1.5">
+                <span className={cn("h-3 w-3 rounded-[3px] border border-border-muted", swatch)} aria-hidden />
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Day markers</p>
+          <ToneLegend items={LEGEND_ITEMS} className="justify-start gap-x-3" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function MonthGridSkeleton() {
+  return (
+    <div className="space-y-3" role="status" aria-label="Loading academic calendar" aria-busy="true">
+      <div className="grid grid-cols-7 gap-1" aria-hidden>
+        {WEEKDAY_SHORT.map((day) => (
+          <div key={day} className="flex h-6 items-center justify-center">
+            <Skeleton className="h-3 w-6 rounded" />
+          </div>
+        ))}
+        {Array.from({ length: 35 }, (_, index) => (
+          <div key={index} className="flex h-12 items-center justify-center rounded-[10px] sm:h-14 lg:h-24">
+            <Skeleton className="h-full w-full rounded-[10px]" />
+          </div>
+        ))}
+      </div>
+      <div className="h-3 w-36" aria-hidden>
+        <Skeleton className="h-full w-full rounded" />
+      </div>
+      <span className="sr-only">Loading academic calendar…</span>
     </div>
   );
 }

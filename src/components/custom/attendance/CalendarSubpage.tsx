@@ -63,13 +63,13 @@ import { canonicalSeriesName } from "@/lib/examSeries";
 import { cycleTaskStatus, createTask, migrateCustomHomework } from "@/lib/tasksStorage";
 import { registeredEventsAtom, tasksAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
-import { unifiedAcademicsAtom } from "@/store";
+import { isReloadingAtom, unifiedAcademicsAtom } from "@/store";
 import type { NormalizedCourse } from "@/types/course";
 import { shouldShowProfilePhoto } from "@/lib/settingsVisibility";
 import { storage } from "@/lib/storage";
 import type { EventHubRegistration } from "@/types/data/eventhub";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import MonthGrid from "./MonthGrid";
+import MonthGrid, { MonthGridSkeleton } from "./MonthGrid";
 import DayDetailSheet from "./DayDetailSheet";
 import MoodleConnectSheet from "./MoodleConnectSheet";
 import TaskEditSheet from "../tasks/TaskEditSheet";
@@ -234,6 +234,7 @@ export default function CalendarSubpage({
     return () => window.clearInterval(timer);
   }, []);
   const [reloading, setReloading] = useState(false);
+  const globalReloading = useAtomValue(isReloadingAtom);
   const registeredEvents = useAtomValue(registeredEventsAtom);
   const settings = useAtomValue(settingsAtom);
   // Privacy mode covers Home and the sidebar only (owner): real values here.
@@ -513,12 +514,26 @@ export default function CalendarSubpage({
    * a real `onChange`, never on mount, so it cannot duplicate the sync the app
    * already does on startup.
    */
+  const requestCalendar = useCallback(
+    async (calendarType: CalendarTypeKey) => {
+      setReloading(true);
+      try {
+        await handleCalendarFetch(calendarType);
+      } catch {
+        // Keep the empty state available if VTOP cannot provide a calendar.
+      } finally {
+        setReloading(false);
+      }
+    },
+    [handleCalendarFetch],
+  );
+
   const handleTypeChange = useCallback(
     (next: CalendarTypeKey) => {
       setType(next);
-      handleCalendarFetch(next);
+      void requestCalendar(next);
     },
-    [handleCalendarFetch],
+    [requestCalendar],
   );
 
   // ---- Chrome ------------------------------------------------------------
@@ -527,8 +542,7 @@ export default function CalendarSubpage({
     <>
       <IconButton
         onClick={() => {
-          setReloading(true);
-          Promise.resolve(handleCalendarFetch(type)).finally(() => setReloading(false));
+          void requestCalendar(type);
         }}
         disabled={reloading}
         title="Reload academic calendar"
@@ -572,6 +586,14 @@ export default function CalendarSubpage({
 
   // ---- Empty state -------------------------------------------------------
 
+  if (months.length === 0 && (reloading || globalReloading)) {
+    return (
+      <PageShell {...shellProps}>
+        <MonthGridSkeleton />
+      </PageShell>
+    );
+  }
+
   if (months.length === 0) {
     return (
       <PageShell {...shellProps}>
@@ -582,7 +604,7 @@ export default function CalendarSubpage({
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <SelectField value={type} onChange={handleTypeChange} options={CALENDAR_OPTIONS} />
-              <GhostButton onClick={() => handleCalendarFetch(type)}>
+              <GhostButton onClick={() => void requestCalendar(type)} disabled={reloading}>
                 <RefreshCcw className="w-3.5 h-3.5" />
                 Load calendar
               </GhostButton>

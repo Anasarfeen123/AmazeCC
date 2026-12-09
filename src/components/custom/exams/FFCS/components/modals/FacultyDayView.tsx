@@ -1,7 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Clock, MapPin } from "lucide-react";
+import { AnimatePresence } from "framer-motion";
+import { ChevronRight, Clock, MapPin } from "lucide-react";
+import type { Cell } from "@/lib/buildBands";
+import { DAYS } from "@/lib/ffcsConstants";
+import { courseAccent } from "@/lib/courseColors";
+import SlotDetailSheet from "../../../../timetable/SlotDetailSheet";
 import type { AddedCourse, TimetablePeriod } from "@/lib/ffcsTypes";
 
 /**
@@ -36,6 +41,7 @@ interface Entry {
   end: number;
   slots: string[];
   course: AddedCourse;
+  half: Cell["half"];
 }
 
 export function entriesForDay(
@@ -45,12 +51,13 @@ export function entriesForDay(
 ): Entry[] {
   const raw: Entry[] = [];
   for (const p of [...periods.theory, ...periods.lab]) {
-    const slot = (p as unknown as { days?: Record<string, string> }).days?.[day];
-    if (!slot) continue;
-    const start = minutes(String((p as unknown as { start: string }).start));
-    const end = minutes(String((p as unknown as { end: string }).end));
+    const slot = p.days?.[day];
+    if (!slot || !p.start || !p.end) continue;
+    const start = minutes(p.start);
+    const end = minutes(p.end);
+    const half = periods.lab.includes(p) ? "lab" : "theory";
     for (const c of courses) {
-      if ((c.slots ?? []).includes(slot)) raw.push({ start, end, slots: [slot], course: c });
+      if (c.slots.includes(slot)) raw.push({ start, end, slots: [slot], course: c, half });
     }
   }
   raw.sort((a, b) => a.start - b.start);
@@ -58,7 +65,7 @@ export function entriesForDay(
   const out: Entry[] = [];
   for (const e of raw) {
     const prev = out[out.length - 1];
-    if (prev && prev.course.id === e.course.id && e.start - prev.end <= 10) {
+    if (prev && prev.course.id === e.course.id && prev.half === e.half && e.start - prev.end <= 10) {
       prev.end = Math.max(prev.end, e.end);
       prev.slots.push(...e.slots);
     } else out.push({ ...e, slots: [...e.slots] });
@@ -66,13 +73,12 @@ export function entriesForDay(
   return out;
 }
 
-export default function FacultyDayView({
-  courses,
-  periods,
-}: {
+type FacultyScheduleProps = {
   courses: AddedCourse[];
   periods: { theory: TimetablePeriod[]; lab: TimetablePeriod[] };
-}) {
+};
+
+export default function FacultyDayView({ courses, periods }: FacultyScheduleProps) {
   const byDay = useMemo(
     () => Object.fromEntries(DAY_CHIPS.map((d) => [d.id, entriesForDay(d.id, courses, periods)])),
     [courses, periods],
@@ -150,6 +156,84 @@ export default function FacultyDayView({
           ))}
         </ol>
       )}
+    </div>
+  );
+}
+
+const agendaTime = (time: number) => `${Math.floor(time / 60)}:${String(time % 60).padStart(2, "0")}`;
+
+export function FacultyWeekAgenda({ courses, periods }: FacultyScheduleProps) {
+  const [activeCell, setActiveCell] = useState<Cell | null>(null);
+  const agenda = useMemo(
+    () => DAYS.map((day) => ({ ...day, entries: entriesForDay(day.id, courses, periods) })),
+    [courses, periods],
+  );
+
+  return (
+    <div className="min-w-0 space-y-3" role="region" aria-label="Weekly agenda">
+      {agenda.map((day) => (
+        <section key={day.id} className="space-y-1">
+          <h3 className="px-1 font-title text-sm font-extrabold text-text-heading">{day.name}</h3>
+          {day.entries.length ? (
+            <ol className="divide-y divide-border-muted rounded-[10px] border border-border-muted bg-surface">
+              {day.entries.map((entry, index) => (
+                <li key={`${entry.course.id}-${entry.start}-${index}`}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveCell({
+                        dayId: day.id,
+                        bandIndex: index,
+                        bandCount: entry.slots.length,
+                        label: entry.slots.join("+"),
+                        shortLabel: entry.slots[0],
+                        slots: entry.slots,
+                        course: entry.course,
+                        half: entry.half,
+                        kind: "course",
+                        blocked: false,
+                        partiallyBlocked: false,
+                        inGap: false,
+                        shadowed: [],
+                        startMin: entry.start,
+                        endMin: entry.end,
+                      })
+                    }
+                    className="grid min-h-11 w-full min-w-0 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-[9px] border-s-[3px] px-2 py-2 text-left hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                    style={{ borderInlineStartColor: courseAccent(entry.course.code) }}
+                  >
+                    <span className="w-[5.25rem] whitespace-nowrap text-xs font-bold tabular-nums text-text-heading">
+                      {agendaTime(entry.start)}–{agendaTime(entry.end)}
+                    </span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="block text-sm font-bold leading-tight text-text-heading">
+                        {entry.course.title || entry.course.code}
+                      </span>
+                      <span className="block pt-0.5 text-xs text-text-muted">
+                        {entry.course.code} · {entry.slots.join("+")} · {entry.course.venue || "TBA"}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="px-1 text-xs text-text-muted">No classes.</p>
+          )}
+        </section>
+      ))}
+      <AnimatePresence>
+        {activeCell && (
+          <SlotDetailSheet
+            cell={activeCell}
+            dayName={DAYS.find((day) => day.id === activeCell.dayId)?.name ?? activeCell.dayId}
+            onClose={() => setActiveCell(null)}
+            backdropZIndex={400}
+            panelZIndex={400}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

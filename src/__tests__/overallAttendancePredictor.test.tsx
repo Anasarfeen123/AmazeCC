@@ -1,0 +1,71 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import OverallAttendancePredictor from "@/components/custom/attendance/OverallAttendancePredictor";
+
+vi.mock("@/store", async () => {
+  const { atom } = await import("jotai");
+  return { unifiedAcademicsAtom: atom(null) };
+});
+vi.mock("@/components/custom/shared/primitives", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/custom/shared/primitives")>()),
+  PageShell: ({ children }) => <main>{children}</main>,
+}));
+
+afterEach(() => vi.useRealTimers());
+
+describe("Skip predictor modes", () => {
+  it("shows course-specific projections, validates input, and restores the date simulation", async () => {
+    vi.setSystemTime(new Date(2030, 0, 7, 12)); // Monday
+    const course = {
+      courseCode: "TEST101",
+      courseTitle: "Data Structures",
+      courseType: "Embedded Theory",
+      slotName: "A1",
+      attendedClasses: 7,
+      totalClasses: 10,
+    };
+    const { unmount } = render(
+      <OverallAttendancePredictor
+        attendanceData={[course]}
+        dayCardsMap={{ MON: [{ courseCode: course.courseCode }], FRI: [{ courseCode: course.courseCode }] }}
+        analyzeCalendars={[
+          {
+            month: "January 2030",
+            days: [
+              { date: 7, weekday: "Monday", type: "working" },
+              { date: 11, weekday: "Friday", type: "working" },
+              { date: 14, weekday: "Monday", type: "holiday" },
+            ],
+          },
+        ]}
+      />,
+    );
+    const dateMode = screen.getByRole("button", { name: "By date" });
+    const countMode = screen.getByRole("button", { name: "By count" });
+    fireEvent.click(screen.getByRole("button", { name: /skip fridays/i }));
+    const projected = () => screen.getByText("Projected").nextElementSibling.textContent;
+    expect(projected()).toBe("66.67%");
+
+    fireEvent.click(countMode);
+    const input = screen.getByRole("textbox", { name: /upcoming classes to skip/i });
+    const countProjected = () => screen.getByText("Predicted attendance").nextElementSibling.textContent;
+    expect(screen.getByRole("button", { name: "Course" }).textContent).toContain("TEST101");
+    expect(screen.getByText("Current attendance").nextElementSibling.textContent).toBe("70.00%");
+    expect(screen.getByText("Remaining classes").nextElementSibling.textContent).toBe("2");
+    expect(countProjected()).toBe("75.00%");
+    fireEvent.change(input, { target: { value: "1" } });
+    expect(countProjected()).toBe("66.67%");
+    expect(screen.getByText(/attend 5 class sessions/i)).toBeDefined();
+    fireEvent.change(input, { target: { value: "3" } });
+    expect(screen.getByRole("alert").textContent).toMatch(/only 2 classes remain/i);
+    expect(countProjected()).toBe("—");
+    fireEvent.change(input, { target: { value: "1.5" } });
+    expect(screen.getByRole("alert").textContent).toMatch(/whole number/i);
+    fireEvent.change(input, { target: { value: "2" } });
+    fireEvent.click(dateMode);
+    expect(projected()).toBe("66.67%");
+    fireEvent.click(countMode);
+    expect(countProjected()).toBe("58.33%");
+    await act(async () => unmount());
+  });
+});

@@ -344,6 +344,8 @@ export type ScheduleInput = {
   dateStates: DayStates | null | undefined;
   /** Dates skipped for *this* subject. */
   skips: ReadonlySet<number>;
+  /** When set, count upcoming absences independently of date overrides. */
+  skipCount?: number;
   ceiling: Date | null;
   lockDate: Date | null;
   threshold: number;
@@ -364,6 +366,7 @@ export type ScheduleResult = {
   predictedPct: number;
   deltaPct: number;
   safeBunks: number;
+  /** Additional sessions needed after the projected window (date) or after the planned skips (count). */
   classesNeeded: number;
   isLab: boolean;
   skippedCount: number;
@@ -453,10 +456,10 @@ export function projectCourse(input: ScheduleInput): ScheduleResult {
     currentPct,
     meetingDays,
     isLab,
-    skippedCount: skips?.size ?? 0,
+    skippedCount: input.skipCount === undefined ? (skips?.size ?? 0) : 0,
   };
 
-  if (meetingDays.length === 0) {
+  if (meetingDays.length === 0 && input.skipCount === undefined) {
     return {
       ...base,
       futureDays: 0,
@@ -503,6 +506,10 @@ export function projectCourse(input: ScheduleInput): ScheduleResult {
     if (state === 1) missedDays++;
   }
 
+  if (input.skipCount !== undefined) {
+    missedDays = Number.isSafeInteger(input.skipCount) ? Math.max(0, Math.min(futureDays, input.skipCount)) : 0;
+  }
+
   // A lab session is two hours, so scale both sides.
   const weight = isLab ? 2 : 1;
   const futureClasses = futureDays * weight;
@@ -519,16 +526,20 @@ export function projectCourse(input: ScheduleInput): ScheduleResult {
     if (predictedPct >= threshold) {
       const raw = Math.floor((predictedAttended - ratio * predictedTotal) / ratio);
       safeBunks = Math.max(0, isLab ? Math.floor(raw / weight) : raw);
-    } else {
-      const raw = Math.ceil((ratio * predictedTotal - predictedAttended) / (1 - ratio));
-      classesNeeded = Math.max(0, isLab ? Math.ceil(raw / weight) : raw);
     }
+    const recoveryAttended = input.skipCount === undefined ? predictedAttended : attended;
+    const recoveryTotal = input.skipCount === undefined ? predictedTotal : total + missedClasses;
+    classesNeeded = Math.max(
+      0,
+      Math.ceil((threshold * recoveryTotal - 100 * recoveryAttended) / ((100 - threshold) * weight)),
+    );
   }
 
   return {
     ...base,
     futureDays,
     missedDays,
+    skippedCount: input.skipCount === undefined ? base.skippedCount : missedDays,
     predictedAttended,
     predictedTotal,
     predictedPct,

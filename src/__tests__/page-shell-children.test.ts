@@ -63,11 +63,8 @@ const EXPECTED: ReadonlyArray<{
   },
   {
     file: "src/components/custom/attendance/OverallAttendancePredictor.tsx",
-    // Summary panel, lock explainer, Target + Count until, What if,
-    // calendar card, course menu, info card. The lock explainer is a
-    // sibling paragraph, not nested inside the summary grid it explains.
-    // The day simulator is conditional: hidden with no working days left.
-    shells: [["div:div", "p:div", "div:div", "div:div", "cond&&", "div:stack", "div:stack"]],
+    // Mode selector, date-only summary, lock explainer, shared selectors, and active simulation.
+    shells: [["SegmentedControl:control", "cond&&", "p:div", "div:div", "ternary"]],
     branches: [],
   },
   {

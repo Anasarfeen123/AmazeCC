@@ -33,6 +33,7 @@ import {
   type SimulationMode,
 } from "@/lib/attendancePredictor";
 import { Calendar, ChevronLeft, ChevronRight, RotateCcw, Search, BookOpen, Snowflake, Zap } from "lucide-react";
+import { SegmentedControl } from "../shared/primitives/Controls";
 import { clickable } from "@/lib/a11y";
 
 /** The four attendance targets the picker offers, and their option values. */
@@ -164,7 +165,11 @@ export default function OverallAttendancePredictor({
    * Structures and nothing else on the timetable.
    */
   const [courseSkips, setCourseSkips] = useState<CourseDateSkips>({});
-  const [skipCountInputs, setSkipCountInputs] = useState<Record<string, string>>({});
+  const [predictionView, setPredictionView] = useState<"date" | "count">("date");
+  const [countCourseIndex, setCountCourseIndex] = useState("0");
+  const [skipCountInput, setSkipCountInput] = useState("0");
+  const countMode = predictionView === "count";
+  const skipCount = /^\d+$/.test(skipCountInput) ? Number(skipCountInput) : NaN;
   // Active calendar month index
   const [monthIdx, setMonthIdx] = useState<number>(0);
   // Search and Filter
@@ -309,7 +314,7 @@ export default function OverallAttendancePredictor({
   const predictions: Prediction[] = useMemo(() => {
     const validCourses = normalizedAttendance.filter((c) => isProjectableCourse(c));
 
-    return validCourses.map((c) => {
+    return validCourses.map((c, index) => {
       const isLab = isLabCourse(c);
       const ceiling = courseCeiling(mode, isLab, impDates);
       const lockDate = courseLockDate(mode, isLab, impDates);
@@ -321,6 +326,7 @@ export default function OverallAttendancePredictor({
         effectiveMap: effectiveDayMap,
         dateStates,
         skips: skipSetFor(courseSkips, c.courseCode),
+        skipCount: countMode ? (String(index) === countCourseIndex ? skipCount : 0) : undefined,
         ceiling,
         lockDate,
         threshold: targetThreshold,
@@ -359,6 +365,9 @@ export default function OverallAttendancePredictor({
     courseSkips,
     targetThreshold,
     today,
+    countMode,
+    countCourseIndex,
+    skipCount,
   ]);
 
   const overallStats = useMemo(
@@ -431,119 +440,16 @@ export default function OverallAttendancePredictor({
     [milestoneOptions, mode],
   );
 
+  const countCourse = predictions[Number(countCourseIndex)];
+  const countInputError = !Number.isSafeInteger(skipCount)
+    ? "Enter a whole number of zero or more."
+    : countCourse && skipCount > countCourse.futureClasses
+      ? `Only ${countCourse.futureClasses} ${countCourse.isLab ? "lab sessions" : "classes"} remain in this window.`
+      : null;
   const lockedNow = predictions.filter((p) => p.locked).length;
 
-  return (
-    <PageShell
-      syncedOps={["attendanceMarks"]}
-      eyebrow="Attendance"
-      title="Skip predictor"
-      subtitle={
-        <>
-          Projected <span data-private="attendance">{formatPct(overallStats.predictedPct, decimalValues)}%</span> ·
-          target {targetThreshold}%
-        </>
-      }
-      onBack={onBack}
-      actions={
-        <>
-          <GhostButton onClick={handleResetAll} title="Reset all simulated leaves and skips">
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset</span>
-          </GhostButton>
-        </>
-      }
-    >
-      {/* One compact panel, not a tile plus a 6-slide carousel (owner: too dense). */}
-      <div className="grid grid-cols-3 divide-x-2 divide-border-ink rounded-[14px] border-2 border-border-ink bg-surface shadow-brutal-sm">
-        {[
-          {
-            label: "Projected",
-            value: `${formatPct(overallStats.predictedPct, decimalValues)}%`,
-            sub: `now ${formatPct(overallStats.currentPct, decimalValues)}%`,
-            tone: overallStats.predictedPct >= targetThreshold ? "text-success-foreground" : "text-danger-foreground",
-          },
-          { label: "Can skip", value: String(overallStats.totalSafeBunks), sub: "classes", tone: "text-text-heading" },
-          {
-            label: "At risk",
-            value: String(overallStats.atRiskCount),
-            sub: overallStats.atRiskCount === 1 ? "course" : "courses",
-            tone: overallStats.atRiskCount > 0 ? "text-danger-foreground" : "text-text-heading",
-          },
-        ].map((f) => (
-          <div key={f.label} className="min-w-0 px-3 py-3">
-            <p className="font-label text-xs font-semibold text-text-muted">{f.label}</p>
-            <p data-private="attendance" className={`mt-1 font-display text-2xl font-bold leading-none ${f.tone}`}>
-              {f.value}
-            </p>
-            <p className="mt-1 truncate text-xs text-text-muted">{f.sub}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* The lock the reader is currently projecting against, spelled out. */}
-      <p className="px-1 -mt-1 flex items-start gap-2 text-xs leading-relaxed text-text-muted font-medium">
-        <Snowflake className="h-3.5 w-3.5 shrink-0 mt-px" />
-        <span>
-          {mode === "CAT1" || mode === "CAT2" ? (
-            <>
-              Attendance freezes <strong>{CAT_LOCK_OFFSET_DAYS} days before</strong>{" "}
-              {mode === "CAT1" ? "CAT I" : "CAT II"}
-              {activeMilestone.date ? <> — {formatShortDate(activeMilestone.date)}</> : null}. Classes from that day on
-              are not counted.
-            </>
-          ) : mode === "LID" || mode === "ALL" ? (
-            <>
-              Labs lock{impDates.lidLabDate ? <> {formatShortDate(impDates.lidLabDate)}</> : " at LID"}, theory
-              {impDates.lidTheoryDate ? <> {formatShortDate(impDates.lidTheoryDate)}</> : " at LID"}
-              {lockedNow > 0 ? ` · ${lockedNow} course${lockedNow === 1 ? "" : "s"} frozen` : null}.
-            </>
-          ) : (
-            <>Every scheduled working day is projected.</>
-          )}
-        </span>
-      </p>
-
-      {/* ── TARGET + COUNT UNTIL dropdowns; WHAT IF as two small actions (owner) ── */}
-      <div className="grid grid-cols-2 gap-3">
-        <label className="min-w-0 space-y-1">
-          <span className="block px-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
-            Target
-          </span>
-          <SelectField<TargetThresholdOption>
-            aria-label="Target attendance"
-            size="md"
-            searchable={false}
-            value={String(targetThreshold) as TargetThresholdOption}
-            options={THRESHOLD_OPTIONS.map((th) => ({ value: String(th) as TargetThresholdOption, label: `${th}%` }))}
-            onChange={(next) => {
-              const th = Number(next);
-              setTargetThreshold(th);
-              setSettings((prev) => ({ ...prev, targetAttendance: th }));
-            }}
-          />
-        </label>
-        <label className="min-w-0 space-y-1">
-          <span className="block px-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
-            Count until
-          </span>
-          <SelectField<SimulationMode>
-            aria-label="Count until"
-            size="md"
-            searchable={false}
-            value={mode}
-            options={milestoneOptions
-              .filter((o) => o.available)
-              .map((o) => ({
-                value: o.id as SimulationMode,
-                label: o.date
-                  ? `${o.label} (${o.date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })})`
-                  : o.label,
-              }))}
-            onChange={(next) => setMode(next)}
-          />
-        </label>
-      </div>
+  const dateSimulation = !countMode && (
+    <>
       <div className="-mt-1 flex flex-wrap items-center gap-2 px-1">
         <span className="font-label text-xs font-semibold text-text-muted">What if</span>
         <button
@@ -759,7 +665,7 @@ export default function OverallAttendancePredictor({
                 return (
                   <div key={course.courseCode} className={expanded ? "rounded-[10px] bg-surface-secondary" : ""}>
                     {/* One compact line per part, like the Marks list: part,
-                      detail, projected %, thin bar (owner: make it smaller). */}
+                  detail, projected %, thin bar (owner: make it smaller). */}
                     <button
                       type="button"
                       onClick={() => setOpenSubject(expanded ? null : course)}
@@ -832,27 +738,6 @@ export default function OverallAttendancePredictor({
                                 ? "A lab session counts as two hours, so skipping one costs two classes."
                                 : "Skipped dates count as absent for this subject only — nothing else on the timetable moves."}
                             </p>
-                            <label className="mb-2 flex flex-wrap items-center gap-2 px-1 text-xs font-semibold text-text-heading">
-                              <span>What if I skip</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={dates.length}
-                                inputMode="numeric"
-                                aria-label={`Number of upcoming ${course.isLab ? "lab sessions" : "classes"} to skip for ${course.courseCode}`}
-                                value={skipCountInputs[course.courseCode] ?? String(course.skippedCount)}
-                                onChange={(event) => {
-                                  const raw = event.target.value;
-                                  setSkipCountInputs((prev) => ({ ...prev, [course.courseCode]: raw }));
-                                  const count = Math.max(0, Math.min(dates.length, Number.parseInt(raw, 10) || 0));
-                                  const next: Record<number, true> = {};
-                                  dates.slice(0, count).forEach((date) => (next[date.getTime()] = true));
-                                  setCourseSkips((prev) => ({ ...prev, [course.courseCode]: next }));
-                                }}
-                                className="h-10 w-16 rounded-[8px] border border-border-muted bg-surface px-2 text-center text-sm font-bold tabular-nums text-text-primary focus-visible:outline-2 focus-visible:outline-primary"
-                              />
-                              <span>{course.isLab ? "lab sessions" : "classes"}?</span>
-                            </label>
                             <ListShell>
                               {dates.map((date) => {
                                 const time = date.getTime();
@@ -990,6 +875,226 @@ export default function OverallAttendancePredictor({
           </div>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <PageShell
+      syncedOps={["attendanceMarks"]}
+      eyebrow="Attendance"
+      title="Skip predictor"
+      subtitle={
+        countMode ? (
+          "What if I skip N classes?"
+        ) : (
+          <>
+            Projected <span data-private="attendance">{formatPct(overallStats.predictedPct, decimalValues)}%</span> ·
+            target {targetThreshold}%
+          </>
+        )
+      }
+      onBack={onBack}
+      actions={
+        <>
+          <GhostButton onClick={countMode ? () => setSkipCountInput("0") : handleResetAll} title="Reset simulation">
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Reset</span>
+          </GhostButton>
+        </>
+      }
+    >
+      <SegmentedControl
+        grow
+        options={[
+          { value: "date", label: "By date" },
+          { value: "count", label: "By count" },
+        ]}
+        value={predictionView}
+        onChange={setPredictionView}
+      />
+      {/* One compact panel, not a tile plus a 6-slide carousel (owner: too dense). */}
+      {!countMode && (
+        <div className="grid grid-cols-3 divide-x-2 divide-border-ink rounded-[14px] border-2 border-border-ink bg-surface shadow-brutal-sm">
+          {[
+            {
+              label: "Projected",
+              value: `${formatPct(overallStats.predictedPct, decimalValues)}%`,
+              sub: `now ${formatPct(overallStats.currentPct, decimalValues)}%`,
+              tone: overallStats.predictedPct >= targetThreshold ? "text-success-foreground" : "text-danger-foreground",
+            },
+            {
+              label: "Can skip",
+              value: String(overallStats.totalSafeBunks),
+              sub: "classes",
+              tone: "text-text-heading",
+            },
+            {
+              label: "At risk",
+              value: String(overallStats.atRiskCount),
+              sub: overallStats.atRiskCount === 1 ? "course" : "courses",
+              tone: overallStats.atRiskCount > 0 ? "text-danger-foreground" : "text-text-heading",
+            },
+          ].map((f) => (
+            <div key={f.label} className="min-w-0 px-3 py-3">
+              <p className="font-label text-xs font-semibold text-text-muted">{f.label}</p>
+              <p data-private="attendance" className={`mt-1 font-display text-2xl font-bold leading-none ${f.tone}`}>
+                {f.value}
+              </p>
+              <p className="mt-1 truncate text-xs text-text-muted">{f.sub}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* The lock the reader is currently projecting against, spelled out. */}
+      <p className="px-1 -mt-1 flex items-start gap-2 text-xs leading-relaxed text-text-muted font-medium">
+        <Snowflake className="h-3.5 w-3.5 shrink-0 mt-px" />
+        <span>
+          {mode === "CAT1" || mode === "CAT2" ? (
+            <>
+              Attendance freezes <strong>{CAT_LOCK_OFFSET_DAYS} days before</strong>{" "}
+              {mode === "CAT1" ? "CAT I" : "CAT II"}
+              {activeMilestone.date ? <> — {formatShortDate(activeMilestone.date)}</> : null}. Classes from that day on
+              are not counted.
+            </>
+          ) : mode === "LID" || mode === "ALL" ? (
+            <>
+              Labs lock{impDates.lidLabDate ? <> {formatShortDate(impDates.lidLabDate)}</> : " at LID"}, theory
+              {impDates.lidTheoryDate ? <> {formatShortDate(impDates.lidTheoryDate)}</> : " at LID"}
+              {lockedNow > 0 ? ` · ${lockedNow} course${lockedNow === 1 ? "" : "s"} frozen` : null}.
+            </>
+          ) : (
+            <>Every scheduled working day is projected.</>
+          )}
+        </span>
+      </p>
+
+      {/* ── TARGET + COUNT UNTIL dropdowns; WHAT IF as two small actions (owner) ── */}
+      <div className="grid grid-cols-2 gap-3">
+        <label className="min-w-0 space-y-1">
+          <span className="block px-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+            Target
+          </span>
+          <SelectField<TargetThresholdOption>
+            aria-label="Target attendance"
+            size="md"
+            searchable={false}
+            value={String(targetThreshold) as TargetThresholdOption}
+            options={THRESHOLD_OPTIONS.map((th) => ({ value: String(th) as TargetThresholdOption, label: `${th}%` }))}
+            onChange={(next) => {
+              const th = Number(next);
+              setTargetThreshold(th);
+              setSettings((prev) => ({ ...prev, targetAttendance: th }));
+            }}
+          />
+        </label>
+        <label className="min-w-0 space-y-1">
+          <span className="block px-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+            Count until
+          </span>
+          <SelectField<SimulationMode>
+            aria-label="Count until"
+            size="md"
+            searchable={false}
+            value={mode}
+            options={milestoneOptions
+              .filter((o) => o.available)
+              .map((o) => ({
+                value: o.id as SimulationMode,
+                label: o.date
+                  ? `${o.label} (${o.date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })})`
+                  : o.label,
+              }))}
+            onChange={(next) => setMode(next)}
+          />
+        </label>
+      </div>
+      {countMode ? (
+        countCourse ? (
+          <section className="min-w-0 space-y-4 rounded-[14px] border-2 border-border-ink bg-surface p-3 sm:p-4">
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-semibold text-text-muted">Course</p>
+              <SelectField
+                aria-label="Course"
+                value={countCourseIndex}
+                options={predictions.map((course, index) => ({
+                  value: String(index),
+                  label: `${course.courseCode} · ${course.courseTitle} (${course.isLab ? "Lab" : "Theory"})`,
+                }))}
+                onChange={(value) => {
+                  setCountCourseIndex(value);
+                  setSkipCountInput("0");
+                }}
+              />
+            </div>
+            <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text-heading">
+              Upcoming {countCourse.isLab ? "lab sessions" : "classes"} to skip
+              <input
+                type="text"
+                inputMode="numeric"
+                value={skipCountInput}
+                aria-invalid={Boolean(countInputError)}
+                aria-describedby={
+                  countInputError ? "skip-count-error" : countCourse.isLab ? "skip-lab-weight" : undefined
+                }
+                onChange={(event) => setSkipCountInput(event.target.value)}
+                className="h-11 w-20 rounded-[8px] border border-border-muted bg-surface px-2 text-center font-bold tabular-nums text-text-primary"
+              />
+            </label>
+            {countInputError && (
+              <p id="skip-count-error" role="alert" className="text-sm text-danger-foreground">
+                {countInputError}
+              </p>
+            )}
+            {countCourse.isLab && (
+              <p id="skip-lab-weight" className="text-xs text-text-muted">
+                One lab session counts as two attendance hours.
+              </p>
+            )}
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3" aria-live="polite">
+              <div>
+                <dt>Current attendance</dt>
+                <dd className="font-bold" data-private="attendance">
+                  {formatPct(countCourse.currentPct, decimalValues)}%
+                </dd>
+              </div>
+              <div>
+                <dt>Predicted attendance</dt>
+                <dd className="font-bold" data-private="attendance">
+                  {countInputError ? "—" : `${formatPct(countCourse.predictedPct, decimalValues)}%`}
+                </dd>
+              </div>
+              <div>
+                <dt>Remaining {countCourse.isLab ? "lab sessions" : "classes"}</dt>
+                <dd className="font-bold">{countCourse.futureClasses}</dd>
+              </div>
+            </dl>
+            {!countInputError && (
+              <div aria-live="polite" data-private="attendance" className="space-y-1 text-sm">
+                {countCourse.predictedPct >= targetThreshold ? (
+                  <p className="font-bold text-success-foreground">Meets the {targetThreshold}% target.</p>
+                ) : (
+                  <p className="font-bold text-danger-foreground">Below the {targetThreshold}% target.</p>
+                )}
+                {countCourse.classesNeeded > 0 && (
+                  <p className="text-text-muted">
+                    Attend {countCourse.classesNeeded} {countCourse.isLab ? "lab" : "class"}{" "}
+                    {countCourse.classesNeeded === 1 ? "session" : "sessions"} after the planned skips to reach{" "}
+                    {targetThreshold}%.
+                    {countCourse.classesNeeded > countCourse.futureClasses - skipCount &&
+                      " There aren’t enough sessions left in this window."}
+                  </p>
+                )}
+                {countCourse.locked && <p className="text-text-muted">Attendance is frozen for this window.</p>}
+              </div>
+            )}
+          </section>
+        ) : (
+          <EmptyPanel title="No courses to project" />
+        )
+      ) : (
+        dateSimulation
+      )}
     </PageShell>
   );
 }

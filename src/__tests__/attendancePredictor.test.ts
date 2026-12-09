@@ -351,6 +351,41 @@ const projectTheory = (over: Partial<Parameters<typeof projectCourse>[0]> = {}) 
   });
 
 describe("projectCourse", () => {
+  it("keeps count simulations independent from whole-day and per-course date skips", () => {
+    const skips = new Set([futureDays[0].date.getTime()]);
+    const dateStates = { [futureDays[1].date.getTime()]: 1 as const };
+    expect(projectTheory({ skips, dateStates }).missedDays).toBe(2);
+    expect(projectTheory({ skips, dateStates, skipCount: 0 }).predictedAttended).toBe(26);
+    const count = projectTheory({ skips, dateStates, skipCount: 3 });
+    expect(count.predictedPct).toBeCloseTo((23 / 31) * 100);
+    expect(count.classesNeeded).toBe(4);
+    expect(count.futureDays - count.missedDays).toBe(3);
+  });
+
+  it.each([-1, 1.5, NaN, Infinity])("ignores invalid numerical skip counts (%s)", (skipCount) => {
+    expect(projectTheory({ skipCount }).missedDays).toBe(0);
+  });
+
+  it("limits the numerical skip to sessions before the freeze and respects a lab's weight", () => {
+    const lockDate = ymd(2026, 8, 3); // Thursday lab falls on the lock date.
+    const workingDays = [...labDays, day(lockDate)];
+    const result = projectTheory({
+      course: labCourse,
+      workingDays,
+      effectiveMap: buildEffectiveDayMap(workingDays),
+      lockDate,
+      skipCount: 10,
+    });
+    expect(result).toMatchObject({
+      futureDays: 3,
+      missedDays: 3,
+      predictedAttended: 12,
+      predictedTotal: 21,
+      classesNeeded: 8,
+    });
+    expect(projectTheory({ lockDate: futureDays[0].date, skipCount: 1 }).missedDays).toBe(0);
+  });
+
   it("counts only the days the course actually meets", () => {
     const r = projectTheory();
     expect(r.meetingDays.sort()).toEqual(["FRI", "MON", "WED"]);

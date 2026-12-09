@@ -36,6 +36,21 @@ describe("HomeNudge", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("lays out the message, dismiss control, and wrapping actions in separate grid rows", () => {
+    const semester = "Winter " + "LongSemesterName".repeat(8);
+    render(
+      <HomeNudge currentSemesterId={semester} viewingSemesterId={semester + " previous"} onSwitchSemester={vi.fn()} />,
+    );
+    const notice = screen.getByRole("status");
+    const message = notice.querySelector("p");
+    const dismiss = screen.getByRole("button", { name: /dismiss/i });
+    const action = screen.getByRole("button", { name: /switch to/i });
+    expect(Array.from(notice.children)).toEqual([message, dismiss, action.parentElement]);
+    expect(message.classList.contains("[overflow-wrap:anywhere]")).toBe(true);
+    expect(action.classList.contains("[overflow-wrap:anywhere]")).toBe(true);
+    expect(action.parentElement.classList.contains("flex-wrap")).toBe(true);
+  });
+
   it("comes back after the snooze ends", () => {
     store.set("amazecc.nudge.semester", String(Date.now() - 1000));
     render(<HomeNudge currentSemesterId="CH20262701" viewingSemesterId="CH20252605" onSwitchSemester={vi.fn()} />);

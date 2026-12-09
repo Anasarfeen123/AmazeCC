@@ -135,14 +135,14 @@ export default function HomeNudge({
             dismiss("next-semester");
             onSwitchSemester(latestSemesterId!);
           }}
-          className="shrink-0 rounded-[8px] border-2 border-border-ink bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground cursor-pointer"
+          className="min-h-11 min-w-0 max-w-full [overflow-wrap:anywhere] rounded-[8px] border-2 border-border-ink bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground cursor-pointer"
         >
           Switch to {formatSemesterName(latestSemesterId!)}
         </button>
         <button
           type="button"
           onClick={() => dismiss("next-semester")}
-          className="shrink-0 rounded-[8px] px-2 py-1 text-xs font-semibold text-text-muted hover:bg-surface-secondary cursor-pointer"
+          className="min-h-11 min-w-0 max-w-full [overflow-wrap:anywhere] rounded-[8px] px-2 py-1 text-xs font-semibold text-text-muted hover:bg-surface-secondary cursor-pointer"
         >
           Not now
         </button>
@@ -154,7 +154,7 @@ export default function HomeNudge({
           dismiss("semester");
           onSwitchSemester(latestSemesterId!);
         }}
-        className="shrink-0 rounded-[8px] border-2 border-border-ink bg-primary px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground cursor-pointer"
+        className="min-h-11 min-w-0 max-w-full [overflow-wrap:anywhere] rounded-[8px] border-2 border-border-ink bg-primary px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground cursor-pointer"
       >
         Switch to {formatSemesterName(latestSemesterId!)}
       </button>
@@ -165,7 +165,7 @@ export default function HomeNudge({
           const ok = await promptInstall();
           if (ok) dismiss("install");
         }}
-        className="shrink-0 rounded-[8px] border-2 border-border-ink bg-primary px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground cursor-pointer"
+        className="min-h-11 min-w-0 max-w-full [overflow-wrap:anywhere] rounded-[8px] border-2 border-border-ink bg-primary px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground cursor-pointer"
       >
         Install
       </button>
@@ -174,19 +174,21 @@ export default function HomeNudge({
   return (
     <div
       role="status"
-      className="relative flex flex-col items-stretch gap-2 rounded-[12px] border-2 border-border-ink bg-surface px-3 py-3 pr-12 shadow-brutal-sm sm:flex-row sm:items-center sm:px-3 sm:py-2 sm:pr-3"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 rounded-[12px] border-2 border-border-ink bg-surface p-2 shadow-brutal-sm"
     >
-      <p className="w-full min-w-0 text-sm leading-snug text-text-primary sm:flex-1">{text}</p>
-      {(action || id === "install") && <div className="flex flex-wrap items-center gap-2">{action}</div>}
+      <p className="min-w-0 self-center px-1 py-1 text-sm leading-snug text-text-primary [overflow-wrap:anywhere]">
+        {text}
+      </p>
       <button
         type="button"
         onClick={() => dismiss(id!)}
         aria-label={`Dismiss for ${SNOOZE_DAYS[id]} days`}
         title={`Hide for ${SNOOZE_DAYS[id]} days`}
-        className="absolute right-2 top-2 hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-text-muted hover:bg-surface-secondary cursor-pointer sm:static"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[8px] text-text-muted hover:bg-surface-secondary cursor-pointer"
       >
         <X className="h-4 w-4" aria-hidden />
       </button>
+      {action && <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 px-1 pt-1">{action}</div>}
     </div>
   );
 }

@@ -28,7 +28,7 @@ import {
 // date top-left and the day's first event written out (owner: the laptop
 // calendar was big empty boxes).
 const CELL =
-  "relative h-12 sm:h-14 lg:h-24 rounded-[10px] border flex flex-col items-center justify-center gap-1 lg:items-start lg:justify-start lg:gap-1.5 lg:p-2 lg:text-left transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight focus-visible:ring-offset-2";
+  "calendar-day-cell relative h-12 sm:h-14 lg:h-24 rounded-[10px] border flex flex-col items-center justify-center gap-1 lg:items-start lg:justify-start lg:gap-1.5 lg:p-2 lg:text-left transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight focus-visible:ring-offset-2";
 
 const DAY_TYPE_TEXT: Record<CalendarDayModel["dayType"], string> = {
   instructional: "Instructional day",
@@ -196,7 +196,10 @@ export default function MonthGrid({
               ["bg-danger-surface", "Exam"],
             ].map(([swatch, label]) => (
               <span key={label} className="inline-flex items-center gap-1.5">
-                <span className={cn("h-3 w-3 rounded-[3px] border border-border-muted", swatch)} aria-hidden />
+                <span
+                  className={cn("calendar-day-swatch h-3 w-3 rounded-[3px] border border-border-muted", swatch)}
+                  aria-hidden
+                />
                 {label}
               </span>
             ))}

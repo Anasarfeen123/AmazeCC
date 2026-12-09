@@ -15,7 +15,7 @@ historical context, not proof of current completion.
 | --- | ------------------------------------ | ----------------------------------------------------------- | ---- |
 | R1  | Landing page                         | ✅                                                          | M    |
 | R2  | FFCS planner bugs                    | ✅ (planner polish 🟡)                                      | L    |
-| R3  | Attendance screens                   | 🟡 (calendar, side card)                                    | M    |
+| R3  | Attendance screens                   | 🟡 (calendar, side card, count predictor)                                    | M    |
 | R4  | Onboarding steps                     | ✅                                                          | S    |
 | R5  | Demo data lost on reload             | ✅                                                          | S    |
 | R6  | Remaining screens (codemod + polish) | 🟡 (all files codemodded)                                   | XL   |

@@ -283,8 +283,7 @@ export const LEGEND_ITEMS = [
   { tone: KIND_TONE.assignment, label: "Assignment" },
   { tone: KIND_TONE.milestone, label: "Milestone" },
   { tone: KIND_TONE.od, label: "OD" },
-  // Holidays are drawn as green-filled days, not dots; say so (critique #20).
-  { tone: KIND_TONE.holiday, label: "Holiday (green days)" },
+  { tone: KIND_TONE.holiday, label: "Holiday" },
 ] as const;
 
 /**
@@ -850,11 +849,12 @@ export function isExamDay(day: CalendarDayModel): boolean {
  */
 export function dayMarkers(day: CalendarDayModel, hideAttendance = false): string[] {
   const tones: string[] = [];
-  if (!hideAttendance && day.attendance.absent > 0) tones.push("red");
+  if (isExamDay(day) || (!hideAttendance && day.attendance.absent > 0)) tones.push(KIND_TONE.exam);
   day.events.forEach((e) => {
     if (e.kind === "class" || e.kind === "working") return;
     if (!tones.includes(e.tone)) tones.push(e.tone);
   });
+  if (hasClasses(day)) tones.push(KIND_TONE.class);
   if (!hideAttendance && tones.length === 0 && day.attendance.present > 0) tones.push("emerald");
   return tones.slice(0, 3);
 }

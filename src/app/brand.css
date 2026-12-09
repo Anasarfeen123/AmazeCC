@@ -206,6 +206,11 @@
 
   --success: #1b6b4a;
   --success-foreground: #14533a;
+  /* Course swatches. Keep the hex exports in courseColors.ts in sync. */
+  --course-deep-blue: #3465a3;
+  --course-light-blue: #a4d5f5;
+  --course-purple: #c3a0e7;
+
   --success-surface: #dcefe4;
   --warning: #f9bc60;
   --warning-foreground: #7a4f00;
@@ -1297,8 +1302,9 @@
   background-color: color-mix(in oklab, color-mix(in oklab, var(--g) 14%, var(--surface)) 72%, transparent);
 }
 .dark .modules-group {
-  border-color: color-mix(in oklab, var(--g) 40%, transparent);
-  background-color: color-mix(in oklab, color-mix(in oklab, var(--g) 9%, var(--surface)) 62%, transparent);
+  border-width: 1px;
+  border-color: var(--border-muted);
+  background-color: color-mix(in oklab, var(--surface) 48%, transparent);
 }
 .dark .modules-group-title {
   color: color-mix(in oklab, var(--g) 65%, var(--text-heading));
@@ -1334,4 +1340,18 @@
     radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #3a8f84 30%, transparent), transparent 70%),
     radial-gradient(80% 45% at 100% 100%, color-mix(in oklab, #7ec8c0 15%, transparent), transparent 70%),
     radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
+}
+
+/* Month cells keep their event ink and markers over a quieter surface. */
+.calendar-day-cell.bg-danger-surface,
+.calendar-day-swatch.bg-danger-surface {
+  background-color: color-mix(in oklab, var(--danger-surface) 45%, var(--surface));
+}
+.calendar-day-cell.bg-warning-surface,
+.calendar-day-swatch.bg-warning-surface {
+  background-color: color-mix(in oklab, var(--warning-surface) 45%, var(--surface));
+}
+.calendar-day-cell.bg-success-surface,
+.calendar-day-swatch.bg-success-surface {
+  background-color: color-mix(in oklab, var(--success-surface) 45%, var(--surface));
 }

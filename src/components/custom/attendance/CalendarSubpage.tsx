@@ -632,12 +632,12 @@ export default function CalendarSubpage({
         <button
           type="button"
           onClick={openPredictor}
-          className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-[12px] border-2 border-border-ink bg-mint px-3 text-left text-obsidian shadow-brutal-sm brutal-press"
+          className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-[12px] border-2 border-border-ink bg-surface px-3 text-left text-text-heading shadow-brutal-sm brutal-press"
         >
-          <Gauge className="h-5 w-5 shrink-0" aria-hidden />
+          <Gauge className="h-5 w-5 shrink-0 text-success-foreground" aria-hidden />
           <span className="min-w-0">
             <span className="block font-title text-sm font-extrabold leading-tight">Skip predictor</span>
-            <span className="block truncate text-xs opacity-80">Classes you can skip</span>
+            <span className="block text-xs text-text-muted">Classes you can skip</span>
           </span>
         </button>
         <button
@@ -648,7 +648,7 @@ export default function CalendarSubpage({
           <BadgeCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0">
             <span className="block font-title text-sm font-extrabold leading-tight">On-duty</span>
-            <span className="block truncate text-xs text-text-muted">Hours and records</span>
+            <span className="block text-xs text-text-muted">Hours and records</span>
           </span>
         </button>
       </div>

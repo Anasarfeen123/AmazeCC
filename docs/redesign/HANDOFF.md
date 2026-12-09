@@ -388,3 +388,6 @@ NEXT_TELEMETRY_DISABLED=1 node_modules/.bin/next dev --webpack -p 3017   # backg
     `origin/main`, tests and `check:demo` (19/19) green. `redesign` keeps the
     brutalist UI.
 
+- **2026-12-09** — Stacked Home nudges, independent count-based attendance
+  simulation, calmer calendar and dark Modules surfaces, and a faculty Week
+  agenda below the desktop breakpoint.

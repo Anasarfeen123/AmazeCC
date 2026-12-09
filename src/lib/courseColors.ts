@@ -7,7 +7,7 @@
  * bridge turned blue/indigo/purple/violet/sky all into the same teal and every
  * course looked alike.
  *
- * All fills take ink text (>= 4.5:1) except the two teals, which take cream.
+ * Fills pair with either ink or cream text for contrast.
  */
 
 type CourseColour = { cls: string; hex: string };
@@ -17,7 +17,7 @@ const CREAM = "text-cream";
 
 const PALETTE: Record<string, CourseColour> = {
   "bg-blue-600": { cls: `bg-[#004643] ${CREAM}`, hex: "#004643" }, // brand teal
-  "bg-purple-600": { cls: `bg-[#6F8FB5] ${INK}`, hex: "#6F8FB5" }, // slate (was coral #E16162, the danger colour: critique #16)
+  "bg-purple-600": { cls: `bg-(--course-deep-blue) ${CREAM}`, hex: "#3465A3" }, // deep blue
   "bg-emerald-500": { cls: `bg-[#9ED9B5] ${INK}`, hex: "#9ED9B5" }, // mint
   "bg-red-600": { cls: `bg-[#E66A2C] ${INK}`, hex: "#E66A2C" }, // orange
   "bg-amber-500": { cls: `bg-[#F9BC60] ${INK}`, hex: "#F9BC60" }, // ochre
@@ -29,8 +29,8 @@ const PALETTE: Record<string, CourseColour> = {
   "bg-fuchsia-500": { cls: `bg-[#D9A3C7] ${INK}`, hex: "#D9A3C7" }, // rose clay
   "bg-lime-500": { cls: `bg-[#C8D96F] ${INK}`, hex: "#C8D96F" }, // lime
   "bg-rose-600": { cls: `bg-[#B08D5E] ${INK}`, hex: "#B08D5E" }, // caramel (was brick #C9553D, read as danger)
-  "bg-violet-600": { cls: `bg-[#B8A6D9] ${INK}`, hex: "#B8A6D9" }, // lavender (soft, not indigo)
-  "bg-sky-500": { cls: `bg-[#8FB8DE] ${INK}`, hex: "#8FB8DE" }, // sky
+  "bg-violet-600": { cls: `bg-(--course-purple) ${INK}`, hex: "#C3A0E7" }, // purple
+  "bg-sky-500": { cls: `bg-(--course-light-blue) ${INK}`, hex: "#A4D5F5" }, // light blue
   "bg-yellow-500": { cls: `bg-[#F2D06B] ${INK}`, hex: "#F2D06B" }, // butter
   "bg-green-600": { cls: `bg-[#5FA36F] ${INK}`, hex: "#5FA36F" }, // leaf
   "bg-magenta-500": { cls: `bg-[#E58FA8] ${INK}`, hex: "#E58FA8" }, // blush

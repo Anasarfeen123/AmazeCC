@@ -2275,7 +2275,7 @@ export default function CourseDetailSubpage({
                   {/* Marks */}
                   <button onClick={() => ovGo("marks")} className={LIST_ROW}>
                     <span
-                      className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.indigo}`}
+                      className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.amber}`}
                     >
                       <Target className="w-5 h-5" />
                     </span>

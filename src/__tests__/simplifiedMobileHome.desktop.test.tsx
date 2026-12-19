@@ -190,7 +190,8 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     const setActiveTab = vi.fn();
     render(<SimplifiedMobileHome {...defaultProps({ setActiveTab })} />);
 
-    // Shortcut pills (phones) and the panel grid (wide screens) both render in jsdom.
+    // Classmates is not pinned by default: it lives in the "More" sheet.
+    fireEvent.click(screen.getAllByRole("button", { name: /^more$/i })[0]);
     const btn = screen.getAllByRole("button", { name: /classmates/i })[0];
     expect(btn).toBeTruthy();
     fireEvent.click(btn);

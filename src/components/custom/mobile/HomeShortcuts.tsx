@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ElementType } from "react";
-import { Check, Pencil, Plus } from "lucide-react";
-import { TONE_ICON_TILE } from "@/lib/uiTokens";
+import { Check, LayoutGrid, Pencil, Plus, Search } from "lucide-react";
+import BottomSheet from "../shared/BottomSheet";
 
 export interface HomeShortcut {
   key: string;
@@ -12,6 +12,7 @@ export interface HomeShortcut {
 }
 
 const STORE = "amazecc_home_shortcuts";
+
 export const DEFAULT_SHORTCUTS = ["timetable", "exams", "predictor", "grades", "rooms", "od", "classmates"];
 const MAX = 8;
 
@@ -20,46 +21,51 @@ function readChosen(all: HomeShortcut[]): string[] {
     const raw = JSON.parse(localStorage.getItem(STORE) || "null");
     if (Array.isArray(raw)) {
       const keys = raw.filter((k): k is string => typeof k === "string" && all.some((s) => s.key === k));
-      if (keys.length) return keys;
+      return keys;
     }
   } catch {}
   return DEFAULT_SHORTCUTS.filter((k) => all.some((s) => s.key === k));
 }
 
-/**
- * Home shortcuts the student picks (owner: important buttons at the top, and
- * "add option to edit"). Phones: wrapping pills at the bottom of Home (owner:
- * move it to the bottom). Wide screens: a grid inside the "Your day" panel.
- * Edit turns the set into toggles (up to eight); the choice is saved on this
- * device.
- */
-export default function HomeShortcuts({ all, variant }: { all: HomeShortcut[]; variant: "row" | "panel" }) {
+/** Pinned shortcuts share the existing saved order across layouts. */
+export default function HomeShortcuts({ all }: { all: HomeShortcut[] }) {
   const [chosen, setChosen] = useState<string[]>(DEFAULT_SHORTCUTS);
   const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
-    setChosen(readChosen(all));
+    const sync = () => setChosen(readChosen(all));
+    sync();
+    window.addEventListener("amazecc-shortcuts-changed", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("amazecc-shortcuts-changed", sync);
+      window.removeEventListener("storage", sync);
+    };
     // `all` is rebuilt every render; the keys are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all.map((s) => s.key).join(",")]);
 
   const toggle = (key: string) => {
-    setChosen((prev) => {
-      const next = prev.includes(key) ? prev.filter((k) => k !== key) : prev.length >= MAX ? prev : [...prev, key];
-      try {
-        localStorage.setItem(STORE, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    const next = chosen.includes(key)
+      ? chosen.filter((k) => k !== key)
+      : chosen.length >= MAX
+        ? chosen
+        : [...chosen, key];
+    setChosen(next);
+    try {
+      localStorage.setItem(STORE, JSON.stringify(next));
+      window.dispatchEvent(new Event("amazecc-shortcuts-changed"));
+    } catch {}
   };
 
-  const shown = editing ? all : chosen.map((k) => all.find((s) => s.key === k)!).filter(Boolean);
   const editButton = (
     <button
       type="button"
       onClick={() => setEditing((e) => !e)}
       aria-pressed={editing}
-      className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 border-border-ink px-3 text-sm font-semibold brutal-press ${
+      className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink px-3 text-sm font-semibold brutal-press ${
         editing ? "bg-highlight text-highlight-foreground shadow-brutal-sm" : "bg-surface text-text-muted"
       }`}
     >
@@ -68,88 +74,134 @@ export default function HomeShortcuts({ all, variant }: { all: HomeShortcut[]; v
     </button>
   );
 
-  if (variant === "panel") {
-    return (
-      <section aria-label="Shortcuts" className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-title text-[15px] font-bold text-text-heading">Shortcuts</h3>
-          {editButton}
-        </div>
-        {editing ? <p className="text-xs text-text-muted">Tap to add or remove. Up to {MAX}.</p> : null}
-        <div className="grid grid-cols-2 gap-2">
-          {shown.map(({ key, label, Icon, onClick }) => {
-            const on = chosen.includes(key);
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={editing ? () => toggle(key) : onClick}
-                aria-pressed={editing ? on : undefined}
-                className={`flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[12px] border-2 px-2.5 text-left brutal-press ${
-                  editing && !on
-                    ? "border-dashed border-border-ink bg-transparent text-text-muted"
-                    : "border-border-ink bg-surface text-text-heading shadow-brutal-sm"
-                }`}
-              >
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${TONE_ICON_TILE.indigo}`}
-                >
-                  {editing ? (
-                    on ? (
-                      <Check className="h-4 w-4" aria-hidden />
-                    ) : (
-                      <Plus className="h-4 w-4" aria-hidden />
-                    )
-                  ) : (
-                    <Icon className="h-4 w-4" aria-hidden />
-                  )}
-                </span>
-                <span className="min-w-0 text-sm font-semibold leading-tight line-clamp-2">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-    );
-  }
+  const pinned = chosen
+    .map((key) => all.find((item) => item.key === key))
+    .filter((item): item is HomeShortcut => Boolean(item));
+  const categories: Array<{ label: string; keys: string[] }> = [
+    { label: "Academics", keys: ["timetable", "exams", "grades", "marks", "faculty"] },
+    { label: "Attendance", keys: ["predictor", "od", "calendar", "biometric"] },
+    { label: "Campus and tools", keys: ["rooms", "mess", "tasks", "classmates"] },
+  ];
+  const search = query.trim().toLowerCase();
+  const matches = all.filter((item) => item.label.toLowerCase().includes(search));
+  const categorized = new Set(categories.flatMap((category) => category.keys));
+  const groups = [
+    ...categories,
+    { label: "More", keys: all.filter((item) => !categorized.has(item.key)).map((item) => item.key) },
+  ];
 
   return (
-    <nav aria-label="Shortcuts" className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="font-title text-[15px] font-bold text-text-heading">Shortcuts</h2>
-        {editButton}
-      </div>
-      {editing ? <p className="px-1 text-xs text-text-muted">Tap to add or remove. Up to {MAX}.</p> : null}
-      <ul className="flex flex-wrap gap-2">
-        {shown.map(({ key, label, Icon, onClick }) => {
-          const on = chosen.includes(key);
-          return (
-            <li key={key} className="shrink-0">
+    <>
+      <nav aria-label="Shortcuts">
+        <ul className="grid grid-cols-4 xl:grid-cols-[1.3fr_1fr_.85fr_.85fr] overflow-hidden rounded-[10px] border-2 border-border-muted bg-surface">
+          {pinned.slice(0, 3).map(({ key, label, Icon, onClick }) => (
+            <li key={key} className="min-w-0 border-r border-border-muted">
               <button
                 type="button"
-                onClick={editing ? () => toggle(key) : onClick}
-                aria-pressed={editing ? on : undefined}
-                className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border-2 border-border-ink px-3.5 text-sm font-semibold brutal-press ${
-                  editing && !on
-                    ? "border-dashed bg-transparent text-text-muted"
-                    : "bg-surface text-text-heading shadow-brutal-sm"
-                }`}
+                onClick={onClick}
+                aria-label={label}
+                className="flex min-h-11 w-full items-center justify-center gap-0.5 rounded-[10px] px-0 text-text-secondary hover:bg-surface-secondary motion-reduce:transition-none"
               >
-                {editing ? (
-                  on ? (
-                    <Check className="h-4 w-4 text-primary" aria-hidden />
-                  ) : (
-                    <Plus className="h-4 w-4" aria-hidden />
-                  )
-                ) : (
-                  <Icon className="h-4 w-4 text-primary" aria-hidden />
-                )}
-                {label}
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span aria-hidden className="truncate text-xs font-semibold leading-tight">
+                  {key === "predictor" ? "Skip" : label}
+                </span>
               </button>
             </li>
-          );
-        })}
-      </ul>
-    </nav>
+          ))}
+          <li className="min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setEditing(false);
+                setOpen(true);
+              }}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              className="flex min-h-11 w-full items-center justify-center gap-0.5 rounded-[10px] px-0 text-text-secondary hover:bg-surface-secondary motion-reduce:transition-none"
+            >
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="text-xs font-semibold leading-tight">More</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+      {open ? (
+        <BottomSheet
+          onClose={() => setOpen(false)}
+          overlayId="home-shortcuts"
+          maxWidth="max-w-md"
+          title="Shortcuts"
+          subtitle="Find a shortcut or choose your pins."
+          avoidKeyboard
+        >
+          <div className="space-y-4 pb-2">
+            <label className="flex min-h-11 items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-text-muted">
+              <Search className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="sr-only">Search shortcuts</span>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search shortcuts"
+                className="min-w-0 w-full bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted"
+              />
+            </label>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-text-muted">
+                {editing ? `Choose up to ${MAX} · ${chosen.length} selected` : "Your first three pins appear on Home."}
+              </p>
+              {editButton}
+            </div>
+            {groups.map((group) => {
+              const items = group.keys
+                .map((key) => matches.find((item) => item.key === key))
+                .filter((item): item is HomeShortcut => Boolean(item));
+              if (!items.length) return null;
+              return (
+                <section key={group.label} aria-label={group.label}>
+                  <h3 className="mb-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">
+                    {group.label}
+                  </h3>
+                  <ul>
+                    {items.map(({ key, label, Icon, onClick }) => {
+                      const on = chosen.includes(key);
+                      return (
+                        <li key={key}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editing) toggle(key);
+                              else {
+                                setOpen(false);
+                                onClick();
+                              }
+                            }}
+                            aria-pressed={editing ? on : undefined}
+                            disabled={editing && !on && chosen.length >= MAX}
+                            className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 text-left text-sm font-semibold text-text-primary hover:bg-surface-secondary disabled:opacity-50"
+                          >
+                            <Icon className="h-5 w-5 shrink-0 text-text-muted" aria-hidden />
+                            <span className="min-w-0 flex-1">{label}</span>
+                            {editing ? (
+                              on ? (
+                                <Check className="h-4 w-4" aria-hidden />
+                              ) : (
+                                <Plus className="h-4 w-4" aria-hidden />
+                              )
+                            ) : null}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+            {!matches.length ? <p className="py-3 text-sm text-text-muted">No shortcuts found.</p> : null}
+          </div>
+        </BottomSheet>
+      ) : null}
+    </>
   );
 }

@@ -186,7 +186,11 @@ function clock(s?: string): number | null {
 
 /** One event per paper, with alarms the evening before and an hour before. */
 export function buildExamIcs(series: Record<string, ExamPaper[]>, opts: { now?: Date; name?: string } = {}): string {
-  const stamp = utcStamp(opts.now ?? new Date());
+  return wrap(examEvents(series, opts.now ?? new Date()), opts.name ?? "AmazeCC exams");
+}
+
+function examEvents(series: Record<string, ExamPaper[]>, now: Date): string[][] {
+  const stamp = utcStamp(now);
   const events: string[][] = [];
   for (const [type, papers] of Object.entries(series)) {
     for (const p of papers ?? []) {
@@ -232,7 +236,141 @@ export function buildExamIcs(series: Record<string, ExamPaper[]>, opts: { now?: 
       );
     }
   }
-  return wrap(events, opts.name ?? "AmazeCC exams");
+  return events;
+}
+
+/** One day of the academic calendar, as the semester export needs it. */
+export interface SemesterDay {
+  fullDate: Date;
+  /** Classes run that day (instructional or short day, no exam suspension). */
+  classesRun: boolean;
+  /** The weekday timetable the day follows (`MON`…), when reordered. */
+  dayOrder?: string | null;
+  /** A holiday's name, for the optional all-day event. */
+  holidayTitle?: string | null;
+}
+
+export interface SemesterIcsOptions {
+  timetable: Record<string, TimetableClass[]>;
+  /** The academic calendar's days. Empty = no calendar: use the plain week. */
+  days: SemesterDay[];
+  exams?: Record<string, ExamPaper[]> | null;
+  include: { classes: boolean; exams: boolean; holidays: boolean };
+  /** Minutes before each class; 0 for no reminder. */
+  reminderMinutes: number;
+  until?: Date | null;
+  now?: Date;
+  name?: string;
+}
+
+export interface SemesterIcsResult {
+  ics: string;
+  counts: { classes: number; exams: number; holidays: number };
+  from: Date;
+  until: Date;
+}
+
+const DAY_CODES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const dayKeyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/**
+ * The semester as real dated events (user: "add proper features" to Add to
+ * calendar). A weekly repeating rule put classes on holidays, exam weeks and
+ * the wrong timetable on reordered Saturdays; this walks the dates instead:
+ *
+ * - a calendar day with classes gets the classes of its day order;
+ * - holidays, non-instructional and exam days get none (optionally an
+ *   all-day holiday event);
+ * - a month the calendar does not cover falls back to the plain week;
+ * - exams come from the schedule, with their own two alarms;
+ * - an optional reminder before every class.
+ *
+ * UIDs are per date, so importing again updates rather than duplicates.
+ */
+export function buildSemesterIcs(o: SemesterIcsOptions): SemesterIcsResult {
+  const now = o.now ?? new Date();
+  const from = new Date(now);
+  from.setHours(0, 0, 0, 0);
+  const until = o.until && o.until >= from ? new Date(o.until) : new Date(from.getTime() + 17 * 7 * 86_400_000);
+  until.setHours(0, 0, 0, 0);
+  const stamp = utcStamp(now);
+  const byKey = new Map(o.days.map((d) => [dayKeyOf(d.fullDate), d]));
+  const months = new Set(o.days.map((d) => `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`));
+  const events: string[][] = [];
+  const counts = { classes: 0, exams: 0, holidays: 0 };
+
+  for (let d = new Date(from); d <= until; d.setDate(d.getDate() + 1)) {
+    const key = dayKeyOf(d);
+    const cal = byKey.get(key);
+    if (o.include.holidays && cal?.holidayTitle) {
+      const next = new Date(d);
+      next.setDate(next.getDate() + 1);
+      const ymd = (x: Date) => dayKeyOf(x).replace(/-/g, "");
+      events.push([
+        "BEGIN:VEVENT",
+        `UID:amazecc-holiday-${ymd(d)}@amazecc.com`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${ymd(d)}`,
+        `DTEND;VALUE=DATE:${ymd(next)}`,
+        `SUMMARY:${icsText(cal.holidayTitle)}`,
+        "TRANSP:TRANSPARENT",
+        "END:VEVENT",
+      ]);
+      counts.holidays++;
+    }
+    if (!o.include.classes) continue;
+    const covered = months.has(`${d.getFullYear()}-${d.getMonth()}`);
+    let order: string | null = null;
+    if (cal) order = cal.classesRun ? cal.dayOrder || DAY_CODES[d.getDay()] : null;
+    else if (!covered) order = DAY_CODES[d.getDay()];
+    if (!order) continue;
+    for (const cls of o.timetable[order] ?? []) {
+      const { start, end } = getAttendanceTimeRange(cls.time);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+      const code = String(cls.courseCode || "").replace(/\([LPT]\)$/i, "");
+      const room = cls.slotVenue || cls.venue || "";
+      const title = `${cls.courseTitle || code}${/lab/i.test(String(cls.courseType || "")) ? " (Lab)" : ""}`;
+      events.push(
+        [
+          "BEGIN:VEVENT",
+          `UID:amazecc-class-${icsText(code)}-${icsText(cls.slotName)}-${key.replace(/-/g, "")}@amazecc.com`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;TZID=${TZ}:${local(at(d, start))}`,
+          `DTEND;TZID=${TZ}:${local(at(d, end))}`,
+          `SUMMARY:${icsText(title)}`,
+          room ? `LOCATION:${icsText(room)}` : "",
+          `DESCRIPTION:${icsText(
+            [code, cls.slotName, cls.faculty, cal?.dayOrder ? `${cal.dayOrder} timetable` : ""]
+              .filter(Boolean)
+              .join(" · "),
+          )}`,
+          ...(o.reminderMinutes > 0
+            ? [
+                "BEGIN:VALARM",
+                "ACTION:DISPLAY",
+                `DESCRIPTION:${icsText(`${title}${room ? ` in ${room}` : ""}`)}`,
+                `TRIGGER:-PT${Math.round(o.reminderMinutes)}M`,
+                "END:VALARM",
+              ]
+            : []),
+          "END:VEVENT",
+        ].filter(Boolean),
+      );
+      counts.classes++;
+    }
+  }
+
+  if (o.include.exams && o.exams) {
+    const ex = examEvents(o.exams, now).filter((e) => {
+      const start = e.find((l) => l.startsWith("DTSTART"));
+      const ymd = start?.split(":")[1]?.slice(0, 8) ?? "";
+      return ymd >= dayKeyOf(from).replace(/-/g, "");
+    });
+    events.push(...ex);
+    counts.exams = ex.length;
+  }
+
+  return { ics: wrap(events, o.name ?? "AmazeCC semester"), counts, from, until };
 }
 
 export type IcsSaveResult = "opened" | "downloaded";

@@ -76,6 +76,8 @@ export function InsightCarousel({
   // wraps under the label at phone width).
   height = "h-36",
   interactiveDots = false,
+  compactDots = false,
+  fixedFooter = false,
   footerRight,
   pauseOnHover = true,
   ariaLabel,
@@ -88,6 +90,9 @@ export function InsightCarousel({
   /** Pinned height by default; some pages use a min-height. */
   height?: string;
   interactiveDots?: boolean;
+  /** Use small circular indicators and reserve a stable supporting-text area. */
+  compactDots?: boolean;
+  fixedFooter?: boolean;
   /** Trailing content on the footer line, next to the dots. */
   footerRight?: ReactNode;
   pauseOnHover?: boolean;
@@ -165,7 +170,12 @@ export function InsightCarousel({
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5 relative z-10 pointer-events-none">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-x-1 gap-y-1.5 relative z-10 pointer-events-none",
+          fixedFooter ? "flex-nowrap" : "flex-wrap",
+        )}
+      >
         <span className={LABEL}>{slide.label}</span>
         {slide.badge ? (
           <span
@@ -192,18 +202,35 @@ export function InsightCarousel({
         </p>
       </div>
 
-      <div className={cn("flex justify-between gap-2 relative z-10", wrapSub ? "items-end flex-wrap" : "items-center")}>
+      <div
+        className={cn(
+          "relative z-10",
+          fixedFooter
+            ? "flex flex-col gap-1"
+            : cn("flex justify-between gap-2", wrapSub ? "items-end flex-wrap" : "items-center"),
+        )}
+      >
         {slide.sub ? (
           <p
             data-private={slide.subPrivacyCategory}
-            className={cn(SUBLINE, "pointer-events-none", wrapSub ? "leading-snug break-words" : "truncate")}
+            className={cn(
+              SUBLINE,
+              "pointer-events-none",
+              fixedFooter
+                ? "h-[3.125rem] overflow-hidden leading-snug break-words"
+                : wrapSub
+                  ? "leading-snug break-words"
+                  : "truncate",
+            )}
           >
             {slide.sub}
           </p>
+        ) : fixedFooter ? (
+          <span className="h-[3.125rem]" />
         ) : (
           <span />
         )}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className={cn("flex items-center gap-2 shrink-0", fixedFooter && "justify-end")}>
           {footerRight}
           {slides.length > 1 ? (
             <span className="flex items-center gap-1" aria-hidden={!interactiveDots}>
@@ -216,11 +243,29 @@ export function InsightCarousel({
                     aria-label={`Show ${s.dotLabel ?? (typeof s.label === "string" ? s.label : `slide ${i + 1}`)}`}
                     className={cn(
                       "h-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-strong dark:focus-visible:ring-text-secondary",
-                      i === carousel.index ? DOT_ACTIVE : DOT_IDLE,
+                      compactDots
+                        ? i === carousel.index
+                          ? "w-1.5 bg-secondary"
+                          : "w-1.5 bg-border-muted"
+                        : i === carousel.index
+                          ? DOT_ACTIVE
+                          : DOT_IDLE,
                     )}
                   />
                 ) : (
-                  <span key={s.id} className={cn("h-1.5 rounded-full", i === carousel.index ? DOT_ACTIVE : DOT_IDLE)} />
+                  <span
+                    key={s.id}
+                    className={cn(
+                      "h-1.5 rounded-full",
+                      compactDots
+                        ? i === carousel.index
+                          ? "w-1.5 bg-secondary"
+                          : "w-1.5 bg-border-muted"
+                        : i === carousel.index
+                          ? DOT_ACTIVE
+                          : DOT_IDLE,
+                    )}
+                  />
                 ),
               )}
             </span>

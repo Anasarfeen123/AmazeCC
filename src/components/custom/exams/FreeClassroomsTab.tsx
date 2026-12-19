@@ -19,7 +19,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { LIST_ROW, SEARCH_FIELD, TILE_CARD, TONE_BADGE, } from "@/lib/uiTokens";
+import { LIST_ROW, SEARCH_FIELD, TILE_CARD, TONE_BADGE } from "@/lib/uiTokens";
 import {
   DAYS_OF_WEEK,
   DAY_LABELS,
@@ -31,6 +31,7 @@ import {
   positionLabel,
   parseCachedCourses,
   resolveNow,
+  openingSlot,
   resolvePeriods,
   type DayId,
   type FreeRoomCourse,
@@ -126,9 +127,9 @@ function RoomChip({
   return (
     <div
       className={cn(
-        "group inline-flex items-center rounded-xl border text-xs font-bold font-outfit shadow-2xs select-none transition-all duration-150",
+        "group inline-flex items-center rounded-[10px] border text-xs font-bold font-display select-none transition-all duration-150",
         lab
-          ? "bg-cyan-500/5 border-cyan-500/25 hover:border-cyan-400/50 hover:bg-cyan-500/10 text-cyan-800 dark:text-cyan-200"
+          ? "bg-cyan-500/5 border-border-ink hover:border-cyan-400/50 hover:bg-surface-secondary text-cyan-800 dark:text-cyan-200"
           : "bg-secondary border-border-ink hover:border-border-ink hover:bg-secondary text-secondary-foreground",
       )}
     >
@@ -166,14 +167,15 @@ function DayPicker({
 }: {
   value: DayId;
   onChange: (d: DayId) => void;
-  today: DayId;
+  /** Null on a weekend: no day in the picker is today. */
+  today: DayId | null;
   compact?: boolean;
 }) {
   return (
     <div
       role="tablist"
       aria-label="Day of week"
-      className="grid grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-surface-secondary border-2 border-border-ink"
+      className="grid grid-cols-5 gap-1.5 p-1.5 rounded-[14px] bg-surface-secondary border-2 border-border-ink"
     >
       {DAYS_OF_WEEK.map((d) => {
         const selected = value === d;
@@ -187,9 +189,11 @@ function DayPicker({
             onClick={() => onChange(d)}
             title={`${DAY_LABELS[d].full}${isToday ? " — today" : ""}`}
             className={cn(
-              "flex flex-col items-center justify-center min-h-11 rounded-xl transition-all cursor-pointer",
+              "flex flex-col items-center justify-center min-h-11 rounded-[10px] transition-all cursor-pointer",
               compact ? "gap-0 py-1.5 px-1" : "gap-0.5 py-2 px-1",
-              selected ? "bg-surface shadow-xs" : "hover:bg-white/60",
+              selected
+                ? "bg-surface border-2 border-border-ink shadow-brutal-sm"
+                : "border-2 border-transparent hover:bg-surface-hover",
             )}
           >
             <span
@@ -206,7 +210,7 @@ function DayPicker({
                 className={cn(
                   "rounded-full",
                   compact ? "w-1 h-1" : "w-1.5 h-1.5",
-                  selected ? "bg-emerald-500" : "bg-emerald-500/70",
+                  selected ? "bg-primary" : "bg-text-muted",
                 )}
               />
             )}
@@ -264,8 +268,10 @@ export default function FreeClassroomsTab({
     };
   }, [semesterId]);
 
-  const [day, setDay] = useState<DayId>("mon");
-  const [periodKey, setPeriodKey] = useState("");
+  // Open on today and the live or next period, not Monday 8:00 (user report).
+  const [opening] = useState(() => openingSlot((d) => resolvePeriods(SCHEMA, d)));
+  const [day, setDay] = useState<DayId>(opening.day);
+  const [periodKey, setPeriodKey] = useState(opening.periodKey);
   const [kindFilter, setKindFilter] = useState<"all" | "theory" | "lab">("all");
   const [blockFilter, setBlockFilter] = useState("All");
   const [query, setQuery] = useState("");
@@ -274,7 +280,7 @@ export default function FreeClassroomsTab({
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const [inspectedRoom, setInspectedRoom] = useState<string | null>(null);
-  const [inspectDay, setInspectDay] = useState<DayId>("mon");
+  const [inspectDay, setInspectDay] = useState<DayId>(opening.day);
   const [copied, setCopied] = useState<string | null>(null);
 
   /** Selected class occupant for detail sheet */
@@ -407,10 +413,14 @@ export default function FreeClassroomsTab({
   // Land on something real: today's period when it is live, otherwise the
   // first period of the day rather than an empty list.
   useEffect(() => {
-    const next = now.isLive && livePeriodKey ? livePeriodKey : periods[0]?.key || "";
+    const upcoming =
+      day === now.day ? periods.find((p) => p.startMinutes > tick.getHours() * 60 + tick.getMinutes()) : null;
+    const next = now.isLive && livePeriodKey ? livePeriodKey : upcoming?.key || periods[0]?.key || "";
     setPeriodKey((current) => (periods.some((p) => p.key === current) ? current : next));
     setRunOnly(false);
     setExpanded({});
+    // `tick` is read for "upcoming" only when the day's periods change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periods, now.isLive, livePeriodKey]);
 
   /**
@@ -537,13 +547,15 @@ export default function FreeClassroomsTab({
     setTimeout(() => setCopied((c) => (c === code ? null : c)), 1800);
   }, []);
 
+  // "Now" when a period is running; otherwise the next slot (later today, or
+  // the next teaching day's first), so it never lands on 8:00 at 6pm.
   const jumpToNow = useCallback(() => {
-    const target = now.isLive && now.period ? now.period : periods[0];
-    if (!target) return;
-    setDay(now.day);
-    setPeriodKey(target.key);
+    const target = openingSlot((d) => resolvePeriods(SCHEMA, d), new Date());
+    if (!target.periodKey) return;
+    setDay(target.day);
+    setPeriodKey(target.periodKey);
     setRunOnly(false);
-  }, [now, periods]);
+  }, []);
 
   /* ── inspector ────────────────────────────────────────────────────────── */
 
@@ -612,9 +624,9 @@ export default function FreeClassroomsTab({
           the free counts and the slot picker has "Now". */}
       {/* ── TIME SELECTOR ── */}
       {!loading && !error && (
-        <div className="rounded-2xl p-3 sm:p-3.5 bg-surface-secondary border-2 border-border-ink space-y-2.5">
+        <div className="rounded-[14px] p-3 sm:p-3.5 bg-surface-secondary border-2 border-border-ink space-y-2.5">
           <div className="flex items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold font-outfit text-text-primary">
+            <div className="flex items-center gap-1.5 text-xs font-bold font-display text-text-primary">
               <Clock className="w-3.5 h-3.5 text-primary" />
               <span>Day & Slot</span>
             </div>
@@ -624,16 +636,24 @@ export default function FreeClassroomsTab({
               <button
                 type="button"
                 onClick={jumpToNow}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold font-outfit text-success-foreground bg-success-surface hover:bg-success-surface transition-all cursor-pointer"
+                className="relative hit-expand inline-flex min-h-8 items-center gap-1 rounded-[8px] border-2 border-border-ink bg-highlight px-2.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-sm brutal-press cursor-pointer"
                 title="Jump to current live period"
               >
                 <Zap className="w-3 h-3" />
-                Now
+                {now.isLive ? "Now" : "Next slot"}
               </button>
             )}
           </div>
 
-          <DayPicker value={day} onChange={setDay} today={now.day} />
+          {opening.rolledOver && day === opening.day ? (
+            <p className="px-0.5 font-mono text-xs text-text-muted">
+              {tick.getDay() === 0 || tick.getDay() === 6
+                ? `No timetable on weekends: showing ${DAY_LABELS[opening.day].full}.`
+                : `Classes are over for today: showing ${DAY_LABELS[opening.day].full}.`}
+            </p>
+          ) : null}
+
+          <DayPicker value={day} onChange={setDay} today={tick.getDay() >= 1 && tick.getDay() <= 5 ? now.day : null} />
 
           <div className="flex items-center gap-2">
             <IconButton
@@ -649,7 +669,7 @@ export default function FreeClassroomsTab({
               onChange={setPeriodKey}
               options={periods.map((p) => ({ value: p.key, label: p.label }))}
               searchable={false}
-              className="flex-1 [&>div:first-child]:h-10 [&>div:first-child]:rounded-xl [&>div:first-child]:px-3.5 [&>div:first-child]:text-xs [&>div:first-child]:font-bold [&>div:first-child]:font-outfit"
+              className="flex-1 [&>div:first-child]:h-10 [&>div:first-child]:rounded-[10px] [&>div:first-child]:px-3.5 [&>div:first-child]:text-xs [&>div:first-child]:font-bold [&>div:first-child]:font-display"
             />
 
             <IconButton
@@ -706,14 +726,14 @@ export default function FreeClassroomsTab({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filter rooms by number (e.g. 101, 208, AB3)…"
                 aria-label="Filter rooms"
-                className={cn(SEARCH_FIELD, "pl-10 pr-10 h-10 text-xs rounded-xl font-medium")}
+                className={cn(SEARCH_FIELD, "pl-10 pr-10 h-10 text-xs rounded-[10px] font-medium")}
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Clear filter"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-[10px] text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -727,7 +747,7 @@ export default function FreeClassroomsTab({
                   onClick={() => setRunOnly(false)}
                   className={cn(
                     TONE_BADGE.emerald,
-                    "cursor-pointer hover:opacity-80 active:scale-95 transition-transform",
+                    "cursor-pointer hover:opacity-80 brutal-press transition-transform",
                   )}
                   title="Stop filtering to the multi-period run"
                 >
@@ -772,14 +792,14 @@ export default function FreeClassroomsTab({
                 const pct = block.total > 0 ? Math.round((block.free / block.total) * 100) : 0;
 
                 return (
-                  <div key={block.block} className={cn(TILE_CARD, "space-y-3 p-4 rounded-2xl")}>
+                  <div key={block.block} className={cn(TILE_CARD, "space-y-3 p-4 rounded-[14px]")}>
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border bg-success-surface border-border-ink text-success-foreground">
+                        <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 border bg-success-surface border-border-ink text-success-foreground">
                           <Building2 className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-text-heading font-outfit tracking-tight truncate">
+                          <h3 className="text-sm font-bold text-text-heading font-display tracking-tight truncate">
                             {block.block} Block
                           </h3>
                           <p className="text-xs text-text-muted font-medium tabular-nums">
@@ -795,7 +815,7 @@ export default function FreeClassroomsTab({
                     {/* Progress bar */}
                     <div className="h-1 w-full rounded-full bg-surface-secondary overflow-hidden">
                       <m.div
-                        className="h-full rounded-full bg-emerald-500"
+                        className="h-full rounded-full bg-mint"
                         initial={false}
                         animate={{ width: `${pct}%` }}
                         transition={{ duration: 0.35, ease: "easeOut" }}
@@ -874,7 +894,12 @@ export default function FreeClassroomsTab({
           <div className="space-y-4 text-left">
             {/* The room's own week. Scoped to the sheet: browsing days here
                 answers "when is this room free?" without moving the list. */}
-            <DayPicker value={inspectDay} onChange={setInspectDay} today={now.day} compact />
+            <DayPicker
+              value={inspectDay}
+              onChange={setInspectDay}
+              today={tick.getDay() >= 1 && tick.getDay() <= 5 ? now.day : null}
+              compact
+            />
 
             {inspectDay !== day && (
               <button
@@ -972,7 +997,7 @@ function ListRow({
     >
       <span
         className={cn(
-          "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border",
+          "w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 border",
           tone === "emerald"
             ? "bg-success-surface border-border-ink text-success-foreground"
             : "bg-surface-secondary border-border-ink text-text-muted",

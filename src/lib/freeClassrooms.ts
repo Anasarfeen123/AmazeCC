@@ -653,6 +653,32 @@ export function resolveNow(periods: readonly PeriodOption[], now: Date = new Dat
   return { day, period, isLive: isWeekday && !!period };
 }
 
+/**
+ * The day and period the page should open on (user report: it always opened on
+ * Monday at 8:00, whatever the day or hour).
+ *
+ * - A teaching day, inside a period: that period.
+ * - A teaching day, before or between periods: the next period that day.
+ * - After the last period, or on a weekend: the next teaching day's first
+ *   period (Friday evening and the weekend roll over to Monday).
+ */
+export function openingSlot(
+  periodsFor: (day: DayId) => readonly PeriodOption[],
+  now: Date = new Date(),
+): { day: DayId; periodKey: string; rolledOver: boolean } {
+  const dayIndex = now.getDay();
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  if (dayIndex >= 1 && dayIndex <= 5) {
+    const today = DAYS_OF_WEEK[dayIndex - 1];
+    const periods = periodsFor(today);
+    const live = periods.find((p) => minutes >= p.startMinutes - 5 && minutes <= p.endMinutes);
+    const upcoming = live ?? periods.find((p) => p.startMinutes > minutes);
+    if (upcoming) return { day: today, periodKey: upcoming.key, rolledOver: false };
+  }
+  const next: DayId = dayIndex >= 1 && dayIndex <= 4 ? DAYS_OF_WEEK[dayIndex] : "mon";
+  return { day: next, periodKey: periodsFor(next)[0]?.key ?? "", rolledOver: true };
+}
+
 /** `3` → `"3 of 12"`. */
 export function positionLabel(index: number, total: number): string {
   return `${index + 1} of ${total}`;

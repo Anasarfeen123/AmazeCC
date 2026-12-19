@@ -2,22 +2,22 @@
 
 import { totalCreditsEarned } from "@/lib/credits";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { buildTimetableIcs, isAndroid, lastInstructionalDay, saveIcs } from "@/lib/ics";
-import CalendarExportNote from "../shared/CalendarExportNote";
-import { drawTimetablePng, shareTimetablePng } from "@/lib/timetableImage";
+import { lastInstructionalDay, type ExamPaper, type SemesterDay } from "@/lib/ics";
+import { CalendarExportSheet, ShareImageSheet } from "./TimetableExportSheets";
 import HomeShortcuts from "./HomeShortcuts";
+import { courseDisplayName } from "./courseDisplayName";
 import PullToRefresh from "../shared/PullToRefresh";
 import MessToday from "./MessToday";
 import HomeNudge from "./HomeNudge";
 import config from "../../../../config.json";
-import { LAST_SYNC_EVENT, readLastSyncAt } from "@/lib/sync-engine/sync-session";
+import { LAST_SYNC_EVENT, readLastSyncAt, useSyncSession } from "@/lib/sync-engine/sync-session";
+import { getSyncFailures, getSyncTimes, openFailure, STALE_AFTER_MS, subscribeSyncTimes } from "@/lib/syncTimes";
 import { useAppBadge } from "@/lib/useAppBadge";
 import { courseAccent } from "@/lib/courseColors";
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
 import {
   Clock,
   MapPin,
-  Sparkles,
   RefreshCcw,
   ChevronRight,
   ChevronLeft,
@@ -62,12 +62,6 @@ import { buildExamRows, classifyExamState } from "@/lib/examSchedule";
 import {
   buildEnrichedCalendars,
   CALENDAR_TYPES,
-  CALENDAR_DAY_EDGE,
-  CALENDAR_DAY_INK,
-  CALENDAR_DAY_TINT,
-  CALENDAR_EXAM_EDGE,
-  CALENDAR_EXAM_INK,
-  CALENDAR_EXAM_TINT,
   dateKey,
   hasClasses,
   isExamDay as calendarIsExamDay,
@@ -109,7 +103,7 @@ import { tasksAtom } from "@/store/dataAtoms";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import type { NormalizedCourse, UnifiedUserIdentity } from "@/types";
 import { classTaskSummary, tasksForDay, isDueOnDay } from "@/lib/taskMatch";
-import { SELECTED_RING, TODAY_RING, weekStripExamNote, weekStripTitle } from "@/lib/weekStrip";
+import { weekStripExamNote, weekStripTitle } from "@/lib/weekStrip";
 import TaskBadge from "../tasks/TaskBadge";
 import { KIND_CONFIG } from "../tasks/TaskCard";
 import { parseCachedCourses, type FreeRoomCourse } from "@/lib/freeClassrooms";
@@ -242,10 +236,14 @@ function TimeBasedGreeting() {
   return <>Good evening</>;
 }
 
-/** "Synced 12 min ago" under the name (critique #33). Hidden until the
- *  first successful sync is recorded. */
-function LastSyncedLabel() {
+const EMPTY_SYNC_STATUS = {};
+
+/** Compact status for the sync controls, updated from the last successful sync. */
+function SyncTimestamp({ id }: { id: string }) {
   const now = useNow();
+  const session = useSyncSession();
+  const times = useSyncExternalStore(subscribeSyncTimes, getSyncTimes, () => EMPTY_SYNC_STATUS);
+  const failures = useSyncExternalStore(subscribeSyncTimes, getSyncFailures, () => EMPTY_SYNC_STATUS);
   const [at, setAt] = useState<number | null>(null);
   useEffect(() => {
     const read = () => setAt(readLastSyncAt());
@@ -253,17 +251,24 @@ function LastSyncedLabel() {
     window.addEventListener(LAST_SYNC_EVENT, read);
     return () => window.removeEventListener(LAST_SYNC_EVENT, read);
   }, []);
-  if (!at) return null;
-  const mins = Math.max(0, Math.floor((now.getTime() - at) / 60_000));
-  const text =
-    mins < 1
-      ? "just now"
-      : mins < 60
-        ? `${mins} min ago`
-        : mins < 60 * 24
-          ? `${Math.floor(mins / 60)} h ago`
-          : `${Math.floor(mins / (60 * 24))} d ago`;
-  return <p className="font-mono text-xs text-text-muted">Synced {text}</p>;
+  const failed = session.outcome === "error" || !!openFailure(Object.keys(failures), times, failures);
+  if (!at && !failed) return <span id={id} className="sr-only" />;
+  const mins = at ? Math.max(0, Math.floor((now.getTime() - at) / 60_000)) : 0;
+  const count = mins < 60 ? mins : mins < 60 * 24 ? Math.floor(mins / 60) : Math.floor(mins / (60 * 24));
+  const unit = mins < 60 ? "minute" : mins < 60 * 24 ? "hour" : "day";
+  const compact = !at ? "Failed" : mins < 1 ? "now" : `${count}${mins < 60 ? "m" : mins < 60 * 24 ? "h" : "d"}`;
+  const age = mins < 1 ? "just now" : `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+  const stale = !!at && now.getTime() - at > STALE_AFTER_MS;
+  const description = failed
+    ? at ? `Last sync failed; last successful sync ${age}` : "Last sync failed"
+    : `Last synced ${age}${stale ? "; sync is stale" : ""}`;
+  return (
+    <span id={id} className="inline-flex items-center gap-1 whitespace-nowrap font-label text-xs font-semibold normal-case">
+      <span className="sr-only">{description}</span>
+      <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-border-ink", failed ? "bg-danger" : stale ? "bg-warning" : "bg-mint")} />
+      <span aria-hidden>{compact}</span>
+    </span>
+  );
 }
 
 function LiveClassBadge({ time, detailed = false }: { time: string; detailed?: boolean }) {
@@ -327,7 +332,7 @@ function LiveClassProgress({
       }
     >
       <div
-        className="h-full rounded-full bg-mint transition-[width] duration-700 ease-linear"
+        className="h-full rounded-full bg-mint transition-[width] duration-200 ease-linear motion-reduce:transition-none"
         style={{ width: `${progressPct}%` }}
       />
     </div>
@@ -340,7 +345,18 @@ const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: 
   const holdShortage = slides[0]?.id === "alerts";
   const autoplayMs = useCarouselAutoplayPolicy();
   const carousel = useCarousel(slides.length, holdShortage ? 0 : autoplayMs);
-  return <InsightCarousel slides={slides} carousel={carousel} ariaLabel="Rotating insights" className="min-w-0" />;
+  return (
+    <InsightCarousel
+      slides={slides}
+      carousel={carousel}
+      ariaLabel="Rotating insights"
+      className="min-w-0 !p-3 sm:!p-5 !shadow-brutal-sm"
+      height="h-36"
+      compactDots
+      fixedFooter
+      wrapSub
+    />
+  );
 });
 
 export default function SimplifiedMobileHome({
@@ -541,8 +557,7 @@ export default function SimplifiedMobileHome({
   const todayDayCode: AttendanceDay = dayNames[todayDayIndex];
 
   const [selectedDay, setSelectedDay] = useState<AttendanceDay>(todayDayCode);
-  const [sharingImage, setSharingImage] = useState(false);
-  const [icsNote, setIcsNote] = useState(false);
+  const [exportSheet, setExportSheet] = useState<"calendar" | "image" | null>(null);
 
   /**
    * The only way the visible week changes.
@@ -753,7 +768,7 @@ export default function SimplifiedMobileHome({
       id: string;
       title: string;
       headline: string;
-      subline: string;
+      subline: React.ReactNode;
       badge?: string;
       badgeColor?: string;
       onClick: () => void;
@@ -801,15 +816,17 @@ export default function SimplifiedMobileHome({
       // Leads the carousel (unshift) so the shortage is what shows first.
       slides.unshift({
         id: "alerts",
-        title: `Below ${targetAttendancePct}%`,
+        title: "Courses at Risk",
         headline: `${criticalCount} ${criticalCount === 1 ? "course" : "courses"}`,
-        // Short enough for a 150px phone card (owner review: "Worst 58.0% ·
-        // W..." was cut off): whole percent, and the name trimmed to fit.
+        // Allow the supporting line to wrap so the course name remains readable.
         subline: worstCourse
-          ? `Lowest ${Math.floor(worstCourse.pct)}% · ${shortCourseName(worstCourse.title, 10)}`
+          ? <span title={worstCourse.title} aria-label={`Lowest: ${Math.floor(worstCourse.pct)}%, ${worstCourse.title}`}>
+              <span className="block">Lowest: {Math.floor(worstCourse.pct)}%</span>
+              <span className="block line-clamp-2">{courseDisplayName(worstCourse.title)}</span>
+            </span>
           : "Attend the next classes",
         badge: "Warning",
-        badgeColor: "bg-danger-surface text-danger-foreground border-border-ink",
+        badgeColor: "bg-danger-surface text-danger-foreground border-border-ink !font-label !tracking-normal",
         onClick: () => {
           setActiveTab("academics");
           setActiveSubTab("courses-simplified");
@@ -921,12 +938,13 @@ export default function SimplifiedMobileHome({
       id: "attendance",
       label: "Attendance",
       value:
-        overallAttendance.percentage > 0
+        overallAttendance.total > 0
           ? `${overallAttendance.percentage.toFixed(settings?.decimalValues ? 1 : 0)}%`
           : "—",
       sub: (
         <span data-private="attendance">
-          {overallAttendance.attended} of {overallAttendance.total} attended
+          <span className="block font-bold text-sm tabular-nums">{overallAttendance.attended}/{overallAttendance.total}</span>
+          <span className="block">attended</span>
         </span>
       ),
       // Say why: "Warning" on 79% read as an error with no reason (critique).
@@ -1020,6 +1038,7 @@ export default function SimplifiedMobileHome({
           sub: tile.sub,
           badge: tile.badge,
           badgeClassName: tile.badgeColor,
+          valueClassName: tile.id === "alerts" ? "text-xl sm:text-[26px]" : undefined,
           tone: tile.tone,
           blur: tile.blur,
           privacyCategory: tile.privacyCategory,
@@ -1055,6 +1074,23 @@ export default function SimplifiedMobileHome({
       attendance: attendanceList,
     });
   }, [calendarData, settings?.calendarType, ScheduleData, moodleData, attendanceList]);
+
+  // The academic calendar as the semester export reads it.
+  const semesterDays = useMemo<SemesterDay[]>(
+    () =>
+      calendarMonths.flatMap((month) =>
+        // A month with no real day types is not published yet: leave it out
+        // so the export falls back to the usual week there.
+        (month.days.some((day) => day.dayType !== "other") ? month.days : []).map((day) => ({
+          fullDate: day.fullDate,
+          classesRun: hasClasses(day),
+          dayOrder: day.dayOrder ?? null,
+          holidayTitle:
+            day.dayType === "holiday" ? (day.events.find((e) => e.kind === "holiday")?.title ?? "Holiday") : null,
+        })),
+      ),
+    [calendarMonths],
+  );
 
   // Integrated Calendar week days with accurate month-matched event detection
   const weekDays = useMemo(() => {
@@ -1106,11 +1142,24 @@ export default function SimplifiedMobileHome({
       const isLabFatDay = Boolean(
         calendarDay?.events.some((event) => isLabFatMarked(event.raw?.text, event.raw?.category)),
       );
-      const hasScheduledClasses = Boolean(
-        calendarDay &&
-        (hasClasses(calendarDay) ||
-          (isLabFatDay && (calendarDay.dayType === "instructional" || calendarDay.dayType === "semiholiday"))),
+      // A month the academic calendar does not cover at all (not published
+      // yet, or no calendar synced) falls back to the regular weekly
+      // timetable, the way upstream's Home always worked. Inside a covered
+      // month, a missing day still means no classes. (User report: every day
+      // read "No data" and Home listed no classes for the whole week.)
+      // "Covered" means the month has real day types, not just an empty page.
+      const monthCovered = calendarMonths.some(
+        (month) =>
+          month.year === yearNum && month.monthIndex === monthNum && month.days.some((day) => day.dayType !== "other"),
       );
+      const estimated = !monthCovered && (!calendarDay || calendarDay.dayType === "other");
+      const hasScheduledClasses = estimated
+        ? (timetableMap[code]?.length ?? 0) > 0
+        : Boolean(
+            calendarDay &&
+            (hasClasses(calendarDay) ||
+              (isLabFatDay && (calendarDay.dayType === "instructional" || calendarDay.dayType === "semiholiday"))),
+          );
 
       // Check for moodle deadline
       const hasDeadline = moodleData.some((t: any) => {
@@ -1134,13 +1183,14 @@ export default function SimplifiedMobileHome({
         orderInfo,
         hasDeadline,
         isLabFatDay,
-        dayType: calendarDay?.dayType ?? "other",
+        dayType: estimated ? (hasScheduledClasses ? "instructional" : "other") : (calendarDay?.dayType ?? "other"),
+        estimated,
         hasClasses: hasScheduledClasses,
         isExamDay: Boolean(calendarDay && calendarIsExamDay(calendarDay)),
         labFatPapers: isLabFatDay ? (labFatByDate.get(dateKey(d)) ?? []) : [],
       };
     });
-  }, [weekOffset, allExams, calendarMonths, moodleData, labFatByDate]);
+  }, [weekOffset, allExams, calendarMonths, moodleData, labFatByDate, timetableMap]);
 
   // Active selected day's detailed calendar context
   const selectedDayMeta = useMemo(() => {
@@ -1513,11 +1563,20 @@ export default function SimplifiedMobileHome({
           : mins < 60
             ? `in ${mins} min`
             : `in ${Math.floor(mins / 60)} h ${mins % 60 ? `${mins % 60} min` : ""}`.trim();
+    const startMin = parseAttendanceTime(startRaw);
+    const endMin = parseAttendanceTime(endRaw);
     return {
       live,
       title: String(cls.courseTitle || cls.courseCode || "Class"),
+      time: startRaw && endRaw ? `${startRaw}–${endRaw}` : startRaw || "",
+      room: cls.slotVenue ? String(cls.slotVenue) : "",
       detail: [startRaw && endRaw ? `${startRaw}–${endRaw}` : startRaw, cls.slotVenue].filter(Boolean).join(" · "),
       rel,
+      // Class progress, only while it is on (real start/end times).
+      progress:
+        live && Number.isFinite(startMin) && Number.isFinite(endMin) && endMin > startMin
+          ? Math.max(0, Math.min(100, ((nowMin - startMin) / (endMin - startMin)) * 100))
+          : null,
     };
   })();
 
@@ -1552,14 +1611,14 @@ export default function SimplifiedMobileHome({
             panel (owner: the first two-column try felt bolted on). Grid
             placement only, so the phone order is unchanged. */}
         <div className="w-full lg:flex-1 lg:min-w-0 space-y-6 text-left xl:grid xl:grid-rows-[auto_1fr] xl:content-start xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-8 xl:gap-y-6 xl:space-y-0 2xl:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="space-y-6 xl:col-start-1 xl:row-start-1">
+          <div className="space-y-4 xl:col-start-1 xl:row-start-1">
             {/* Pull down at the top to sync (touch screens). */}
             <PullToRefresh onRefresh={handleSyncClick} disabled={isOffline} />
             {/* ── TOP APP BAR: AVATAR / ICON ABOVE GREETING & CONTROLS ── */}
-            <div className="flex items-start justify-between px-1">
-              <div className="flex flex-col items-start min-w-0 text-left">
+            <div className="flex flex-wrap items-start justify-between px-1">
+              <div className="flex min-w-0 flex-1 flex-col items-start text-left">
                 {/* Avatar or AmazeCC Icon Above */}
-                <div className="mb-3" data-private={shouldDisplayProfilePhoto && profileImage ? "identity" : undefined}>
+                <div className="mb-2" data-private={shouldDisplayProfilePhoto && profileImage ? "identity" : undefined}>
                   {shouldDisplayProfilePhoto && profileImage ? (
                     <img
                       loading="lazy"
@@ -1585,24 +1644,6 @@ export default function SimplifiedMobileHome({
                 >
                   {profileName}
                 </h1>
-                {/* Sync time and the semester switch share one line (owner:
-                    compress the header). The switch is phones only; wide
-                    screens have it in the sidebar. */}
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {!isDemoMode ? <LastSyncedLabel /> : null}
-                  <div className="md:hidden" role="group" aria-label="Semester">
-                    <OptionPicker
-                      value={settings?.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
-                      onChange={(val) => void handleReloadRequest(val)}
-                      options={[...config.semesterIDs].reverse().map((semId: string) => ({
-                        value: semId,
-                        label: formatSemesterName(semId),
-                      }))}
-                      searchable={false}
-                      className="w-auto [&>button:first-child]:h-7 [&>button:first-child]:min-h-0 [&>button:first-child]:gap-1 [&>button:first-child]:rounded-full [&>button:first-child]:border [&>button:first-child]:px-2.5 [&>button:first-child]:bg-surface [&>button:first-child]:shadow-none [&>button:first-child_span]:text-xs [&>button:first-child_span]:font-semibold"
-                    />
-                  </div>
-                </div>
               </div>
 
               {/* Action Controls */}
@@ -1612,11 +1653,12 @@ export default function SimplifiedMobileHome({
                   keeps Sync, it doubles as the offline indicator. */}
                 <button
                   onClick={handleSyncClick}
-                  className={`${ICON_BUTTON} gap-1.5 font-mono text-xs font-semibold uppercase ${
+                  className={`${ICON_BUTTON} gap-1.5 !px-2.5 font-mono text-xs font-semibold ${
                     isOffline ? "!bg-highlight !text-highlight-foreground px-3" : "md:hidden"
                   }`}
                   title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
                   aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
+                  aria-describedby={!isDemoMode ? "home-sync-status-mobile" : undefined}
                 >
                   {isOffline ? (
                     <>
@@ -1624,8 +1666,9 @@ export default function SimplifiedMobileHome({
                       <span>Offline</span>
                     </>
                   ) : (
-                    <RefreshCcw className={`w-4 h-4 ${isSpinning ? "animate-spin" : ""}`} />
+                    <RefreshCcw className={`w-4 h-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
                   )}
+                  {!isDemoMode ? <SyncTimestamp id="home-sync-status-mobile" /> : null}
                 </button>
 
                 {/* Spotlight Search */}
@@ -1656,10 +1699,13 @@ export default function SimplifiedMobileHome({
                   <button
                     type="button"
                     onClick={handleSyncClick}
+                    aria-label="Sync"
+                    aria-describedby={!isDemoMode ? "home-sync-status-desktop" : undefined}
                     className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-brutal-sm brutal-press md:inline-flex"
                   >
                     <RefreshCcw className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
                     Sync
+                    {!isDemoMode ? <SyncTimestamp id="home-sync-status-desktop" /> : null}
                   </button>
                 ) : null}
 
@@ -1676,6 +1722,21 @@ export default function SimplifiedMobileHome({
                   <Bug className="w-4 h-4" aria-hidden />
                 </button>
               </div>
+              {/* Semester selector stays below the greeting on phones. */}
+              <div className="mt-1 flex w-full flex-wrap items-center gap-x-2 gap-y-0">
+                <div className="md:hidden" role="group" aria-label="Semester">
+                  <OptionPicker
+                    value={settings?.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
+                    onChange={(val) => void handleReloadRequest(val)}
+                    options={[...config.semesterIDs].reverse().map((semId: string) => ({
+                      value: semId,
+                      label: formatSemesterName(semId),
+                    }))}
+                    searchable={false}
+                    className="w-auto [&>button:first-child]:min-h-11 [&>button:first-child]:gap-1 [&>button:first-child]:rounded-[8px] [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:px-2 [&>button:first-child]:bg-transparent [&>button:first-child]:shadow-none [&>button:first-child_span]:font-label [&>button:first-child_span]:text-xs [&>button:first-child_span]:font-semibold"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Small dismissible notice: switch to the current semester, or add
@@ -1689,35 +1750,48 @@ export default function SimplifiedMobileHome({
             ) : null}
 
             {nowNextCard ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("attendance");
-                  setActiveAttendanceSubTab("calendar");
-                }}
-                className={`flex w-full items-center gap-3 rounded-[14px] border-2 border-border-ink px-4 py-3 text-left shadow-brutal-sm brutal-press cursor-pointer ${
-                  nowNextCard.live ? "bg-mint text-obsidian" : "bg-surface text-text-primary"
-                }`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span
-                    className={`block font-mono text-xs font-bold uppercase tracking-[0.08em] ${nowNextCard.live ? "" : "text-text-muted"}`}
-                  >
-                    {nowNextCard.live ? "Now" : "Next"}
-                    {nowNextCard.rel ? ` · ${nowNextCard.rel}` : ""}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("attendance");
+                    setActiveAttendanceSubTab("calendar");
+                  }}
+                  aria-label={`${nowNextCard.live ? "Now" : "Next"}: ${nowNextCard.title}, ${nowNextCard.rel}, ${nowNextCard.detail}. Open the calendar`}
+                  className="relative flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-[14px] border-2 border-border-ink bg-mint px-4 py-3 text-left text-obsidian shadow-brutal-sm brutal-press cursor-pointer"
+                >
+                  <span className="min-w-0 flex-1">
+                    {/* The countdown is the loud part: an ochre stamp. */}
+                    <span className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold uppercase tracking-[0.08em]">
+                        {nowNextCard.live ? "Now" : "Next"}
+                      </span>
+                      {nowNextCard.rel ? (
+                        <span className="rounded-[6px] border-2 border-obsidian bg-highlight px-1.5 font-mono text-xs font-bold uppercase leading-tight text-obsidian tabular-nums">
+                          {nowNextCard.rel}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="mt-1 block line-clamp-2 font-sans text-lg font-bold leading-tight">
+                      {courseDisplayName(nowNextCard.title)}
+                    </span>
+                    <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs">
+                      <span className="inline-flex items-center gap-1 font-semibold tabular-nums"><Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />{nowNextCard.time.replace("-", "–")}</span>
+                      {nowNextCard.room ? <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />{nowNextCard.room}</span> : null}
+                    </span>
                   </span>
-                  <span className="mt-0.5 block truncate font-title text-lg font-extrabold leading-tight sm:text-xl">
-                    {nowNextCard.title}
-                  </span>
-                  {nowNextCard.detail ? (
-                    <span className={`block truncate text-sm ${nowNextCard.live ? "" : "text-text-muted"}`}>
-                      {nowNextCard.detail}
+                  <ChevronRight className="h-5 w-5 shrink-0" aria-hidden />
+                  {nowNextCard.progress !== null ? (
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-obsidian/15">
+                      <span className="block h-full bg-obsidian" style={{ width: `${nowNextCard.progress}%` }} />
                     </span>
                   ) : null}
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 opacity-60" aria-hidden />
-              </button>
+                </button>
+              </div>
             ) : null}
+            <div className="xl:hidden">
+              <HomeShortcuts all={homeShortcuts} />
+            </div>
 
             {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
             <div
@@ -1731,19 +1805,26 @@ export default function SimplifiedMobileHome({
                 <div
                   key={tile.id}
                   {...clickable(tile.onClick)}
-                  className={cn("min-w-0", tile.onClick && "cursor-pointer")}
+                  className={cn("min-w-0 h-full", tile.onClick && "cursor-pointer")}
                 >
                   <StatTile
                     label={tile.label}
+                    height="min-h-36 h-full"
+                    wrapSub
                     // The hide goes on the number only; on the card it scribbled
                     // over the whole tile.
                     value={tile.blur ? <span className={tile.blur}>{tile.value}</span> : tile.value}
                     sub={tile.sub}
-                    badge={tile.badge}
+                    badge={tile.id === "attendance" ? undefined : tile.badge}
                     tone={tile.tone}
                     variant={tile.id === "attendance" ? "highlight" : "default"}
+                    meter={
+                      tile.id === "attendance" && overallAttendance.total > 0
+                        ? { value: overallAttendance.percentage, target: targetAttendancePct }
+                        : undefined
+                    }
                     privacyCategory={tile.privacyCategory}
-                    className={cn(tile.onClick && "brutal-press group")}
+                    className={cn((tile.id === "attendance" || tile.id === "alerts") && "!p-3 sm:!p-5 !shadow-brutal-sm", tile.onClick && "brutal-press group")}
                   />
                 </div>
               ))}
@@ -1775,31 +1856,24 @@ export default function SimplifiedMobileHome({
             {/* Fits one line at 390px even with the Today chip (user: the view
                 toggle wrapped onto a line of its own): no date range on
                 phones, a smaller heading. It may still wrap as a last resort. */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-2 min-w-0">
-                {/* Month as a real heading, with the week's dates beside it
-                    (user: "improve this"; it was a small icon + label). */}
-                <div className="flex min-w-0 items-baseline gap-2">
-                  <h2 className="font-display text-sm sm:text-lg font-bold uppercase leading-none text-text-heading truncate">
-                    {calendarWeekHeader}
-                  </h2>
-                  {weekDays.length > 0 ? (
-                    <span className="hidden sm:inline shrink-0 font-mono text-xs text-text-muted">
-                      {weekDays[0].fullDate.getDate()}–{weekDays[weekDays.length - 1].fullDate.getDate()}{" "}
-                      {weekDays[weekDays.length - 1].fullDate.toLocaleDateString("en-GB", { month: "short" })}
-                    </span>
-                  ) : null}
-                </div>
-
+            {/* Month and week on the left, Today + arrows on the right (user:
+                the header was "weird and too small for screen"). */}
+            <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+              <div className="min-w-0">
+                <h2 className="font-display text-xl font-bold uppercase leading-none text-text-heading truncate">
+                  {calendarWeekHeader}
+                </h2>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
                 {/* Week navigation arrows. The strip itself is swipeable too; these
                 stay because a chevron is the one affordance that works with a
                 keyboard and a screen reader without a gesture. */}
                 <div className="flex items-center gap-1.5 shrink-0">
                   {/* One joined control: previous | next, brand edge. */}
-                  <div className="inline-flex h-8 items-stretch overflow-hidden rounded-[8px] border-2 border-border-ink bg-surface shadow-brutal-sm">
+                  <div className="order-2 inline-flex h-11 items-stretch overflow-hidden rounded-[10px] border-2 border-border-ink bg-surface shadow-brutal-sm">
                     <button
                       onClick={() => goToWeek(weekOffset - 1, -1)}
-                      className="inline-flex w-8 items-center justify-center text-text-primary hover:bg-surface-secondary transition-colors cursor-pointer"
+                      className="inline-flex w-11 items-center justify-center text-text-primary hover:bg-surface-secondary transition-colors cursor-pointer"
                       title="Previous Week"
                       aria-label="Previous Week"
                     >
@@ -1808,7 +1882,7 @@ export default function SimplifiedMobileHome({
                     <span className="w-0.5 bg-border-ink" aria-hidden />
                     <button
                       onClick={() => goToWeek(weekOffset + 1, 1)}
-                      className="inline-flex w-8 items-center justify-center text-text-primary hover:bg-surface-secondary transition-colors cursor-pointer"
+                      className="inline-flex w-11 items-center justify-center text-text-primary hover:bg-surface-secondary transition-colors cursor-pointer"
                       title="Next Week"
                       aria-label="Next Week"
                     >
@@ -1841,24 +1915,13 @@ export default function SimplifiedMobileHome({
                         if (weekOffset !== 0) goToWeek(0, 0 < weekOffset ? 1 : -1);
                         setSelectedDay(todayDayCode);
                       }}
-                      className="inline-flex h-8 items-center font-mono text-xs font-bold uppercase tracking-[0.06em] px-2.5 rounded-[8px] bg-secondary text-secondary-foreground border-2 border-border-ink shadow-brutal-sm cursor-pointer"
+                      className="order-1 inline-flex h-11 items-center font-mono text-xs font-bold uppercase tracking-[0.06em] px-3 rounded-[10px] bg-secondary text-secondary-foreground border-2 border-border-ink shadow-brutal-sm brutal-press cursor-pointer"
                       title="Back to today"
                     >
                       Today
                     </button>
                   )}
                 </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0 ml-auto">
-                {/* No deep link to the full academic calendar here any more. The
-                strip is the home page's calendar now, and a second "open the
-                calendar" button pointing at a month grid of the same data
-                asked the user to choose between two views of one thing. The
-                link survives on small screens, on the selected-day row below,
-                where it is the only route to it. */}
-
-                {/* Compact / Detailed lives in Settings now (owner). */}
               </div>
             </div>
 
@@ -1904,60 +1967,95 @@ export default function SimplifiedMobileHome({
                       item.hasClasses && (!item.isExamDay || item.isLabFatDay) && !isAfterTeaching(item.fullDate)
                         ? timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0
                         : 0;
-                    const tint = item.hasExam ? CALENDAR_EXAM_TINT : CALENDAR_DAY_TINT[item.dayType];
-                    const edge = item.hasExam ? CALENDAR_EXAM_EDGE : CALENDAR_DAY_EDGE[item.dayType];
-                    const ink = item.hasExam ? CALENDAR_EXAM_INK : CALENDAR_DAY_INK[item.dayType];
-                    const title = weekStripTitle(item, count);
+                    // A day read from the usual week is an ordinary day, not "not listed".
+                    const title = weekStripTitle(item.estimated ? { ...item, dayType: undefined } : item, count);
                     const labFatNote = item.isLabFatDay ? " · Lab FAT" : "";
-                    const status =
-                      item.hasExam && !item.isLabFatDay
-                        ? "Exam"
-                        : count > 0
-                          ? `${count} cls`
-                          : item.dayType === "holiday"
-                            ? "Off"
-                            : item.dayType === "nonInstructional"
-                              ? "No class"
-                              : item.dayType === "semiholiday"
-                                ? "Short day"
-                                : item.dayType === "other"
-                                  ? "No data"
-                                  : "No class";
+                    const examDay = item.hasExam && !item.isLabFatDay;
+                    const holiday = item.dayType === "holiday";
+                    // "Off" = nothing to attend: holiday, non-instructional, or
+                    // simply no classes. Drawn quietly (dashed, no fill).
+                    const off = !examDay && count === 0;
 
+                    // Weekly selector (user brief: prominent dates, small day
+                    // labels, dots instead of "5 cls", a muted teal selected
+                    // state, quiet off-days, a subtle today mark, no clipping).
                     return (
                       <button
                         key={item.dayCode}
                         type="button"
                         onClick={() => setSelectedDay(item.dayCode)}
                         title={`${title}${labFatNote}`}
-                        aria-label={`${title}${labFatNote}${weekStripExamNote(item.exams.length)}`}
-                        // A circle navigates, it does not toggle: `aria-current`
-                        // is the honest annotation, and the selection ring is
-                        // visual only.
+                        aria-label={`${title}${labFatNote}${weekStripExamNote(item.exams.length)}${item.estimated ? ", from your usual timetable" : ""}`}
+                        aria-pressed={isSelected}
                         aria-current={item.isToday ? "date" : undefined}
                         className={cn(
-                          "w-full min-w-0 min-h-[82px] sm:min-h-[92px] rounded-[12px] border flex flex-col items-center justify-center gap-1 py-2 px-0.5 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight focus-visible:ring-offset-2",
-                          tint,
-                          edge,
-                          isSelected ? SELECTED_RING : item.isToday ? TODAY_RING : "hover:bg-surface-hover",
+                          "relative flex w-full min-w-0 min-h-[84px] sm:min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[12px] border-2 px-0.5 py-2.5",
+                          "transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none",
+                          isSelected
+                            ? "-translate-y-0.5 border-border-ink bg-teal text-cream shadow-brutal-sm"
+                            : examDay
+                              ? "border-border-ink bg-danger-surface text-danger-foreground hover:-translate-y-0.5"
+                              : holiday
+                                ? "border-dashed border-border-muted bg-success-surface text-success-foreground hover:border-border-ink"
+                                : off
+                                  ? "border-dashed border-border-muted bg-transparent text-text-muted hover:border-border-ink"
+                                : "border-border-muted bg-surface text-text-primary hover:-translate-y-0.5 hover:border-border-ink",
                         )}
                       >
-                        <span className={cn("font-mono text-xs font-bold leading-none tracking-[0.02em]", ink)}>
-                          {item.dayCode}
-                        </span>
-                        <span
-                          className={cn("text-xl sm:text-2xl font-bold font-display leading-none tabular-nums", ink)}
-                        >
-                          {item.dayNumber}
-                        </span>
                         <span
                           className={cn(
-                            "block max-w-full text-center font-mono text-xs font-semibold leading-tight",
-                            ink,
+                            "font-mono text-xs font-semibold uppercase leading-none tracking-[0.08em]",
+                            isSelected ? "text-sage" : "opacity-80",
                           )}
                         >
-                          {status}
+                          {item.dayCode}
                         </span>
+                        <span className="font-display text-[26px] sm:text-[30px] font-bold leading-none tabular-nums">
+                          {item.dayNumber}
+                        </span>
+                        {/* One fixed-height line: dots for classes, a word otherwise. */}
+                        <span className="flex h-4 items-center justify-center" aria-hidden>
+                          {examDay ? (
+                            <span
+                              className={cn(
+                                "rounded-[4px] border-2 px-1 font-mono text-xs font-bold uppercase leading-tight",
+                                isSelected
+                                  ? "border-cream bg-coral text-obsidian"
+                                  : "border-obsidian bg-coral text-obsidian",
+                              )}
+                            >
+                              Exam
+                            </span>
+                          ) : count > 0 ? (
+                            <span className="flex max-w-full items-center gap-0.5">
+                              {Array.from({ length: Math.min(count, 5) }).map((_, k) => (
+                                <span
+                                  key={k}
+                                  className={cn(
+                                    "h-1.5 w-1.5 rounded-full",
+                                    isSelected ? "bg-ochre" : "bg-current opacity-70",
+                                  )}
+                                />
+                              ))}
+                            </span>
+                          ) : (
+                            <span
+                              className={cn(
+                                "font-mono text-xs font-semibold uppercase leading-none",
+                                holiday && !isSelected ? "text-success-foreground" : "",
+                              )}
+                            >
+                              {holiday ? "Off" : item.dayType === "semiholiday" ? "Half" : "—"}
+                            </span>
+                          )}
+                        </span>
+                        {/* Today: a small ochre bar along the top edge. */}
+                        {item.isToday ? (
+                          <span
+                            aria-hidden
+                            className="absolute left-1/2 top-[-2px] h-1 w-6 -translate-x-1/2 rounded-b-[3px] bg-highlight"
+                          />
+                        ) : null}
                       </button>
                     );
                   })}
@@ -1965,79 +2063,82 @@ export default function SimplifiedMobileHome({
               </AnimatePresence>
             </div>
 
-            {/* Selected Day Sub-Header */}
-            <div className="flex items-center justify-between px-1 pt-1">
-              {/* No date line: the selected card above already shows the day
-                  and the header the month (user: the date showed twice). */}
-              <div>
-                <p className="text-sm font-semibold text-text-heading">
-                  {selectedDayMeta ? (
-                    <span className="mr-2 font-mono text-xs font-bold uppercase tracking-wide text-text-muted">
-                      {selectedDayMeta.weekdayShort}
+            {weekDays.some((d) => d.estimated) ? (
+              <p className="flex items-start gap-1.5 px-1 font-mono text-xs leading-snug text-text-muted">
+                <span
+                  aria-hidden
+                  className="mt-0.5 inline-block h-3 w-3 shrink-0 rounded-[3px] border-2 border-dashed border-border-ink"
+                />
+                {weekDays.every((d) => d.estimated)
+                  ? "The academic calendar doesn't cover this week yet, so these are your usual classes."
+                  : "Some days aren't in the academic calendar yet, so they show your usual classes."}
+              </p>
+            ) : null}
+
+            {/* Selected day: one heading and one mono line (user: the old
+                row, two mismatched buttons and a separate "Following the THU
+                timetable (Applied) / CALENDAR AUTO" banner, was clumsy on a
+                phone). A reordered day is a chip in the same line. */}
+            <div className="flex items-end justify-between gap-3 px-1 pt-1">
+              <div className="min-w-0">
+                {selectedDayMeta ? (
+                  <h3 className="font-display text-xl font-bold uppercase leading-none text-text-heading">
+                    {selectedDayMeta.fullDate.toLocaleDateString("en-GB", { weekday: "long" })}
+                    <span className="ml-2 font-mono text-xs font-semibold normal-case text-text-muted">
+                      {selectedDayMeta.fullDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                    </span>
+                  </h3>
+                ) : null}
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-text-secondary">
+                  <span>
+                    {isLabFatDay ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="font-bold text-danger-foreground">
+                          Lab FAT{selectedDayLabFat.length > 1 ? ` ×${selectedDayLabFat.length}` : ""}
+                        </span>
+                        {stillOnCount > 0
+                          ? `· ${stillOnCount} ${stillOnCount === 1 ? "session" : "sessions"} still on`
+                          : null}
+                      </span>
+                    ) : isExamDay ? (
+                      `${selectedDayMeta.exams.length} ${selectedDayMeta.exams.length === 1 ? "exam" : "exams"} scheduled`
+                    ) : classesOver ? (
+                      "Classes have ended"
+                    ) : isHolidayOrOff ? (
+                      "Holiday · no classes"
+                    ) : selectedDayMeta?.dayType === "other" ? (
+                      "Not in the academic calendar"
+                    ) : (
+                      ((nowNextCard ? null : nowNextLine) ??
+                      (selectedDayClasses.length === 0
+                        ? "No classes"
+                        : `${selectedDayClasses.length} ${selectedDayClasses.length === 1 ? "class" : "classes"}`))
+                    )}
+                  </span>
+                  {selectedDayMeta?.orderInfo && !isExamDay && !isHolidayOrOff ? (
+                    <span
+                      title={`${selectedDayMeta.orderInfo}, from the academic calendar`}
+                      className="inline-flex items-center rounded-[6px] border-2 border-border-ink bg-secondary px-1.5 font-mono text-xs font-bold uppercase tracking-[0.04em] text-secondary-foreground"
+                    >
+                      {selectedDayMeta.detectedDayOrder} timetable
                     </span>
                   ) : null}
-                  {isLabFatDay ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="font-bold text-danger-foreground">
-                        Lab FAT{selectedDayLabFat.length > 1 ? ` ×${selectedDayLabFat.length}` : ""}
-                      </span>
-                      {stillOnCount > 0
-                        ? `· ${stillOnCount} ${stillOnCount === 1 ? "session" : "sessions"} still on`
-                        : null}
-                    </span>
-                  ) : isExamDay ? (
-                    `${selectedDayMeta.exams.length} ${selectedDayMeta.exams.length === 1 ? "exam" : "exams"} scheduled`
-                  ) : classesOver ? (
-                    "Classes have ended"
-                  ) : isHolidayOrOff ? (
-                    "Academic Holiday / Non-Instructional"
-                  ) : selectedDayMeta?.dayType === "other" ? (
-                    "No calendar data"
-                  ) : (
-                    ((nowNextCard ? null : nowNextLine) ??
-                    (selectedDayClasses.length === 0
-                      ? "No classes"
-                      : `${selectedDayClasses.length} ${selectedDayClasses.length === 1 ? "class" : "classes"}`))
-                  )}
-                </p>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 {/* The full week (export to calendar / share as image live
-                    there). Right beside today's classes, where people look
-                    for it (owner: could not find it on the phone). */}
+                    there), and the month calendar: one matched pair. */}
                 <button
                   type="button"
                   onClick={() => setShowTimetableModal(true)}
-                  className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-2.5 py-1 text-sm font-semibold text-text-heading shadow-brutal-sm brutal-press"
+                  className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-2.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
                 >
-                  <CalendarDays className="h-4 w-4 text-primary" aria-hidden />
-                  Week
-                </button>
-                <button
-                  onClick={() => {
-                    setActiveTab("attendance");
-                    setActiveAttendanceSubTab("calendar");
-                  }}
-                  className="sm:hidden inline-flex min-h-9 items-center font-mono text-xs font-semibold uppercase tracking-[0.06em] text-secondary-foreground bg-secondary border-2 border-border-ink px-2.5 py-1 rounded-[10px]"
-                >
-                  Calendar
+                  <CalendarDays className="h-4 w-4" aria-hidden />
+                  Full week
                 </button>
               </div>
             </div>
-
-            {/* Day Order Override Banner (Auto-detected from Academic Calendar) */}
-            {selectedDayMeta?.orderInfo && !isExamDay && !isHolidayOrOff && (
-              <div className="p-3 rounded-2xl bg-secondary border-2 border-border-ink text-xs font-bold text-secondary-foreground flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-primary shrink-0" />
-                  <span>{selectedDayMeta.orderInfo} (Applied)</span>
-                </div>
-                <span className="text-xs uppercase tracking-wider font-bold px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground">
-                  Calendar Auto
-                </span>
-              </div>
-            )}
 
             {/* ── VIEWPORT STATE 1: EXAM SCHEDULE DAY ── */}
             {isExamDay ? (
@@ -2207,12 +2308,13 @@ export default function SimplifiedMobileHome({
                     type="button"
                     onClick={() => setShowDone((v) => !v)}
                     aria-expanded={showDone}
-                    className="flex min-h-11 w-full items-center justify-between rounded-[12px] border-2 border-dashed border-border-muted px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted hover:bg-surface-secondary cursor-pointer"
+                    className="flex min-h-11 w-full items-center justify-between rounded-[10px] border border-border-muted bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted hover:text-text-primary cursor-pointer"
                   >
-                    <span>
+                    <span className="inline-flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                       {doneCount} {doneCount === 1 ? "class" : "classes"} done
                     </span>
-                    <span className="text-text-primary">{showDone ? "Hide" : "Show"}</span>
+                    <span className="inline-flex items-center gap-1 text-text-primary">{showDone ? "Hide" : "Show"}<ChevronDown className={cn("h-4 w-4 transition-transform motion-reduce:transition-none", showDone && "rotate-180")} aria-hidden /></span>
                   </button>
                 ) : null}
                 {visibleRows.map((row: any, index: number) => {
@@ -2260,9 +2362,9 @@ export default function SimplifiedMobileHome({
                   // other linked-task state gets the softer amber treatment.
                   const taskBorderClass =
                     taskSummary.today.tests > 0 && taskSummary.today.sessionTotal > 0
-                      ? "border-border-ink ring-1 ring-red-500/20"
+                      ? "ring-2 ring-inset ring-coral"
                       : taskSummary.total > 0
-                        ? "border-border-ink ring-1 ring-amber-500/20"
+                        ? "ring-2 ring-inset ring-ochre"
                         : "";
 
                   const isSelectedCourse = Boolean(
@@ -2279,86 +2381,66 @@ export default function SimplifiedMobileHome({
                   );
 
                   if (pillStyle === "compact") {
-                    /* ── OPTION A: COMPACT 2-LINE PILL (HIGH DENSITY WITH PERCENTAGE ON RIGHT) ── */
+                    /* ── OPTION A: COMPACT CARD (phones) ──
+                       Title first, allowed two lines (titles were cut to
+                       "Fundamentals of Artificial Intelligenc..."); one mono line
+                       for time, room and slot; one status line; the percentage
+                       on the right. The faculty name moves to the course page on
+                       phones (it was always truncated). User: "clumsy and weird
+                       for mobile". */
                     return (
                       <div
                         key={`${cls.courseCode}-${cls.slotName}-${index}`}
                         {...clickable(() => handleCourseClick(cls.courseCode))}
-                        className={`relative overflow-hidden rounded-2xl transition-all duration-200 cursor-pointer text-left border ${taskBorderClass} ${
-                          isSelectedCourse ? "lg:ring-2 lg:ring-border-ink border-border-ink shadow-sm" : ""
-                        } ${
+                        className={cn(
+                          "relative overflow-hidden rounded-[12px] border-2 border-border-ink text-left cursor-pointer brutal-press",
+                          taskBorderClass,
+                          isSelectedCourse && "lg:outline-2 lg:outline-offset-2 lg:outline-border-ink",
                           isLive
-                            ? "bg-surface border-border-ink dark:border-border-ink shadow-md "
+                            ? "bg-surface shadow-brutal-md"
                             : isCompleted
-                              ? "bg-surface-secondary border-border-ink opacity-75 hover:opacity-100"
-                              : "card-surface border-border-ink shadow-xs hover:border-border-ink "
-                        } active:scale-[0.99]`}
+                              ? "bg-surface-secondary opacity-75 hover:opacity-100"
+                              : "card-surface shadow-brutal-sm",
+                        )}
                       >
-                        {/* Live Progress Background Fill Bar */}
-                        {isLive && <LiveClassProgress time={cls.time} variant="compact-background" />}
                         {/* Course colour: a thin stripe on the left edge (user: a colour per
                             course, "kinda subtle"). Same colour for the course everywhere. */}
                         <span
                           aria-hidden
-                          className="absolute inset-y-0 left-0 z-20 w-1.5"
+                          className="absolute inset-y-0 left-0 z-20 w-1.5 border-r-2 border-border-ink"
                           style={{ backgroundColor: courseAccent(cls.courseCode) }}
                         />
 
-                        <div className="relative py-2.5 pl-4 pr-3 z-10 flex items-center justify-between gap-3">
-                          {/* Left: 2 Lines of info */}
+                        <div className="relative z-10 flex items-start justify-between gap-3 py-3 pl-5 pr-3">
                           <div className={TEXT_BLOCK}>
-                            {/* Line 1: Slot + Title + Status */}
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="shrink-0 rounded-md border-2 border-border-ink bg-secondary px-1.5 py-px font-mono text-xs font-bold text-secondary-foreground">
-                                {cls.slotName}
-                              </span>
+                            <div className="flex items-start gap-2 min-w-0">
                               <h3
-                                className="min-w-0 truncate font-sans font-bold text-sm text-text-heading leading-tight"
+                                className="min-w-0 line-clamp-2 break-words font-sans text-[15px] font-bold leading-snug text-text-heading"
                                 title={cls.courseTitle}
+                                aria-label={cls.courseTitle}
                               >
-                                {cls.courseTitle}
+                                {courseDisplayName(cls.courseTitle)}
                               </h3>
                               {isLive && <LiveClassBadge time={cls.time} />}
                               {isCompleted && (
-                                <span className="text-xs font-bold text-text-muted bg-surface-secondary px-1.5 py-0.2 rounded shrink-0">
-                                  Done
+                                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-bold uppercase text-text-muted">
+                                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Done
                                 </span>
                               )}
                             </div>
 
-                            {/* Line 2: Time • Venue • Bunkable count */}
-                            <div className="flex items-center gap-x-1.5 gap-y-1 mt-1 text-xs text-text-muted flex-wrap">
-                              <span className="flex items-center gap-1 font-semibold text-text-primary shrink-0">
-                                <Clock className="w-3 h-3 text-primary" />
-                                {cls.time}
-                              </span>
-                              <span className="text-text-muted">•</span>
-                              <span className="flex items-center gap-1 shrink-0 font-medium text-text-muted">
-                                <MapPin className="w-3 h-3 text-text-muted" />
-                                {cls.slotVenue || "Room Assigned"}
-                              </span>
-                              {cls.faculty && (
-                                <>
-                                  <span className="text-text-muted">•</span>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      const erp = getFacultyErp(cls);
-                                      handleOpenFacultySchedule(erp || cls.faculty);
-                                    }}
-                                    className="inline-flex items-center gap-1 font-semibold text-text-muted hover:text-primary transition-colors cursor-pointer truncate max-w-[120px]"
-                                    title="View faculty timetable schedule"
-                                  >
-                                    <span className="truncate">{facultyTitleCase(cls.faculty)}</span>
-                                  </button>
-                                </>
-                              )}
-                            </div>
+                            <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-text-muted">
+                              <span className="inline-flex items-center gap-1 font-semibold text-text-primary tabular-nums"><Clock className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden />{String(cls.time).replace("-", "–")}</span>
+                              <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />{cls.slotVenue || "Room TBA"}</span>
+                              {cls.slotName ? <span className="inline-flex items-center gap-1"><DoorOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />{cls.slotName}</span> : null}
+                              {cls.faculty ? (
+                                <button type="button" onClick={(e) => { e.stopPropagation(); const erp = getFacultyErp(cls); handleOpenFacultySchedule(erp || cls.faculty); }} className="hidden sm:inline-flex max-w-[160px] items-center gap-1 truncate font-semibold hover:text-primary cursor-pointer" title="View faculty timetable schedule">
+                                  <UserSearch className="h-3.5 w-3.5 shrink-0" aria-hidden />{facultyTitleCase(cls.faculty)}
+                                </button>
+                              ) : null}
+                            </p>
 
-                            {/* Line 3: one quiet status line, coloured text instead of
-                                stacked bordered pills (owner: the card was too cluttered). */}
-                            <div className="mt-1 flex min-w-0 items-center gap-x-2 gap-y-0.5 flex-wrap text-xs">
+                            <div className="mt-1.5 flex min-w-0 items-center gap-x-2 gap-y-0.5 flex-wrap text-xs">
                               <span
                                 data-private="attendance"
                                 className={`inline-flex items-center gap-1 font-semibold ${
@@ -2391,11 +2473,10 @@ export default function SimplifiedMobileHome({
                             </div>
                           </div>
 
-                          {/* Right: Attendance Percentage & Ratio */}
-                          <div className="text-right shrink-0 flex flex-col items-end justify-center pl-2">
+                          <div className="flex shrink-0 flex-col items-end pl-1">
                             <span
                               data-private="attendance"
-                              className={`text-base font-bold font-outfit tracking-tight leading-none ${
+                              className={`font-display text-xl font-bold leading-none tabular-nums ${
                                 currentPct >= targetAttendancePct + 5
                                   ? "text-success-foreground"
                                   : currentPct >= targetAttendancePct
@@ -2405,13 +2486,16 @@ export default function SimplifiedMobileHome({
                             >
                               {currentPct.toFixed(0)}%
                             </span>
-                            <span data-private="attendance" className="text-xs font-bold text-text-muted mt-0.5">
+                            <span
+                              data-private="attendance"
+                              className="mt-1 font-mono text-xs font-semibold text-text-muted tabular-nums"
+                            >
                               {attended}/{total}
                             </span>
                           </div>
                         </div>
 
-                        {/* Progress Bar for Ongoing Class */}
+                        {/* Progress line for the class on now */}
                         {isLive && <LiveClassProgress time={cls.time} variant="compact-bar" />}
                       </div>
                     );
@@ -2422,7 +2506,7 @@ export default function SimplifiedMobileHome({
                     <div
                       key={`${cls.courseCode}-${cls.slotName}-${index}`}
                       {...clickable(() => handleCourseClick(cls.courseCode))}
-                      className={`relative overflow-hidden rounded-[14px] transition-all duration-300 cursor-pointer text-left border ${taskBorderClass} ${
+                      className={`relative overflow-hidden rounded-[14px] transition-all duration-300 motion-reduce:transition-none cursor-pointer text-left border ${taskBorderClass} ${
                         isSelectedCourse ? "lg:ring-2 lg:ring-border-ink border-border-ink shadow-sm" : ""
                       } ${
                         isLive
@@ -2481,8 +2565,8 @@ export default function SimplifiedMobileHome({
 
                         {/* Middle Row: Title & Course Meta */}
                         <div>
-                          <h3 className="font-bold text-base text-text-heading leading-snug font-outfit">
-                            {cls.courseTitle}
+                          <h3 className="font-bold text-base text-text-heading leading-snug font-outfit" title={cls.courseTitle} aria-label={cls.courseTitle}>
+                            {courseDisplayName(cls.courseTitle)}
                           </h3>
                           <p className="text-xs text-text-muted font-semibold mt-1 flex items-center gap-2 flex-wrap">
                             <span>{cls.courseCode}</span>
@@ -2565,7 +2649,7 @@ export default function SimplifiedMobileHome({
                 <button
                   type="button"
                   onClick={() => setSelectedCourseCode(null)}
-                  className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-sm font-semibold text-text-heading shadow-brutal-sm brutal-press"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-sm font-semibold text-text-heading shadow-brutal-sm brutal-press"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden />
                   Your day
@@ -2734,13 +2818,9 @@ export default function SimplifiedMobileHome({
                 />
               ) : null}
 
-              {/* Shortcuts: pills at the bottom of the page on phones (where the
-                  quick actions were), a grid in the panel on wide screens. */}
-              <div className="pt-2 xl:hidden">
-                <HomeShortcuts all={homeShortcuts} variant="row" />
-              </div>
+              {/* Wide screens keep the same compact shortcuts in the side panel. */}
               <div className="hidden xl:block">
-                <HomeShortcuts all={homeShortcuts} variant="panel" />
+                <HomeShortcuts all={homeShortcuts} />
               </div>
             </div>
           </section>
@@ -2777,7 +2857,7 @@ export default function SimplifiedMobileHome({
                   setActiveTab("academics");
                   setActiveSubTab("course-dashboard");
                 }}
-                className="w-full bg-white dark:bg-[#080808] border-2 border-border-ink rounded-2xl p-5 shadow-xs text-left"
+                className="w-full bg-surface border-2 border-border-ink rounded-2xl p-5 shadow-xs text-left"
               />
             </div>
           </aside>
@@ -2819,47 +2899,24 @@ export default function SimplifiedMobileHome({
               </div>
               {/* Take the week elsewhere: the phone's calendar (weekly repeating
                   events) or a clean picture for WhatsApp (owner's feature list). */}
-              <div className="flex flex-wrap gap-2 px-4 pt-4 sm:px-5">
+              <div className="grid grid-cols-2 gap-2 px-4 pt-4 sm:px-5">
                 <button
                   type="button"
-                  onClick={async () => {
-                    const r = await saveIcs(
-                      "AmazeCC-timetable.ics",
-                      buildTimetableIcs(timetableMap, { until: lastInstructionalDay(calendarData?.calendars) }),
-                    );
-                    setIcsNote(r === "downloaded" && isAndroid());
-                  }}
-                  className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-brutal-sm brutal-press"
+                  onClick={() => setExportSheet("calendar")}
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press"
                 >
                   <CalendarPlus className="h-4 w-4" aria-hidden />
                   Add to calendar
                 </button>
                 <button
                   type="button"
-                  disabled={sharingImage}
-                  onClick={async () => {
-                    setSharingImage(true);
-                    try {
-                      const blob = await drawTimetablePng(timetableMap, {
-                        title: "My timetable",
-                        subtitle: settings?.currSemesterID ? formatSemesterName(settings.currSemesterID) : undefined,
-                      });
-                      await shareTimetablePng(blob);
-                    } finally {
-                      setSharingImage(false);
-                    }
-                  }}
-                  className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3.5 text-sm font-semibold text-text-heading shadow-brutal-sm brutal-press disabled:opacity-60"
+                  onClick={() => setExportSheet("image")}
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
                 >
                   <Share2 className="h-4 w-4" aria-hidden />
-                  {sharingImage ? "Preparing…" : "Share as image"}
+                  Share as image
                 </button>
               </div>
-              {icsNote ? (
-                <div className="px-4 pt-3 sm:px-5">
-                  <CalendarExportNote file="AmazeCC-timetable.ics" onClose={() => setIcsNote(false)} />
-                </div>
-              ) : null}
               <div className="p-4 sm:p-5">
                 <TimetableGrid attendance={attendanceList} embedded />
               </div>
@@ -2867,6 +2924,26 @@ export default function SimplifiedMobileHome({
           </BottomSheet>
         )}
       </AnimatePresence>
+      {exportSheet === "calendar" ? (
+        <CalendarExportSheet
+          timetable={timetableMap}
+          days={semesterDays}
+          exams={
+            examSchedule && typeof examSchedule === "object" && !Array.isArray(examSchedule)
+              ? (examSchedule as Record<string, ExamPaper[]>)
+              : null
+          }
+          until={lastInstructionalDay(calendarData?.calendars)}
+          onClose={() => setExportSheet(null)}
+        />
+      ) : exportSheet === "image" ? (
+        <ShareImageSheet
+          timetable={timetableMap}
+          subtitle={settings?.currSemesterID ? formatSemesterName(settings.currSemesterID) : undefined}
+          dayCode={effectiveTimetableDay}
+          onClose={() => setExportSheet(null)}
+        />
+      ) : null}
     </div>
   );
 }

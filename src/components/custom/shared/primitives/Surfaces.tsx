@@ -144,7 +144,7 @@ export function StatTile({
         <div className="flex min-w-0 flex-1 items-center gap-1 py-1">
           <div
             role="meter"
-            aria-label={`${Math.round(meter.value)}% of classes attended, target ${meter.target}%`}
+            aria-label={`${Math.round(meter.value)}% of classes attended; ring marker indicates 75%`}
             aria-valuenow={Math.max(0, Math.min(100, Math.round(meter.value)))}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -153,6 +153,21 @@ export function StatTile({
           >
             <svg viewBox="0 0 72 72" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
               <circle cx="36" cy="36" r="31" fill="none" stroke="currentColor" strokeWidth="5" opacity="0.2" />
+              {meter.value > 0 && meter.value < 75 ? (
+                <circle
+                  cx="36"
+                  cy="36"
+                  r="31"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  pathLength="100"
+                  className="text-obsidian"
+                  strokeDasharray={`${Math.max(0, Math.min(100, meter.value))} 100`}
+                  aria-hidden="true"
+                />
+              ) : null}
               <circle
                 cx="36"
                 cy="36"
@@ -163,7 +178,29 @@ export function StatTile({
                 strokeLinecap="round"
                 strokeOpacity={meter.value <= 0 ? 0 : 1}
                 pathLength="100"
+                className={meter.value < 75 ? "text-coral" : "text-teal"}
                 strokeDasharray={`${Math.max(0, Math.min(100, meter.value))} 100`}
+                data-attendance-arc="true"
+              />
+              {/* SVG rotates -90 degrees, so this radial line marks 75% (the left edge). */}
+              <line
+                x1="36"
+                y1="1.5"
+                x2="36"
+                y2="8.5"
+                strokeWidth="4"
+                strokeLinecap="round"
+                className="stroke-obsidian"
+              />
+              <line
+                x1="36"
+                y1="1.5"
+                x2="36"
+                y2="8.5"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                className="stroke-cream"
+                data-target-tick="75"
               />
             </svg>
             <span

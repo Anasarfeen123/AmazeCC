@@ -83,7 +83,7 @@ export default function MessToday({ hostelInfo, onOpen }: { hostelInfo: any; onO
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-label text-xs font-bold text-text-muted">Mess · {line.meal}</span>
-        <span className="block truncate text-sm font-semibold text-text-heading">{line.items}</span>
+        <span className="block text-sm font-semibold leading-snug text-text-heading">{line.items}</span>
       </span>
       <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
     </button>

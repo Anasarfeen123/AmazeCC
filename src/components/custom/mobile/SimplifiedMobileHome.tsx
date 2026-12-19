@@ -2052,7 +2052,7 @@ export default function SimplifiedMobileHome({
                           "relative flex w-full max-w-[56px] md:max-w-none min-w-0 h-[64px] md:h-[72px] justify-self-center cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 px-0.5",
                           "transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none",
                           isSelected
-                            ? "border-border-ink bg-teal text-cream shadow-brutal-sm"
+                            ? "border-border-ink bg-teal text-cream shadow-brutal-sm dark:bg-secondary dark:text-obsidian"
                             : examDay
                               ? "border-border-ink bg-danger-surface text-danger-foreground hover:-translate-y-0.5"
                               : holiday
@@ -2065,7 +2065,7 @@ export default function SimplifiedMobileHome({
                         <span
                           className={cn(
                             "font-mono text-xs font-semibold uppercase leading-none tracking-[0.08em]",
-                            isSelected ? "text-sage" : "opacity-80",
+                            isSelected ? "text-sage dark:text-obsidian/70" : "opacity-80",
                           )}
                         >
                           {item.dayCode}

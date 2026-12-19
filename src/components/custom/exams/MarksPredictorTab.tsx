@@ -13,12 +13,10 @@ import {
   ListShell,
   PageShell,
   SectionHeader,
-  SegmentedControl,
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
-import { LIST_ROW } from "@/lib/uiTokens";
-
+import { LIST_ROW, MICRO_LABEL, TONE_BADGE } from "@/lib/uiTokens";
 import { storage } from "@/lib/storage";
 import { getAssetPath } from "@/lib/utils";
 import { useOverlayBack } from "@/lib/overlayStack";
@@ -106,6 +104,9 @@ interface MarksPredictorTabProps {
  * is the theory half of a blended theory+lab pair — "ETL"; "Theory Only"
  * collapses to "TO" and "Lab Only" to "LO".
  */
+/** Stable empty default: a fresh `{}` each render would re-run the stats remap. */
+const EMPTY_MARKS_STATS: Record<string, any> = {};
+
 const typeLabel = (course: EnrolledCourseItem) => {
   const type = course.courseType.toLowerCase();
   if (type.includes("theory only")) return "TO";
@@ -118,7 +119,7 @@ function PredictorLogoLeading() {
   return (
     <Link
       href="/"
-      className="inline-flex items-center transition-transform active:scale-95 py-0.5"
+      className="inline-flex items-center transition-transform py-0.5"
       title="AmazeCC Home"
       aria-label="AmazeCC Home"
     >
@@ -135,7 +136,7 @@ function PredictorLogoLeading() {
 
 export default function MarksPredictorTab({
   marksData,
-  marksStats = {},
+  marksStats = EMPTY_MARKS_STATS,
   attendance = [],
   setActiveSubTab,
   fullWidth = false,
@@ -152,6 +153,18 @@ export default function MarksPredictorTab({
   const [activeCourseCode, setActiveCourseCode] = useState<string>(initialCourseCode ?? "");
   /** Phones open the gauge sheet first; the full page is its button. */
   const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  /**
+   * The FFCS planner's dual pane, applied to this page: from md (tablet and
+   * laptop widths) the subject list stays mounted on the left while the
+   * subject page works on the right. Below md the page replaces the list,
+   * exactly as before.
+   */
+  const isWideViewport = useMediaQuery("(min-width: 768px)");
+  const isLgViewport = useMediaQuery("(min-width: 1024px)");
+  const isDualPane = isWideViewport && viewMode === "course";
+  /** The dual pane below lg: the list is an index only, so it sheds the
+   *  columns that cannot fit and lets the subject pane carry the numbers. */
+  const isNarrowDualPane = isDualPane && !isLgViewport;
 
   /**
    * The subject page is a back-able overlay of the list, so the system back
@@ -400,14 +413,30 @@ export default function MarksPredictorTab({
   // The list keeps only a short badge under its title - the explanations live
   // at the bottom of the page, out of the first screen's way.
   const title = viewMode === "course" ? (activeCourse?.courseTitle ?? "Course") : "Marks Predictor";
-  const subtitle = viewMode === "course" ? activeCourse?.courseCode : titleBadge;
+  const activePrediction = activeCourse ? predictions.get(activeCourse.courseCode) : null;
+  // The course page's facts ride the code line itself: one compact line
+  // instead of a separate badge row under the header.
+  const subtitle =
+    viewMode === "course" && activeCourse ? (
+      <span className="inline-flex flex-wrap items-center gap-1.5">
+        <span>{activeCourse.courseCode}</span>
+        <ToneBadge tone="zinc" size="sm">
+          {activeCourse.courseType}
+        </ToneBadge>
+        <ToneBadge tone="violet" size="sm">
+          {activePrediction?.theoryCredits ?? 0}T + {activePrediction?.labCredits ?? 0}L
+        </ToneBadge>
+      </span>
+    ) : (
+      titleBadge
+    );
   const logoHeader = standaloneLogo && viewMode === "list";
 
   // The Auto reset only exists while some subject carries a manual choice.
   const autoForAll = sources.hasManualSource ? (
     <GhostButton onClick={sources.resetSources} title="Let every subject pick the server with the larger sample">
       <Sparkles className="w-3.5 h-3.5" />
-      Auto for all
+      {isNarrowDualPane ? "Auto" : "Auto for all"}
     </GhostButton>
   ) : undefined;
 
@@ -485,52 +514,60 @@ export default function MarksPredictorTab({
       <div
         className={`w-full ${fullWidth ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden`}
       >
-        {viewMode === "list" ? (
-          <>
+        <div
+          className={
+            isDualPane ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-start gap-5" : ""
+          }
+        >
+          <div className={`min-w-0 space-y-3.5 ${viewMode === "course" && !isWideViewport ? "hidden" : ""}`}>
             {banner}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              {/* SGPA leads the pair. CGPA's badge already reads "Projected"
+            {/* In the narrow dual pane the subject on the right already shows
+                this pair; the list column is an index and keeps only rows. */}
+            {isNarrowDualPane ? null : (
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                {/* SGPA leads the pair. CGPA's badge already reads "Projected"
                   (or "VTOP" while the anchor stands untouched), so its label is
                   just "CGPA" — repeating the badge truncated it on a phone.
                   Optimal still leads inside each tile; the maximisable reading
                   — semester SGPA if everything were maxed — quotes beneath. */}
-              <button
-                type="button"
-                onClick={() => setGpaSheet("sgpa")}
-                aria-label="Open the SGPA breakdown"
-                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
-              >
-                <StatTile
-                  label="SGPA Projected"
-                  value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
-                  badge={`${gpa.optimalCredits} cr`}
-                  tone="indigo"
-                  sub={
-                    gpa.optimalCredits < gpa.semesterCredits
-                      ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
-                      : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
-                  }
-                />
-              </button>
-              <button
-                type="button"
-                onClick={() => setGpaSheet("cgpa")}
-                aria-label="Open the CGPA breakdown"
-                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
-              >
-                <StatTile
-                  label="CGPA"
-                  value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
-                  badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
-                  tone="cyan"
-                  sub={
-                    gpa.desirableCgpa == null
-                      ? "sync grades for a base figure"
-                      : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
-                  }
-                />
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setGpaSheet("sgpa")}
+                  aria-label="Open the SGPA breakdown"
+                  className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                >
+                  <StatTile
+                    label="SGPA Projected"
+                    value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
+                    badge={`${gpa.optimalCredits} cr`}
+                    tone="indigo"
+                    sub={
+                      gpa.optimalCredits < gpa.semesterCredits
+                        ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
+                        : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
+                    }
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGpaSheet("cgpa")}
+                  aria-label="Open the CGPA breakdown"
+                  className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                >
+                  <StatTile
+                    label="CGPA"
+                    value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
+                    badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
+                    tone="cyan"
+                    sub={
+                      gpa.desirableCgpa == null
+                        ? "sync grades for a base figure"
+                        : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
+                    }
+                  />
+                </button>
+              </div>
+            )}
 
             <div className="space-y-3 mt-2">
               <SectionHeader
@@ -542,7 +579,7 @@ export default function MarksPredictorTab({
                     {autoForAll}
                     <GhostButton onClick={() => setIsAddCustomOpen(true)} title="Add a custom subject">
                       <Plus className="w-3.5 h-3.5" />
-                      Add Subject
+                      {isNarrowDualPane ? "Add" : "Add Subject"}
                     </GhostButton>
                   </>
                 }
@@ -568,17 +605,32 @@ export default function MarksPredictorTab({
                           onClick={() => openCourseOrGauge(course)}
                           className={`${LIST_ROW} cursor-pointer group flex-1 min-w-0 ${isIgnored ? "opacity-55" : ""}`}
                         >
+                          {/* The hub grammar: the grade is the leading tile,
+                              so the row scans as [state] [subject] [meta]. */}
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border font-bold font-outfit text-sm ${TONE_BADGE[toneForGrade(prediction.optimalGrade?.letter ?? "")] ?? TONE_BADGE.zinc}`}
+                          >
+                            {isIgnored ? <EyeOff className="w-4 h-4" /> : (prediction.optimalGrade?.letter ?? "–")}
+                          </span>
+                          <span className="sr-only">
+                            {isIgnored
+                              ? "Ignored subject"
+                              : `Predicted grade ${prediction.optimalGrade?.letter ?? "not available"}`}
+                          </span>
                           <ListRowText
                             title={course.courseTitle}
                             subtitle={`${course.courseCode} · ${typeLabel(course)} · ${course.credits} credits`}
                           />
                           <span className="flex items-center gap-3 shrink-0">
-                            <span className="w-20 text-right">
-                              <span className="block text-sm font-bold font-outfit text-text-heading">
-                                {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
+                            {isNarrowDualPane || isIgnored ? null : (
+                              <span className="w-20 text-right">
+                                <span className="block text-sm font-bold font-outfit text-text-muted">
+                                  {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
+                                </span>
+                                <span className={`block ${MICRO_LABEL}`}>pts lost</span>
                               </span>
-                              <span className="font-label block text-xs font-bold text-text-muted">pts lost</span>
-                            </span>
+                            )}
                             {statsSource ? (
                               // Which server's statistics this subject's
                               // prediction reads; switched on the course page.
@@ -587,17 +639,14 @@ export default function MarksPredictorTab({
                               </ToneBadge>
                             ) : null}
                             {isIgnored ? (
-                              // The pair no longer counts this course, so the
-                              // letter yields to the exclusion badge; the row
-                              // keeps its prediction until it is not ignored.
-                              <ToneBadge tone="zinc" size="lg">
+                              // The pair no longer counts this course; the
+                              // leading tile already carries the exclusion
+                              // glyph, this names it. Small, so the row keeps
+                              // room for the subject on a phone.
+                              <ToneBadge tone="zinc" size="sm">
                                 Ignored
                               </ToneBadge>
-                            ) : (
-                              <ToneBadge tone={toneForGrade(prediction.optimalGrade?.letter ?? "")} size="lg">
-                                {prediction.optimalGrade?.letter ?? "—"}
-                              </ToneBadge>
-                            )}
+                            ) : null}
                             <ChevronRight className="w-4 h-4 text-text-muted" />
                           </span>
                         </button>
@@ -646,46 +695,57 @@ export default function MarksPredictorTab({
               <p>Sorted by where you have the most room to improve. Tap a subject to simulate it.</p>
               <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>
             </div>
-          </>
-        ) : (
-          <AnimatePresence mode="wait">
-            {activeCourse ? (
-              <CoursePredictorPage
-                key={activeCourse.courseCode}
-                course={activeCourse}
-                marksStats={cohortStats}
-                actionsSlotRef={courseActionsRef}
-                sourceDetail={renderSourceDetail(activeCourse)}
-                sourceControl={
-                  <SegmentedControl<"auto" | "amazecc" | "unicc">
-                    options={[
-                      { value: "auto", label: "Auto", title: "Use whichever server has the larger sample" },
-                      { value: "amazecc", label: "AmazeCC" },
-                      { value: "unicc", label: "UniCC" },
-                    ]}
-                    value={sources.isSourceAuto(activeCourse) ? "auto" : sources.sourceForCourse(activeCourse)}
-                    onChange={(value) => sources.handleSourceChange(activeCourse, value)}
+          </div>
+          {viewMode === "course" ? (
+            <div className="min-w-0">
+              <AnimatePresence mode="wait">
+                {activeCourse ? (
+                  <CoursePredictorPage
+                    key={activeCourse.courseCode}
+                    course={activeCourse}
+                    marksStats={cohortStats}
+                    actionsSlotRef={courseActionsRef}
+                    compact={isDualPane}
+                    sourceDetail={renderSourceDetail(activeCourse)}
+                    sourceCycle={{
+                      label: sources.isSourceAuto(activeCourse)
+                        ? "Auto"
+                        : sources.sourceForCourse(activeCourse) === "unicc"
+                          ? "UniCC"
+                          : "AmazeCC",
+                      onCycle: () => {
+                        const order = ["auto", "unicc", "amazecc"] as const;
+                        const current = sources.isSourceAuto(activeCourse)
+                          ? "auto"
+                          : sources.sourceForCourse(activeCourse);
+                        const next = order[(order.indexOf(current) + 1) % order.length];
+                        sources.handleSourceChange(activeCourse, next);
+                      },
+                    }}
                   />
-                }
-              />
-            ) : (
-              <div key="empty" className="p-6 rounded-2xl border border-dashed border-border-ink text-center">
-                <p className="text-sm font-bold text-text-muted">No course selected</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode("list");
-                    onViewChange?.({ mode: "list", courseCode: "" });
-                    setRefreshTrigger((r) => r + 1);
-                  }}
-                  className="mt-3 text-xs font-bold text-primary hover:underline"
-                >
-                  Back to the list
-                </button>
-              </div>
-            )}
-          </AnimatePresence>
-        )}
+                ) : (
+                  <div
+                    key="empty"
+                    className="p-6 rounded-2xl border border-dashed border-border-muted dark:border-border-muted text-center"
+                  >
+                    <p className="text-sm font-bold text-text-muted dark:text-text-muted">No course selected</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode("list");
+                        onViewChange?.({ mode: "list", courseCode: "" });
+                        setRefreshTrigger((r) => r + 1);
+                      }}
+                      className="mt-3 text-xs font-bold text-text-primary dark:text-text-primary hover:underline"
+                    >
+                      Back to the list
+                    </button>
+                  </div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <AnimatePresence>
@@ -792,7 +852,7 @@ function ConfirmSheet({
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-coral hover:bg-coral text-white text-xs font-bold shadow-xs cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[10px] border-2 border-border-ink bg-coral text-highlight-foreground text-xs font-bold shadow-brutal-sm brutal-press cursor-pointer"
           >
             {confirmIcon}
             {confirmLabel}

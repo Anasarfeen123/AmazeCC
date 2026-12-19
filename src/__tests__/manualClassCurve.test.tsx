@@ -53,8 +53,9 @@ describe("a manual curve is taken exactly as typed", () => {
 
   it("is not pooled toward the typical σ", () => {
     expect(effectiveSd(mine)).toBe(4);
-    // S = 60 + 6 = 66, A = 62, B = 58 — exactly the typed σ.
-    expect(buildGradeBoundaries(mine, true).slice(0, 3).map((b) => b.limit)).toEqual([66, 62, 58]);
+    // A = 62, B = 58: exactly the typed σ. S (60 + 6 = 66) is lifted to
+    // AmazeCC's floor of 80 for the top grade.
+    expect(buildGradeBoundaries(mine, true).slice(0, 3).map((b) => b.limit)).toEqual([80, 62, 58]);
   });
 
   it("is neither an early estimate nor given an uncertainty range", () => {

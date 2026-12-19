@@ -64,7 +64,9 @@ function officialGrade(total: number, s: ClassStats): GradedBoundary["grade"] {
   const t = Math.ceil(total - 1e-9); // "rounded-up" total
   const r = (x: number) => Math.round(x); // "rounded-off" band limits
   // Table 5 prints "with a minimum of 90%", but that floor is suspended.
-  const S = r(s.mean + 1.5 * s.sd);
+  // AmazeCC keeps S at 80 or above (73d4a99d): a sunk σ line on a hard class
+  // must not hand out the top grade for an ordinary aggregate.
+  const S = Math.max(80, r(s.mean + 1.5 * s.sd));
   const A = r(s.mean + 0.5 * s.sd);
   const B = r(s.mean - 0.5 * s.sd);
   const C = r(s.mean - 1.0 * s.sd);

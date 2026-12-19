@@ -54,6 +54,7 @@ export default function SelectField<T extends string>({
   size = "xl",
   role,
   "aria-label": ariaLabel,
+  triggerClassName,
 }: {
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -74,6 +75,8 @@ export default function SelectField<T extends string>({
   size?: "xs" | "sm" | "md" | "lg" | "xl" | "auto";
   role?: string;
   "aria-label"?: string;
+  /** Extra classes for the trigger, merged over the shared token (prefix with `[&>button:first-child]:`). */
+  triggerClassName?: string;
 }) {
   // `OptionPicker` re-filters on every keystroke, so give it its own array
   // rather than letting it hold onto the caller's.
@@ -95,7 +98,7 @@ export default function SelectField<T extends string>({
         options={pickerOptions}
         disabled={disabled}
         searchable={wantsSearch}
-        className={cn(OPTION_PICKER_TRIGGER, optionPickerSize(size))}
+        className={cn(OPTION_PICKER_TRIGGER, optionPickerSize(size), triggerClassName)}
       />
     </div>
   );

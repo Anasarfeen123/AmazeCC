@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@/lib/utils";
 import SelectField from "../shared/primitives/SelectField";
 import { courseAccent } from "@/lib/courseColors";
 import { haptic } from "@/lib/haptics";
@@ -97,6 +98,10 @@ interface OverallAttendancePredictorProps {
   onBack?: () => void;
   decimalValues?: boolean;
 }
+
+/** Owner: the controls repeated the same heavy card edge; this screen uses a thin border, no shadow. */
+const THIN_TRIGGER =
+  "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none";
 
 /** Some calendars already put the year in `month` ("NOVEMBER 2026"); add it only when missing. */
 function monthLabel(d: { month: string; year: string | number }): string {
@@ -484,7 +489,7 @@ export default function OverallAttendancePredictor({
             haptic();
             handleAttendAll();
           }}
-          className="min-h-9 rounded-[8px] border-2 border-border-ink bg-surface px-2.5 text-xs font-semibold text-text-heading brutal-press cursor-pointer"
+          className="min-h-9 rounded-[8px] border border-success-foreground/50 bg-success-surface px-2.5 text-xs font-semibold text-success-foreground brutal-press cursor-pointer"
         >
           I attend all
         </button>
@@ -494,7 +499,7 @@ export default function OverallAttendancePredictor({
             haptic();
             handleBunkFridays();
           }}
-          className="min-h-9 rounded-[8px] border-2 border-border-ink bg-surface px-2.5 text-xs font-semibold text-text-heading brutal-press cursor-pointer"
+          className="min-h-9 rounded-[8px] border border-warning-foreground/50 bg-warning-surface px-2.5 text-xs font-semibold text-warning-foreground brutal-press cursor-pointer"
         >
           I skip Fridays
         </button>
@@ -566,14 +571,14 @@ export default function OverallAttendancePredictor({
                     key={time || i}
                     {...clickable(() => toggleDayState(d.date))}
                     aria-pressed={state === 1}
-                    className={`group relative flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-[10px] border-2 text-center transition-all duration-200 cursor-pointer select-none ${
+                    className={`group relative flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-[10px] border text-center transition-all duration-200 cursor-pointer select-none ${
                       state === 1
-                        ? "bg-danger-surface text-danger-foreground border-danger shadow-brutal-sm"
+                        ? "bg-danger-surface text-danger-foreground border-danger"
                         : state === 2
                           ? "bg-surface-secondary text-text-muted border-dashed border-border-muted"
                           : isToday
-                            ? "bg-success-surface text-success-foreground border-success shadow-brutal-sm"
-                            : "bg-surface text-text-primary border-border-ink hover:border-border-ink dark:hover:border-border-ink shadow-2xs"
+                            ? "bg-success-surface text-success-foreground border-success"
+                            : "bg-surface text-text-primary border-border-muted hover:border-border-ink"
                     }`}
                   >
                     <span className="font-label text-xs font-bold leading-none opacity-80">{shortWeekday}</span>
@@ -620,12 +625,16 @@ export default function OverallAttendancePredictor({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search courses by code, title, or faculty..."
-              className={`${SEARCH_FIELD} pl-9 pr-4 text-xs sm:text-sm shadow-2xs focus:ring-2 focus:ring-border-ink`}
+              className={cn(
+                SEARCH_FIELD,
+                "border border-border-muted pl-9 pr-4 text-xs sm:text-sm focus:border-border-ink focus:shadow-none",
+              )}
             />
           </div>
 
           {/* One dropdown, not five chips (owner: too many buttons). */}
           <SelectField<FilterType>
+            triggerClassName={THIN_TRIGGER}
             aria-label="Show courses"
             size="md"
             searchable={false}
@@ -993,6 +1002,7 @@ export default function OverallAttendancePredictor({
             Target
           </span>
           <SelectField<TargetThresholdOption>
+            triggerClassName={THIN_TRIGGER}
             aria-label="Target attendance"
             size="md"
             searchable={false}
@@ -1010,6 +1020,7 @@ export default function OverallAttendancePredictor({
             Count until
           </span>
           <SelectField<SimulationMode>
+            triggerClassName={THIN_TRIGGER}
             aria-label="Count until"
             size="md"
             searchable={false}
@@ -1032,6 +1043,7 @@ export default function OverallAttendancePredictor({
             <div className="min-w-0 space-y-1">
               <p className="text-xs font-semibold text-text-muted">Course</p>
               <SelectField
+                triggerClassName={THIN_TRIGGER}
                 aria-label="Course"
                 value={countCourseIndex}
                 options={predictions.map((course, index) => ({

@@ -27,6 +27,7 @@ import {
   defaultSettings,
   activeTabAtom,
   tasksAtom,
+  LATEST_SEMESTER_ID,
 } from "@/store";
 import { activeRegNumberAtom, pendingInviteHandleAtom } from "@/store/socialAtoms";
 import { activeToolsSubTabAtom } from "@/store/uiAtoms";
@@ -34,6 +35,7 @@ import { INVITE_PARAM, handleFromInvite, isValidHandle } from "@/lib/social/hand
 import IntroSong from "@/lib/introSong/IntroSong";
 import { useTaskReminderScheduler } from "./tasks/useTaskReminderScheduler";
 import { useAppBootstrap } from "./app/useAppBootstrap";
+import LatestSemesterPrompt from "./app/LatestSemesterPrompt";
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
 import BottomSheet from "@/components/custom/shared/BottomSheet";
 import { useTheme } from "next-themes";
@@ -489,11 +491,9 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
 
   useGlobalShortcuts({ theme, setTheme, settings, setSettings, setCommandPaletteOpen, setIsShortcutsHelpOpen });
 
-  // Bootstrap reads the stored session and the intro flag in one effect; the
-  // hero/dashboard decision below cannot be trusted until it has run, so hold
-  // the branded opening screen instead of flashing the wrong surface.
-  if (!appHydrated) return <OpeningScreen />;
-
+  // Bootstrap hydrates the cached atoms before the first paint now, so the
+  // shell renders immediately. The status pill is only a fallback for a frame
+  // where hydration is still in flight — it never blocks the workspace.
   return (
     <LazyMotion features={() => import("framer-motion").then((mod) => mod.domMax)}>
       <>
@@ -502,6 +502,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
             them. Mounted at the root so it survives sub-tab navigation. */}
         <IntroSong authorizedId={authorizedID} />
         <m.div className="min-h-screen bg-gray-50  dark:bg-black flex flex-col text-gray-900  dark:text-zinc-100 transition-colors">
+          {!appHydrated && <BootStatus />}
           <SyncSessionHost
             activeModeId={activeModeId}
             modes={allModes}
@@ -546,6 +547,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
 
           <ConnectionBanner enabled={isLoggedIn && !demoMode} />
           <AuthenticatedWorkspace
+            hydrated={appHydrated}
             handleLogOutRequest={stableHandleLogOutRequest}
             handleReloadRequest={stableHandleReloadRequest}
             loginToVTOP={stableLoginToVTOP}
@@ -585,6 +587,12 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
           />
           <FeedbackModal />
           <BugRecordingFloatingBar />
+          {/* One bottom-sheet ask per term: only saved users still on an older
+              semester see it, and the shell reload owns the actual switch. */}
+          <LatestSemesterPrompt
+            enabled={isLoggedIn || demoMode}
+            onSwitch={() => stableHandleReloadRequest(LATEST_SEMESTER_ID)}
+          />
           <AnimatePresence>
             {isShortcutsHelpOpen && <GlobalShortcutsModal onClose={() => setIsShortcutsHelpOpen(false)} />}
           </AnimatePresence>
@@ -594,15 +602,19 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   );
 }
 
-function OpeningScreen() {
+/**
+ * A status note, not a gate. Cached state is hydrated before paint, so this
+ * only appears if a frame is drawn before the effect settles; it never covers
+ * the workspace and costs no layout shift when it goes away.
+ */
+function BootStatus() {
   return (
     <div
-      className="flex min-h-screen items-center justify-center gap-3 bg-slate-50 text-slate-600 dark:bg-black dark:text-slate-300"
       role="status"
-      aria-label="Opening your workspace"
+      aria-label="Restoring your saved workspace"
+      className="pointer-events-none fixed left-1/2 top-3 z-[80] -translate-x-1/2 rounded-full border border-border-muted bg-surface px-3 py-1.5 text-xs font-semibold text-text-secondary shadow-2xs"
     >
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-r-transparent" />
-      <span className="text-sm font-semibold">Opening your workspace…</span>
+      Restoring saved data…
     </div>
   );
 }

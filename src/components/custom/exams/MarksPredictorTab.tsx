@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
-import { Check, ChevronRight, Edit3, Eye, EyeOff, FlaskConical, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Check, ChevronRight, Edit3, Eye, EyeOff, FlaskConical, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import AddCustomCourseModal from "./marks-predictor/AddCustomCourseModal";
 import BottomSheet from "../shared/BottomSheet";
 import {
@@ -12,13 +13,19 @@ import {
   ListShell,
   PageShell,
   SectionHeader,
+  SegmentedControl,
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
 import { LIST_ROW, MICRO_LABEL } from "@/lib/uiTokens";
+import { storage } from "@/lib/storage";
+import { getAssetPath } from "@/lib/utils";
+import { useOverlayBack } from "@/lib/overlayStack";
+import ThemeToggle from "../ThemeToggle";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { predictGpa } from "@/lib/predictorGpa";
-import { manualClassStats } from "@/lib/gradeBoundaries";
+import { manualClassStats, type ClassStats } from "@/lib/gradeBoundaries";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { type CoursePredictionResult, computeCoursePrediction } from "@/lib/marksPredictor";
 import {
   deleteCustomCourse,
@@ -36,12 +43,44 @@ import {
   type EnrolledCourseItem,
 } from "./marks-predictor/useCoursePredictionScope";
 import CoursePredictorPage from "./marks-predictor/CoursePredictorPage";
+import GradeGaugeSheet from "./marks-predictor/GradeGaugeSheet";
+import GpaBreakdownSheet from "./marks-predictor/GpaBreakdownSheet";
+import { useCourseStatsSources } from "./marks-predictor/useCourseStatsSources";
 
 interface MarksPredictorTabProps {
   marksData: any;
   marksStats?: Record<string, any>;
   attendance?: any[];
   setActiveSubTab?: (subTab: string) => void;
+  /** Standalone hosts (the /predictor route) drop the reading-column cap. */
+  fullWidth?: boolean;
+  /**
+   * Standalone hosts: the list view leads with the AmazeCC logo and drops its
+   * title block, the same header shape Friend Finder uses when it is its own
+   * route. Subpages keep their back button and course title.
+   */
+  standaloneLogo?: boolean;
+  /**
+   * The semester the class statistics are keyed to (the standalone page pins
+   * Fall 2026-27). The app omits it and the selected semester is read instead.
+   * The class ids themselves are what the two servers are asked about.
+   */
+  statsSemesterId?: string;
+  /** Extra square action beside the page's own controls (the /predictor Sync). */
+  headerActionsExtra?: ReactNode;
+  /** Standalone hosts: an explanatory block above the stat pair (empty data, a notice). */
+  banner?: ReactNode;
+  /** Third header item under the title on the list view, e.g. a semester badge. */
+  titleBadge?: ReactNode;
+  /** One line about the host's data scope, moved to the notes at the page bottom. */
+  semesterNote?: ReactNode;
+  /**
+   * Standalone hosts: reopen this course on mount. The host reads it from the
+   * URL, so a refresh or a shared link lands on the same subject page.
+   */
+  initialCourseCode?: string;
+  /** Reports list/course transitions so the host can keep the URL in step. */
+  onViewChange?: (view: { mode: "list" | "course"; courseCode: string }) => void;
 }
 
 /**
@@ -73,14 +112,64 @@ const typeLabel = (course: EnrolledCourseItem) => {
   return type.includes("embedded") ? "ETL" : course.courseType;
 };
 
+/** The standalone header's leading mark: the app logo, linking home. */
+function PredictorLogoLeading() {
+  return (
+    <Link
+      href="/"
+      className="inline-flex items-center transition-transform active:scale-95 py-0.5"
+      title="AmazeCC Home"
+      aria-label="AmazeCC Home"
+    >
+      <img
+        loading="lazy"
+        decoding="async"
+        src={getAssetPath("/favicon/favicon.svg")}
+        alt="AmazeCC"
+        className="h-9 w-9 sm:h-10 sm:w-10 object-contain"
+      />
+    </Link>
+  );
+}
+
 export default function MarksPredictorTab({
   marksData,
   marksStats = {},
   attendance = [],
   setActiveSubTab,
+  fullWidth = false,
+  standaloneLogo = false,
+  statsSemesterId,
+  headerActionsExtra,
+  banner,
+  titleBadge,
+  semesterNote,
+  initialCourseCode,
+  onViewChange,
 }: MarksPredictorTabProps) {
-  const [viewMode, setViewMode] = useState<"list" | "course">("list");
-  const [activeCourseCode, setActiveCourseCode] = useState<string>("");
+  const [viewMode, setViewMode] = useState<"list" | "course">(initialCourseCode ? "course" : "list");
+  const [activeCourseCode, setActiveCourseCode] = useState<string>(initialCourseCode ?? "");
+  /** Phones open the gauge sheet first; the full page is its button. */
+  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+
+  /**
+   * The subject page is a back-able overlay of the list, so the system back
+   * gesture (predictive back included) returns to the list instead of leaving
+   * the predictor. Sheets opened on top register after this entry, so they
+   * dismiss first, LIFO.
+   */
+  useOverlayBack("predictor-course", viewMode === "course", () => {
+    setViewMode("list");
+    onViewChange?.({ mode: "list", courseCode: "" });
+    setRefreshTrigger((r) => r + 1);
+  });
+  const [gauge, setGauge] = useState<{
+    course: EnrolledCourseItem;
+    prediction: CoursePredictionResult;
+    classStats: ClassStats | null;
+  } | null>(null);
+  /** Which GPA tile's breakdown sheet is open. */
+  const [gpaSheet, setGpaSheet] = useState<"sgpa" | "cgpa" | null>(null);
   /** DOM slot in the shell's back-button row; the page portals its controls here. */
   const courseActionsRef = useRef<HTMLDivElement>(null);
   const [customCourses, setCustomCourses] = useState<CustomCourseMock[]>([]);
@@ -113,12 +202,32 @@ export default function MarksPredictorTab({
     [enrolledCourses, activeCourseCode],
   );
 
+  // The semester the two stat servers are asked about. The standalone page
+  // pins it; the app reads its own selection, which is also what its stored
+  // marks belong to.
+  const [statsSemester, setStatsSemester] = useState(statsSemesterId ?? "");
+  useEffect(() => {
+    if (statsSemesterId) {
+      setStatsSemester(statsSemesterId);
+      return;
+    }
+    try {
+      setStatsSemester((storage.settings.get() as { currSemesterID?: string } | null)?.currSemesterID ?? "");
+    } catch {
+      /* storage unavailable */
+    }
+  }, [statsSemesterId]);
+
+  // Per-subject stats source (Auto by default: the larger sample wins), shared
+  // by the app and the standalone page instead of reimplemented in a wrapper.
+  const sources = useCourseStatsSources(enrolledCourses, marksStats, statsSemester);
+
   // The grading context the engine read needs the REMAPPED cohort statistics —
   // `{ overall, assessments-by-title }` per class id — the same shape the marks
   // subpage builds before its ladder resolves. Reading the raw sync atom
   // directly found no `overall` key on any entry, which silently resolved
   // every curved course to the fixed ladder on this list.
-  const cohortStats = useRemappedCourseStats(marksStats, enrolledCourses);
+  const cohortStats = useRemappedCourseStats(sources.mergedStats, enrolledCourses);
 
   // One prediction per course, computed from whatever regimen is stored for it.
   // Read-only: the list never mutates a course's configuration, it just reflects it.
@@ -190,6 +299,18 @@ export default function MarksPredictorTab({
     );
   }, [enrolledCourses, refreshTrigger]);
 
+  // The per-subject rows the GPA sheets explain: the same predictions and
+  // exclusions the two tiles aggregate.
+  const gpaCourses = useMemo(
+    () =>
+      enrolledCourses.map((course) => ({
+        course,
+        prediction: predictions.get(course.courseCode)!,
+        ignored: ignoredCodes.has(course.courseCode),
+      })),
+    [enrolledCourses, predictions, ignoredCodes],
+  );
+
   // The headline pair above the subject list: where the semester's predicted
   // grades land as a GPA, and what that does to the cumulative figure. Both
   // readings come from the grade-insights engine's letters (`predictGpa`);
@@ -215,6 +336,28 @@ export default function MarksPredictorTab({
   const openCourse = (code: string) => {
     setActiveCourseCode(code);
     setViewMode("course");
+    onViewChange?.({ mode: "course", courseCode: code });
+  };
+
+  /**
+   * Phones open the gauge sheet first: the list is a scan, and the meter
+   * answers "where am I" without leaving it. The sheet's button opens the
+   * full page. Tablets and desktop keep the direct route.
+   */
+  const openCourseOrGauge = (course: EnrolledCourseItem) => {
+    if (!isMobileViewport) {
+      openCourse(course.courseCode);
+      return;
+    }
+    const stored = getCoursePredictorState(course.courseCode);
+    const classNbr = course.theoryCourse?.classNbr || course.labCourse?.classNbr;
+    const overall = classNbr ? cohortStats?.[classNbr]?.overall : null;
+    setGauge({
+      course,
+      prediction: predictions.get(course.courseCode)!,
+      classStats:
+        manualClassStats(stored?.classStatsOverride) ?? (overall && Number.isFinite(overall.mean) ? overall : null),
+    });
   };
 
   const handleAddCustomCourse = (course: CustomCourseMock) => {
@@ -252,20 +395,48 @@ export default function MarksPredictorTab({
     setRefreshTrigger((r) => r + 1);
   };
 
-  const title = viewMode === "course" ? (activeCourse?.courseCode ?? "Course") : "Marks Predictor";
-  const subtitle =
-    viewMode === "course"
-      ? activeCourse?.courseTitle
-      : "Pick a course to test what-if scores and see exactly what each remaining assessment can still earn.";
+  // The course's own name leads; the code is the identifier line under it.
+  // The list keeps only a short badge under its title - the explanations live
+  // at the bottom of the page, out of the first screen's way.
+  const title = viewMode === "course" ? (activeCourse?.courseTitle ?? "Course") : "Marks Predictor";
+  const subtitle = viewMode === "course" ? activeCourse?.courseCode : titleBadge;
+  const logoHeader = standaloneLogo && viewMode === "list";
+
+  // The Auto reset only exists while some subject carries a manual choice.
+  const autoForAll = sources.hasManualSource ? (
+    <GhostButton onClick={sources.resetSources} title="Let every subject pick the server with the larger sample">
+      <Sparkles className="w-3.5 h-3.5" />
+      Auto for all
+    </GhostButton>
+  ) : undefined;
+
+  /** Both servers' numbers for the open subject, as pills for its header. */
+  const renderSourceDetail = (course: EnrolledCourseItem) => {
+    const detail = sources.sourceDetailFor(course);
+    if (!detail) return null;
+    return (
+      <>
+        <ToneBadge tone="indigo" size="sm">
+          AmazeCC {detail.amazecc ? `μ ${detail.amazecc.mean.toFixed(1)} · n ${detail.amazecc.count}` : "no data"}
+        </ToneBadge>
+        <ToneBadge tone="violet" size="sm">
+          UniCC {detail.unicc ? `μ ${detail.unicc.mean.toFixed(1)} · n ${detail.unicc.count}` : "no data"}
+        </ToneBadge>
+      </>
+    );
+  };
 
   return (
     <PageShell
       eyebrow="Academics · Simulator"
       title={title}
       subtitle={subtitle}
+      width={fullWidth ? "full" : "default"}
+      leading={logoHeader ? <PredictorLogoLeading /> : undefined}
       onBack={() => {
         if (viewMode === "course") {
           setViewMode("list");
+          onViewChange?.({ mode: "list", courseCode: "" });
           // The course page just saved its what-ifs into this course's storage
           // key; localStorage has no subscription, so the list's prediction
           // memo needs a revision to re-read it — otherwise the subject rows
@@ -281,7 +452,7 @@ export default function MarksPredictorTab({
           // into, so they share the back button's row like the curriculum
           // page's toolbar; the badge keeps the mode visible.
           <div ref={courseActionsRef} className="flex items-center gap-2 pt-0.5 shrink-0">
-            <ToneBadge tone="indigo">What-if</ToneBadge>
+            {headerActionsExtra}
           </div>
         ) : (
           // The list's square controls on the back button's row. Last is the
@@ -291,6 +462,8 @@ export default function MarksPredictorTab({
           // shows and the subject rows grow their hide/delete controls; off,
           // the pencil icon returns and the rows run full width again.
           <>
+            {standaloneLogo ? <ThemeToggle /> : null}
+            {headerActionsExtra}
             <IconButton
               onClick={() => setIsEditMode((on) => !on)}
               title={
@@ -308,56 +481,71 @@ export default function MarksPredictorTab({
         )
       }
     >
-      <div className="w-full max-w-3xl mx-auto space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden">
+      <div
+        className={`w-full ${fullWidth ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden`}
+      >
         {viewMode === "list" ? (
           <>
+            {banner}
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              {/* SGPA leads the pair; CGPA's badge already reads "Projected"
-                  (or "VTOP" while the anchor stands untouched), so the subject
-                  word stays physically first in both labels — "SGPA
-                  Projected" / "CGPA Projected". Optimal still leads inside each
-                  tile; the maximisable reading — semester SGPA if everything
-                  were maxed — quotes beneath. */}
-              <StatTile
-                label="SGPA Projected"
-                value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
-                badge={`${gpa.optimalCredits} cr`}
-                tone="indigo"
-                sub={
-                  gpa.optimalCredits < gpa.semesterCredits
-                    ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
-                    : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
-                }
-              />
-              <StatTile
-                label="CGPA Projected"
-                value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
-                badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
-                tone="cyan"
-                sub={
-                  gpa.desirableCgpa == null
-                    ? "sync grades for a base figure"
-                    : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
-                }
-              />
+              {/* SGPA leads the pair. CGPA's badge already reads "Projected"
+                  (or "VTOP" while the anchor stands untouched), so its label is
+                  just "CGPA" — repeating the badge truncated it on a phone.
+                  Optimal still leads inside each tile; the maximisable reading
+                  — semester SGPA if everything were maxed — quotes beneath. */}
+              <button
+                type="button"
+                onClick={() => setGpaSheet("sgpa")}
+                aria-label="Open the SGPA breakdown"
+                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              >
+                <StatTile
+                  label="SGPA Projected"
+                  value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
+                  badge={`${gpa.optimalCredits} cr`}
+                  tone="indigo"
+                  sub={
+                    gpa.optimalCredits < gpa.semesterCredits
+                      ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
+                      : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
+                  }
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setGpaSheet("cgpa")}
+                aria-label="Open the CGPA breakdown"
+                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              >
+                <StatTile
+                  label="CGPA"
+                  value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
+                  badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
+                  tone="cyan"
+                  sub={
+                    gpa.desirableCgpa == null
+                      ? "sync grades for a base figure"
+                      : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
+                  }
+                />
+              </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3 mt-2">
               <SectionHeader
                 icon={FlaskConical}
                 title="Courses"
                 count={enrolledCourses.length}
                 right={
-                  <GhostButton onClick={() => setIsAddCustomOpen(true)} title="Add a custom subject">
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Subject
-                  </GhostButton>
+                  <>
+                    {autoForAll}
+                    <GhostButton onClick={() => setIsAddCustomOpen(true)} title="Add a custom subject">
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Subject
+                    </GhostButton>
+                  </>
                 }
               />
-              <p className="px-1 -mt-1 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-                Sorted by where you have the most room to improve. Tap one to simulate it.
-              </p>
-
               {enrolledCourses.length === 0 ? (
                 <div className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center">
                   <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No courses found</p>
@@ -371,11 +559,12 @@ export default function MarksPredictorTab({
                     const prediction = predictions.get(course.courseCode)!;
                     const deficit = prediction.pointsLostScaled;
                     const isIgnored = ignoredCodes.has(course.courseCode);
+                    const statsSource = sources.sourceForCourse(course);
                     return (
-                      <div key={course.courseCode} className="flex items-stretch gap-1.5">
+                      <div key={course.courseCode} className="flex items-stretch gap-2.5">
                         <button
                           type="button"
-                          onClick={() => openCourse(course.courseCode)}
+                          onClick={() => openCourseOrGauge(course)}
                           className={`${LIST_ROW} cursor-pointer group flex-1 min-w-0 ${isIgnored ? "opacity-55" : ""}`}
                         >
                           <ListRowText
@@ -389,6 +578,13 @@ export default function MarksPredictorTab({
                               </span>
                               <span className={`block ${MICRO_LABEL}`}>pts lost</span>
                             </span>
+                            {statsSource ? (
+                              // Which server's statistics this subject's
+                              // prediction reads; switched on the course page.
+                              <ToneBadge tone={statsSource === "unicc" ? "violet" : "indigo"} size="sm">
+                                {statsSource === "unicc" ? "U" : "A"}
+                              </ToneBadge>
+                            ) : null}
                             {isIgnored ? (
                               // The pair no longer counts this course, so the
                               // letter yields to the exclusion badge; the row
@@ -441,6 +637,14 @@ export default function MarksPredictorTab({
                 </ListShell>
               )}
             </div>
+
+            {/* The page's explanations, kept at the bottom so the first screen
+                is just the pair and the subjects. */}
+            <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-zinc-400 dark:text-zinc-500">
+              {semesterNote ? <p>{semesterNote}</p> : null}
+              <p>Sorted by where you have the most room to improve. Tap a subject to simulate it.</p>
+              <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>
+            </div>
           </>
         ) : (
           <AnimatePresence mode="wait">
@@ -450,6 +654,18 @@ export default function MarksPredictorTab({
                 course={activeCourse}
                 marksStats={cohortStats}
                 actionsSlotRef={courseActionsRef}
+                sourceDetail={renderSourceDetail(activeCourse)}
+                sourceControl={
+                  <SegmentedControl<"auto" | "amazecc" | "unicc">
+                    options={[
+                      { value: "auto", label: "Auto", title: "Use whichever server has the larger sample" },
+                      { value: "amazecc", label: "AmazeCC" },
+                      { value: "unicc", label: "UniCC" },
+                    ]}
+                    value={sources.isSourceAuto(activeCourse) ? "auto" : sources.sourceForCourse(activeCourse)}
+                    onChange={(value) => sources.handleSourceChange(activeCourse, value)}
+                  />
+                }
               />
             ) : (
               <div
@@ -461,6 +677,7 @@ export default function MarksPredictorTab({
                   type="button"
                   onClick={() => {
                     setViewMode("list");
+                    onViewChange?.({ mode: "list", courseCode: "" });
                     setRefreshTrigger((r) => r + 1);
                   }}
                   className="mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
@@ -481,6 +698,34 @@ export default function MarksPredictorTab({
             onAddCourse={handleAddCustomCourse}
           />
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {gauge ? (
+          <GradeGaugeSheet
+            course={gauge.course}
+            prediction={gauge.prediction}
+            classStats={gauge.classStats}
+            onClose={() => setGauge(null)}
+            onOpenDetails={() => {
+              const code = gauge.course.courseCode;
+              setGauge(null);
+              openCourse(code);
+            }}
+          />
+        ) : null}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {gpaSheet ? (
+          <GpaBreakdownSheet
+            kind={gpaSheet}
+            gpa={gpa}
+            cumulative={(marksData as { cgpa?: { cgpa?: unknown; creditsEarned?: unknown } } | null)?.cgpa ?? null}
+            courses={gpaCourses}
+            onClose={() => setGpaSheet(null)}
+          />
+        ) : null}
       </AnimatePresence>
 
       {/* Overall reset — asks before it wipes what every course saved. */}

@@ -1,5 +1,7 @@
 import { storage } from "../storage";
+import { predictorData } from "../predictorData";
 import { credentialManager } from "./credential-manager";
+import { apiRequest } from "./request-layer";
 import { registerOp, type OpCtx } from "./operation-registry";
 import { dataAtoms } from "./state-bridge";
 import { toEngineError, assertApiSuccess } from "./errors";
@@ -350,7 +352,7 @@ registerOp({
   auth: "vtop",
   meta: {
     label: "Cohort statistics",
-    description: "FFCS-enrollment-gated cohort curves for the caller's classes.",
+    description: "Public cohort curves for the caller's classes, cached at the edge for 3 hours.",
     category: "academics",
     cost: "medium",
   },
@@ -384,11 +386,30 @@ registerOp({
     }
 
     const fetchCurves = () =>
-      trackedRequest(ctx, "marksStats", () =>
-        ctx
-          .request("curves", { classIds, semesterId }, { auth: "vtop" })
-          .then((r: any) => (assertApiSuccess(r, "Cohort statistics"), r)),
-      );
+      trackedRequest(ctx, "marksStats", async () => {
+        // Public aggregates: read through cache.amazecc.com first (3h KV TTL).
+        try {
+          const cached = await apiRequest("marks/stats", {
+            method: "GET",
+            query: { classIds: classIds.join(","), semesterId },
+            auth: "none",
+          });
+          assertApiSuccess(cached, "Cohort statistics");
+          if (
+            !cached ||
+            typeof (cached as { stats?: unknown }).stats !== "object" ||
+            (cached as { stats: unknown }).stats === null
+          ) {
+            // An unreachable cache resolves to `{}` in the request layer; that
+            // is a miss, not an empty cohort. Fail through to the API mounts.
+            throw new Error("Cohort statistics: cache returned no stats");
+          }
+          return cached;
+        } catch {
+          // Edge cache unavailable — both APIs now serve stats without credentials.
+          return ctx.request("curves", { classIds, semesterId }, { auth: "vtop" });
+        }
+      });
 
     let res = await fetchCurves();
     let fresh = (res as { stats?: Record<string, unknown> })?.stats ?? {};
@@ -410,6 +431,32 @@ registerOp({
     persist("marksStats", fresh);
     ctx.bridge.setAtom(dataAtoms.marksStatsAtom, fresh);
     return { stats: fresh };
+  },
+});
+
+// The grade predictor's own sync: one semester's attendance + marks into the
+// predictor's storage namespace. It deliberately does not touch the app's
+// `marks` / `attendance` keys (see predictorData), so it can run for a
+// semester that is not the app's current one without replacing it.
+registerOp({
+  name: "predictor",
+  auth: "vtop",
+  meta: {
+    label: "Grade Predictor",
+    description: "Attendance and marks for the predictor's own semester store.",
+    category: "academics",
+    cost: "medium",
+    needsSemester: true,
+  },
+  async run(ctx, args) {
+    const semesterId = (args?.semesterId as string) || "CH20262701";
+    const data = await ctx.request("attendance", { semesterId }, { auth: "vtop", retry: { max: 1 } });
+    if (!data?.attRes || !data?.marksRes) {
+      throw new Error("VTOP returned no marks for this semester.");
+    }
+    predictorData.attendance.set(semesterId, data.attRes);
+    predictorData.marks.set(semesterId, data.marksRes);
+    return { semesterId, courses: data.marksRes?.courses?.length ?? 0 };
   },
 });
 
@@ -1376,11 +1423,34 @@ registerOp({
   auth: "none",
   meta: {
     label: "Push subscribe",
-    description: "Register push notification subscription.",
+    description: "Push subscription is browser-local; the retired backend registration endpoint is no longer called.",
     category: "profile",
     cost: "light",
   },
+  async run() {
+    // /api/notifications/subscribe was removed to match Hono. The browser
+    // subscription is already active and is the only state we own now.
+    return { success: true, local: true };
+  },
+});
+
+registerOp({
+  name: "biometric",
+  auth: "vtop",
+  meta: {
+    label: "Biometric attendance",
+    description: "Daily biometric punch log from VTOP (last 7 days).",
+    category: "academics",
+    cost: "medium",
+  },
   async run(ctx, args) {
-    return ctx.request("notifications/subscribe", args || {}, { auth: "none" });
+    const days = Math.min(30, Math.max(1, Number(args?.days) || 7));
+    const res = await ctx.request("biometric", { days }, { auth: "vtop" });
+    assertApiSuccess(res, "Biometric");
+    const list = Array.isArray(res?.BioMetricData) ? res.BioMetricData : [];
+    try {
+      localStorage.setItem("amazecc_biometric_log", JSON.stringify({ fetchedAt: Date.now(), data: list }));
+    } catch {}
+    return list;
   },
 });

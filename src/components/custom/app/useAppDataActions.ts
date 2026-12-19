@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { rebaseDemoDates } from "@/lib/demoDates";
-import config from "../../../../config.json";
+import { DEFAULT_SEMESTER_ID } from "@/store";
 import { syncEngine, cancelAllRequests } from "@/lib/sync-engine";
 import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { syncPastSemesters } from "@/lib/pastDataSync";
@@ -78,7 +78,7 @@ export function useAppDataActions({
   }, [IDs, demoMode]);
 
   const handleLogin = useCallback(
-    async (currSemesterID = config.semesterIDs[config.semesterIDs.length - 2], loginIds?: Ids) => {
+    async (currSemesterID = DEFAULT_SEMESTER_ID, loginIds?: Ids) => {
       if (demoMode || IDs.VtopUsername === "demo") {
         const demoData = rebaseDemoDates(await (await fetch("/data/demoData.json")).json());
         setDemoMode(true);
@@ -291,8 +291,7 @@ export function useAppDataActions({
   // is forced so a manual tap always refreshes attendance/marks.
   const handleReloadRequest = useCallback(
     async (targetSemesterID?: string, modeId?: string) => {
-      const activeSem =
-        targetSemesterID || settings.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2];
+      const activeSem = targetSemesterID || settings.currSemesterID || DEFAULT_SEMESTER_ID;
       const switchedSemester = !!targetSemesterID && targetSemesterID !== settings.currSemesterID;
       if (switchedSemester) {
         setSettings((prev) => {
@@ -359,15 +358,21 @@ export function useAppDataActions({
       openSyncSession(mode.label);
       setTypedStorageItem("IDs", IDs);
 
-      // Pre-flight check: verify VTOP portal is up before dispatching requests to AmazeCC API
+      // Pre-flight check: verify VTOP portal is up before dispatching requests
+      // to the AmazeCC API. A down portal is not a reason to blank a warm app —
+      // if a last-good cache exists, keep showing it and say so quietly.
       appendSyncLine("Checking VTOP portal (vtopcc.vit.ac.in)…", "loading");
       const isVtopUp = await pingVtopDirectly(4000);
-      if (!isVtopUp) {
+      const hasCachedRecords = Boolean(storage.attendance.get()?.attendance || storage.marks.get());
+      if (!isVtopUp && !hasCachedRecords) {
         cancelAllRequests("VTOP is down");
         appendSyncLine("VTOP is down (vtopcc.vit.ac.in unreachable) — sync cancelled", "error");
         setIsReloading(false);
         closeSyncSession(0, "error");
         return;
+      }
+      if (!isVtopUp) {
+        appendSyncLine("VTOP is unreachable — showing your last synced records while we retry", "info");
       }
 
       try {
@@ -504,7 +509,7 @@ export function useAppDataActions({
         closeSyncSession(4000, "error");
       }
     },
-    [settings, config, demoMode, IDs, loginToVTOP, fetchTransportData, setAttendanceAndOD, handleLogin, customModes],
+    [settings, demoMode, IDs, loginToVTOP, fetchTransportData, setAttendanceAndOD, handleLogin, customModes],
   );
 
   return { loginToVTOP, handleLogin, handleReloadRequest };

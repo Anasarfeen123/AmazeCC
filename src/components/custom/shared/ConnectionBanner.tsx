@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { CloudOff, Loader2, ServerCrash, X } from "lucide-react";
 import { isOfflineAtom } from "@/store/uiAtoms";
+import { getAssetPath } from "@/lib/utils";
 import { checkVtopNow, getVtopState, subscribeVtopState, watchVtopState } from "@/lib/vtopStatus";
 
 /**
@@ -66,7 +67,10 @@ export default function ConnectionBanner({ enabled }: { enabled: boolean }) {
           ) : (
             <>
               <strong>Can&apos;t reach VTOP right now.</strong> Your saved data is still here. We&apos;ll retry in a few
-              minutes.
+              minutes.{" "}
+              <a href={getAssetPath("/status/")} className="font-bold underline underline-offset-2">
+                Status
+              </a>
             </>
           )}
         </p>

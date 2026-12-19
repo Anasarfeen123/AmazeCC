@@ -1846,10 +1846,6 @@ export default function SimplifiedMobileHome({
                 </button>
               </div>
             ) : null}
-            <div className="xl:hidden">
-              <HomeShortcuts all={homeShortcuts} />
-            </div>
-
             {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
             <div
               ref={statsContainerRef}
@@ -2714,6 +2710,11 @@ export default function SimplifiedMobileHome({
                 })}
               </div>
             )}
+            {/* Phones: pins after the timetable (team feedback: students want
+                their first classes visible on open; the pins come after). */}
+            <div className="xl:hidden">
+              <HomeShortcuts all={homeShortcuts} />
+            </div>
           </div>
 
           <section

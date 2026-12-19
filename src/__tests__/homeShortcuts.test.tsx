@@ -32,7 +32,7 @@ describe("home shortcuts", () => {
 
   it("keeps the predictor's full accessible name while displaying a compact label", () => {
     render(<HomeShortcuts all={entries} />);
-    expect(screen.getByRole("button", { name: "Skip predictor" }).textContent).toBe("Skip planner");
+    expect(screen.getByRole("button", { name: "Skip predictor" }).textContent).toBe("Skip plan");
   });
 
   it("shows up to six pins with full names and an All shortcuts button on wide screens", () => {

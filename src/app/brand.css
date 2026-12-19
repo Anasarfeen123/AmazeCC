@@ -1151,6 +1151,16 @@
   background-color: color-mix(in oklab, var(--tone) 16%, var(--surface));
 }
 
+/* Solid tone fill for launcher tiles (Home shortcuts): the brand colour at
+   full strength with ink text, in every theme, so the row is noticeable.
+   Ink on every tone measures >= 4.5:1. */
+.icon-tone.tone-fill,
+.dark .icon-tone.tone-fill,
+.dark.night .icon-tone.tone-fill {
+  background-color: var(--tone);
+  color: #001e1d;
+}
+
 /* Live class progress on Home (LiveClassProgress): how much of the class
    has passed, as a mint wash with a solid edge at the current time. */
 .live-progress-fill {

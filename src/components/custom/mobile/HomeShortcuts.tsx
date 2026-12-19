@@ -37,7 +37,7 @@ const tone = (key: string) => moduleTone(SHORTCUT_MODULE[key] ?? "tools");
 
 /** Short names for the small tiles; the full name stays the accessible name. */
 const SHORT_LABEL: Record<string, string> = {
-  predictor: "Skip planner",
+  predictor: "Skip plan",
   grades: "Grades",
   biometric: "Biometric",
   rooms: "Free rooms",
@@ -181,19 +181,16 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
           <ul className="grid grid-cols-4 gap-2">
             {pinned.slice(0, 3).map(({ key, label, Icon, onClick }) => (
               <li key={key} className="min-w-0">
+                {/* Solid brand colour per module (user: "something
+                    noticeable"), short: one icon over one line. */}
                 <button
                   type="button"
                   onClick={onClick}
                   aria-label={label}
-                  className="flex min-h-[80px] w-full cursor-pointer flex-col items-center justify-start gap-1.5 rounded-[12px] border-2 border-border-ink bg-surface px-1 pt-2 pb-1.5 shadow-brutal-sm brutal-press"
+                  className={`flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-border-ink px-1 shadow-brutal-sm brutal-press tone-fill ${tone(key)}`}
                 >
-                  <span className={`${TILE_ICON} ${tone(key)}`}>
-                    <Icon className="h-[18px] w-[18px]" aria-hidden />
-                  </span>
-                  <span
-                    aria-hidden
-                    className="line-clamp-2 w-full break-words text-center text-xs font-semibold leading-tight text-text-primary"
-                  >
+                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
+                  <span aria-hidden className="w-full truncate text-center text-xs font-bold leading-none">
                     {SHORT_LABEL[key] ?? label}
                   </span>
                 </button>
@@ -209,12 +206,10 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
                 }}
                 aria-haspopup="dialog"
                 aria-expanded={open}
-                className="flex min-h-[80px] w-full cursor-pointer flex-col items-center justify-start gap-1.5 rounded-[12px] border-2 border-dashed border-border-muted px-1 pt-2 pb-1.5 text-text-secondary hover:border-border-ink"
+                className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-border-ink bg-surface px-1 text-text-primary shadow-brutal-sm brutal-press"
               >
-                <span className={`${TILE_ICON} border-border-muted bg-surface-secondary`}>
-                  <LayoutGrid className="h-[18px] w-[18px]" aria-hidden />
-                </span>
-                <span className="text-xs font-semibold leading-tight">More</span>
+                <LayoutGrid className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                <span className="text-xs font-bold leading-none">More</span>
               </button>
             </li>
           </ul>

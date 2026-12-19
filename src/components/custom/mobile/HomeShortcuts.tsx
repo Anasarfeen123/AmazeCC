@@ -12,7 +12,7 @@ export interface HomeShortcut {
 }
 
 const STORE = "amazecc_home_shortcuts";
-export const DEFAULT_SHORTCUTS = ["timetable", "exams", "predictor", "rooms", "od", "classmates"];
+export const DEFAULT_SHORTCUTS = ["timetable", "exams", "predictor", "grades", "rooms", "od", "classmates"];
 const MAX = 8;
 
 function readChosen(all: HomeShortcut[]): string[] {

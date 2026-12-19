@@ -32,9 +32,9 @@ import {
 import { AnimatePresence, m } from "framer-motion";
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
+import { DEFAULT_SEMESTER_ID } from "@/store";
 import { usePwaInstall } from "@/lib/pwaInstall";
 import config from "../../../../config.json";
-import { api } from "@/lib/sync-engine";
 import SimplifiedMobileHome from "../mobile/SimplifiedMobileHome";
 import SelectField from "../shared/primitives/SelectField";
 import Switch from "../shared/primitives/Switch";
@@ -338,20 +338,11 @@ export default function AmazeOnboardingFlow({
         if (vapidPublicKey && (username || IDs?.VtopUsername) && "serviceWorker" in navigator) {
           const registration = await navigator.serviceWorker.register(getAssetPath("/sw.js"));
           await navigator.serviceWorker.ready;
-          const sub = await registration.pushManager.subscribe({
+          // The browser subscription is the whole flow now: the backend
+          // /api/notifications/subscribe endpoint was retired to match Hono.
+          await registration.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-          });
-
-          await api("notifications/subscribe", {
-            method: "POST",
-            body: {
-              UserID: username || IDs?.VtopUsername,
-              subscription: JSON.parse(JSON.stringify(sub)),
-              vitol_enabled: false,
-              vitol_reminder_day: 1,
-              vitol_reminder_time: "10:00",
-            },
           });
         }
       } else {
@@ -417,7 +408,7 @@ export default function AmazeOnboardingFlow({
         <label className="font-label text-xs font-bold text-text-muted">Current Semester</label>
         <div>
           <SelectField
-            value={temp.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
+            value={temp.currSemesterID || DEFAULT_SEMESTER_ID}
             onChange={(val) => update("currSemesterID", val)}
             options={[...config.semesterIDs].reverse().map((semId: string) => ({
               value: semId,

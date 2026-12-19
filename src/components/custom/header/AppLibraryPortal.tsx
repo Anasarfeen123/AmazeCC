@@ -8,10 +8,14 @@
 
 import { moduleTone, type ToneName } from "@/lib/uiTokens";
 import { memo, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
+import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { ChevronRight, ExternalLink, Home, Moon, MoonStar, Sun } from "lucide-react";
 import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
+import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
+import { useOverlayBack } from "@/lib/overlayStack";
 import config from "../../../../config.json";
 import {
   activateEntry,
@@ -52,12 +56,21 @@ const AppLibraryPortal = memo(
 
     const [librarySearchQuery, setLibrarySearchQuery] = useState("");
     const [pendingSemester, setPendingSemester] = useState<string | null>(null);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+      setMounted(true);
+    }, []);
 
     useEffect(() => {
       if (!open) {
         setLibrarySearchQuery("");
+        return;
       }
+      return acquireBodyScrollLock();
     }, [open]);
+
+    useOverlayBack("app-library", open, onClose);
 
     const ctx = useMemo<NavContext>(
       () => ({
@@ -182,7 +195,9 @@ const AppLibraryPortal = memo(
       );
     };
 
-    return (
+    if (!mounted) return null;
+
+    return createPortal(
       <AppLibrary
         open={open}
         onClose={onClose}
@@ -231,7 +246,7 @@ const AppLibraryPortal = memo(
           // (owner: the sheet was too cluttered).
           <div className="mb-3">
             <SelectField
-              value={settings.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
+              value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
               // Switching reloads everything, so ask first (critique #26).
               onChange={(val) => {
                 if (val !== (settings.currSemesterID || "")) setPendingSemester(val);
@@ -439,7 +454,8 @@ const AppLibraryPortal = memo(
             })}
           </div>
         )}
-      </AppLibrary>
+      </AppLibrary>,
+      document.body,
     );
   },
 );

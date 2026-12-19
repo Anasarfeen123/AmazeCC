@@ -33,7 +33,7 @@ import type { NormalizedCourse } from "@/types/course";
 import { normalizeCourse, normalizeSlots } from "@/lib/courseNormalizer";
 import { unifiedAcademicsAtom } from "@/store";
 import { DAY_ORDER, SLOT_MAP } from "@/lib/generated/timetable";
-import { exportableHtml, openTimetablePrintablePage } from "@/lib/exportTimetable";
+import { downloadModernTimetableImage } from "@/lib/exportTimetable";
 import { downloadElementImage } from "@/lib/imageDownload";
 import { useTheme } from "next-themes";
 import { TimetableView, type AttendanceTone } from "../timetable";
@@ -124,58 +124,18 @@ export default function TimetableVtop({
    * `getComputedStyle` during render forces a style recalculation on a component
    * that re-renders for unrelated state (the download flag, the atom value).
    */
-  const { themeBgColor, themeTextColor, themeHtmlClass } = useMemo(() => {
+  const { themeBgColor, themeHtmlClass } = useMemo(() => {
     if (typeof document === "undefined") {
-      return { themeBgColor: "#ffffff", themeTextColor: "#111827", themeHtmlClass: currentTheme };
+      return { themeBgColor: "#ffffff", themeHtmlClass: currentTheme };
     }
     const rootStyles = getComputedStyle(document.documentElement);
     return {
       themeBgColor: rootStyles.getPropertyValue("--background").trim() || "#ffffff",
-      themeTextColor: rootStyles.getPropertyValue("--text-primary").trim() || "#111827",
       themeHtmlClass: document.documentElement.className || currentTheme,
     };
   }, [currentTheme]);
 
   const slotMap = useMemo(() => SLOT_MAP, []);
-
-  const handlePrint = useCallback(() => {
-    if (!captureRef.current) return;
-    setIsDownloading(true);
-    try {
-      const el = captureRef.current;
-      const originalOverflow = el.style.overflowX;
-      el.style.overflowX = "visible";
-      el.classList.add("w-max", "min-w-full");
-
-      openTimetablePrintablePage(exportableHtml(el), "Timetable", themeHtmlClass, themeBgColor, themeTextColor);
-
-      el.style.overflowX = originalOverflow;
-      el.classList.remove("w-max", "min-w-full");
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsDownloading(false);
-    }
-  }, [themeHtmlClass, themeBgColor, themeTextColor]);
-
-  const handleDownloadImage = useCallback(async () => {
-    if (!captureRef.current) return;
-    setIsDownloading(true);
-    try {
-      await downloadElementImage(captureRef.current, "Timetable_FFCS", {
-        format: "png",
-        backgroundColor: themeBgColor,
-      });
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsDownloading(false);
-    }
-  }, [themeBgColor]);
-
-  /* ---------------------------------------------------------------- *
-   * Period skeleton
-   * ---------------------------------------------------------------- */
 
   const { theoryPeriods, labPeriods } = useMemo(() => {
     // The one projection of the generated slot map onto a period skeleton. The social
@@ -186,6 +146,56 @@ export default function TimetableVtop({
   }, [slotMap]);
 
   const addedCourses = useMemo(() => convertToAddedCourses(effectiveAttendance), [effectiveAttendance]);
+
+  const handlePrint = useCallback(async () => {
+    setIsDownloading(true);
+    try {
+      const { downloadPrintDossierPdf } = await import("@/lib/formDossier");
+      await downloadPrintDossierPdf({
+        timetableName: "Class Schedule",
+        courses: addedCourses,
+        theoryPeriods,
+        labPeriods,
+        viewMode: "horizontal",
+        masterCourses: [],
+        themeHtmlClass,
+      });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [addedCourses, theoryPeriods, labPeriods, themeHtmlClass]);
+
+  const handleDownloadImage = useCallback(async () => {
+    setIsDownloading(true);
+    try {
+      await downloadModernTimetableImage({
+        timetableName: "Class Schedule",
+        courses: addedCourses,
+        theoryPeriods,
+        labPeriods,
+        viewMode: "horizontal",
+        format: "jpg",
+        themeBgColor: currentTheme === "light" ? "#ffffff" : "#090d16",
+        includeCourseList: true,
+      });
+    } catch (err) {
+      console.warn("Modern JPEG timetable export failed, trying live capture fallback:", err);
+      if (captureRef.current) {
+        try {
+          await downloadElementImage(captureRef.current, "Timetable_FFCS", {
+            format: "jpg",
+            backgroundColor: themeBgColor,
+          });
+        } catch (fallbackErr) {
+          console.error(fallbackErr);
+        }
+      }
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [addedCourses, theoryPeriods, labPeriods, currentTheme, themeBgColor]);
 
   // Saturday and Sunday columns only when a course meets then (owner: hide
   // empty weekend days).
@@ -250,15 +260,15 @@ export default function TimetableVtop({
             onClick={handleDownloadImage}
             disabled={isDownloading}
             className="cursor-pointer relative hit-expand rounded-lg bg-emerald-600 p-2.5 text-white transition-colors hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50"
-            title="Download PNG"
+            title="Download JPEG"
           >
             <Download className="h-4 w-4" />
           </button>
           <button
             onClick={handlePrint}
             disabled={isDownloading}
-            className="cursor-pointer rounded-lg bg-primary p-2 text-primary-foreground transition-colors hover:brightness-110 disabled:opacity-50"
-            title="Print / PDF"
+            className="cursor-pointer relative hit-expand rounded-lg bg-indigo-600 p-2.5 text-white transition-colors hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50"
+            title="Download PDF"
           >
             <Printer className="h-4 w-4" />
           </button>

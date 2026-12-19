@@ -43,7 +43,10 @@ import {
   ListTodo,
   CalendarPlus,
   Share2,
+  Fingerprint,
+  GraduationCap,
 } from "lucide-react";
+import { getAssetPath } from "@/lib/utils";
 
 import { AnimatePresence, m } from "framer-motion";
 import {
@@ -70,7 +73,7 @@ import {
   isExamDay as calendarIsExamDay,
 } from "@/lib/calendarDay";
 import { isLabFatMarked, labFatPapersByDate, labSlotTokens, type LabFatPaper } from "@/lib/labFatWeek";
-import {  TEXT_BLOCK } from "@/lib/uiTokens";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 import { cn } from "@amazecontinuityprojects/amazeui";
 import { ICON_BUTTON, TONE_BADGE, TONE_ICON_TILE } from "@/lib/uiTokens";
 import { facultyDisplayName, facultyTitleCase, greetingName, shortCourseName } from "@/lib/displayNames";
@@ -78,6 +81,7 @@ import { privacyCategories, type PrivacyCategory } from "@/lib/privacyMode";
 import BrandLogo from "../shared/BrandLogo";
 import TimetableGrid from "../attendance/TimetableGrid";
 import DesktopCourseDetail from "../attendance/DesktopCourseDetail";
+import BiometricLogSubpage from "./BiometricLogSubpage";
 import BottomSheet from "../shared/BottomSheet";
 import { useSyncTrigger } from "../shared/useSyncTrigger";
 import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
@@ -114,6 +118,7 @@ import { facultyGroupKey } from "../exams/FFCS/logic/facultyGroups";
 import { getSelectedFinalSemesterId, mapToFinalSemesterId } from "@/lib/ffcsReports";
 import { useDayKey, useNow, useNowHour, useNowMinute } from "@/lib/useNow";
 import { clickable } from "@/lib/a11y";
+import { GHOST_BUTTON } from "@/lib/uiTokens";
 
 interface SimplifiedMobileHomeProps {
   attendanceData: any;
@@ -167,7 +172,7 @@ function LabFatExamSlot({
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={`Lab FAT exam slot ${paper.slot} — ${paper.courseTitle || paper.courseCode}`}
-        className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
+        className="w-full flex items-center justify-between gap-3 text-left cursor-pointer rounded-xl hover:bg-surface-secondary/60 transition-colors"
       >
         <div className={TEXT_BLOCK}>
           <div className="flex items-center gap-2 min-w-0">
@@ -203,7 +208,7 @@ function LabFatExamSlot({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.22, ease: "easeInOut" }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
             className="overflow-hidden"
           >
             <div className="px-4 pb-3.5 pt-2.5 border-t border-border-ink grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
@@ -217,11 +222,7 @@ function LabFatExamSlot({
                 Seat{" "}
                 <span className="block font-bold text-text-primary">{paper.seatNo ? `No. ${paper.seatNo}` : "—"}</span>
               </p>
-              <button
-                type="button"
-                onClick={onHallDetails}
-                className="self-center justify-self-end text-xs font-bold text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-xl transition-all shadow-xs cursor-pointer"
-              >
+              <button type="button" onClick={onHallDetails} className={`${GHOST_BUTTON} self-center justify-self-end`}>
                 Hall Details
               </button>
             </div>
@@ -388,6 +389,7 @@ export default function SimplifiedMobileHome({
    */
   const [weekSlideDir, setWeekSlideDir] = useState<1 | -1>(1);
   const [showTimetableModal, setShowTimetableModal] = useState(false);
+  const [showBiometricLog, setShowBiometricLog] = useState(false);
 
   // Timetable sheet registers itself for system back via BottomSheet.
 
@@ -563,7 +565,10 @@ export default function SimplifiedMobileHome({
   });
 
   const [satOverride] = useState<string>(() => {
-    return getTypedStorageItem("saturday_timetable_override") || "MON";
+    // No setting means Saturday is a real Saturday, not Monday's timetable.
+    // The other timetable screens (ToolsTab, DashboardAttendanceFeature) fall
+    // back to "SAT" too; a per-date day order still wins via effectiveTimetableDay.
+    return getTypedStorageItem("saturday_timetable_override") || "SAT";
   });
 
   const pillStyle: "compact" | "detailed" = settings?.timetablePillStyle || "compact";
@@ -620,7 +625,9 @@ export default function SimplifiedMobileHome({
     cachedProfile?.image || cachedProfile?.photo || cachedProfile?.photoBase64 || unifiedIdentity?.photo;
   const shouldDisplayProfilePhoto = shouldShowProfilePhoto(settings);
   const shouldDisplayGpa = shouldShowGpa(settings);
-  const targetAttendancePct = Number(settings?.targetAttendance || 75);
+  const rawTargetAttendance = Number(settings?.targetAttendance);
+  const targetAttendancePct =
+    Number.isFinite(rawTargetAttendance) && rawTargetAttendance > 0 ? rawTargetAttendance : 75;
 
   // Attendance records from props or unifiedAcademics atom fallback
   const attendanceList = useMemo(() => {
@@ -651,7 +658,7 @@ export default function SimplifiedMobileHome({
   // Approved OD Hours
   const totalODHours = useMemo(() => {
     if (!ODhoursData || ODhoursData.length === 0 || !ODhoursData[0]?.courses) return 0;
-    return ODhoursData.reduce((sum: number, day: any) => sum + (day.total || 0), 0);
+    return ODhoursData.reduce((sum: number, day: any) => sum + (Number(day?.total) || 0), 0);
   }, [ODhoursData]);
 
   // Critical Courses count (< target attendance)
@@ -755,10 +762,14 @@ export default function SimplifiedMobileHome({
     // Slide 1: CGPA
     if (shouldDisplayGpa) {
       const cgpaVal = marksData?.cgpa?.cgpa ?? unifiedAcademics?.cgpa;
+      const cgpaNum = Number(cgpaVal);
       slides.push({
         id: "cgpa",
         title: "CGPA",
-        headline: cgpaVal ? `${Number(cgpaVal).toFixed(2)}` : "—",
+        headline:
+          cgpaVal !== undefined && cgpaVal !== null && cgpaVal !== "" && Number.isFinite(cgpaNum)
+            ? cgpaNum.toFixed(2)
+            : "—",
         subline: "VTOP Verified Grade",
         badge: "Academic",
         onClick: () => {
@@ -1291,7 +1302,8 @@ export default function SimplifiedMobileHome({
     // Bunk / Margin calculation
     const attended = Number(cls.attendedClasses) || 0;
     const total = Number(cls.totalClasses) || 0;
-    const currentPct = total > 0 ? (attended / total) * 100 : parseFloat(cls.attendancePercentage || "0");
+    const parsedPct = parseFloat(String(cls.attendancePercentage ?? ""));
+    const currentPct = total > 0 ? (attended / total) * 100 : Number.isFinite(parsedPct) ? parsedPct : 0;
     const isLab = String(cls.slotName || "")
       .trim()
       .toUpperCase()
@@ -1420,6 +1432,19 @@ export default function SimplifiedMobileHome({
       },
     },
     {
+      key: "biometric",
+      label: "Biometric log",
+      Icon: Fingerprint,
+      onClick: () => setShowBiometricLog(true),
+    },
+    {
+      // The standalone /predictor route reads the same saved session as this shell.
+      key: "grades",
+      label: "Grade predictor",
+      Icon: GraduationCap,
+      onClick: () => window.location.assign(getAssetPath("/predictor/")),
+    },
+    {
       key: "mess",
       label: "Mess menu",
       Icon: Utensils,
@@ -1511,6 +1536,10 @@ export default function SimplifiedMobileHome({
       ?.trim();
     return `Next: ${title}${start ? ` at ${start}` : ""}${room}`;
   })();
+
+  if (showBiometricLog) {
+    return <BiometricLogSubpage onBack={() => setShowBiometricLog(false)} />;
+  }
 
   return (
     <div className="w-full max-w-4xl lg:max-w-none mx-auto lg:mx-0 pt-3 sm:pt-5 md:pb-8 animate-in fade-in duration-300">
@@ -2010,9 +2039,9 @@ export default function SimplifiedMobileHome({
               </div>
             )}
 
-            {/* ── VIEWPORT STATE 1: EXAM SCHEDULE DAY (STICKY & SPACIOUS) ── */}
+            {/* ── VIEWPORT STATE 1: EXAM SCHEDULE DAY ── */}
             {isExamDay ? (
-              <div className="sticky top-4 z-20 space-y-3.5 max-h-[80vh] overflow-y-auto pr-0.5">
+              <div className="space-y-3">
                 {selectedDayMeta.exams.map((ex: any, idx: number) => (
                   <div
                     key={`${ex.courseCode}-${ex.classId || idx}`}

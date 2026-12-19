@@ -17,7 +17,7 @@ import BrandLogo from "../shared/BrandLogo";
 import SidebarThemeSwitch from "../theme/SidebarThemeSwitch";
 import { TOGGLE_SIDEBAR_EVENT } from "@/lib/shortcuts";
 import { useAtomValue } from "jotai";
-import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
+import { unifiedIdentityAtom, unifiedAcademicsAtom, DEFAULT_SEMESTER_ID } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import OptionPicker from "../shared/primitives/OptionPicker";
 import AppLibraryPortal from "./AppLibraryPortal";
@@ -1275,7 +1275,7 @@ function NavigationTabs({
                     <div className="font-label font-semibold text-text-muted text-xs">Semester</div>
                     <div role="group" aria-label="Current semester" className="flex max-w-[9rem] shrink-0">
                       <OptionPicker
-                        value={settings.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
+                        value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
                         onChange={(val) => {
                           handleReloadRequest(val);
                         }}

@@ -19,7 +19,7 @@ import LastSynced from "../LastSynced";
  * and the two header arrangements. Surface tokens live in `@/lib/uiTokens`.
  */
 
-const SHELL_BASE = "w-full max-w-4xl mx-auto space-y-6 pt-3 sm:pt-5 md:pb-8 animate-in fade-in duration-300 text-left";
+const SHELL_BASE = "w-full mx-auto space-y-6 pt-3 sm:pt-5 md:pb-8 animate-in fade-in duration-300 text-left";
 
 const HEADER_ROOT = "px-1";
 const ACTION_ROW = "flex items-start justify-between gap-3";
@@ -65,6 +65,17 @@ export interface PageShellProps {
    * under the title (see lib/syncTimes.ts).
    */
   syncedOps?: readonly string[];
+  /**
+   * `default` keeps the app's 4xl reading column. `full` drops the cap for
+   * standalone routes that own the whole viewport (the grade predictor page).
+   */
+  width?: "default" | "full";
+  /**
+   * Drop the kicker/title/subtitle block, keeping only the action row. For
+   * standalone shells whose header is a logo plus controls (Friend Finder's
+   * `standaloneLogo` shape).
+   */
+  hideTitle?: boolean;
   /** Extra classes merged onto the shell (the app sets `text-center` globally). */
   className?: string;
   children: ReactNode;
@@ -82,10 +93,13 @@ export default function PageShell({
   wrap = false,
   selectable = false,
   syncedOps,
+  width = "default",
+  hideTitle = false,
   className = "",
   children,
 }: PageShellProps) {
-  const shell = selectable ? `${SHELL_BASE} select-text` : `${SHELL_BASE} select-none`;
+  const column = width === "full" ? "" : "max-w-4xl";
+  const shell = `${SHELL_BASE} ${column} ${selectable ? "select-text" : "select-none"}`.replace(/\s+/g, " ").trim();
   const block = <TitleBlock eyebrow={eyebrow} title={title} subtitle={subtitle} wrap={wrap} />;
   // One element either way, so the inline layout's flex row keeps its shape.
   const titleBlock = syncedOps?.length ? (
@@ -161,7 +175,7 @@ export default function PageShell({
             </div>
           ) : null}
           {moreRow}
-          {titleBlock}
+          {hideTitle ? null : titleBlock}
         </div>
         {children}
       </div>
@@ -172,7 +186,7 @@ export default function PageShell({
     <div className={`${shell} ${className}`.trim()}>
       <div className={`${HEADER_ROOT} ${ACTION_ROW}`}>
         {back}
-        {titleBlock}
+        {hideTitle ? <span className="flex-1" /> : titleBlock}
         {cluster}
       </div>
       {moreRow ? <div className={HEADER_ROOT}>{moreRow}</div> : null}

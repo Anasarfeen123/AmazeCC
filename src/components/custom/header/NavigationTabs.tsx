@@ -1152,7 +1152,7 @@ function NavigationTabs({
           onSwipeUp={settings.swipeUpModules !== false ? () => setIsAppLibraryOpen(true) : undefined}
         />
 
-        {showDoubleTapHint && (
+        {showDoubleTapHint && activeTab !== "home" && (
           <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[360px] z-30 flex items-start gap-2 rounded-[14px] border-2 border-border-ink bg-surface px-3 py-2 text-sm font-medium text-text-secondary shadow-brutal-sm">
             <span className="flex-1">Tip: tap the active tab again to go to its home.</span>
             <button

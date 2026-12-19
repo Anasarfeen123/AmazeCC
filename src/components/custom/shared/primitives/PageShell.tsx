@@ -1,6 +1,15 @@
 "use client";
 
-import { Children, Fragment, isValidElement, useState, type ReactElement, type ReactNode } from "react";
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { MoreHorizontal, X } from "lucide-react";
 import BrandBackButton from "./BrandBackButton";
 import TitleBlock from "./TitleBlock";
@@ -119,46 +128,103 @@ export default function PageShell({
     ) : onBack ? (
       <BrandBackButton onClick={onBack} label={backLabel} className="self-start" />
     ) : null;
-  // Phones: with more than two actions, the first stays and the rest fold
-  // behind "More" (user: header buttons overflowed the screen, e.g. the
-  // Exam schedule's five). The folded ones open as a labelled row under the
-  // header. sm and up: every action inline, as before.
+  // Header actions overflow into "More" (team review: "define a primitive
+  // for overflow menu; any action not pinned by code that overflows the
+  // viewport goes to the overflow menu automatically").
+  //
+  // actions-above layout: measured. Every action is laid out once off-screen
+  // to read its width; whatever fits beside Back stays inline, in order, and
+  // the rest fold behind More, at any screen width. An action marked
+  // `data-pinned` never folds. Inline layout (title and actions on one row):
+  // the title needs the room, so phones keep the first action and fold the
+  // rest when there are more than two, as before.
   const [moreOpen, setMoreOpen] = useState(false);
   const items = flattenActions(actions);
-  const folds = items.length > 2;
-  const cluster = actions ? (
-    folds ? (
-      <>
-        <div className={`${ACTION_CLUSTER} hidden sm:flex`}>{items}</div>
-        <div className={`${ACTION_CLUSTER} sm:hidden`}>
-          {items[0]}
-          <button
-            type="button"
-            onClick={() => setMoreOpen((v) => !v)}
-            aria-expanded={moreOpen}
-            aria-label={moreOpen ? "Close more actions" : `More actions (${items.length - 1})`}
-            title="More actions"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface text-text-primary shadow-brutal-sm brutal-press cursor-pointer"
-          >
-            {moreOpen ? <X className="h-4 w-4" aria-hidden /> : <MoreHorizontal className="h-4 w-4" aria-hidden />}
-          </button>
-        </div>
-      </>
-    ) : (
-      <div className={ACTION_CLUSTER}>{items}</div>
-    )
-  ) : null;
+  const measured = layout === "actions-above";
+  const fitRef = useRef<HTMLDivElement>(null);
+  const clusterRef = useRef<HTMLDivElement>(null);
+  // Each action's width, read while all of them are on screen.
+  const widthsRef = useRef<number[]>([]);
+  // Indices shown inline; null = all of them.
+  const [shown, setShown] = useState<number[] | null>(null);
+  const pinKey = items.map((it) => (isPinned(it) ? 1 : 0)).join("");
+  const shapeKey = `${items.length}:${pinKey}`;
+  // A different set of actions: show them all again so they can be measured.
+  const [measuredShape, setMeasuredShape] = useState(shapeKey);
+  if (measuredShape !== shapeKey) {
+    setMeasuredShape(shapeKey);
+    setShown(null);
+  }
+  useLayoutEffect(() => {
+    if (!measured) return;
+    const box = fitRef.current;
+    if (!box) return;
+    const compute = () => {
+      const avail = box.clientWidth;
+      setShown((prev) => {
+        if (prev === null && clusterRef.current) {
+          widthsRef.current = Array.from(clusterRef.current.children).map((c) => (c as HTMLElement).offsetWidth);
+        }
+        if (widthsRef.current.length !== items.length) return prev;
+        const next = fitActions(widthsRef.current, avail, pinKey);
+        return sameList(prev, next) ? prev : next;
+      });
+    };
+    compute();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(compute);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [measured, shapeKey, pinKey, items.length]);
+
+  const hiddenIdx = measured
+    ? shown
+      ? items.map((_, i) => i).filter((i) => !shown.includes(i))
+      : []
+    : items.length > 2
+      ? items.map((_, i) => i).slice(1)
+      : [];
+  const moreButton = (extra = "") => (
+    <button
+      type="button"
+      onClick={() => setMoreOpen((v) => !v)}
+      aria-expanded={moreOpen}
+      aria-label={moreOpen ? "Close more actions" : `More actions (${hiddenIdx.length})`}
+      title="More actions"
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface text-text-primary shadow-brutal-sm brutal-press cursor-pointer ${extra}`.trim()}
+    >
+      {moreOpen ? <X className="h-4 w-4" aria-hidden /> : <MoreHorizontal className="h-4 w-4" aria-hidden />}
+    </button>
+  );
+  const cluster = !actions ? null : measured ? (
+    <div ref={fitRef} className="flex min-w-0 flex-1 justify-end">
+      <div ref={clusterRef} className={ACTION_CLUSTER}>
+        {shown ? shown.map((i) => items[i]) : items}
+        {hiddenIdx.length > 0 ? moreButton() : null}
+      </div>
+    </div>
+  ) : hiddenIdx.length > 0 ? (
+    <>
+      <div className={`${ACTION_CLUSTER} hidden sm:flex`}>{items}</div>
+      <div className={`${ACTION_CLUSTER} sm:hidden`}>
+        {items[0]}
+        {moreButton()}
+      </div>
+    </>
+  ) : (
+    <div className={ACTION_CLUSTER}>{items}</div>
+  );
   const moreRow =
-    folds && moreOpen ? (
+    hiddenIdx.length > 0 && moreOpen ? (
       <div
-        className="mb-4 grid grid-cols-4 gap-2 rounded-[14px] border-2 border-border-ink bg-surface p-3 shadow-brutal-sm sm:hidden"
+        className={`mb-4 grid grid-cols-4 gap-2 rounded-[14px] border-2 border-border-ink bg-surface p-3 shadow-brutal-sm ${measured ? "" : "sm:hidden"}`.trim()}
         role="group"
         aria-label="More actions"
       >
-        {items.slice(1).map((item, i) => (
+        {hiddenIdx.map((i) => (
           <div key={i} className="flex flex-col items-center gap-1 text-center">
-            {item}
-            <span className="line-clamp-2 text-xs leading-tight text-text-muted">{actionLabel(item)}</span>
+            {items[i]}
+            <span className="line-clamp-2 text-xs leading-tight text-text-muted">{actionLabel(items[i])}</span>
           </div>
         ))}
       </div>
@@ -214,4 +280,46 @@ function actionLabel(node: ReactNode): string {
   if (props.title || props["aria-label"]) return String(props.title || props["aria-label"]);
   if (node.type === Fragment) return actionLabel(Children.toArray(props.children)[0]);
   return "";
+}
+
+/** An action the page marked `data-pinned`: it never folds into More. */
+function isPinned(node: ReactNode): boolean {
+  if (!isValidElement(node)) return false;
+  const props = node.props as { children?: ReactNode; "data-pinned"?: unknown };
+  if (props["data-pinned"]) return true;
+  if (node.type === Fragment) return Children.toArray(props.children).some(isPinned);
+  return false;
+}
+
+/**
+ * Which actions stay inline, by index, given each one's width and the room
+ * there is; null when they all fit. Pinned ones (pinKey "1") always stay; the
+ * others fill what is left in order, leaving room for the More button.
+ */
+export function fitActions(widths: number[], avail: number, pinKey: string): number[] | null {
+  const GAP = 8;
+  const MORE = 44;
+  const total = widths.reduce((a, b) => a + b, 0) + GAP * Math.max(0, widths.length - 1);
+  if (avail <= 0 || total <= avail) return null;
+  const keep = new Set<number>();
+  let used = MORE;
+  widths.forEach((w, i) => {
+    if (pinKey[i] === "1") {
+      keep.add(i);
+      used += w + GAP;
+    }
+  });
+  for (let i = 0; i < widths.length; i++) {
+    if (keep.has(i)) continue;
+    if (used + widths[i] + GAP > avail) break;
+    keep.add(i);
+    used += widths[i] + GAP;
+  }
+  return [...keep].sort((a, b) => a - b);
+}
+
+function sameList(a: number[] | null, b: number[] | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every((v, i) => v === b[i]);
 }

@@ -17,15 +17,32 @@ export function VitfacReviewPill({
   name,
   onClick,
   className = "",
+  showEmpty = false,
 }: {
   employeeId?: string | null;
   name?: string | null;
   onClick?: (e: React.SyntheticEvent) => void;
   className?: string;
+  /**
+   * Show a grey "No reviews" chip when the faculty has none, so every row in
+   * a list carries the same badge (team review: "for fac without review don't
+   * leave it cardless, let it be a grey mini card"). Nothing while loading.
+   */
+  showEmpty?: boolean;
 }) {
   if (!ENABLE_VITFAC_INTEGRATION) return null;
-  const { review } = useVitfacReview(employeeId, name);
-  if (!review || review.reviews === 0) return null;
+  const { review, loading } = useVitfacReview(employeeId, name);
+  if (!review || review.reviews === 0) {
+    if (!showEmpty || loading) return null;
+    return (
+      <span
+        title="No vitfac reviews for this faculty yet"
+        className={`inline-flex items-center rounded-md border border-border-muted bg-surface-secondary px-1.5 py-0.5 text-xs font-semibold text-text-muted shrink-0 ${className}`.trim()}
+      >
+        No reviews
+      </span>
+    );
+  }
 
   const isGreen = review.wPct >= 70;
   const isAmber = review.wPct >= 40 && review.wPct < 70;

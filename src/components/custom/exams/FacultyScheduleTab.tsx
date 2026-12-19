@@ -441,12 +441,15 @@ export default function FacultyScheduleTab({
             <VitfacReviewPill
               employeeId={empId}
               name={group.canonical}
+              showEmpty
               onClick={(e) => {
                 e.stopPropagation();
               }}
             />
           </div>
-          <span className="block text-xs text-muted-foreground truncate">
+          {/* Course codes on their own line with room above (team review:
+              "the course code line needs padding"). */}
+          <span className="mt-1 block font-mono text-xs text-text-muted truncate">
             {courseSummary(group)}
             {group.names.length > 1 ? ` · ${group.names.length} spelling${group.names.length === 1 ? "" : "s"}` : ""}
           </span>

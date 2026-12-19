@@ -674,12 +674,12 @@ export default function ProfilePage({
       "home-privacy": { value: privacyCategories(settings).length ? "Private" : "Off" },
       academic: { value: semesterLabel(currSemesterID) },
       sync: {
-        value: `${(resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly").replace(/ Sync$/, "")} · ${
+        value: `${(resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Full sync").replace(/ sync$/i, "")} · ${
           sync === "off" ? "manual" : sync === "15m" ? "15 min" : sync === "30m" ? "30 min" : "hourly"
         }`,
       },
       "sync-modes": {
-        value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}${customSyncModes.length > 0 ? ` · ${customSyncModes.length} custom` : ""}`,
+        value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Full sync"}${customSyncModes.length > 0 ? ` · ${customSyncModes.length} custom` : ""}`,
       },
       navigation: {
         value: `${(settings?.pinnedNavTabs ?? []).length} pinned`,
@@ -1900,7 +1900,7 @@ export default function ProfilePage({
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-2 font-label text-xs font-bold text-text-primary">
-            {resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}
+            {resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Full sync"}
             <ChevronRight className="h-4 w-4" aria-hidden />
           </span>
         </button>

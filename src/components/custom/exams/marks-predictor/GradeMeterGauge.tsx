@@ -55,7 +55,22 @@ export function ladderSegments(boundaries: readonly GradedBoundary[]): GaugeSegm
   return out;
 }
 
-/** Point on the arc for a 0-100 percentage (0 = left, 50 = top, 100 = right). */
+/**
+ * The F band's fixed share of the arc. On a true 0-100 scale F took half the
+ * meter or more and squeezed every real grade into the right half; it now
+ * gets a set length (team review: "since you have tap the band, reduce the F
+ * grade part; keep a set length") and the passing grades share the rest.
+ */
+export const F_ARC_SHARE = 15;
+
+/** A mark (0-100) to its position along the arc (0-100), F band compressed. */
+export function arcPosition(pct: number, fTop: number): number {
+  const p = Math.max(0, Math.min(100, pct));
+  if (!(fTop > 0 && fTop < 100)) return p;
+  return p <= fTop ? (p / fTop) * F_ARC_SHARE : F_ARC_SHARE + ((p - fTop) / (100 - fTop)) * (100 - F_ARC_SHARE);
+}
+
+/** Point on the arc for a 0-100 arc position (0 = left, 50 = top, 100 = right). */
 function polar(pct: number, radius: number): { x: number; y: number } {
   const angle = Math.PI * (1 - Math.max(0, Math.min(100, pct)) / 100);
   return { x: GAUGE_CX + radius * Math.cos(angle), y: GAUGE_CY - radius * Math.sin(angle) };
@@ -82,10 +97,12 @@ export default function GradeMeterGauge({
   const grade = hasMark ? gradeAt(mark, prediction.boundaries) : null;
   const mean = classStats && classStats.count > 0 ? classStats.mean : null;
 
-  const needleTip = polar(mark, GAUGE_R - GAUGE_BAND / 2 - 6);
-  const needleTail = polar(mark, GAUGE_HUB_R + 2);
-  const meanInner = mean === null ? null : polar(mean, GAUGE_R - GAUGE_BAND / 2 - 2);
-  const meanOuter = mean === null ? null : polar(mean, GAUGE_R + GAUGE_BAND / 2 + 2);
+  const fTop = segments.find((s) => s.grade === "F")?.to ?? 0;
+  const at = (pct: number) => arcPosition(pct, fTop);
+  const needleTip = polar(at(mark), GAUGE_R - GAUGE_BAND / 2 - 6);
+  const needleTail = polar(at(mark), GAUGE_HUB_R + 2);
+  const meanInner = mean === null ? null : polar(at(mean), GAUGE_R - GAUGE_BAND / 2 - 2);
+  const meanOuter = mean === null ? null : polar(at(mean), GAUGE_R + GAUGE_BAND / 2 + 2);
 
   return (
     <svg
@@ -101,14 +118,15 @@ export default function GradeMeterGauge({
       <path d={ARC} pathLength={100} fill="none" strokeWidth={GAUGE_BAND} className="stroke-surface-tertiary" />
 
       {segments.map((segment) => {
-        const width = segment.to - segment.from;
+        const start = at(segment.from);
+        const width = at(segment.to) - start;
         const style = GRADE_STYLE[segment.grade] ?? {
           band: "stroke-border-muted",
           letter: "fill-highlight-foreground",
         };
         const active = selectedGrade === segment.grade;
         const dimmed = selectedGrade !== null && !active;
-        const mid = polar((segment.from + segment.to) / 2, GAUGE_R);
+        const mid = polar(start + width / 2, GAUGE_R);
         return (
           <g
             key={segment.grade}
@@ -131,7 +149,7 @@ export default function GradeMeterGauge({
               fill="none"
               strokeWidth={active ? GAUGE_BAND + 4 : GAUGE_BAND}
               strokeDasharray={`${width} 100`}
-              strokeDashoffset={-segment.from}
+              strokeDashoffset={-start}
               className={style.band}
             />
             {width >= 5 ? (
@@ -156,8 +174,8 @@ export default function GradeMeterGauge({
         index === segments.length - 1 ? null : (
           <text
             key={`edge-${segment.grade}`}
-            x={polar(segment.from, GAUGE_R + GAUGE_BAND / 2 + 6).x}
-            y={polar(segment.from, GAUGE_R + GAUGE_BAND / 2 + 6).y}
+            x={polar(at(segment.from), GAUGE_R + GAUGE_BAND / 2 + 6).x}
+            y={polar(at(segment.from), GAUGE_R + GAUGE_BAND / 2 + 6).y}
             textAnchor="middle"
             dominantBaseline="central"
             fontSize={6.5}

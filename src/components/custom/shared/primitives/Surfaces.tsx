@@ -72,10 +72,7 @@ export function StatTile({
   meter,
   wrapSub = false,
 }: {
-  /**
-   * An attendance-style bar under the number, with the target line drawn
-   * (design rule: every attendance bar draws the 75% line).
-   */
+  /** Attendance ring; the target is announced alongside the current value. */
   meter?: { value: number; target: number };
   /** Allow supporting text to wrap when the tile has room to grow. */
   wrapSub?: boolean;
@@ -143,46 +140,62 @@ export function StatTile({
         ) : null}
       </div>
 
-      <div className="my-auto min-w-0">
-        <p
-          data-private={privacyCategory ?? "all"}
-          className={`${isWordValue(value) ? "font-title font-extrabold" : "font-display font-bold"} tracking-tight block truncate ${valueFitClass(value)} ${valueTone}`}
-        >
-          {value}
-        </p>
-      </div>
-
       {meter ? (
-        <div
-          role="meter"
-          aria-label={`${Math.round(meter.value)}% of classes attended, target ${meter.target}%`}
-          aria-valuenow={Math.round(meter.value)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="relative mb-1.5 h-2.5 rounded-[4px] border-2 border-current"
-        >
-          <div className="h-full bg-current" style={{ width: `${Math.max(0, Math.min(100, meter.value))}%` }} />
-          {/* The target line, standing proud of the bar so it reads as a mark. */}
-          <span
-            aria-hidden
-            className="absolute -bottom-1 -top-1 w-[3px] -translate-x-1/2 rounded-[1px] bg-current outline outline-2 outline-[var(--background)]"
-            style={{ left: `${meter.target}%` }}
-          />
-        </div>
-      ) : null}
-
-      {sub ? (
-        <div
-          className="flex items-center justify-between gap-2 min-w-0"
-          title={typeof sub === "string" ? sub : undefined}
-        >
+        <div className="flex min-w-0 flex-1 items-center gap-2 py-1">
           <div
-            className={`font-mono text-xs ${subTone} min-w-0 ${wrapSub ? "whitespace-normal break-words" : "truncate"}`}
+            role="meter"
+            aria-label={`${Math.round(meter.value)}% of classes attended, target ${meter.target}%`}
+            aria-valuenow={Math.max(0, Math.min(100, Math.round(meter.value)))}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            data-private={privacyCategory ?? "all"}
+            className="relative flex h-16 w-16 shrink-0 items-center justify-center text-teal"
           >
-            {sub}
+            <svg viewBox="0 0 72 72" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+              <circle cx="36" cy="36" r="31" fill="none" stroke="currentColor" strokeWidth="5" opacity="0.2" />
+              <circle
+                cx="36"
+                cy="36"
+                r="31"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="5"
+                pathLength="100"
+                strokeDasharray={`${Math.max(0, Math.min(100, meter.value))} 100`}
+              />
+            </svg>
+            <span
+              className={`font-display ${typeof value === "string" && value.length >= 5 ? "text-base" : "text-xl"} font-bold tabular-nums text-highlight-foreground`}
+            >
+              {value}
+            </span>
           </div>
+          {sub ? <div className={`min-w-0 font-label text-xs leading-tight ${subTone}`}>{sub}</div> : null}
         </div>
-      ) : null}
+      ) : (
+        <>
+          <div className="my-auto min-w-0">
+            <p
+              data-private={privacyCategory ?? "all"}
+              className={`${isWordValue(value) ? "font-title font-extrabold" : "font-display font-bold"} tracking-tight block truncate ${valueFitClass(value)} ${valueTone}`}
+            >
+              {value}
+            </p>
+          </div>
+          {sub ? (
+            <div
+              className="flex items-center justify-between gap-2 min-w-0"
+              title={typeof sub === "string" ? sub : undefined}
+            >
+              <div
+                className={`font-mono text-xs ${subTone} min-w-0 ${wrapSub ? "whitespace-normal break-words" : "truncate"}`}
+              >
+                {sub}
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }

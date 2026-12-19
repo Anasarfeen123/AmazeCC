@@ -1,7 +1,7 @@
 "use client";
 import { cn } from "@/lib/utils";
 import SelectField from "../shared/primitives/SelectField";
-import { courseAccent } from "@/lib/courseColors";
+import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { haptic } from "@/lib/haptics";
 
 import { useState, useMemo, useCallback } from "react";
@@ -99,9 +99,17 @@ interface OverallAttendancePredictorProps {
   decimalValues?: boolean;
 }
 
-/** Owner: the controls repeated the same heavy card edge; this screen uses a thin border, no shadow. */
+/**
+ * Owner and team review: the controls repeated the same heavy card edge, so
+ * this screen uses a thin border and no shadow, and its dropdowns and What-if
+ * chips take a serif face (Georgia/Cambria, system fonts, nothing to load)
+ * so they read apart from the course cards.
+ */
 const THIN_TRIGGER =
-  "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none";
+  "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-serif";
+/** The "All courses" filter: same, with the value in ochre (dark ochre on light). */
+const FILTER_TRIGGER = `${THIN_TRIGGER} [&>button:first-child]:text-warning-foreground`;
+const WHAT_IF_CHIP = "min-h-9 rounded-[8px] border px-2.5 font-serif text-sm font-semibold brutal-press cursor-pointer";
 
 /** Some calendars already put the year in `month` ("NOVEMBER 2026"); add it only when missing. */
 function monthLabel(d: { month: string; year: string | number }): string {
@@ -408,6 +416,9 @@ export default function OverallAttendancePredictor({
     [allWorkingDays, cutoffDate],
   );
 
+  // One distinct colour per course over the whole list (not just the filtered rows).
+  useMemo(() => assignCourseAccents(predictions.map((p) => p.courseCode)), [predictions]);
+
   // Filtered courses based on search and status filter
   const filteredCourses = useMemo(() => {
     return predictions.filter((p) => {
@@ -489,7 +500,7 @@ export default function OverallAttendancePredictor({
             haptic();
             handleAttendAll();
           }}
-          className="min-h-9 rounded-[8px] border border-success-foreground/50 bg-success-surface px-2.5 text-xs font-semibold text-success-foreground brutal-press cursor-pointer"
+          className={`${WHAT_IF_CHIP} border-success-foreground/50 bg-success-surface text-success-foreground`}
         >
           I attend all
         </button>
@@ -499,9 +510,20 @@ export default function OverallAttendancePredictor({
             haptic();
             handleBunkFridays();
           }}
-          className="min-h-9 rounded-[8px] border border-warning-foreground/50 bg-warning-surface px-2.5 text-xs font-semibold text-warning-foreground brutal-press cursor-pointer"
+          className={`${WHAT_IF_CHIP} border-warning-foreground/50 bg-warning-surface text-warning-foreground`}
         >
           I skip Fridays
+        </button>
+        {/* Team review: "what if I skip n classes". That is the By count view. */}
+        <button
+          type="button"
+          onClick={() => {
+            haptic();
+            setPredictionView("count");
+          }}
+          className={`${WHAT_IF_CHIP} border-border-muted bg-surface-secondary text-text-primary`}
+        >
+          I skip N classes
         </button>
       </div>
 
@@ -627,14 +649,14 @@ export default function OverallAttendancePredictor({
               placeholder="Search courses by code, title, or faculty..."
               className={cn(
                 SEARCH_FIELD,
-                "border border-border-muted pl-9 pr-4 text-xs sm:text-sm focus:border-border-ink focus:shadow-none",
+                "border border-border-muted bg-secondary/25 pl-9 pr-4 text-xs sm:text-sm focus:border-border-ink focus:bg-surface focus:shadow-none",
               )}
             />
           </div>
 
           {/* One dropdown, not five chips (owner: too many buttons). */}
           <SelectField<FilterType>
-            triggerClassName={THIN_TRIGGER}
+            triggerClassName={FILTER_TRIGGER}
             aria-label="Show courses"
             size="md"
             searchable={false}

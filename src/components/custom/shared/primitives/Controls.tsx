@@ -215,12 +215,15 @@ export function ChipTabs<T extends string>({
   onChange,
   size = "md",
   className = "",
+  quiet = false,
 }: {
   options: readonly { value: T; label: ReactNode; title?: string }[];
   value: T;
   onChange: (value: NoInfer<T>) => void;
   size?: "sm" | "md";
   className?: string;
+  /** Unselected chips get a thin muted border, for screens that already stack several bordered controls. */
+  quiet?: boolean;
 }) {
   const sizing = size === "sm" ? "text-xs px-2.5 py-1 min-h-9" : "text-[13px] px-3 py-1.5 min-h-11";
 
@@ -240,11 +243,13 @@ export function ChipTabs<T extends string>({
             title={opt.title}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "shrink-0 whitespace-nowrap rounded-[10px] border-2 border-border-ink font-mono font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer",
+              "shrink-0 whitespace-nowrap rounded-[10px] font-mono font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer",
               sizing,
               active
-                ? "bg-secondary text-secondary-foreground shadow-brutal-sm"
-                : "bg-surface text-text-primary hover:bg-surface-secondary",
+                ? "border-2 border-border-ink bg-secondary text-secondary-foreground shadow-brutal-sm"
+                : quiet
+                  ? "border border-border-muted bg-surface text-text-primary hover:bg-surface-secondary"
+                  : "border-2 border-border-ink bg-surface text-text-primary hover:bg-surface-secondary",
             )}
           >
             {opt.label}

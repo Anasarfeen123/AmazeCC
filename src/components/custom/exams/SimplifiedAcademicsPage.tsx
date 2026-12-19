@@ -1,4 +1,4 @@
-import { courseAccent } from "@/lib/courseColors";
+import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback } from "react";
 import { ChipTabs, EmptyPanel, PageShell, SelectField } from "../shared/primitives";
 import { LIST_ROW, LIST_SHELL, PRIMARY_BUTTON, SEARCH_FIELD, TEXT_CAPTION, TILE_INTERACTIVE_ROW } from "@/lib/uiTokens";
@@ -556,6 +556,8 @@ export default function SimplifiedAcademicsPage({
   );
 
   const filteredCurrentCourses = useMemo(() => filterCourseList(currentCourses), [filterCourseList, currentCourses]);
+  // One distinct colour per course this semester (same as Home's stripes).
+  useMemo(() => assignCourseAccents(currentCourses.map((c: any) => c.courseCode)), [currentCourses]);
   const showingRegisteredCourses = currentCourses.some((c) => c.theory?.registeredOnly || c.lab?.registeredOnly);
 
   const handleCourseClick = (courseCode: string) => {
@@ -605,13 +607,16 @@ export default function SimplifiedAcademicsPage({
               <p className="line-clamp-2 font-outfit text-base font-bold leading-snug text-text-heading">
                 {displayTitle}
               </p>
-              <p className="mt-0.5 truncate text-xs text-text-muted">
+              <p
+                className="mt-0.5 truncate font-mono text-xs text-text-muted"
+                title={isEmbedded ? "Embedded theory and lab" : course.lab ? "Lab only" : "Theory"}
+              >
                 {[
                   displayCode,
-                  isEmbedded ? "Embedded" : course.lab ? "Lab" : "Theory",
-                  (norm.credits ?? course.credits) > 0
-                    ? `${norm.credits ?? course.credits} ${Number(norm.credits ?? course.credits) === 1 ? "credit" : "credits"}`
-                    : "",
+                  // Short forms students know from VTOP (team review: "TH or
+                  // ETL", "4 cr instead of 4 credits"); the full word is in the title.
+                  isEmbedded ? "ETL" : course.lab ? "LO" : "TH",
+                  (norm.credits ?? course.credits) > 0 ? `${norm.credits ?? course.credits} cr` : "",
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -642,7 +647,7 @@ export default function SimplifiedAcademicsPage({
                   ) : null}
                 </div>
               ) : (
-                <p className="pt-0.5 text-xs text-text-muted">No marks yet</p>
+                <p className="whitespace-nowrap pt-0.5 text-xs text-text-muted">No marks yet</p>
               )}
               <ChevronRight className="mt-0.5 h-4 w-4 text-text-muted" aria-hidden />
             </div>

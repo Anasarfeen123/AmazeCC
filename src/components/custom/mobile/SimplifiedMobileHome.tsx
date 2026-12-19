@@ -17,7 +17,7 @@ import config from "../../../../config.json";
 import { LAST_SYNC_EVENT, readLastSyncAt, useSyncSession } from "@/lib/sync-engine/sync-session";
 import { getSyncFailures, getSyncTimes, openFailure, STALE_AFTER_MS, subscribeSyncTimes } from "@/lib/syncTimes";
 import { useAppBadge } from "@/lib/useAppBadge";
-import { courseAccent } from "@/lib/courseColors";
+import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import React, { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
 import {
   Clock,
@@ -684,6 +684,9 @@ export default function SimplifiedMobileHome({
 
   // Overall attendance — the app's one formula, shared with the calendar page so
   // two screens can never show different percentages for the same student.
+  // One distinct stripe colour per course this semester (same as Academics).
+  useMemo(() => assignCourseAccents((attendanceList ?? []).map((c: any) => c?.courseCode)), [attendanceList]);
+
   const overallAttendance = useMemo(
     () => summariseAttendance(attendanceList, targetAttendancePct),
     [attendanceList, targetAttendancePct],
@@ -815,7 +818,7 @@ export default function SimplifiedMobileHome({
           cgpaVal !== undefined && cgpaVal !== null && cgpaVal !== "" && Number.isFinite(cgpaNum)
             ? cgpaNum.toFixed(2)
             : "—",
-        subline: "VTOP Verified Grade",
+        subline: "From VTOP",
         badge: "Academic",
         onClick: () => {
           if (setGradesDisplayIsOpen) setGradesDisplayIsOpen(true);
@@ -833,7 +836,7 @@ export default function SimplifiedMobileHome({
       id: "credits",
       title: "Credits",
       headline: creditsVal !== null ? `${creditsVal} cr` : "—",
-      subline: "Degree Curriculum Earned",
+      subline: "Earned so far", // short: a 2-line caption crowded the dots (team review)
       badge: "Degree",
       onClick: () => {
         setActiveTab("academics");
@@ -874,7 +877,7 @@ export default function SimplifiedMobileHome({
         id: "od",
         title: "On-Duty",
         headline: `${totalODHours} hrs`,
-        subline: "Approved On-Duty Total",
+        subline: "Approved so far",
         badge: "OD",
         onClick: () => {
           setActiveTab("attendance");
@@ -1132,6 +1135,18 @@ export default function SimplifiedMobileHome({
     [calendarMonths],
   );
 
+  // The semester's first teaching day, from the academic calendar.
+  const semesterFirstDay = useMemo<Date | null>(() => {
+    let first: Date | null = null;
+    for (const month of calendarMonths)
+      for (const day of month.days)
+        if (day.dayType === "instructional" && day.fullDate && (!first || day.fullDate < first)) first = day.fullDate;
+    if (!first) return null;
+    const d = new Date(first);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, [calendarMonths]);
+
   // Integrated Calendar week days with accurate month-matched event detection
   const weekDays = useMemo(() => {
     const base = new Date();
@@ -1192,7 +1207,11 @@ export default function SimplifiedMobileHome({
         (month) =>
           month.year === yearNum && month.monthIndex === monthNum && month.days.some((day) => day.dayType !== "other"),
       );
-      const estimated = !monthCovered && (!calendarDay || calendarDay.dayType === "other");
+      // Before the semester's first teaching day there are no classes to
+      // estimate (team report: Winter, not started yet, listed the usual
+      // timetable all through December).
+      const beforeSemester = semesterFirstDay !== null && d.getTime() < semesterFirstDay.getTime();
+      const estimated = !beforeSemester && !monthCovered && (!calendarDay || calendarDay.dayType === "other");
       const hasScheduledClasses = estimated
         ? (timetableMap[code]?.length ?? 0) > 0
         : Boolean(
@@ -1223,6 +1242,7 @@ export default function SimplifiedMobileHome({
         orderInfo,
         hasDeadline,
         isLabFatDay,
+        beforeSemester,
         dayType: estimated ? (hasScheduledClasses ? "instructional" : "other") : (calendarDay?.dayType ?? "other"),
         estimated,
         hasClasses: hasScheduledClasses,
@@ -1230,7 +1250,7 @@ export default function SimplifiedMobileHome({
         labFatPapers: isLabFatDay ? (labFatByDate.get(dateKey(d)) ?? []) : [],
       };
     });
-  }, [weekOffset, allExams, calendarMonths, moodleData, labFatByDate, timetableMap]);
+  }, [weekOffset, allExams, calendarMonths, moodleData, labFatByDate, timetableMap, semesterFirstDay]);
 
   // Active selected day's detailed calendar context
   const selectedDayMeta = useMemo(() => {
@@ -2149,6 +2169,8 @@ export default function SimplifiedMobileHome({
                       </span>
                     ) : isExamDay ? (
                       `${selectedDayMeta.exams.length} ${selectedDayMeta.exams.length === 1 ? "exam" : "exams"} scheduled`
+                    ) : selectedDayMeta?.beforeSemester && semesterFirstDay ? (
+                      `Semester starts ${semesterFirstDay.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
                     ) : classesOver ? (
                       "Classes have ended"
                     ) : isHolidayOrOff ? (

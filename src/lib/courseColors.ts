@@ -55,33 +55,62 @@ export function courseColorHex(key: string | null | undefined): string {
 export const COURSE_COLOR_KEYS = Object.keys(PALETTE);
 
 /**
- * A soft accent per course, picked from the course code (stable: the same
- * course gets the same colour on every screen and after re-syncs; position in
- * a list does not matter). Only mid-light brand colours, so a thin stripe of
- * it reads on cream, dark teal and black alike. For subtle marks (a card's
- * edge stripe), not for fills behind text.
+ * A soft accent per course: the stripe on Home's class cards, the bar on
+ * Academics rows and the tint on the skip predictor.
+ *
+ * Team feedback: "too many subs have the same shade green", keep 7-8 pastels.
+ * Hashing codes into a palette let two courses collide, and three of the old
+ * ten were greens. Now there are eight well-separated hues, handed out in
+ * course-code order over the semester's courses (`useCourseAccents`), so up
+ * to eight courses never share one. The order is stable: the same list of
+ * courses gives the same colours on every screen and after a re-sync.
+ * Mid-light colours only, so a thin stripe reads on cream, dark teal and black.
+ * For subtle marks (an edge stripe), not for fills behind text.
  */
-const ACCENTS = [
-  "#F9BC60",
-  "#E16162",
-  "#9ED9B5",
-  "#ABD1C6",
-  "#F2A7B5",
-  "#42AEB7",
-  "#C8D96F",
-  "#A17ACB",
-  "#F4A259",
-  "#397FB5",
-];
+export const COURSE_ACCENTS = [
+  "#F9BC60", // ochre
+  "#6FB7E9", // sky
+  "#E16162", // coral
+  "#7FCF9C", // mint
+  "#B18CE0", // lavender
+  "#42AEB7", // sea
+  "#F2A7B5", // pink
+  "#C49A6C", // caramel
+] as const;
+
+let assigned = new Map<string, string>();
+let assignedKey = "";
+
+/** Course code without a component suffix, so "BACSE202(L)" shares its theory's colour. */
+function norm(code: string | null | undefined): string {
+  return String(code ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s*\((T|L|P|E|TH|LO|ETH|ELA|EPJ)\)$/, "");
+}
+
+/**
+ * Give each of these courses its own accent, in code order. Call it with the
+ * semester's full course list before rendering rows (Home, Academics and the
+ * skip predictor do); it is cheap and does nothing when the list is unchanged.
+ */
+export function assignCourseAccents(codes: Iterable<string | null | undefined>): void {
+  const list = Array.from(new Set(Array.from(codes, norm).filter(Boolean))).sort();
+  const key = list.join("|");
+  if (key === assignedKey) return;
+  assignedKey = key;
+  assigned = new Map(list.map((c, i) => [c, COURSE_ACCENTS[i % COURSE_ACCENTS.length]]));
+}
 
 export function courseAccent(code: string | null | undefined): string {
-  const key = String(code ?? "")
-    .trim()
-    .toUpperCase();
-  if (!key) return ACCENTS[0];
+  const key = norm(code);
+  if (!key) return COURSE_ACCENTS[0];
+  const known = assigned.get(key);
+  if (known) return known;
+  // A course outside the assigned list (FFCS planner, another semester).
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  return ACCENTS[h % ACCENTS.length];
+  return COURSE_ACCENTS[h % COURSE_ACCENTS.length];
 }
 
 /** Ink or cream text for a coloured fill, by luminance (WCAG relative luminance). */

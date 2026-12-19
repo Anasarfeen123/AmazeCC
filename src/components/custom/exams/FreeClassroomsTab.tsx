@@ -175,7 +175,7 @@ function DayPicker({
     <div
       role="tablist"
       aria-label="Day of week"
-      className="grid grid-cols-5 gap-1.5 p-1.5 rounded-[14px] bg-surface-secondary border-2 border-border-ink"
+      className="grid grid-cols-5 gap-1.5 p-1.5 rounded-[14px] bg-surface-secondary border border-border-muted"
     >
       {DAYS_OF_WEEK.map((d) => {
         const selected = value === d;
@@ -622,9 +622,11 @@ export default function FreeClassroomsTab({
     >
       {/* Stat tiles removed (owner: cluttered); the filter below carries
           the free counts and the slot picker has "Now". */}
-      {/* ── TIME SELECTOR ── */}
+      {/* ── TIME SELECTOR ── Team review: the stacked controls all wore the
+          same heavy edge. Thin muted borders here; the selected day keeps the
+          strong one. */}
       {!loading && !error && (
-        <div className="rounded-[14px] p-3 sm:p-3.5 bg-surface-secondary border-2 border-border-ink space-y-2.5">
+        <div className="rounded-[14px] p-3 sm:p-3.5 bg-surface-secondary border border-border-muted space-y-2.5">
           <div className="flex items-center justify-between gap-2 px-0.5">
             <div className="flex items-center gap-1.5 text-xs font-bold font-display text-text-primary">
               <Clock className="w-3.5 h-3.5 text-primary" />
@@ -726,7 +728,10 @@ export default function FreeClassroomsTab({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filter rooms by number (e.g. 101, 208, AB3)…"
                 aria-label="Filter rooms"
-                className={cn(SEARCH_FIELD, "pl-10 pr-10 h-10 text-xs rounded-[10px] font-medium")}
+                className={cn(
+                  SEARCH_FIELD,
+                  "border border-border-muted bg-secondary/25 pl-10 pr-10 h-10 text-xs rounded-[10px] font-medium focus:border-border-ink focus:bg-surface focus:shadow-none",
+                )}
               />
               {query && (
                 <button
@@ -757,7 +762,7 @@ export default function FreeClassroomsTab({
             )}
 
             {blockTabs.length > 2 && (
-              <ChipTabs options={blockTabs} value={blockFilter} onChange={setBlockFilter} size="sm" />
+              <ChipTabs options={blockTabs} value={blockFilter} onChange={setBlockFilter} size="sm" quiet />
             )}
           </div>
 

@@ -54,14 +54,17 @@ export function ToneDot({
   className?: string;
 }) {
   const dots: Record<string, string> = {
-    emerald: "bg-mint",
+    // Darker than mint: a mint dot vanished on the green holiday tint.
+    emerald: "bg-success-foreground",
     amber: "bg-ochre",
     sky: "bg-sage",
     // Assignment (violet) and Milestone (indigo) were the same filled teal
     // dot, so the calendar legend could not tell them apart (critique #20).
     // Same brand colour, different shape: a ring for violet.
-    violet: "bg-transparent border-2 border-primary",
-    indigo: "bg-primary",
+    // Not border-primary: primary is ochre in dark mode, the class colour.
+    violet: "bg-transparent border-[1.5px] border-text-primary",
+    indigo: "bg-text-primary",
+    absent: "bg-transparent border-[1.5px] border-coral",
     red: "bg-coral",
     cyan: "bg-teal",
     zinc: "bg-text-secondary",

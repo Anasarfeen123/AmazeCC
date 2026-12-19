@@ -197,7 +197,7 @@ export default function MonthGrid({
             ].map(([swatch, label]) => (
               <span key={label} className="inline-flex items-center gap-1.5">
                 <span
-                  className={cn("calendar-day-swatch h-3 w-3 rounded-[3px] border border-border-muted", swatch)}
+                  className={cn("calendar-day-swatch h-3.5 w-3.5 rounded-[4px] border-2 border-border-ink", swatch)}
                   aria-hidden
                 />
                 {label}

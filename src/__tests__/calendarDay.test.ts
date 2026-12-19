@@ -82,8 +82,8 @@ describe("attendance privacy on calendar markers", () => {
       tasks: [{ id: "task", title: "Essay", dueDate: "2026-08-12", status: "pending" } as Task],
     });
     const day = august.days.find((d) => d.date === 12)!;
-    expect(dayMarkers(day)).toContain("red");
-    expect(dayMarkers(day, true)).not.toContain("red");
+    expect(dayMarkers(day)).toContain("absent");
+    expect(dayMarkers(day, true)).not.toContain("absent");
     expect(dayMarkers(day, true).length).toBeGreaterThan(0);
   });
 });
@@ -889,10 +889,11 @@ describe("milestones", () => {
     expect(working.detail).toBeUndefined();
   });
 
-  it("puts a milestone on the grid marker row", () => {
+  it("keeps milestones off the grid marker row (they read in words)", () => {
     const [august] = withMilestone(10, "LID FOR THEORY CLASSES");
     const day = august.days.find((d) => d.date === 10)!;
-    expect(dayMarkers(day)).toContain("indigo");
+    expect(dayMarkers(day)).not.toContain("indigo");
+    expect(day.events.some((e) => e.kind === "milestone")).toBe(true);
   });
 
   it("sorts a milestone above an assignment on the same day", () => {

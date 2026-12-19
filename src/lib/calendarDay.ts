@@ -164,9 +164,9 @@ export const CALENDAR_DAY_TINT: Record<DayType, string> = {
 /** Quiet edges keep the dense seven-column grid from looking like buttons in a row. */
 export const CALENDAR_DAY_EDGE: Record<DayType, string> = {
   instructional: "border-border-muted",
-  semiholiday: "border-warning-foreground/35",
+  semiholiday: "border-warning-foreground/60",
   nonInstructional: "border-border-muted",
-  holiday: "border-success-foreground/35",
+  holiday: "border-success-foreground/60",
   other: "border-border-muted",
 };
 
@@ -181,7 +181,7 @@ export const CALENDAR_DAY_INK: Record<DayType, string> = {
 
 /** An exam is more urgent than the day type in both Calendar and Home. */
 export const CALENDAR_EXAM_TINT = "bg-danger-surface";
-export const CALENDAR_EXAM_EDGE = "border-danger-foreground/35";
+export const CALENDAR_EXAM_EDGE = "border-danger-foreground/60";
 export const CALENDAR_EXAM_INK = "text-danger-foreground";
 
 export type DayClassRecord = {
@@ -276,12 +276,20 @@ const KIND_LABEL: Record<EventKind, string> = {
   event: "Event",
 };
 
-/** What the month grid draws, in legend order. */
+/** A missed class: a hollow coral ring, so it never reads as an exam. */
+export const ABSENT_TONE = "absent";
+
+/**
+ * What the month grid draws, in legend order. Milestones (LID, "CAT begins")
+ * get no dot: in dark mode their teal turned ochre, the class colour, and a
+ * dot cannot say which milestone. They read in words in the day sheet and in
+ * the laptop cell.
+ */
 export const LEGEND_ITEMS = [
   { tone: KIND_TONE.class, label: "Class" },
   { tone: KIND_TONE.exam, label: "Exam" },
+  { tone: ABSENT_TONE, label: "Absent" },
   { tone: KIND_TONE.assignment, label: "Assignment" },
-  { tone: KIND_TONE.milestone, label: "Milestone" },
   { tone: KIND_TONE.od, label: "OD" },
   { tone: KIND_TONE.holiday, label: "Holiday" },
 ] as const;
@@ -849,9 +857,13 @@ export function isExamDay(day: CalendarDayModel): boolean {
  */
 export function dayMarkers(day: CalendarDayModel, hideAttendance = false): string[] {
   const tones: string[] = [];
-  if (isExamDay(day) || (!hideAttendance && day.attendance.absent > 0)) tones.push(KIND_TONE.exam);
+  if (isExamDay(day)) tones.push(KIND_TONE.exam);
+  if (!hideAttendance && day.attendance.absent > 0) tones.push(ABSENT_TONE);
   day.events.forEach((e) => {
-    if (e.kind === "class" || e.kind === "working") return;
+    if (e.kind === "class" || e.kind === "working" || e.kind === "milestone") return;
+    // A holiday has no classes to be on duty from: an OD dot next to the
+    // holiday green read as a contradiction. The day sheet still lists it.
+    if (e.kind === "od" && day.dayType === "holiday") return;
     if (!tones.includes(e.tone)) tones.push(e.tone);
   });
   if (hasClasses(day)) tones.push(KIND_TONE.class);

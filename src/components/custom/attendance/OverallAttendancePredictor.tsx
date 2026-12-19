@@ -98,6 +98,11 @@ interface OverallAttendancePredictorProps {
   decimalValues?: boolean;
 }
 
+/** Some calendars already put the year in `month` ("NOVEMBER 2026"); add it only when missing. */
+function monthLabel(d: { month: string; year: string | number }): string {
+  return String(d.month).includes(String(d.year)) ? String(d.month) : `${d.month} ${d.year}`;
+}
+
 export default function OverallAttendancePredictor({
   attendanceData,
   analyzeCalendars = [],
@@ -243,9 +248,9 @@ export default function OverallAttendancePredictor({
    */
   const cutoffDate = useMemo(() => gridCeiling(mode, impDates), [mode, impDates]);
 
-  // Available months list for navigation
+  // Available months list for navigation.
   const monthsAvailable = useMemo(() => {
-    return Array.from(new Set(allWorkingDays.map((d) => `${d.month} ${d.year}`)));
+    return Array.from(new Set(allWorkingDays.map(monthLabel)));
   }, [allWorkingDays]);
 
   const currentMonth = monthsAvailable[monthIdx] || monthsAvailable[0] || "";
@@ -254,7 +259,7 @@ export default function OverallAttendancePredictor({
   const visibleMonthDays = useMemo(() => {
     return allWorkingDays.filter((d) => {
       if (!d || !d.date) return false;
-      const sameMonth = `${d.month} ${d.year}` === currentMonth;
+      const sameMonth = monthLabel(d) === currentMonth;
       if (!sameMonth) return false;
       if (cutoffDate && d.date > cutoffDate) return false;
       return true;

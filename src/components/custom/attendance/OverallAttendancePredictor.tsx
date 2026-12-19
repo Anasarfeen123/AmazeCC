@@ -248,23 +248,40 @@ export default function OverallAttendancePredictor({
    */
   const cutoffDate = useMemo(() => gridCeiling(mode, impDates), [mode, impDates]);
 
-  // Available months list for navigation.
-  const monthsAvailable = useMemo(() => {
-    return Array.from(new Set(allWorkingDays.map(monthLabel)));
-  }, [allWorkingDays]);
+  // Pages for the month switcher. A month with only a few class days left
+  // (end of term, before a break) shares its page with the next month:
+  // one lone day in a month-sized grid read as a broken, empty card.
+  const monthPages = useMemo(() => {
+    const counts = new Map<string, number>();
+    allWorkingDays.forEach((d) => {
+      if (!d?.date || (cutoffDate && d.date > cutoffDate)) return;
+      const key = monthLabel(d);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    });
+    const months = Array.from(counts.keys());
+    const pages: { label: string; months: string[] }[] = [];
+    for (let i = 0; i < months.length; i++) {
+      const group = [months[i]];
+      if ((counts.get(months[i]) ?? 0) < 7 && i + 1 < months.length) group.push(months[++i]);
+      pages.push({ label: group.join(" – "), months: group });
+    }
+    return pages;
+  }, [allWorkingDays, cutoffDate]);
+  const monthsAvailable = useMemo(() => monthPages.map((p) => p.label), [monthPages]);
 
-  const currentMonth = monthsAvailable[monthIdx] || monthsAvailable[0] || "";
+  const currentPage = monthPages[monthIdx] ?? monthPages[0];
+  const currentMonth = currentPage?.label ?? "";
 
-  // Visible working days for the currently selected month & cutoff
+  // Visible working days for the selected page & cutoff
   const visibleMonthDays = useMemo(() => {
+    const months = new Set(currentPage?.months ?? []);
     return allWorkingDays.filter((d) => {
       if (!d || !d.date) return false;
-      const sameMonth = monthLabel(d) === currentMonth;
-      if (!sameMonth) return false;
+      if (!months.has(monthLabel(d))) return false;
       if (cutoffDate && d.date > cutoffDate) return false;
       return true;
     });
-  }, [allWorkingDays, currentMonth, cutoffDate]);
+  }, [allWorkingDays, currentPage, cutoffDate]);
 
   /** Whole-day toggle: present -> absent -> off. */
   const toggleDayState = useCallback((date: Date) => {
@@ -549,7 +566,7 @@ export default function OverallAttendancePredictor({
                     key={time || i}
                     {...clickable(() => toggleDayState(d.date))}
                     aria-pressed={state === 1}
-                    className={`group relative flex flex-col items-center justify-between p-2.5 rounded-2xl border text-center transition-all duration-200 cursor-pointer select-none ${
+                    className={`group relative flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-[10px] border-2 text-center transition-all duration-200 cursor-pointer select-none ${
                       state === 1
                         ? "bg-danger-surface text-danger-foreground border-danger shadow-brutal-sm"
                         : state === 2
@@ -559,23 +576,14 @@ export default function OverallAttendancePredictor({
                             : "bg-surface text-text-primary border-border-ink hover:border-border-ink dark:hover:border-border-ink shadow-2xs"
                     }`}
                   >
-                    <span className="font-label text-xs font-bold opacity-80">{shortWeekday}</span>
-                    <span className="text-base sm:text-lg font-bold my-0.5">{dateNumber}</span>
-                    <div className="flex items-center gap-1">
-                      <span
-                        className={`text-xs font-bold px-1.5 py-0.2 rounded ${
-                          state === 1
-                            ? "bg-danger-surface text-danger-foreground"
-                            : state === 2
-                              ? "bg-surface-tertiary text-text-muted"
-                              : isToday
-                                ? "bg-success-surface text-success-foreground"
-                                : "bg-surface-secondary text-text-muted"
-                        }`}
-                      >
-                        {state === 1 ? "Absent" : state === 2 ? "Off" : `${classCount} cl`}
+                    <span className="font-label text-xs font-bold leading-none opacity-80">{shortWeekday}</span>
+                    {/* One line: date and its count (owner: "Mon / 4 (4cl)", no tall cards). */}
+                    <span className="flex items-baseline gap-1 leading-none">
+                      <span className="text-base font-bold tabular-nums">{dateNumber}</span>
+                      <span className="text-xs font-semibold opacity-80">
+                        {state === 1 ? "Absent" : state === 2 ? "Off" : `${classCount}cl`}
                       </span>
-                    </div>
+                    </span>
                   </div>
                 );
               })}
@@ -585,15 +593,15 @@ export default function OverallAttendancePredictor({
           {/* Legend Bar */}
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-xs font-bold text-text-muted">
             <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-[3px] border-2 border-border-ink bg-primary" />
+              <div className="w-3.5 h-3.5 rounded-[4px] border-2 border-border-ink bg-surface" />
               <span>Present / Attending</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-[3px] border-2 border-border-ink bg-danger-surface" />
+              <div className="w-3.5 h-3.5 rounded-[4px] border-2 border-danger bg-danger-surface" />
               <span>Absent / Bunked</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded bg-surface-tertiary" />
+              <div className="w-3.5 h-3.5 rounded-[4px] border-2 border-dashed border-border-muted bg-surface-secondary" />
               <span>Off / Excluded</span>
             </div>
           </div>

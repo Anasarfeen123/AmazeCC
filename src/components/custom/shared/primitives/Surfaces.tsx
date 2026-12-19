@@ -69,7 +69,16 @@ export function StatTile({
   height = "h-36",
   className = "",
   privacyCategory,
+  meter,
+  wrapSub = false,
 }: {
+  /**
+   * An attendance-style bar under the number, with the target line drawn
+   * (design rule: every attendance bar draws the 75% line).
+   */
+  meter?: { value: number; target: number };
+  /** Allow supporting text to wrap when the tile has room to grow. */
+  wrapSub?: boolean;
   /**
    * Brand stat-card variants: `default` = surface card; `highlight` = solid
    * ochre card with ink text (the one loud card in a row); `primary` = teal
@@ -143,12 +152,35 @@ export function StatTile({
         </p>
       </div>
 
+      {meter ? (
+        <div
+          role="meter"
+          aria-label={`${Math.round(meter.value)}% of classes attended, target ${meter.target}%`}
+          aria-valuenow={Math.round(meter.value)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="relative mb-1.5 h-2.5 rounded-[4px] border-2 border-current"
+        >
+          <div className="h-full bg-current" style={{ width: `${Math.max(0, Math.min(100, meter.value))}%` }} />
+          {/* The target line, standing proud of the bar so it reads as a mark. */}
+          <span
+            aria-hidden
+            className="absolute -bottom-1 -top-1 w-[3px] -translate-x-1/2 rounded-[1px] bg-current outline outline-2 outline-[var(--background)]"
+            style={{ left: `${meter.target}%` }}
+          />
+        </div>
+      ) : null}
+
       {sub ? (
         <div
           className="flex items-center justify-between gap-2 min-w-0"
           title={typeof sub === "string" ? sub : undefined}
         >
-          <div className={`font-mono text-xs ${subTone} min-w-0 truncate`}>{sub}</div>
+          <div
+            className={`font-mono text-xs ${subTone} min-w-0 ${wrapSub ? "whitespace-normal break-words" : "truncate"}`}
+          >
+            {sub}
+          </div>
         </div>
       ) : null}
     </div>

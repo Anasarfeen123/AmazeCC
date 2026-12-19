@@ -33,7 +33,7 @@ import type { PrivacyCategory } from "@/lib/privacyMode";
 const LABEL = "font-label text-xs font-semibold text-text-muted min-w-0 break-words";
 const BADGE =
   "font-mono text-xs font-semibold uppercase tracking-[0.06em] px-1 py-0 sm:px-1.5 sm:py-0.5 rounded-[6px] border-2 shrink-0";
-const SUBLINE = "font-mono text-xs text-text-muted truncate";
+const SUBLINE = "font-mono text-xs text-text-muted min-w-0";
 const DOT_ACTIVE = "w-4 bg-text-primary";
 const DOT_IDLE = "w-1.5 bg-border-muted";
 
@@ -80,6 +80,7 @@ export function InsightCarousel({
   pauseOnHover = true,
   ariaLabel,
   className = "",
+  wrapSub = false,
 }: {
   slides: readonly InsightSlide[];
   carousel: CarouselState;
@@ -92,6 +93,8 @@ export function InsightCarousel({
   pauseOnHover?: boolean;
   ariaLabel?: string;
   className?: string;
+  /** Let supporting text use the available card height. */
+  wrapSub?: boolean;
 }) {
   // Tracked separately from `paused` so that letting go of a touch while the
   // pointer is still over the tile does not resume autoplay underneath a
@@ -189,9 +192,12 @@ export function InsightCarousel({
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-2 relative z-10">
+      <div className={cn("flex justify-between gap-2 relative z-10", wrapSub ? "items-end flex-wrap" : "items-center")}>
         {slide.sub ? (
-          <p data-private={slide.subPrivacyCategory} className={cn(SUBLINE, "pointer-events-none")}>
+          <p
+            data-private={slide.subPrivacyCategory}
+            className={cn(SUBLINE, "pointer-events-none", wrapSub ? "leading-snug break-words" : "truncate")}
+          >
             {slide.sub}
           </p>
         ) : (

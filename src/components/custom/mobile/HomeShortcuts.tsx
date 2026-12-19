@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ElementType } from "react";
-import { Check, LayoutGrid, Pencil, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, LayoutGrid, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
 import { moduleTone } from "@/lib/uiTokens";
 
@@ -56,7 +56,6 @@ function readChosen(all: HomeShortcut[]): string[] {
   return DEFAULT_SHORTCUTS.filter((k) => all.some((s) => s.key === k));
 }
 
-/** Pinned shortcuts share the existing saved order across layouts. */
 /**
  * `bar`: phones, a row of three pins and More.
  * `panel`: wide screens, up to six pins in two columns and "All shortcuts".
@@ -80,18 +79,24 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all.map((s) => s.key).join(",")]);
 
-  const toggle = (key: string) => {
-    const next = chosen.includes(key)
-      ? chosen.filter((k) => k !== key)
-      : chosen.length >= MAX
-        ? chosen
-        : [...chosen, key];
+  const save = (next: string[]) => {
     setChosen(next);
     try {
       localStorage.setItem(STORE, JSON.stringify(next));
       window.dispatchEvent(new Event("amazecc-shortcuts-changed"));
     } catch {}
   };
+  const toggle = (key: string) =>
+    save(chosen.includes(key) ? chosen.filter((k) => k !== key) : chosen.length >= MAX ? chosen : [...chosen, key]);
+  const move = (key: string, by: -1 | 1) => {
+    const i = chosen.indexOf(key);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= chosen.length) return;
+    const next = [...chosen];
+    [next[i], next[j]] = [next[j], next[i]];
+    save(next);
+  };
+  const reset = () => save(DEFAULT_SHORTCUTS.filter((k) => all.some((s) => s.key === k)));
 
   const editButton = (
     <button
@@ -238,58 +243,159 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-text-muted">
                 {editing
-                  ? `Choose up to ${MAX} · ${chosen.length} selected`
+                  ? "Order is how they show: first 3 on phones, first 6 on wide screens."
                   : "Pins show on Home: three on phones, six on wide screens."}
               </p>
               {editButton}
             </div>
-            {groups.map((group) => {
-              const items = group.keys
-                .map((key) => matches.find((item) => item.key === key))
-                .filter((item): item is HomeShortcut => Boolean(item));
-              if (!items.length) return null;
-              return (
-                <section key={group.label} aria-label={group.label}>
+            {editing ? (
+              <>
+                <section aria-label="Your pins">
                   <h3 className="mb-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">
-                    {group.label}
+                    Your pins // {pinned.length} of {MAX}
                   </h3>
+                  {pinned.length ? (
+                    <ol className="overflow-hidden rounded-[10px] border-2 border-border-ink bg-surface">
+                      {pinned.map(({ key, label, Icon }, i) => (
+                        <li key={key}>
+                          {i === 3 || i === 6 ? (
+                            <p className="border-t-2 border-dashed border-border-muted px-3 py-1 font-mono text-xs text-text-muted">
+                              {i === 3 ? "Below here: wide screens only" : "Below here: in this list only"}
+                            </p>
+                          ) : null}
+                          <div
+                            className={`flex min-h-12 items-center gap-2 px-2 ${i && i !== 3 && i !== 6 ? "border-t-2 border-border-muted" : ""}`}
+                          >
+                            <span className="w-5 text-center font-mono text-xs font-bold text-text-muted tabular-nums">
+                              {i + 1}
+                            </span>
+                            <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
+                              <Icon className="h-4 w-4" aria-hidden />
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{label}</span>
+                            <button
+                              type="button"
+                              onClick={() => move(key, -1)}
+                              disabled={i === 0}
+                              aria-label={`Move ${label} up`}
+                              className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-[8px] text-text-primary hover:bg-surface-secondary disabled:cursor-default disabled:opacity-30"
+                            >
+                              <ArrowUp className="h-4 w-4" aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => move(key, 1)}
+                              disabled={i === pinned.length - 1}
+                              aria-label={`Move ${label} down`}
+                              className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-[8px] text-text-primary hover:bg-surface-secondary disabled:cursor-default disabled:opacity-30"
+                            >
+                              <ArrowDown className="h-4 w-4" aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggle(key)}
+                              aria-label={`Unpin ${label}`}
+                              className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-[8px] text-danger-foreground hover:bg-danger-surface"
+                            >
+                              <X className="h-4 w-4" aria-hidden />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="rounded-[10px] border-2 border-dashed border-border-muted px-3 py-3 text-sm text-text-muted">
+                      No pins yet. Add some below.
+                    </p>
+                  )}
+                </section>
+                <section aria-label="Add a pin">
+                  <h3 className="mb-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">Add</h3>
                   <ul>
-                    {items.map(({ key, label, Icon, onClick }) => {
-                      const on = chosen.includes(key);
-                      return (
+                    {matches
+                      .filter((item) => !chosen.includes(item.key))
+                      .map(({ key, label, Icon }) => (
                         <li key={key}>
                           <button
                             type="button"
-                            onClick={() => {
-                              if (editing) toggle(key);
-                              else {
-                                setOpen(false);
-                                onClick();
-                              }
-                            }}
-                            aria-pressed={editing ? on : undefined}
-                            disabled={editing && !on && chosen.length >= MAX}
-                            className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 text-left text-sm font-semibold text-text-primary hover:bg-surface-secondary disabled:opacity-50"
+                            onClick={() => toggle(key)}
+                            disabled={chosen.length >= MAX}
+                            aria-label={`Pin ${label}`}
+                            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[10px] px-2 text-left text-sm font-semibold text-text-primary hover:bg-surface-secondary disabled:cursor-default disabled:opacity-50"
                           >
                             <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
                               <Icon className="h-4 w-4" aria-hidden />
                             </span>
                             <span className="min-w-0 flex-1">{label}</span>
-                            {editing ? (
-                              on ? (
-                                <Check className="h-4 w-4" aria-hidden />
-                              ) : (
-                                <Plus className="h-4 w-4" aria-hidden />
-                              )
-                            ) : null}
+                            <Plus className="h-4 w-4" aria-hidden />
                           </button>
                         </li>
-                      );
-                    })}
+                      ))}
                   </ul>
+                  {chosen.length >= MAX ? (
+                    <p className="mt-1 text-xs text-text-muted">All {MAX} pins used. Unpin one to add another.</p>
+                  ) : null}
                 </section>
-              );
-            })}
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] px-2 text-sm font-semibold text-text-muted hover:text-text-primary"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden />
+                  Reset to default
+                </button>
+              </>
+            ) : (
+              <>
+                {groups.map((group) => {
+                  const items = group.keys
+                    .map((key) => matches.find((item) => item.key === key))
+                    .filter((item): item is HomeShortcut => Boolean(item));
+                  if (!items.length) return null;
+                  return (
+                    <section key={group.label} aria-label={group.label}>
+                      <h3 className="mb-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">
+                        {group.label}
+                      </h3>
+                      <ul>
+                        {items.map(({ key, label, Icon, onClick }) => {
+                          const on = chosen.includes(key);
+                          return (
+                            <li key={key}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (editing) toggle(key);
+                                  else {
+                                    setOpen(false);
+                                    onClick();
+                                  }
+                                }}
+                                aria-pressed={editing ? on : undefined}
+                                disabled={editing && !on && chosen.length >= MAX}
+                                className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 text-left text-sm font-semibold text-text-primary hover:bg-surface-secondary disabled:opacity-50"
+                              >
+                                <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
+                                  <Icon className="h-4 w-4" aria-hidden />
+                                </span>
+                                <span className="min-w-0 flex-1">{label}</span>
+                                {editing ? (
+                                  on ? (
+                                    <Check className="h-4 w-4" aria-hidden />
+                                  ) : (
+                                    <Plus className="h-4 w-4" aria-hidden />
+                                  )
+                                ) : null}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </>
+            )}
             {!matches.length ? <p className="py-3 text-sm text-text-muted">No shortcuts found.</p> : null}
           </div>
         </BottomSheet>

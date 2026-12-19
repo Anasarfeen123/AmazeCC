@@ -48,10 +48,30 @@ describe("home shortcuts", () => {
     const view = render(<HomeShortcuts all={entries} />);
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Shortcuts" })).getByRole("button", { name: "Exams" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Shortcuts" })).getByRole("button", { name: "Unpin Exams" }),
+    );
     expect(JSON.parse(localStorage.getItem("amazecc_home_shortcuts")!)).toEqual([]);
     view.unmount();
     render(<HomeShortcuts all={entries} />);
     expect(within(screen.getByRole("navigation", { name: "Shortcuts" })).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("reorders pins and the new order shows on Home", () => {
+    localStorage.setItem("amazecc_home_shortcuts", JSON.stringify(entries.slice(0, 3).map((e) => e.key)));
+    render(<HomeShortcuts all={entries} />);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Shortcuts" }));
+    expect(
+      (sheet.getByRole("button", { name: `Move ${entries[0].label} up` }) as HTMLButtonElement).hasAttribute(
+        "disabled",
+      ),
+    ).toBe(true);
+    fireEvent.click(sheet.getByRole("button", { name: `Move ${entries[2].label} up` }));
+    const want = [entries[0].key, entries[2].key, entries[1].key];
+    expect(JSON.parse(localStorage.getItem("amazecc_home_shortcuts")!)).toEqual(want);
+    fireEvent.click(sheet.getByRole("button", { name: "Reset to default" }));
+    expect(JSON.parse(localStorage.getItem("amazecc_home_shortcuts")!)).not.toEqual(want);
   });
 });

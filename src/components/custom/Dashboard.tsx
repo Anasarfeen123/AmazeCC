@@ -1,7 +1,7 @@
 "use client";
 import NavigationTabs from "./header/NavigationTabs";
 import { useEdgeSwipeBack } from "@/lib/useEdgeSwipeBack";
-import { useState, useEffect, useCallback, memo } from "react";
+import { useState, useEffect, useCallback, useRef, memo } from "react";
 import { useAtom } from "jotai";
 import {
   attendanceDataAtom,
@@ -148,6 +148,25 @@ function DashboardContent({
     interfaceChosen: settings?.interfaceChosen,
     regNumber: unifiedIdentity.regNumber || IDs?.VtopUsername || "",
   });
+
+  const homeScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (activeTab !== "home" || showFresherWelcome || showInterfaceOnboarding) return;
+    const update = () => {
+      const content = homeScrollRef.current;
+      const nav = document.querySelector<HTMLElement>(".mobile-bottom-nav-bar");
+      if (!content || !nav || window.innerWidth >= 768) return;
+      const available = nav.getBoundingClientRect().top - Math.max(0, content.getBoundingClientRect().top) - 8;
+      content.style.setProperty("--home-scroll-height", `${Math.max(0, available)}px`);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, [activeTab, demoMode, showFresherWelcome, showInterfaceOnboarding]);
 
   const [isSubpageOpen, setIsSubpageOpen] = useState(false);
   const [showFeedbackStatus, setShowFeedbackStatus] = useState(false);
@@ -308,8 +327,9 @@ function DashboardContent({
 
       <div
         id="main-content"
+        ref={homeScrollRef}
         tabIndex={-1}
-        className={`dashboard-content relative bg-background min-h-[100dvh] text-text-primary transition-[padding] duration-300 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0 ${settings.isSidebarCollapsed ? "md:pl-[72px]" : "md:pl-[72px] lg:pl-[280px]"} w-full overflow-x-clip`}
+        className={`dashboard-content relative bg-background text-text-primary transition-[padding] duration-300 ${activeTab === "home" ? "min-h-0 h-[var(--home-scroll-height,calc(100dvh-7rem))] overflow-y-auto pb-2 md:min-h-[100dvh] md:h-auto md:overflow-y-visible" : "min-h-[100dvh] pb-[calc(7rem+env(safe-area-inset-bottom,0px))]"} md:pb-0 ${settings.isSidebarCollapsed ? "md:pl-[72px]" : "md:pl-[72px] lg:pl-[280px]"} w-full overflow-x-clip`}
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <AnimatePresence>

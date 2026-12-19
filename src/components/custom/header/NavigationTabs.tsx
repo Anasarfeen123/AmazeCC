@@ -467,6 +467,7 @@ function NavigationTabs({
   const selectTab = useCallback(
     (tab: string) => {
       setActiveTab(tab);
+      document.getElementById("main-content")?.scrollTo?.({ top: 0 });
       window.scrollTo(0, 0);
     },
     [setActiveTab],

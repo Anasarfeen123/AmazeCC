@@ -19,7 +19,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { LIST_ROW, SEARCH_FIELD, TILE_CARD, TONE_BADGE } from "@/lib/uiTokens";
+import { LIST_ROW, SEARCH_FIELD, TONE_BADGE } from "@/lib/uiTokens";
 import {
   DAYS_OF_WEEK,
   DAY_LABELS,
@@ -44,7 +44,6 @@ import { mergeDay, type MergedDay, type MergedOccupant } from "@/lib/roomMerge";
 import BottomSheet from "../shared/BottomSheet";
 import ClassDetailsModal from "./ClassDetailsModal";
 import {
-  ChipTabs,
   DotPill,
   EmptyPanel,
   GhostButton,
@@ -125,29 +124,23 @@ function RoomChip({
 }) {
   const lab = kind === "lab";
   return (
-    <div
+    <button
+      type="button"
+      onClick={() => onInspect(code)}
+      title={`Schedule for ${code}`}
+      aria-label={`View the schedule for ${code}${lab ? " (lab)" : ""}`}
+      // Team review: a wall of bordered chips was "too repetitive". Tint
+      // only, one width, so the rooms line up in columns.
       className={cn(
-        "group inline-flex items-center rounded-[10px] border text-xs font-bold font-display select-none transition-all duration-150",
+        "inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-[8px] font-display text-xs font-bold tabular-nums tracking-tight select-none cursor-pointer transition-colors",
         lab
-          ? "bg-secondary border-border-ink hover:border-border-muted hover:bg-surface-secondary text-text-primary dark:text-text-primary"
-          : "bg-secondary border-border-ink hover:border-border-ink hover:bg-secondary text-secondary-foreground",
+          ? "bg-highlight/25 text-text-primary hover:bg-highlight/40"
+          : "bg-secondary/45 text-text-primary hover:bg-secondary/70",
       )}
     >
-      <button
-        type="button"
-        onClick={() => onInspect(code)}
-        title={`Schedule for ${code}`}
-        aria-label={`View the schedule for ${code}`}
-        className="pl-2.5 pr-1.5 py-1.5 cursor-pointer inline-flex items-center gap-1.5 transition-transform"
-      >
-        <span className="tabular-nums tracking-tight">{roomNumber(code)}</span>
-        {lab && (
-          <span className="text-xs font-semibold px-1 py-0.2 rounded bg-secondary text-text-primary dark:text-text-primary">
-            Lab
-          </span>
-        )}
-      </button>
-    </div>
+      {roomNumber(code)}
+      {lab && <span className="font-mono text-[12px] font-semibold uppercase text-text-muted">Lab</span>}
+    </button>
   );
 }
 
@@ -535,7 +528,7 @@ export default function FreeClassroomsTab({
       { value: "All", label: "All blocks" },
       ...blocks.map((b) => ({
         value: b.block,
-        label: `${b.block} · ${b.free}`,
+        label: `${b.block} · ${b.free} free`,
       })),
     ],
     [blocks],
@@ -711,6 +704,7 @@ export default function FreeClassroomsTab({
         <div className="space-y-4">
           <SegmentedControl
             grow
+            className="border border-border-muted bg-surface-secondary"
             options={[
               { value: "all" as const, label: `All free (${metrics.total})` },
               { value: "theory" as const, label: `Rooms (${metrics.theory})` },
@@ -721,27 +715,40 @@ export default function FreeClassroomsTab({
           />
 
           <div className="space-y-2.5">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter rooms by number (e.g. 101, 208, AB3)…"
-                aria-label="Filter rooms"
-                className={cn(
-                  SEARCH_FIELD,
-                  "border border-border-muted bg-secondary/25 pl-10 pr-10 h-10 text-xs rounded-[10px] font-medium focus:border-border-ink focus:bg-surface focus:shadow-none",
+            {/* One row: search and the block picker (team review: the block
+                chips either ran off the edge or took three rows). */}
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Room number, e.g. 208"
+                  aria-label="Filter rooms"
+                  className={cn(
+                    SEARCH_FIELD,
+                    "border border-border-muted bg-secondary/25 pl-10 pr-10 h-10 text-xs rounded-[10px] font-medium focus:border-border-ink focus:bg-surface focus:shadow-none",
+                  )}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label="Clear filter"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-[10px] text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 )}
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  aria-label="Clear filter"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-[10px] text-text-muted hover:text-text-primary transition-colors cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+              </div>
+              {blockTabs.length > 2 && (
+                <OptionPicker
+                  value={blockFilter}
+                  onChange={setBlockFilter}
+                  options={blockTabs.map((b) => ({ value: b.value, label: b.label }))}
+                  searchable={false}
+                  className="w-[8.5rem] shrink-0 [&>div:first-child]:h-10 [&>div:first-child]:rounded-[10px] [&>div:first-child]:border [&>div:first-child]:border-border-muted [&>div:first-child]:shadow-none [&>div:first-child]:px-3 [&>div:first-child]:text-xs [&>div:first-child]:font-bold"
+                />
               )}
             </div>
 
@@ -759,10 +766,6 @@ export default function FreeClassroomsTab({
                   Free for {RUN_LENGTH} periods ✕
                 </button>
               </div>
-            )}
-
-            {blockTabs.length > 2 && (
-              <ChipTabs options={blockTabs} value={blockFilter} onChange={setBlockFilter} size="sm" quiet />
             )}
           </div>
 
@@ -797,10 +800,14 @@ export default function FreeClassroomsTab({
                 const pct = block.total > 0 ? Math.round((block.free / block.total) * 100) : 0;
 
                 return (
-                  <div key={block.block} className={cn(TILE_CARD, "space-y-3 p-4 rounded-[14px]")}>
+                  <div
+                    key={block.block}
+                    // Repeated list cards: thin edge, no shadow (team review).
+                    className="space-y-3 rounded-[14px] border border-border-muted bg-surface p-3.5"
+                  >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 border bg-success-surface border-border-ink text-success-foreground">
+                        <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 bg-success-surface text-success-foreground">
                           <Building2 className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
@@ -827,7 +834,7 @@ export default function FreeClassroomsTab({
                       />
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5 pt-0.5">
                       {shown.map((code) => (
                         <RoomChip
                           key={code}

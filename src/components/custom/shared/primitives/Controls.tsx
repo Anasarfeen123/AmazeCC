@@ -168,7 +168,10 @@ export function SegmentedControl<T extends string>({
 
   return (
     <div
-      className={`${container} gap-1 p-1 bg-surface rounded-[10px] border-2 border-border-ink font-mono text-xs font-semibold uppercase tracking-[0.06em]${overflow} ${className}`.trim()}
+      className={cn(
+        `${container} gap-1 p-1 bg-surface rounded-[10px] border-2 border-border-ink font-mono text-xs font-semibold uppercase tracking-[0.06em]${overflow}`,
+        className,
+      )}
     >
       {options.map((opt) => (
         <button
@@ -216,6 +219,7 @@ export function ChipTabs<T extends string>({
   size = "md",
   className = "",
   quiet = false,
+  wrap = false,
 }: {
   options: readonly { value: T; label: ReactNode; title?: string }[];
   value: T;
@@ -224,13 +228,19 @@ export function ChipTabs<T extends string>({
   className?: string;
   /** Unselected chips get a thin muted border, for screens that already stack several bordered controls. */
   quiet?: boolean;
+  /** Wrap onto more lines instead of scrolling: for short unordered sets where a cut-off chip reads as broken. */
+  wrap?: boolean;
 }) {
   const sizing = size === "sm" ? "text-xs px-2.5 py-1 min-h-9" : "text-[13px] px-3 py-1.5 min-h-11";
 
   return (
     <div
       role="tablist"
-      className={`flex w-full items-center gap-2 overflow-x-auto hide-scrollbar pb-1 pr-1 ${className}`.trim()}
+      className={cn(
+        "flex w-full items-center gap-2 pb-1 pr-1",
+        wrap ? "flex-wrap" : "overflow-x-auto hide-scrollbar",
+        className,
+      )}
     >
       {options.map((opt) => {
         const active = opt.value === value;

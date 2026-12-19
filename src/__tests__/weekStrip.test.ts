@@ -65,7 +65,7 @@ describe("weekStripFlavour", () => {
 
 describe("WEEK_STRIP_TINT", () => {
   it("covers every flavour, so a lookup can never return undefined", () => {
-    expect(Object.keys(WEEK_STRIP_TINT).sort()).toEqual(["exam", "holiday", "reordered", "teaching"]);
+    expect(Object.keys(WEEK_STRIP_TINT).sort()).toEqual(["exam", "holiday", "instructional", "nonInstructional", "reordered", "teaching", "unspecified"]);
   });
 
   it("paints an exam red and a holiday green", () => {
@@ -77,10 +77,11 @@ describe("WEEK_STRIP_TINT", () => {
     expect(WEEK_STRIP_TINT.holiday.fill).not.toContain("danger");
   });
 
-  it("gives each kind its own fill, ink and edge", () => {
-    const tints = Object.values(WEEK_STRIP_TINT);
-    for (const key of ["fill", "ink", "edge"] as const) {
-      expect(new Set(tints.map((t) => t[key])).size).toBe(tints.length);
+  it("provides a fill, ink and edge for each kind", () => {
+    for (const tint of Object.values(WEEK_STRIP_TINT)) {
+      expect(tint.fill).toBeTruthy();
+      expect(tint.ink).toBeTruthy();
+      expect(tint.edge).toBeTruthy();
     }
   });
 

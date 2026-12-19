@@ -67,13 +67,13 @@ const VTIMEZONE = [
   "END:VTIMEZONE",
 ];
 
-function wrap(events: string[][], name: string): string {
+function wrap(events: string[][], name: string, method: "PUBLISH" | "CANCEL" = "PUBLISH"): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//AmazeCC//Calendar export//EN",
     "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
+    `METHOD:${method}`,
     `X-WR-CALNAME:${icsText(name)}`,
     `X-WR-TIMEZONE:${TZ}`,
     ...VTIMEZONE,
@@ -261,10 +261,28 @@ export interface SemesterIcsOptions {
   until?: Date | null;
   now?: Date;
   name?: string;
+  /**
+   * Version of this export. Re-sending the same UIDs with a higher SEQUENCE
+   * makes Apple Calendar and Outlook update the events in place.
+   */
+  sequence?: number;
+  /** Events from the last export that this one no longer has: sent as cancelled. */
+  previous?: ExportedEvent[];
+}
+
+/** What is remembered about one exported event, to update or remove it later. */
+export interface ExportedEvent {
+  uid: string;
+  /** The DTSTART property as written, e.g. `DTSTART;TZID=Asia/Kolkata:20261201T095000`. */
+  start: string;
 }
 
 export interface SemesterIcsResult {
   ics: string;
+  /** Every event in this file, to remember for a later update or removal. */
+  events: ExportedEvent[];
+  /** Events from the previous export that this file cancels. */
+  cancelled: number;
   counts: { classes: number; exams: number; holidays: number };
   from: Date;
   until: Date;
@@ -370,7 +388,57 @@ export function buildSemesterIcs(o: SemesterIcsOptions): SemesterIcsResult {
     counts.exams = ex.length;
   }
 
-  return { ics: wrap(events, o.name ?? "AmazeCC semester"), counts, from, until };
+  const seq = Math.max(0, Math.round(o.sequence ?? 0));
+  if (seq > 0) for (const e of events) e.splice(e.indexOf("END:VEVENT"), 0, `SEQUENCE:${seq}`);
+  const exported = events.map(eventRef).filter((e): e is ExportedEvent => e !== null);
+  const kept = new Set(exported.map((e) => e.uid));
+  const dropped = (o.previous ?? []).filter((e) => !kept.has(e.uid));
+  events.push(...dropped.map((e) => cancelledEvent(e, seq, stamp)));
+
+  return {
+    ics: wrap(events, o.name ?? CALENDAR_NAME),
+    events: exported,
+    cancelled: dropped.length,
+    counts,
+    from,
+    until,
+  };
+}
+
+/** The calendar name every export uses, so they land in (and replace) one calendar. */
+export const CALENDAR_NAME = "AmazeCC";
+
+function eventRef(lines: string[]): ExportedEvent | null {
+  const uid = lines.find((l) => l.startsWith("UID:"))?.slice(4);
+  const start = lines.find((l) => l.startsWith("DTSTART"));
+  return uid && start ? { uid, start } : null;
+}
+
+function cancelledEvent(e: ExportedEvent, seq: number, stamp: string): string[] {
+  return [
+    "BEGIN:VEVENT",
+    `UID:${e.uid}`,
+    `DTSTAMP:${stamp}`,
+    e.start,
+    `SEQUENCE:${seq}`,
+    "STATUS:CANCELLED",
+    "SUMMARY:Removed by AmazeCC",
+    "END:VEVENT",
+  ];
+}
+
+/**
+ * A file that cancels every event of an earlier export. Outlook and Apple
+ * Calendar remove them; Google Calendar ignores cancellations in imported
+ * files, which is why the sheet tells Google users to delete the calendar.
+ */
+export function buildCancelIcs(previous: ExportedEvent[], sequence: number, now = new Date()): string {
+  const stamp = utcStamp(now);
+  return wrap(
+    previous.map((e) => cancelledEvent(e, sequence, stamp)),
+    CALENDAR_NAME,
+    "CANCEL",
+  );
 }
 
 export type IcsSaveResult = "opened" | "downloaded";

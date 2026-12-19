@@ -12,27 +12,32 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Bookmark,
+  X,
 } from "lucide-react";
 import { Button } from "@amazecontinuityprojects/amazeui";
 import BottomSheet from "../shared/BottomSheet";
 import { AnimatePresence } from "framer-motion";
 import SelectField from "../shared/primitives/SelectField";
 import {
-  
   FIELD_INPUT,
   FOCUS_RING,
   GHOST_BUTTON,
   ICON_WELL,
-  
   OPTION_PICKER_TRIGGER,
   PRIMARY_BUTTON,
   SECTION_TITLE,
   TEXT_CAPTION,
-  
   TONE_ICON_TILE,
-  
 } from "@/lib/uiTokens";
 import { VTOP_HOSTEL_URL } from "./hostelContactData";
+import {
+  BUILT_IN_TEMPLATES,
+  readLeaveTemplates,
+  removeLeaveTemplate,
+  saveLeaveTemplate,
+  type LeaveTemplate,
+} from "@/lib/leaveTemplates";
 
 interface LeaveDisplayProps {
   leaveData: any[];
@@ -69,6 +74,12 @@ function leaveDetailsText(f: LeaveForm) {
 export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: LeaveDisplayProps) {
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [applyForm, setApplyForm] = useState<LeaveForm>(EMPTY_FORM);
+  const [templates, setTemplates] = useState<LeaveTemplate[]>(() =>
+    typeof window === "undefined" ? [] : readLeaveTemplates(),
+  );
+  const [savedTemplate, setSavedTemplate] = useState(false);
+  const applyTemplate = (t: LeaveTemplate) =>
+    setApplyForm((prev) => ({ ...prev, type: t.type, place: t.place, reason: t.reason }));
   /** The prepared (not submitted) request shown in the result panel. */
   const [prepared, setPrepared] = useState<LeaveForm | null>(null);
   const [copied, setCopied] = useState(false);
@@ -131,6 +142,7 @@ export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: Le
   const handleApplySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPrepared({ ...applyForm });
+    setSavedTemplate(false);
     setCopied(false);
   };
 
@@ -429,6 +441,26 @@ export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: Le
                   {copied ? "Details copied" : "Copy details instead"}
                 </button>
 
+                <button
+                  type="button"
+                  disabled={savedTemplate}
+                  onClick={() => {
+                    setTemplates(
+                      saveLeaveTemplate({
+                        name: `${prepared.type === "Home" ? "Home" : prepared.type} · ${prepared.place}`,
+                        type: prepared.type,
+                        place: prepared.place,
+                        reason: prepared.reason,
+                      }),
+                    );
+                    setSavedTemplate(true);
+                  }}
+                  className={`${GHOST_BUTTON} w-full justify-center ${FOCUS_RING}`}
+                >
+                  {savedTemplate ? <Check size={14} /> : <Bookmark size={14} />}
+                  {savedTemplate ? "Saved as a template" : "Save as template"}
+                </button>
+
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -454,6 +486,35 @@ export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: Le
               </div>
             ) : (
               <form onSubmit={handleApplySubmit} className="space-y-4 text-xs pt-1">
+                {/* One tap fills type, place and reason (backlog #49). */}
+                <div className="space-y-1.5">
+                  <p className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">Templates</p>
+                  <div className="flex flex-wrap gap-2">
+                    {[...templates, ...BUILT_IN_TEMPLATES].map((t) => (
+                      <span key={t.id} className="inline-flex items-stretch">
+                        <button
+                          type="button"
+                          onClick={() => applyTemplate(t)}
+                          className={`min-h-10 cursor-pointer border-2 border-border-ink bg-surface px-3 text-sm font-semibold text-text-primary brutal-press ${
+                            t.builtIn ? "rounded-[10px]" : "rounded-l-[10px] border-r-0"
+                          }`}
+                        >
+                          {t.name}
+                        </button>
+                        {t.builtIn ? null : (
+                          <button
+                            type="button"
+                            onClick={() => setTemplates(removeLeaveTemplate(t.id))}
+                            aria-label={`Delete template ${t.name}`}
+                            className="min-h-10 cursor-pointer rounded-r-[10px] border-2 border-border-ink bg-surface-secondary px-2 text-text-muted hover:text-danger-foreground"
+                          >
+                            <X size={14} aria-hidden />
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
                 <div className="space-y-1">
                   <label className="font-bold text-text-secondary">Leave / Outing Type</label>
                   <SelectField

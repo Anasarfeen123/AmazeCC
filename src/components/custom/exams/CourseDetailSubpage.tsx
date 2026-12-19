@@ -86,6 +86,7 @@ const FacultyScheduleModal = dynamic(() => import("./FFCS/components/modals/Facu
 import { useAtom } from "jotai";
 import { cn } from "@amazecontinuityprojects/amazeui";
 import { tasksAtom, marksStatsAtom } from "@/store/dataAtoms";
+import { classPositionLabel } from "@/lib/classPosition";
 import { createTask } from "@/lib/tasksStorage";
 import TaskEditSheet from "../tasks/TaskEditSheet";
 import BottomSheet from "../shared/BottomSheet";
@@ -2634,6 +2635,17 @@ export default function CourseDetailSubpage({
                           )}
                         </p>
                       )}
+                      {isRelative && !statsMissing && currentPct != null
+                        ? (() => {
+                            const position = classPositionLabel(currentPct, stats.mean, used?.sd ?? stats.sd);
+                            return position ? (
+                              <p className="mb-2.5 font-mono text-xs font-semibold text-text-primary">
+                                You: {position.charAt(0).toLowerCase() + position.slice(1)}
+                                <span className="font-normal text-text-muted"> (estimate from the class average)</span>
+                              </p>
+                            ) : null;
+                          })()
+                        : null}
                       <GradeLadderChart
                         bands={boundaries}
                         standingGrade={statsMissing ? null : (standing?.grade ?? null)}

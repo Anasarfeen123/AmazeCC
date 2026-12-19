@@ -30,13 +30,14 @@ import {
   ToneBadge,
   ToneDot,
 } from "../shared/primitives";
-import { TILE_CARD,   TEXT_BLOCK } from "@/lib/uiTokens";
+import { TILE_CARD, TEXT_BLOCK } from "@/lib/uiTokens";
 import {
   buildAttendanceDayCardsMap,
   parseAttendanceTime,
   resolveTeachingDay,
   type AttendanceDayCardsMap,
 } from "@/lib/attendanceTimetable";
+import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 import {
   activeMonthIndex,
   buildAttendanceByDate,
@@ -272,7 +273,7 @@ export default function CalendarSubpage({
   }, [attendanceData, unifiedAcademics]);
 
   const dayCardsMap: AttendanceDayCardsMap = useMemo(
-    () => buildAttendanceDayCardsMap(attendanceList),
+    () => buildAttendanceDayCardsMap(withRegisteredCourseFallback(attendanceList)),
     [attendanceList],
   );
 

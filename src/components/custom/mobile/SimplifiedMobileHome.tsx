@@ -60,6 +60,7 @@ import {
   parseAttendanceTime,
 } from "@/lib/attendanceTimetable";
 import { summariseAttendance } from "@/lib/attendanceSummary";
+import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 import { shouldShowGpa, shouldShowProfilePhoto } from "@/lib/settingsVisibility";
 import { analyzeAllCalendars } from "@/lib/analyzeCalendar";
 import { buildExamRows, classifyExamState } from "@/lib/examSchedule";
@@ -974,10 +975,16 @@ export default function SimplifiedMobileHome({
         overallAttendance.total > 0 ? `${overallAttendance.percentage.toFixed(settings?.decimalValues ? 1 : 0)}%` : "—",
       sub: (
         <span data-private="attendance">
-          <span className="block font-bold text-sm tabular-nums">
-            {overallAttendance.attended}/{overallAttendance.total}
-          </span>
-          <span className="block">attended</span>
+          {overallAttendance.total > 0 ? (
+            <>
+              <span className="block font-bold text-sm tabular-nums">
+                {overallAttendance.attended}/{overallAttendance.total}
+              </span>
+              <span className="block">attended</span>
+            </>
+          ) : (
+            <span className="block">No attendance yet</span>
+          )}
         </span>
       ),
       // Say why: "Warning" on 79% read as an error with no reason (critique).
@@ -1084,7 +1091,7 @@ export default function SimplifiedMobileHome({
 
   // All weekly timetable cards map
   const timetableMap = useMemo(() => {
-    return buildAttendanceDayCardsMap(attendanceList, undefined, satOverride);
+    return buildAttendanceDayCardsMap(withRegisteredCourseFallback(attendanceList), undefined, satOverride);
   }, [attendanceList, satOverride]);
 
   const calendarMonths = useMemo(() => {
@@ -2543,26 +2550,29 @@ export default function SimplifiedMobileHome({
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 flex-col items-end pl-1">
-                            <span
-                              data-private="attendance"
-                              className={`font-display text-xl font-bold leading-none tabular-nums ${
-                                currentPct >= targetAttendancePct + 5
-                                  ? "text-success-foreground"
-                                  : currentPct >= targetAttendancePct
-                                    ? "text-warning-foreground"
-                                    : "text-danger-foreground"
-                              }`}
-                            >
-                              {currentPct.toFixed(0)}%
-                            </span>
-                            <span
-                              data-private="attendance"
-                              className="mt-1 font-mono text-xs font-semibold text-text-muted tabular-nums"
-                            >
-                              {attended}/{total}
-                            </span>
-                          </div>
+                          {/* A registered course has no attendance yet, so it shows no figure. */}
+                          {!cls.registeredOnly && (
+                            <div className="flex shrink-0 flex-col items-end pl-1">
+                              <span
+                                data-private="attendance"
+                                className={`font-display text-xl font-bold leading-none tabular-nums ${
+                                  currentPct >= targetAttendancePct + 5
+                                    ? "text-success-foreground"
+                                    : currentPct >= targetAttendancePct
+                                      ? "text-warning-foreground"
+                                      : "text-danger-foreground"
+                                }`}
+                              >
+                                {currentPct.toFixed(0)}%
+                              </span>
+                              <span
+                                data-private="attendance"
+                                className="mt-1 font-mono text-xs font-semibold text-text-muted tabular-nums"
+                              >
+                                {attended}/{total}
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         {/* Progress line for the class on now */}
@@ -2613,24 +2623,26 @@ export default function SimplifiedMobileHome({
                             )}
                           </div>
 
-                          {/* Course Attendance % Badge */}
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span data-private="attendance" className="text-xs font-bold text-text-muted">
-                              {attended}/{total}
-                            </span>
-                            <span
-                              data-private="attendance"
-                              className={`text-xs font-bold px-2 py-0.5 rounded-lg font-outfit ${
-                                currentPct >= targetAttendancePct + 5
-                                  ? "bg-success-surface text-success-foreground"
-                                  : currentPct >= targetAttendancePct
-                                    ? "bg-warning-surface text-warning-foreground"
-                                    : "bg-danger-surface text-danger-foreground"
-                              }`}
-                            >
-                              {currentPct.toFixed(0)}%
-                            </span>
-                          </div>
+                          {/* Course Attendance % Badge (none for a registered-only course) */}
+                          {!cls.registeredOnly && (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span data-private="attendance" className="text-xs font-bold text-text-muted">
+                                {attended}/{total}
+                              </span>
+                              <span
+                                data-private="attendance"
+                                className={`text-xs font-bold px-2 py-0.5 rounded-lg font-outfit ${
+                                  currentPct >= targetAttendancePct + 5
+                                    ? "bg-success-surface text-success-foreground"
+                                    : currentPct >= targetAttendancePct
+                                      ? "bg-warning-surface text-warning-foreground"
+                                      : "bg-danger-surface text-danger-foreground"
+                                }`}
+                              >
+                                {currentPct.toFixed(0)}%
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         {/* Middle Row: Title & Course Meta */}

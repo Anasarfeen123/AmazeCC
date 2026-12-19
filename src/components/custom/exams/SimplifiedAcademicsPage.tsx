@@ -1,13 +1,15 @@
 import { courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback } from "react";
 import { ChipTabs, EmptyPanel, PageShell, SelectField } from "../shared/primitives";
-import { LIST_ROW, LIST_SHELL, SEARCH_FIELD, TILE_INTERACTIVE_ROW } from "@/lib/uiTokens";
+import { LIST_ROW, LIST_SHELL, PRIMARY_BUTTON, SEARCH_FIELD, TEXT_CAPTION, TILE_INTERACTIVE_ROW } from "@/lib/uiTokens";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { loadFrozenPastSemesters } from "@/lib/pastDataSync";
 import { BookOpen, Search, ChevronRight, GraduationCap, History, Sparkles } from "lucide-react";
 import { clickable } from "@/lib/a11y";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
+import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
+import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 
 /** The four course-type pills above the list. Ordered, so `ChipTabs` scrolls rather than wraps. */
 type CourseTypeFilter = "all" | "theory" | "lab" | "embedded";
@@ -257,9 +259,11 @@ export default function SimplifiedAcademicsPage({
       });
     }
 
-    // 2. Supplement from attendanceData
-    if (attendanceData?.attendance && Array.isArray(attendanceData.attendance)) {
-      attendanceData.attendance.forEach((att: any) => {
+    // 2. Supplement from attendanceData. Before VTOP publishes the first
+    //    attendance of a new semester, the FFCS registered courses stand in.
+    const attendanceRows = withRegisteredCourseFallback(attendanceData?.attendance);
+    if (attendanceRows.length > 0) {
+      attendanceRows.forEach((att: any) => {
         if (!att || typeof att !== "object") return;
         let rawCode = sanitizeCourseCode(att.courseCode || att.code);
         if (rawCode && rawCode.includes(" ")) rawCode = rawCode.split(" ")[0];
@@ -552,6 +556,7 @@ export default function SimplifiedAcademicsPage({
   );
 
   const filteredCurrentCourses = useMemo(() => filterCourseList(currentCourses), [filterCourseList, currentCourses]);
+  const showingRegisteredCourses = currentCourses.some((c) => c.theory?.registeredOnly || c.lab?.registeredOnly);
 
   const handleCourseClick = (courseCode: string) => {
     const cleanCode = courseCode.replace(/\([LPT]\)$/i, "").trim();
@@ -790,7 +795,25 @@ export default function SimplifiedAcademicsPage({
 
       {/* ── CURRENT SEMESTER COURSES PILLS LIST ── */}
       <div className="space-y-2">
-        {filteredCurrentCourses.length > 0 ? (
+        {showingRegisteredCourses && (
+          <p className={TEXT_CAPTION}>
+            From your FFCS timetable. Marks and attendance show here when VTOP publishes them.
+          </p>
+        )}
+        {currentCourses.length === 0 ? (
+          <EmptyPanel
+            variant="dashed"
+            icon={<BookOpen className="w-8 h-8 text-text-muted mx-auto" />}
+            title="Classes not published yet"
+            description="Your courses show here when VTOP publishes attendance. To see them now, add your registered courses to the FFCS planner."
+            action={
+              <button type="button" onClick={navigateToFFCSPlanner} className={PRIMARY_BUTTON}>
+                <BookOpen className="w-4 h-4" />
+                <span>Open FFCS Planner</span>
+              </button>
+            }
+          />
+        ) : filteredCurrentCourses.length > 0 ? (
           <div className={`${LIST_SHELL} divide-y-0`}>{filteredCurrentCourses.map(renderCoursePill)}</div>
         ) : (
           <EmptyPanel

@@ -1365,3 +1365,9 @@
 .calendar-day-swatch.bg-success-surface {
   background-color: color-mix(in oklab, var(--success-surface) 45%, var(--surface));
 }
+
+/* About card: campus drawing fading up from the card's bottom edge. */
+.about-campus {
+  mask-image: linear-gradient(to bottom, transparent, #000 60%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 60%);
+}

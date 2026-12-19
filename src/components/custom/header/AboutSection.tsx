@@ -1,4 +1,5 @@
 "use client";
+import { getAssetPath } from "@/lib/utils";
 import { Heart } from "lucide-react";
 import BrandLogo from "../shared/BrandLogo";
 import buildInfo from "@/data/buildInfo.json";
@@ -26,7 +27,7 @@ export function AboutSection() {
     ["Platform", "Web app"],
   ];
   return (
-    <section className="brutal-card brutal-card-hero rounded-[18px] p-6 sm:p-8">
+    <section className="brutal-card brutal-card-hero relative overflow-hidden rounded-[18px] p-6 pb-28 sm:p-8 sm:pb-36">
       <BrandLogo size="xl" tagline />
       <p className="mt-4 max-w-md text-base leading-relaxed text-text-muted">
         Attendance, marks, timetable and campus tools for VIT Chennai, in one place. Free, open source, made by
@@ -46,6 +47,24 @@ export function AboutSection() {
       <p className="mt-5 flex items-center gap-1.5 font-label text-xs font-semibold text-text-muted">
         Made with <Heart className="h-3.5 w-3.5 fill-coral text-coral" aria-label="love" /> by students at VIT Chennai
       </p>
+      {/* The sign-in screen's campus drawing, as this card's horizon: the one
+          place inside the app it appears. */}
+      <div aria-hidden className="about-campus pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36">
+        <img
+          src={getAssetPath("/landing/campus-day.webp")}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover object-bottom opacity-50 dark:hidden"
+        />
+        <img
+          src={getAssetPath("/landing/campus-night.webp")}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="hidden h-full w-full object-cover object-bottom opacity-50 dark:block"
+        />
+      </div>
     </section>
   );
 }

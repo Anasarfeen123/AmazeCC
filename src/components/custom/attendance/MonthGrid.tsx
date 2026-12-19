@@ -187,19 +187,31 @@ export default function MonthGrid({
         <div className="space-y-1.5">
           <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Day type</p>
           <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs font-semibold text-text-secondary">
-            {[
-              ["bg-surface", "Teaching"],
-              ["bg-warning-surface", "Short day"],
-              ["bg-surface-secondary", "No classes"],
-              ["bg-background", "Not listed"],
-              ["bg-success-surface", "Holiday"],
-              ["bg-danger-surface", "Exam"],
-            ].map(([swatch, label]) => (
+            {/* Each key is a tiny day cell (tint, edge and number ink of the
+                real cells), not a square box: plain squares read as filter
+                checkboxes. */}
+            {(
+              [
+                ["instructional", "Teaching"],
+                ["semiholiday", "Short day"],
+                ["nonInstructional", "No classes"],
+                ["other", "Not listed"],
+                ["holiday", "Holiday"],
+                ["exam", "Exam"],
+              ] as const
+            ).map(([type, label]) => (
               <span key={label} className="inline-flex items-center gap-1.5">
                 <span
-                  className={cn("calendar-day-swatch h-3.5 w-3.5 rounded-[4px] border-2 border-border-ink", swatch)}
+                  className={cn(
+                    "calendar-day-swatch inline-flex h-5 w-6 items-center justify-center rounded-[5px] border font-outfit text-xs font-bold leading-none",
+                    type === "exam" ? CALENDAR_EXAM_TINT : CALENDAR_DAY_TINT[type],
+                    type === "exam" ? CALENDAR_EXAM_EDGE : CALENDAR_DAY_EDGE[type],
+                    type === "exam" ? CALENDAR_EXAM_INK : CALENDAR_DAY_INK[type],
+                  )}
                   aria-hidden
-                />
+                >
+                  12
+                </span>
                 {label}
               </span>
             ))}

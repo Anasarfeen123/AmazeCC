@@ -362,7 +362,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
               }`}
             >
               {isActualToday && (
-                <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? "bg-surface" : "bg-emerald-500"}`} />
+                <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? "bg-surface" : "bg-mint"}`} />
               )}
               <span>{short}</span>
             </button>
@@ -379,7 +379,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
             </span>
             {activeDay === today && currentActiveMealName && (
               <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-success-surface text-success-foreground border border-border-ink flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="w-1.5 h-1.5 rounded-full bg-mint" />
                 Active: {currentActiveMealName}
               </span>
             )}
@@ -403,7 +403,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
                     >
                       <MealIcon size={13} className={isActive ? meal.accentColor : "text-text-muted"} />
                       <span>{meal.name}</span>
-                      {isCurrentNow && <span className="w-1 h-1 rounded-full bg-emerald-500" />}
+                      {isCurrentNow && <span className="w-1 h-1 rounded-full bg-mint" />}
                     </button>
                   );
                 })}

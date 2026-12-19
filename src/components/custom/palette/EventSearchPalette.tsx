@@ -508,7 +508,7 @@ export default function EventSearchPalette() {
                       className={cn(
                         "p-3 rounded-xl shrink-0 shadow-sm",
                         selectedEvent._source === "registered"
-                          ? "bg-emerald-100 text-success-foreground"
+                          ? "bg-success-surface text-success-foreground"
                           : "bg-fuchsia-100 dark:bg-fuchsia-900/30 text-fuchsia-600",
                       )}
                     >

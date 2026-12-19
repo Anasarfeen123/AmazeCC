@@ -161,7 +161,7 @@ export function CourseCatalogFilters({
       )}
 
       {curriculum && curriculumOnly && curriculum.categories.length > 0 && (
-        <div className="rounded-xl border border-border-ink bg-emerald-500/[0.06] p-2.5 flex flex-wrap items-center gap-1.5">
+        <div className="rounded-xl border border-border-ink bg-mint/[0.06] p-2.5 flex flex-wrap items-center gap-1.5">
           <span className="font-label text-xs font-bold text-success-foreground mr-1">Category</span>
           <button
             type="button"

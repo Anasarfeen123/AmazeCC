@@ -238,7 +238,7 @@ export default function CourseWeeklySchedule({
                     <span className="font-label text-xs font-bold text-text-muted">{full}</span>
                     {isToday && (
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-bold uppercase bg-success-surface text-success-foreground border border-border-ink">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-mint animate-pulse" />
                         Today
                       </span>
                     )}
@@ -314,7 +314,7 @@ export default function CourseWeeklySchedule({
                         <div className="flex items-center gap-2 shrink-0">
                           {isLive ? (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-bold uppercase bg-success-surface text-success-foreground border border-border-ink">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-mint animate-pulse" />
                               Live
                             </span>
                           ) : null}

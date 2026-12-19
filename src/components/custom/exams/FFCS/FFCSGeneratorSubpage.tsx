@@ -1337,7 +1337,7 @@ export function FFCSGeneratorSubpage({
         icon: <X className="h-4 w-4 text-warning-foreground" />,
         onClick: () => selectGeneratorSection("schedule"),
         ariaLabel: `Blocked slots: ${blockedSlots.size}. Edit schedule.`,
-        focusRingClass: "focus-visible:ring-amber-500",
+        focusRingClass: "focus-visible:ring-ochre",
       },
       {
         id: "friend-matches",
@@ -1400,7 +1400,7 @@ export function FFCSGeneratorSubpage({
         tone: "amber",
         onClick: () => setSelectedGapDetails(generatorPreviewTimetable.metrics?.gapDetails || null),
         ariaLabel: `Total Gaps: ${formatHours(generatorPreviewTimetable.metrics?.gaps ?? 0)} hours. View gap details.`,
-        focusRingClass: "focus-visible:ring-amber-500",
+        focusRingClass: "focus-visible:ring-ochre",
         className: "cursor-pointer hover:border-border-ink",
       },
       {
@@ -1413,7 +1413,7 @@ export function FFCSGeneratorSubpage({
         onClick:
           dashes > 0 ? () => setSelectedDashDetails(generatorPreviewTimetable.metrics?.dashDetails || null) : undefined,
         ariaLabel: `Block Dashes: ${dashes}. ${dashes > 0 ? "View dash details." : "No building hops."}`,
-        focusRingClass: "focus-visible:ring-red-500",
+        focusRingClass: "focus-visible:ring-coral",
       },
       {
         id: "social-score",
@@ -1567,7 +1567,7 @@ export function FFCSGeneratorSubpage({
         type="button"
         onClick={generateTimetables}
         disabled={isGenerating || generatorTargets.length === 0}
-        className={`flex min-h-11 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground text-xs sm:text-sm font-bold py-2 px-4 rounded-xl transition-all cursor-pointer ${generatorViewMode === "modern" ? "hidden lg:flex bg-primary hover:brightness-110 shadow-brutal-sm border-2 border-border-ink font-outfit" : "bg-amber-500 hover:bg-amber-600 shadow-brutal-sm border-2 border-border-ink "}`}
+        className={`flex min-h-11 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground text-xs sm:text-sm font-bold py-2 px-4 rounded-xl transition-all cursor-pointer ${generatorViewMode === "modern" ? "hidden lg:flex bg-primary hover:brightness-110 shadow-brutal-sm border-2 border-border-ink font-outfit" : "bg-ochre hover:bg-ochre shadow-brutal-sm border-2 border-border-ink "}`}
       >
         {isGenerating ? (
           <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -2402,7 +2402,7 @@ export function FFCSGeneratorSubpage({
                               indigo: "bg-primary",
                               violet: "bg-primary",
                               cyan: "bg-cyan-500",
-                              amber: "bg-amber-500",
+                              amber: "bg-ochre",
                               pink: "bg-pink-500",
                             }[tone];
                             return (
@@ -2845,7 +2845,7 @@ export function FFCSGeneratorSubpage({
                                         }}
                                       />
                                       <span
-                                        className={`shrink-0 w-5 h-5 rounded border flex items-center justify-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-amber-500/40 ${isSelected ? "bg-ochre border-border-ink text-obsidian" : "bg-surface border-border-strong text-transparent"}`}
+                                        className={`shrink-0 w-5 h-5 rounded border flex items-center justify-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ochre ${isSelected ? "bg-ochre border-border-ink text-obsidian" : "bg-surface border-border-strong text-transparent"}`}
                                       >
                                         <Check className="w-3.5 h-3.5" strokeWidth={3} />
                                       </span>
@@ -3531,7 +3531,7 @@ export function FFCSGeneratorSubpage({
                       type="button"
                       onClick={() => setIsRunSummaryOpen(true)}
                       disabled={isGenerating || generatorTargets.length === 0}
-                      className={`w-full sm:w-auto min-w-[260px] min-h-12 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground py-3.5 px-6 sm:px-8 rounded-2xl transition-all cursor-pointer ${generatorViewMode === "modern" ? "bg-primary hover:brightness-110 text-sm sm:text-base font-bold font-outfit tracking-wide shadow-brutal-sm border-2 border-border-ink " : "bg-amber-500 hover:bg-amber-600 text-base font-bold shadow-brutal-sm border-2 border-border-ink "}`}
+                      className={`w-full sm:w-auto min-w-[260px] min-h-12 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground py-3.5 px-6 sm:px-8 rounded-2xl transition-all cursor-pointer ${generatorViewMode === "modern" ? "bg-primary hover:brightness-110 text-sm sm:text-base font-bold font-outfit tracking-wide shadow-brutal-sm border-2 border-border-ink " : "bg-ochre hover:bg-ochre text-base font-bold shadow-brutal-sm border-2 border-border-ink "}`}
                     >
                       {isGenerating ? (
                         <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

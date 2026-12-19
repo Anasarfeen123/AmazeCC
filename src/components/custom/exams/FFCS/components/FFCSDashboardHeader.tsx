@@ -589,7 +589,7 @@ export default function FFCSDashboardHeader({
               sub: `${daysWithClassesCount} class days · free half-days`,
               tone: freeHalfDaysCount >= 4 ? "emerald" : "blue",
               className:
-                "cursor-pointer hover:border-border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                "cursor-pointer hover:border-border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint",
             },
           ]
         : []),
@@ -710,7 +710,7 @@ export default function FFCSDashboardHeader({
               type="button"
               onClick={() => setIsWeeklyDetailsOpen(true)}
               aria-label={`Weekly Rhythm: ${freeHalfDaysCount} free half-days out of 10. View schedule details.`}
-              className="min-w-0 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="min-w-0 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint"
             >
               {statTile}
             </button>
@@ -1365,7 +1365,7 @@ export default function FFCSDashboardHeader({
                       <button
                         type="button"
                         onClick={handleConfirmRename}
-                        className="min-h-[44px] px-3 bg-success-surface hover:bg-emerald-500/25 border border-border-ink text-success-foreground rounded-xl flex items-center justify-center cursor-pointer transition-colors"
+                        className="min-h-[44px] px-3 bg-success-surface hover:bg-success-surface border border-border-ink text-success-foreground rounded-xl flex items-center justify-center cursor-pointer transition-colors"
                         title="Confirm rename"
                       >
                         <Check className="w-4 h-4" />

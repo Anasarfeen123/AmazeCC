@@ -763,7 +763,7 @@ export default function AmazeOnboardingFlow({
         disabled={notifLoading || notifEnabled}
         className={`w-full py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 mt-2 ${
           notifEnabled
-            ? "bg-emerald-600/20 text-success-foreground border border-border-ink"
+            ? "bg-success-surface text-success-foreground border border-border-ink"
             : "bg-primary hover:brightness-110 text-primary-foreground shadow-brutal-sm border-2 border-border-ink cursor-pointer"
         }`}
       >
@@ -835,7 +835,7 @@ export default function AmazeOnboardingFlow({
           <button
             type="button"
             disabled
-            className="w-full py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 mt-2 bg-emerald-600/20 text-success-foreground border border-border-ink"
+            className="w-full py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 mt-2 bg-success-surface text-success-foreground border border-border-ink"
           >
             <Check className="w-4 h-4" />
             <span>AmazeCC Is Installed</span>

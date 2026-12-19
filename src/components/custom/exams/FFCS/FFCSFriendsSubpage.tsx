@@ -453,7 +453,7 @@ export default function FFCSFriendsSubpage({
                           if (e.target.checked) setNewGroupFriends((prev) => [...prev, f.id]);
                           else setNewGroupFriends((prev) => prev.filter((id) => id !== f.id));
                         }}
-                        className="rounded border-border-strong text-success-foreground focus:ring-emerald-500/30"
+                        className="rounded border-border-strong text-success-foreground focus:ring-mint"
                       />
                       <span className="text-sm text-text-heading">{f.name}</span>
                     </label>

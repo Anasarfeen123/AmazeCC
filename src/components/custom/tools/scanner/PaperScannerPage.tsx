@@ -467,7 +467,7 @@ export default function PaperScannerPage({ onBack }: PaperScannerPageProps) {
             type="button"
             onClick={() => setFlowError(null)}
             aria-label="Dismiss error"
-            className="shrink-0 rounded-lg p-1 text-danger-foreground transition-colors duration-150 hover:bg-danger-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            className="shrink-0 rounded-lg p-1 text-danger-foreground transition-colors duration-150 hover:bg-danger-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -488,7 +488,7 @@ export default function PaperScannerPage({ onBack }: PaperScannerPageProps) {
             type="button"
             onClick={() => setWarnings([])}
             aria-label="Dismiss warnings"
-            className="shrink-0 rounded-lg p-1 text-warning-foreground transition-colors duration-150 hover:bg-warning-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            className="shrink-0 rounded-lg p-1 text-warning-foreground transition-colors duration-150 hover:bg-warning-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre"
           >
             <X className="h-3.5 w-3.5" />
           </button>

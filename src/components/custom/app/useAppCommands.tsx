@@ -97,7 +97,7 @@ export function useAppCommands(input: AppCommandInputs) {
         amber: "text-warning-foreground bg-warning-surface border-border-ink",
         red: "text-danger-foreground bg-danger-surface border-border-ink",
       }[color];
-      const barColor = pNum >= 80 ? "bg-emerald-500" : pNum >= 75 ? "bg-amber-500" : "bg-red-500";
+      const barColor = pNum >= 80 ? "bg-mint" : pNum >= 75 ? "bg-ochre" : "bg-coral";
 
       return (
         <div className="space-y-3">
@@ -163,7 +163,7 @@ export function useAppCommands(input: AppCommandInputs) {
             </div>
           </div>
           {canMiss > 0 && (
-            <div className="flex items-center gap-2 text-xs text-success-foreground bg-emerald-50/50 px-3 py-2 rounded-xl border border-border-ink">
+            <div className="flex items-center gap-2 text-xs text-success-foreground bg-success-surface px-3 py-2 rounded-xl border border-border-ink">
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
                 <path
                   fillRule="evenodd"
@@ -177,7 +177,7 @@ export function useAppCommands(input: AppCommandInputs) {
             </div>
           )}
           {needAttend > 0 && (
-            <div className="flex items-center gap-2 text-xs text-danger-foreground bg-red-50/50 px-3 py-2 rounded-xl border border-border-ink">
+            <div className="flex items-center gap-2 text-xs text-danger-foreground bg-danger-surface px-3 py-2 rounded-xl border border-border-ink">
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
                 <path
                   fillRule="evenodd"
@@ -197,12 +197,12 @@ export function useAppCommands(input: AppCommandInputs) {
       const totalMax = assessments.reduce((s: number, a: any) => s + parseFloat(a.maxMark || "0"), 0);
       const scorePerc = totalMax > 0 ? (totalWeighted / totalMax) * 100 : 0;
       const scoreColor = scorePerc >= 80 ? "emerald" : scorePerc >= 60 ? "amber" : "red";
-      const scoreBar = scorePerc >= 80 ? "bg-emerald-500" : scorePerc >= 60 ? "bg-amber-500" : "bg-red-500";
+      const scoreBar = scorePerc >= 80 ? "bg-mint" : scorePerc >= 60 ? "bg-ochre" : "bg-coral";
       return (
         <div className="space-y-3">
           <div className="flex items-center gap-3">
             <div
-              className={`p-2.5 rounded-xl shrink-0 ${scoreColor === "emerald" ? "bg-emerald-100 text-success-foreground" : scoreColor === "amber" ? "bg-amber-100 text-warning-foreground" : "bg-red-100 text-danger-foreground"}`}
+              className={`p-2.5 rounded-xl shrink-0 ${scoreColor === "emerald" ? "bg-success-surface text-success-foreground" : scoreColor === "amber" ? "bg-warning-surface text-warning-foreground" : "bg-danger-surface text-danger-foreground"}`}
             >
               <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                 <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z" />
@@ -266,7 +266,7 @@ export function useAppCommands(input: AppCommandInputs) {
                       className="flex items-center gap-2 py-1.5 px-2.5 rounded-lg bg-surface border border-border-ink"
                     >
                       <div
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${aColor === "emerald" ? "bg-emerald-500" : aColor === "amber" ? "bg-amber-500" : "bg-red-500"}`}
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${aColor === "emerald" ? "bg-mint" : aColor === "amber" ? "bg-ochre" : "bg-coral"}`}
                       />
                       <span className="flex-1 text-xs text-text-primary truncate">
                         {a.name || `Assessment ${i + 1}`}
@@ -949,7 +949,7 @@ export function useAppCommands(input: AppCommandInputs) {
               <div className="space-y-2.5">
                 <div className="flex items-center gap-3">
                   <div
-                    className={`p-2 rounded-xl shrink-0 ${exam.examSession?.toLowerCase().includes("fn") ? "bg-amber-100 text-warning-foreground" : "bg-secondary text-secondary-foreground"}`}
+                    className={`p-2 rounded-xl shrink-0 ${exam.examSession?.toLowerCase().includes("fn") ? "bg-warning-surface text-warning-foreground" : "bg-secondary text-secondary-foreground"}`}
                   >
                     <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                       <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
@@ -1044,7 +1044,7 @@ export function useAppCommands(input: AppCommandInputs) {
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-3">
                     <div
-                      className={`p-2 rounded-xl shrink-0 ${ev.type === "Holiday" ? "bg-emerald-100 text-success-foreground" : ev.type === "Instructional Day" ? "bg-secondary text-secondary-foreground" : "bg-secondary text-secondary-foreground"}`}
+                      className={`p-2 rounded-xl shrink-0 ${ev.type === "Holiday" ? "bg-success-surface text-success-foreground" : ev.type === "Instructional Day" ? "bg-secondary text-secondary-foreground" : "bg-secondary text-secondary-foreground"}`}
                     >
                       <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                         <path
@@ -1182,7 +1182,7 @@ export function useAppCommands(input: AppCommandInputs) {
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-3">
                     <div
-                      className={`p-2 rounded-xl shrink-0 ${l.status === "Approved" ? "bg-emerald-100 text-success-foreground" : l.status === "Pending" ? "bg-amber-100 text-warning-foreground" : "bg-red-100 text-danger-foreground"}`}
+                      className={`p-2 rounded-xl shrink-0 ${l.status === "Approved" ? "bg-success-surface text-success-foreground" : l.status === "Pending" ? "bg-warning-surface text-warning-foreground" : "bg-danger-surface text-danger-foreground"}`}
                     >
                       <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                         <path
@@ -1303,7 +1303,7 @@ export function useAppCommands(input: AppCommandInputs) {
             <div className="space-y-2.5">
               <div className="flex items-center gap-3">
                 <div
-                  className={`p-2 rounded-xl shrink-0 ${a.done ? "bg-green-100 text-success-foreground" : "bg-amber-100 text-warning-foreground"}`}
+                  className={`p-2 rounded-xl shrink-0 ${a.done ? "bg-success-surface text-success-foreground" : "bg-warning-surface text-warning-foreground"}`}
                 >
                   <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                     <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z" />
@@ -1404,7 +1404,7 @@ export function useAppCommands(input: AppCommandInputs) {
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-3">
                       <div
-                        className={`p-2 rounded-xl shrink-0 ${paidOff ? "bg-green-100 text-success-foreground" : "bg-red-100 text-danger-foreground"}`}
+                        className={`p-2 rounded-xl shrink-0 ${paidOff ? "bg-success-surface text-success-foreground" : "bg-danger-surface text-danger-foreground"}`}
                       >
                         <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                           <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
@@ -1574,7 +1574,7 @@ export function useAppCommands(input: AppCommandInputs) {
             detail: (
               <div className="space-y-2.5">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl shrink-0 bg-red-100 text-danger-foreground">
+                  <div className="p-2 rounded-xl shrink-0 bg-danger-surface text-danger-foreground">
                     <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                       <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z" />
                     </svg>
@@ -1735,7 +1735,7 @@ export function useAppCommands(input: AppCommandInputs) {
               detail: (
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl shrink-0 bg-amber-100 text-warning-foreground">
+                    <div className="p-2 rounded-xl shrink-0 bg-warning-surface text-warning-foreground">
                       <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                         <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
                         <path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z" />

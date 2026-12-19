@@ -63,16 +63,16 @@ const DAYS = DAY_ORDER as readonly string[];
 const ATT_COLORS = [
   "bg-primary",
   "bg-primary",
-  "bg-emerald-500",
-  "bg-red-600",
-  "bg-amber-500",
+  "bg-mint",
+  "bg-coral",
+  "bg-ochre",
   "bg-pink-500",
   "bg-primary",
   "bg-teal-500",
   "bg-cyan-600",
   "bg-fuchsia-500",
   "bg-lime-500",
-  "bg-rose-600",
+  "bg-coral",
 ];
 
 function convertToAddedCourses(data: (NormalizedCourse | any)[]): AddedCourse[] {

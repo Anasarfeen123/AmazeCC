@@ -218,7 +218,7 @@ export function BankDayStatusModal({ endpoint, title, creds }: { endpoint: strin
       <div className="flex items-center gap-4 p-4 rounded-xl">
         {hasContent ? (
           <>
-            <div className="p-3 rounded-full bg-emerald-100 text-success-foreground">
+            <div className="p-3 rounded-full bg-success-surface text-success-foreground">
               <CheckCircle className="w-8 h-8" />
             </div>
             <div>

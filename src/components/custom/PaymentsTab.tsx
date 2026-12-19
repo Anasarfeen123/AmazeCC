@@ -522,7 +522,7 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
                 return (
                   <div key={`${ledger}-${idx}`} className={LIST_ROW}>
                     <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${isDebit ? "bg-rose-500" : "bg-emerald-500"}`}
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${isDebit ? "bg-coral" : "bg-mint"}`}
                     />
                     <div className={TEXT_BLOCK}>
                       <div className="flex items-center gap-2 min-w-0">
@@ -584,7 +584,7 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
                 onClick={() => openReceiptDetail(r)}
                 className={`${LIST_ROW} hover:bg-surface-hover transition-colors cursor-pointer group`}
               >
-                <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-500" />
+                <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-mint" />
                 <ListRowText title={r.receiptNumber} subtitle={[r.date, r.campusCode].filter(Boolean).join(" · ")} />
 
                 <div className="flex items-center gap-2 shrink-0">

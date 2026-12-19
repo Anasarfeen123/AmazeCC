@@ -153,7 +153,7 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
 
           {uploadSuccess ? (
             <div className="py-6 text-center animate-in fade-in zoom-in duration-300">
-              <div className="w-12 h-12 bg-green-100 text-success-foreground rounded-full flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 bg-success-surface text-success-foreground rounded-full flex items-center justify-center mx-auto mb-3">
                 <UploadCloud className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-text-heading mb-1">Thanks for contributing!</h3>

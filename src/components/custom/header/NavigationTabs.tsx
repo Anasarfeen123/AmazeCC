@@ -182,7 +182,7 @@ const MobileBottomNav = memo(function MobileBottomNav({
           </span>
           {/* Under 430px (most phones; 390 cut "ACADEMI…") four labels do not fit at 12px with
               tracking ("ACADEMICS" overflowed its tab): 11px, no tracking. */}
-          <span className="font-label text-xs max-[429px]:text-[11px] font-bold max-[429px]:tracking-normal leading-none truncate max-w-full">
+          <span className="font-label text-xs max-[429px]:text-xs font-bold max-[429px]:tracking-normal leading-none truncate max-w-full">
             {item.label}
           </span>
         </button>

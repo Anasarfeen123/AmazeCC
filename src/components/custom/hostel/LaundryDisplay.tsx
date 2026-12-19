@@ -321,7 +321,7 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
             </h3>
             <div className="flex items-center gap-2 text-xs font-semibold">
               <div className="flex items-center gap-1 text-success-foreground">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                <span className="h-1.5 w-1.5 rounded-full bg-mint" />
                 <span>Today</span>
               </div>
               <div className="flex items-center gap-1 text-primary">

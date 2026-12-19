@@ -54,15 +54,15 @@ export function ToneDot({
   className?: string;
 }) {
   const dots: Record<string, string> = {
-    emerald: "bg-emerald-500",
-    amber: "bg-amber-500",
+    emerald: "bg-mint",
+    amber: "bg-ochre",
     sky: "bg-sage",
     // Assignment (violet) and Milestone (indigo) were the same filled teal
     // dot, so the calendar legend could not tell them apart (critique #20).
     // Same brand colour, different shape: a ring for violet.
     violet: "bg-transparent border-2 border-primary",
     indigo: "bg-primary",
-    red: "bg-red-500",
+    red: "bg-coral",
     cyan: "bg-cyan-500",
     zinc: "bg-text-secondary",
   };

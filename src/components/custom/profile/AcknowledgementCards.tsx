@@ -90,7 +90,7 @@ export default function AcknowledgementCards({ creds, refreshKey }: { creds: any
             <div key={idx} className="flex items-center gap-3 px-5 py-3.5 hover:bg-surface-hover transition-colors">
               <div
                 className={`p-1.5 rounded-lg shrink-0 ${
-                  isSubmitted ? "bg-emerald-100 text-success-foreground" : "bg-surface-secondary text-text-muted"
+                  isSubmitted ? "bg-success-surface text-success-foreground" : "bg-surface-secondary text-text-muted"
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />

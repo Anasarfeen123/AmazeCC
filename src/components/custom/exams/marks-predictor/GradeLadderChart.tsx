@@ -14,13 +14,13 @@ import { toneForGrade } from "@/lib/gradeHistory";
  * about where a band starts again.
  */
 const GRADE_BAR: Record<string, string> = {
-  S: "bg-amber-500",
-  A: "bg-emerald-500",
+  S: "bg-ochre",
+  A: "bg-mint",
   B: "bg-primary",
   C: "bg-cyan-500",
   D: "bg-primary",
-  E: "bg-red-500",
-  F: "bg-red-600",
+  E: "bg-coral",
+  F: "bg-coral",
   N: "bg-border-muted",
   P: "bg-primary",
 };

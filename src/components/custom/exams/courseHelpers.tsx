@@ -229,7 +229,7 @@ export function AssessmentRow({
             <span className="text-xs font-bold text-text-muted"> / {formatNumber(detail.maxMark)}</span>
           </span>
           <span className="mt-1.5 block">
-            <MiniBar pct={asmPct} tone={scopeTone === "blue" ? "bg-primary" : "bg-emerald-500"} />
+            <MiniBar pct={asmPct} tone={scopeTone === "blue" ? "bg-primary" : "bg-mint"} />
           </span>
         </span>
 

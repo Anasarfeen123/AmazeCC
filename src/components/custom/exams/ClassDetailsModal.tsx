@@ -154,7 +154,7 @@ export default function ClassDetailsModal({
                     </span>
                   )}
                   {active.classId && (
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-100/70 text-success-foreground font-mono font-bold text-xs">
+                    <span className="px-2 py-0.5 rounded-md bg-success-surface text-success-foreground font-mono font-bold text-xs">
                       #{active.classId}
                     </span>
                   )}

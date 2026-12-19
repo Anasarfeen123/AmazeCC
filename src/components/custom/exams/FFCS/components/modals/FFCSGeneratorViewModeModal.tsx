@@ -33,7 +33,7 @@ const MODE_OPTIONS: readonly ExperienceModeOption<GeneratorViewMode>[] = [
     Icon: Layers,
     iconClass: "bg-warning-surface text-warning-foreground border-border-ink",
     selectedClass: "bg-warning-surface",
-    activeColor: "bg-amber-600 hover:bg-amber-500",
+    activeColor: "bg-ochre hover:bg-ochre",
   },
 ];
 

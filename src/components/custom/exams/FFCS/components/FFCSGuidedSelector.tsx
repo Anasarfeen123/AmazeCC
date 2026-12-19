@@ -1465,7 +1465,7 @@ export default function FFCSGuidedSelector({
                       <button
                         type="button"
                         onClick={() => handleSaveRename(tt.id)}
-                        className="p-1.5 rounded-lg bg-success-surface text-success-foreground hover:bg-emerald-500/30 cursor-pointer relative hit-expand touch-press"
+                        className="p-1.5 rounded-lg bg-success-surface text-success-foreground hover:bg-success-surface cursor-pointer relative hit-expand touch-press"
                       >
                         <Check className="w-4 h-4" />
                       </button>
@@ -2235,7 +2235,7 @@ export default function FFCSGuidedSelector({
                 >
                   <span className="font-bold">{lock.code}</span>
                   {(hasSlots || hasFac) && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" title="Custom constraints configured" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-mint" title="Custom constraints configured" />
                   )}
                 </button>
               );
@@ -2798,7 +2798,7 @@ export default function FFCSGuidedSelector({
                 {generation.progress?.found?.toLocaleString() ?? 0}
               </span>
             </div>
-            <div className="p-3 rounded-2xl bg-background border border-border-ink bg-emerald-950/20">
+            <div className="p-3 rounded-2xl bg-background border border-border-ink bg-success-surface">
               <span className="font-label text-xs font-bold text-success-foreground block">Accepted</span>
               <span className="text-base sm:text-lg font-bold text-success-foreground font-mono">
                 {generation.progress?.accepted?.toLocaleString() ?? 0}
@@ -3444,7 +3444,7 @@ export default function FFCSGuidedSelector({
                   {isMountedActive && (
                     <span
                       title="Currently Active Schedule"
-                      className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"
+                      className="w-1.5 h-1.5 rounded-full bg-mint shrink-0"
                     />
                   )}
                 </button>
@@ -3847,7 +3847,7 @@ export default function FFCSGuidedSelector({
                   <RotateCcw className="w-4 h-4 shrink-0 text-warning-foreground" />
                   <div className="min-w-0">
                     <span className="block text-text-heading font-bold truncate">Replacing Active Slot</span>
-                    <span className="text-xs text-amber-200/80 font-normal">
+                    <span className="text-xs text-warning-foreground font-normal">
                       Replaces current slot {existingCourseInTimetable.slots.join("+")} (
                       {existingCourseInTimetable.faculty}) with {selectedOffering.SLOT}
                     </span>
@@ -4395,7 +4395,7 @@ export default function FFCSGuidedSelector({
             className={`flex-1 py-3.5 px-5 rounded-2xl text-primary-foreground font-bold text-xs sm:text-sm shadow-brutal-sm border-2 border-border-ink transition-all cursor-pointer font-outfit tracking-wide flex items-center justify-center gap-2 truncate ${
               selectedCourseCode
                 ? isReplacingSlot
-                  ? "bg-amber-600 hover:bg-amber-700 "
+                  ? "bg-ochre hover:bg-ochre "
                   : "bg-primary hover:brightness-110 "
                 : "bg-surface-secondary text-text-muted cursor-not-allowed border border-border-ink"
             }`}
@@ -4419,7 +4419,7 @@ export default function FFCSGuidedSelector({
             className={`flex-1 py-3.5 px-5 rounded-2xl text-primary-foreground font-bold text-xs sm:text-sm shadow-brutal-sm border-2 border-border-ink transition-all cursor-pointer font-outfit tracking-wide flex items-center justify-center gap-2 truncate ${
               selectedOffering
                 ? isReplacingSlot
-                  ? "bg-amber-600 hover:bg-amber-700 "
+                  ? "bg-ochre hover:bg-ochre "
                   : "bg-primary hover:brightness-110 "
                 : "bg-surface-secondary text-text-muted cursor-not-allowed border border-border-ink"
             }`}
@@ -4457,7 +4457,7 @@ export default function FFCSGuidedSelector({
               type="button"
               onClick={handleConfirmAdd}
               className={`flex-1 min-w-[200px] lg:whitespace-nowrap py-3.5 px-4 sm:px-5 rounded-2xl text-primary-foreground font-bold text-xs sm:text-sm shadow-brutal-sm border-2 border-border-ink transition-all cursor-pointer font-outfit tracking-wide flex items-center justify-center gap-2 shrink-0 ${
-                isReplacingSlot ? "bg-amber-600 hover:bg-amber-700 " : "bg-primary hover:brightness-110 "
+                isReplacingSlot ? "bg-ochre hover:bg-ochre " : "bg-primary hover:brightness-110 "
               }`}
             >
               {isReplacingSlot ? <RotateCcw className="w-4 h-4 shrink-0" /> : <Check className="w-4 h-4 shrink-0" />}
@@ -4683,7 +4683,7 @@ export default function FFCSGuidedSelector({
                 type="button"
                 onClick={onViewTimetable}
                 className={`underline font-bold ml-2 cursor-pointer ${
-                  addedJustNow.isReplacement ? "hover:text-amber-200" : "hover:text-success-foreground"
+                  addedJustNow.isReplacement ? "hover:text-warning-foreground" : "hover:text-success-foreground"
                 }`}
               >
                 View Grid →

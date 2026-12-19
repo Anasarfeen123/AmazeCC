@@ -144,7 +144,7 @@ export default function ShareHandleSheet({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={shareWhatsApp}
-                className="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+                className="py-3 rounded-2xl bg-mint hover:bg-mint text-white font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
               >
                 <MessageSquare className="w-4 h-4" />
                 WhatsApp

@@ -729,7 +729,7 @@ export default function SyncNotification({
                       onDismiss();
                       onRetry?.();
                     }}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs uppercase tracking-wider transition-all duration-150 active:scale-[0.985] cursor-pointer shadow-brutal-sm"
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-ochre hover:bg-ochre text-white font-bold text-xs uppercase tracking-wider transition-all duration-150 active:scale-[0.985] cursor-pointer shadow-brutal-sm"
                   >
                     <RefreshCw size={12} />
                     <span>Try Again</span>
@@ -856,7 +856,7 @@ export default function SyncNotification({
                 transition={{ type: "spring", damping: 18, stiffness: 240 }}
                 className="flex flex-col items-center text-center py-6 px-4"
               >
-                <div className="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-brutal-sm">
+                <div className="w-14 h-14 rounded-full bg-mint text-white flex items-center justify-center shadow-brutal-sm">
                   <Check className="w-7 h-7" strokeWidth={3} />
                 </div>
                 <h4 className="mt-3.5 text-base font-bold text-text-heading font-outfit">Sync Successful</h4>
@@ -868,7 +868,7 @@ export default function SyncNotification({
                     e.stopPropagation();
                     onDismiss();
                   }}
-                  className="mt-5 w-full py-2.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-[0.985]"
+                  className="mt-5 w-full py-2.5 px-6 rounded-xl bg-mint hover:bg-mint active:bg-mint text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-[0.985]"
                 >
                   Done
                 </button>
@@ -885,8 +885,8 @@ export default function SyncNotification({
                 >
                   {/* Glowing Rose Halo + ServerOff Icon */}
                   <div className="relative flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-2xl bg-rose-500/25 blur-xl animate-pulse" />
-                    <div className="relative w-16 h-16 rounded-2xl bg-danger-surface border border-border-ink text-danger-foreground flex items-center justify-center ring-2 ring-rose-500/30">
+                    <div className="absolute inset-0 rounded-2xl bg-danger-surface blur-xl animate-pulse" />
+                    <div className="relative w-16 h-16 rounded-2xl bg-danger-surface border border-border-ink text-danger-foreground flex items-center justify-center ring-2 ring-coral">
                       <ServerOff className="w-8 h-8" strokeWidth={2.4} />
                     </div>
                   </div>
@@ -940,7 +940,7 @@ export default function SyncNotification({
                           onDismiss();
                           onRetry?.();
                         }}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-danger-surface hover:bg-danger-surface active:bg-rose-500/25 text-danger-foreground border border-border-ink font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-brutal-sm"
+                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-danger-surface hover:bg-danger-surface active:bg-danger-surface text-danger-foreground border border-border-ink font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-brutal-sm"
                       >
                         <RefreshCw size={12} />
                         <span>Retry Sync</span>
@@ -976,11 +976,11 @@ export default function SyncNotification({
                 >
                   {/* ICON BADGE */}
                   {authFailure ? (
-                    <div className="w-14 h-14 rounded-full bg-warning-surface text-warning-foreground flex items-center justify-center border border-border-ink shadow-brutal-sm ring-1 ring-amber-500/30">
+                    <div className="w-14 h-14 rounded-full bg-warning-surface text-warning-foreground flex items-center justify-center border border-border-ink shadow-brutal-sm ring-1 ring-ochre">
                       <KeyRound className="w-7 h-7" strokeWidth={2.2} />
                     </div>
                   ) : (
-                    <div className="w-14 h-14 rounded-full bg-danger-surface text-danger-foreground flex items-center justify-center border border-border-ink shadow-brutal-sm ring-1 ring-rose-500/30">
+                    <div className="w-14 h-14 rounded-full bg-danger-surface text-danger-foreground flex items-center justify-center border border-border-ink shadow-brutal-sm ring-1 ring-coral">
                       <AlertCircle className="w-7 h-7" strokeWidth={2.2} />
                     </div>
                   )}
@@ -1041,7 +1041,7 @@ export default function SyncNotification({
                             href={VTOP_PORTAL_URL}
                             target="_blank"
                             rel="noreferrer"
-                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-brutal-sm"
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-ochre hover:bg-ochre text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-brutal-sm"
                           >
                             <ExternalLink size={12} />
                             <span>Reset on VTOP</span>
@@ -1063,7 +1063,7 @@ export default function SyncNotification({
                           href={VTOP_PORTAL_URL}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-brutal-sm"
+                          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-ochre hover:bg-ochre text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-brutal-sm"
                         >
                           <ExternalLink size={12} />
                           <span>Open VTOP</span>
@@ -1099,7 +1099,7 @@ export default function SyncNotification({
                               onDismiss();
                               onRetry?.();
                             }}
-                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-brutal-sm"
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-coral hover:bg-coral active:bg-coral text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-brutal-sm"
                           >
                             <RefreshCw size={12} />
                             <span>Retry Sync</span>
@@ -1307,10 +1307,10 @@ export default function SyncNotification({
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
                             uniccTarget === "unicc"
-                              ? "bg-amber-500 animate-pulse"
+                              ? "bg-ochre animate-pulse"
                               : targetValue === BACKUP_API_URL
                                 ? "bg-primary"
-                                : "bg-emerald-500"
+                                : "bg-mint"
                           }`}
                         />
                         <span>{activeServerLabel}</span>
@@ -1572,7 +1572,7 @@ export default function SyncNotification({
                 <div className="pt-1.5 w-full">
                   <button
                     onClick={handleCancelSync}
-                    className="group relative w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-border-ink bg-danger-surface hover:brightness-95 dark:hover:bg-rose-950/70 text-danger-foreground font-bold text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.985] cursor-pointer ring-1 ring-rose-500/40 dark:ring-rose-400/50"
+                    className="group relative w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-border-ink bg-danger-surface hover:brightness-95 dark:hover:bg-danger-surface text-danger-foreground font-bold text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.985] cursor-pointer ring-1 ring-coral dark:ring-coral"
                   >
                     <X size={15} className="stroke-[2.7] text-danger-foreground" />
                     <span className="">Cancel Sync</span>

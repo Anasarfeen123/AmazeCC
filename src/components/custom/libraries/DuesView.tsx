@@ -240,7 +240,7 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
               const days = num(b.daysOverdue);
               return (
                 <div key={`${b.isbn || b.title}-${i}`} className={LIST_ROW}>
-                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${days > 0 ? "bg-red-500" : "bg-emerald-500"}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${days > 0 ? "bg-coral" : "bg-mint"}`} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-text-heading truncate font-outfit leading-tight">
                       {b.title || "Untitled"}

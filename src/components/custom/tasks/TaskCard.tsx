@@ -189,7 +189,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
                   onDelete(task.id);
                 }
               }}
-              className="relative hit-expand p-1.5 rounded-lg text-text-muted hover:text-danger-foreground dark:hover:text-danger-foreground hover:bg-danger-surface dark:hover:bg-red-950/30 transition-colors"
+              className="relative hit-expand p-1.5 rounded-lg text-text-muted hover:text-danger-foreground dark:hover:text-danger-foreground hover:bg-danger-surface dark:hover:bg-danger-surface transition-colors"
               title="Delete task"
             >
               <Trash2 className="w-3.5 h-3.5" />

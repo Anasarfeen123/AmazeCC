@@ -197,7 +197,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                             <div key={ri} className={LIST_ROW}>
                               <span
                                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                  isFine ? "bg-red-500" : "bg-emerald-500"
+                                  isFine ? "bg-coral" : "bg-mint"
                                 }`}
                               />
                               <div className={TEXT_BLOCK}>

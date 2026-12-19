@@ -60,10 +60,10 @@ export function FacultyScoreBadge({
   const isMid = wPct >= 50 && wPct < 75;
 
   const toneClass = isHigh
-    ? "bg-success-surface text-success-foreground border-border-ink hover:bg-emerald-500/25"
+    ? "bg-success-surface text-success-foreground border-border-ink hover:bg-success-surface"
     : isMid
-      ? "bg-warning-surface text-warning-foreground border-border-ink hover:bg-amber-500/25"
-      : "bg-danger-surface text-danger-foreground border-border-ink hover:bg-rose-500/25";
+      ? "bg-warning-surface text-warning-foreground border-border-ink hover:bg-warning-surface"
+      : "bg-danger-surface text-danger-foreground border-border-ink hover:bg-danger-surface";
 
   const metricsTitle = review.metrics
     ? `\nTeaching: ${typeof review.metrics.lecture === "number" ? review.metrics.lecture.toFixed(1) : "-"}/5 • DA: ${typeof review.metrics.da === "number" ? review.metrics.da.toFixed(1) : "-"}/5 • Vibe: ${typeof review.metrics.vibe === "number" ? review.metrics.vibe.toFixed(1) : "-"}/5`

@@ -357,7 +357,7 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
                 <button
                   type="button"
                   onClick={() => handleJoinRequest(trip.trip_id)}
-                  className="flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+                  className="flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-mint px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-mint"
                 >
                   <Send className="w-4 h-4" /> Request Join
                 </button>

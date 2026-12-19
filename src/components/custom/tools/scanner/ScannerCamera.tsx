@@ -228,7 +228,7 @@ export default function ScannerCamera({
               onClick={toggleTorch}
               aria-label="Toggle flashlight"
               className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
-                torch ? "bg-amber-500 text-black shadow-lg" : "bg-white/10 text-white hover:bg-white/20"
+                torch ? "bg-ochre text-black shadow-lg" : "bg-white/10 text-white hover:bg-white/20"
               }`}
             >
               {torch ? <Zap className="h-5 w-5" /> : <ZapOff className="h-5 w-5" />}
@@ -270,7 +270,7 @@ export default function ScannerCamera({
         )}
 
         {state === "denied" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-zinc-950 z-10 max-w-sm mx-auto">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-text-muted z-10 max-w-sm mx-auto">
             <AlertTriangle className="h-8 w-8 text-warning-foreground" aria-hidden />
             <p className="text-base font-bold text-white font-outfit">Camera Access Blocked</p>
             <p className="text-xs text-text-muted leading-relaxed mb-2">
@@ -290,7 +290,7 @@ export default function ScannerCamera({
         )}
 
         {state === "unavailable" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-zinc-950 z-10 max-w-sm mx-auto">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-text-muted z-10 max-w-sm mx-auto">
             <VideoOff className="h-8 w-8 text-text-muted" aria-hidden />
             <p className="text-base font-bold text-white font-outfit">No Camera Available</p>
             <p className="text-xs text-text-muted leading-relaxed mb-2">
@@ -329,7 +329,7 @@ export default function ScannerCamera({
         )}
 
         {error && (
-          <div className="absolute inset-x-4 top-4 rounded-xl border border-border-ink bg-red-500/25 px-3.5 py-2.5 text-xs font-bold text-red-200 z-30">
+          <div className="absolute inset-x-4 top-4 rounded-xl border border-border-ink bg-danger-surface px-3.5 py-2.5 text-xs font-bold text-danger-foreground z-30">
             {error}
           </div>
         )}

@@ -2291,7 +2291,7 @@ export default function FFCSTimetableTab({
                         className="text-success-foreground text-xs font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-success-surface border border-border-ink shadow-2xs whitespace-nowrap"
                         title={`${activeSemester.label} loaded`}
                       >
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="w-2 h-2 rounded-full bg-mint animate-pulse" />
                         <span className="sm:hidden tabular-nums">{masterCourses.length.toLocaleString()} slots</span>
                         <span className="hidden sm:inline tabular-nums">
                           {activeSemester.shortLabel} loaded · {masterCourses.length.toLocaleString()} slots
@@ -2539,7 +2539,7 @@ export default function FFCSTimetableTab({
                       />
                       <button
                         onClick={() => submitSheetRename(activeTimetableId)}
-                        className="bg-success-surface text-success-foreground p-2 rounded-xl border border-border-ink hover:bg-green-500/30 relative hit-expand touch-press"
+                        className="bg-success-surface text-success-foreground p-2 rounded-xl border border-border-ink hover:bg-success-surface relative hit-expand touch-press"
                       >
                         <Check className="w-4 h-4" />
                       </button>
@@ -3846,7 +3846,7 @@ export default function FFCSTimetableTab({
                           <button
                             type="button"
                             onClick={() => submitSheetRename(t.id)}
-                            className="shrink-0 bg-success-surface text-success-foreground p-1.5 rounded-lg border border-border-ink hover:bg-green-500/30 relative hit-expand touch-press"
+                            className="shrink-0 bg-success-surface text-success-foreground p-1.5 rounded-lg border border-border-ink hover:bg-success-surface relative hit-expand touch-press"
                             title="Save name"
                             aria-label="Save name"
                           >

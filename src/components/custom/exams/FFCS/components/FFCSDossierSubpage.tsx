@@ -707,14 +707,14 @@ export default function FFCSDossierSubpage({
 
                 const badgeColor = isGreen
                   ? isLightMode
-                    ? "bg-success-surface text-emerald-800 border-border-ink"
+                    ? "bg-success-surface text-success-foreground border-border-ink"
                     : "bg-success-surface text-success-foreground border-border-ink"
                   : isAmber
                     ? isLightMode
-                      ? "bg-warning-surface text-amber-800 border-border-ink"
+                      ? "bg-warning-surface text-warning-foreground border-border-ink"
                       : "bg-warning-surface text-warning-foreground border-border-ink"
                     : isLightMode
-                      ? "bg-danger-surface text-rose-800 border-border-ink"
+                      ? "bg-danger-surface text-danger-foreground border-border-ink"
                       : "bg-danger-surface text-danger-foreground border-border-ink";
 
                 const initials = f.name
@@ -807,7 +807,7 @@ export default function FFCSDossierSubpage({
                               key={item.text}
                               className={`text-xs font-semibold px-1.5 py-0.5 rounded border ${
                                 isLightMode
-                                  ? "bg-success-surface text-emerald-800 border-border-ink"
+                                  ? "bg-success-surface text-success-foreground border-border-ink"
                                   : "bg-success-surface text-success-foreground border-border-ink"
                               }`}
                             >
@@ -819,7 +819,7 @@ export default function FFCSDossierSubpage({
                               key={item.text}
                               className={`text-xs font-semibold px-1.5 py-0.5 rounded border ${
                                 isLightMode
-                                  ? "bg-danger-surface text-rose-800 border-border-ink"
+                                  ? "bg-danger-surface text-danger-foreground border-border-ink"
                                   : "bg-danger-surface text-danger-foreground border-border-ink"
                               }`}
                             >
@@ -943,10 +943,10 @@ export default function FFCSDossierSubpage({
                                   className={`text-xs font-bold px-1.5 py-0.5 rounded border shrink-0 ${
                                     rev.wPct >= 70
                                       ? isLightMode
-                                        ? "bg-success-surface text-emerald-800 border-border-ink"
+                                        ? "bg-success-surface text-success-foreground border-border-ink"
                                         : "bg-success-surface text-success-foreground border-border-ink"
                                       : isLightMode
-                                        ? "bg-warning-surface text-amber-800 border-border-ink"
+                                        ? "bg-warning-surface text-warning-foreground border-border-ink"
                                         : "bg-warning-surface text-warning-foreground border-border-ink"
                                   }`}
                                 >

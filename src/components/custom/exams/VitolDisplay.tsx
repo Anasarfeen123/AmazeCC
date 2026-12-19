@@ -102,9 +102,9 @@ export default function vitolDisplay({ vitolData, handleFetchVitol, setVitolData
                 <span
                   className={`px-3 py-1 rounded-[10px] text-xs ${
                     item.done
-                      ? "bg-green-200 text-green-800"
+                      ? "bg-success-surface text-success-foreground"
                       : isOverdue
-                        ? "bg-red-200 text-red-800"
+                        ? "bg-danger-surface text-danger-foreground"
                         : "bg-yellow-200 text-yellow-800"
                   } min-h-9`}
                 >

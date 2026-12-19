@@ -93,8 +93,8 @@ export default function BugRecordingFloatingBar() {
       <div className="flex items-center gap-2.5 sm:gap-3 px-3.5 py-1.5 sm:py-2 rounded-[10px] bg-background text-white border border-border-ink shadow-brutal-sm min-h-9">
         <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-danger-foreground shrink-0">
           <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-coral opacity-75" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-coral" />
           </span>
           <span>REC {formatElapsed(elapsed)}</span>
         </span>

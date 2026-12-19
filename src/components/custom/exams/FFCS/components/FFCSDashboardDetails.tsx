@@ -210,7 +210,7 @@ export function ClashDetails({
           {blockedSlotClashes.map(({ course, slot }) => (
             <section
               key={`${course.id}-${slot}`}
-              className="flex items-center gap-2 rounded-xl border border-border-ink bg-amber-500/[0.03] p-3"
+              className="flex items-center gap-2 rounded-xl border border-border-ink bg-ochre/[0.03] p-3"
             >
               <FacultyAvatar employeeId={course.employeeId} name={course.faculty} size="sm" />
               <div className="min-w-0 flex-1">

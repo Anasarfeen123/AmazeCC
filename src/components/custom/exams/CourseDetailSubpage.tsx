@@ -2023,7 +2023,7 @@ export default function CourseDetailSubpage({
                 return (
                   <div key={i} className={LIST_ROW}>
                     <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${ATT_DOT[st] ?? "bg-amber-500"}`} />
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${ATT_DOT[st] ?? "bg-ochre"}`} />
                       <span className="min-w-0">
                         <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">
                           {h.date}
@@ -2959,7 +2959,7 @@ export default function CourseDetailSubpage({
                                 )}
 
                                 {facultyReply && (
-                                  <div className="p-3 rounded-xl bg-success-surface border border-border-ink text-emerald-950 dark:text-emerald-200 space-y-1">
+                                  <div className="p-3 rounded-xl bg-success-surface border border-border-ink text-success-foreground dark:text-success-foreground space-y-1">
                                     <span className="font-label text-xs font-bold text-success-foreground block">
                                       Faculty Response / Action Taken
                                     </span>

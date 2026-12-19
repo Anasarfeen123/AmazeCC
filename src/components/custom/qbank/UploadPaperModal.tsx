@@ -100,7 +100,7 @@ export default function UploadPaperModal({
     >
       {success ? (
         <div className="py-8 text-center flex flex-col items-center">
-          <div className="w-16 h-16 bg-green-100 text-success-foreground rounded-full flex items-center justify-center mb-4">
+          <div className="w-16 h-16 bg-success-surface text-success-foreground rounded-full flex items-center justify-center mb-4">
             <UploadCloud className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-bold font-outfit text-foreground leading-[1.3] text-balance mb-2">

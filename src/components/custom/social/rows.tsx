@@ -35,7 +35,7 @@ function StatusDot({ freeNow, known }: { freeNow: boolean; known: boolean }) {
       aria-label={known ? (freeNow ? "Free right now" : "In class right now") : "Status unknown"}
       title={known ? (freeNow ? "Free right now" : "In class right now") : "Status unknown"}
       className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
-        !known ? "bg-surface-tertiary " : freeNow ? "bg-emerald-500" : "bg-amber-500"
+        !known ? "bg-surface-tertiary " : freeNow ? "bg-mint" : "bg-ochre"
       }`}
     />
   );
@@ -133,7 +133,7 @@ export function PairRow({
       <Avatar name={name} tone={visibility === "full" ? "emerald" : "indigo"}>
         <span
           className={`w-3.5 h-3.5 rounded-full border-2 border-white ${
-            visibility === "full" ? "bg-emerald-500" : "bg-surface-tertiary "
+            visibility === "full" ? "bg-mint" : "bg-surface-tertiary "
           }`}
         />
       </Avatar>
@@ -151,7 +151,7 @@ export function PairRow({
         disabled={busy}
         title="End this pairing"
         aria-label={`End pairing with ${name}`}
-        className="p-2 rounded-xl bg-surface-secondary hover:bg-danger-surface dark:hover:bg-red-950/40 border-2 border-border-ink text-text-primary hover:text-danger-foreground dark:hover:text-danger-foreground transition-all cursor-pointer shadow-2xs shrink-0 disabled:opacity-50"
+        className="p-2 rounded-xl bg-surface-secondary hover:bg-danger-surface dark:hover:bg-danger-surface border-2 border-border-ink text-text-primary hover:text-danger-foreground dark:hover:text-danger-foreground transition-all cursor-pointer shadow-2xs shrink-0 disabled:opacity-50"
       >
         <Trash2 className="w-3.5 h-3.5" />
       </button>
@@ -179,7 +179,7 @@ export function FreeNowRow({
   return (
     <button type="button" onClick={onOpen} className={`${LIST_ROW} cursor-pointer`}>
       <Avatar name={peer.name} tone="emerald">
-        <span className="w-3.5 h-3.5 rounded-full border-2 border-white bg-emerald-500" />
+        <span className="w-3.5 h-3.5 rounded-full border-2 border-white bg-mint" />
       </Avatar>
       <ListRowText
         title={peer.name}
@@ -272,7 +272,7 @@ export function GroupRow({
           onClick={onDelete}
           title="Delete this group"
           aria-label={`Delete group ${name}`}
-          className="p-2 rounded-xl bg-surface-secondary hover:bg-danger-surface dark:hover:bg-red-950/40 border-2 border-border-ink text-text-primary hover:text-danger-foreground dark:hover:text-danger-foreground transition-all cursor-pointer shadow-2xs"
+          className="p-2 rounded-xl bg-surface-secondary hover:bg-danger-surface dark:hover:bg-danger-surface border-2 border-border-ink text-text-primary hover:text-danger-foreground dark:hover:text-danger-foreground transition-all cursor-pointer shadow-2xs"
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>

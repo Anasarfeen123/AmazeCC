@@ -547,7 +547,7 @@ export default function SlotFacultySwapSheet({
                 type="button"
                 onClick={handleRestoreTutorial}
                 title="Show registration strategy guide"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-warning-surface hover:bg-warning-surface active:bg-amber-500/30 text-warning-foreground border border-border-ink text-xs font-semibold transition-all cursor-pointer shadow-sm"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-warning-surface hover:bg-warning-surface active:bg-warning-surface text-warning-foreground border border-border-ink text-xs font-semibold transition-all cursor-pointer shadow-sm"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Guide</span>
@@ -879,7 +879,7 @@ export default function SlotFacultySwapSheet({
                       <div className="shrink-0 flex items-center gap-1.5">
                         {clashes ? (
                           <span
-                            className="text-xs font-semibold px-2 py-0.5 rounded-md bg-red-950/50 text-danger-foreground border border-red-900/30 max-w-[160px] truncate"
+                            className="text-xs font-semibold px-2 py-0.5 rounded-md bg-danger-surface text-danger-foreground border border-border-ink max-w-[160px] truncate"
                             title={clashReason}
                           >
                             Clash

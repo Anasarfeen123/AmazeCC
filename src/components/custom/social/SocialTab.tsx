@@ -408,7 +408,7 @@ export default function SocialTab({ attendanceData, isDemo }: { attendanceData: 
       {syncError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-border-ink bg-warning-surface px-3.5 py-3 text-sm text-amber-800 dark:text-warning-foreground"
+          className="flex items-start gap-2.5 rounded-2xl border border-border-ink bg-warning-surface px-3.5 py-3 text-sm text-warning-foreground dark:text-warning-foreground"
         >
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
           <div className="min-w-0">
@@ -418,7 +418,7 @@ export default function SocialTab({ attendanceData, isDemo }: { attendanceData: 
               <button
                 type="button"
                 onClick={signInInteractive}
-                className="mt-2 rounded-[10px] bg-amber-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-800 dark:bg-amber-300 dark:text-amber-950 dark:hover:bg-amber-200 min-h-9"
+                className="mt-2 rounded-[10px] bg-ochre px-3 py-1.5 text-xs font-bold text-white hover:bg-ochre dark:bg-ochre dark:text-warning-foreground dark:hover:bg-warning-surface min-h-9"
               >
                 Sign in with Amaze ID
               </button>

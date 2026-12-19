@@ -317,12 +317,12 @@ export default function DayDetailSheet({
                       onClick={() => onOpenCourse?.(courseCode)}
                       className={`flex w-full items-center gap-3 py-3 px-4 text-left ${
                         canOpen
-                          ? "transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50 "
+                          ? "transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint "
                           : "cursor-default"
                       }`}
                     >
                       <span
-                        className={cn("w-1.5 h-1.5 rounded-full shrink-0", isLab ? "bg-emerald-500" : "bg-primary")}
+                        className={cn("w-1.5 h-1.5 rounded-full shrink-0", isLab ? "bg-mint" : "bg-primary")}
                       />
                       <div className={TEXT_BLOCK}>
                         <ListRowText
@@ -517,7 +517,7 @@ export default function DayDetailSheet({
                       className={cn(
                         "shrink-0 flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all cursor-pointer active:scale-95",
                         secured
-                          ? "bg-success-surface border-border-ink text-success-foreground dark:border-emerald-800/50 dark:text-success-foreground"
+                          ? "bg-success-surface border-border-ink text-success-foreground dark:border-border-ink dark:text-success-foreground"
                           : "bg-surface border-border-ink text-text-muted hover:bg-surface-secondary",
                       )}
                     >

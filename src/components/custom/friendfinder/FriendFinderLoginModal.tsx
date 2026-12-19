@@ -249,9 +249,9 @@ export default function FriendFinderLoginModal({
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
                     isSubmitting
-                      ? "bg-amber-500 animate-pulse"
+                      ? "bg-ochre animate-pulse"
                       : session.outcome === "success"
-                        ? "bg-emerald-500"
+                        ? "bg-mint"
                         : "bg-primary"
                   }`}
                 />

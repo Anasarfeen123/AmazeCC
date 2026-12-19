@@ -753,7 +753,7 @@ export default function CalendarSubpage({
                 key={item.id}
                 type="button"
                 onClick={() => openDay(item.day)}
-                className="flex w-full items-start gap-3 py-3 px-4 text-left transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50"
+                className="flex w-full items-start gap-3 py-3 px-4 text-left transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint"
               >
                 {/* A dot, not a pill, and on the title's line rather than the
                     row's centre. The pill was the widest thing on the row and

@@ -42,7 +42,7 @@ export function TipDeck({ hints, onDismiss }: { hints: readonly FFCSHint[]; onDi
   const many = hints.length > 1;
   const step = (delta: number) => setIndex((at + delta + hints.length) % hints.length);
   const navButton =
-    "p-1.5 rounded-lg text-muted-foreground hover:text-text-heading hover:bg-surface-secondary/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500";
+    "p-1.5 rounded-lg text-muted-foreground hover:text-text-heading hover:bg-surface-secondary/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre";
 
   return (
     <div

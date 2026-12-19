@@ -42,7 +42,7 @@ function ConfirmRevoke({ name, onYes, onNo }: { name: string; onYes: () => void;
         <button
           type="button"
           onClick={onYes}
-          className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer"
+          className="flex-1 py-2 rounded-xl bg-coral hover:bg-coral text-white font-bold text-xs cursor-pointer"
         >
           End pairing
         </button>

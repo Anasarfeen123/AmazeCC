@@ -814,7 +814,7 @@ export default function CurriculumPage({
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      pct >= 100 ? "bg-emerald-500" : pct > 0 ? "bg-primary" : "bg-surface-tertiary "
+                      pct >= 100 ? "bg-mint" : pct > 0 ? "bg-primary" : "bg-surface-tertiary "
                     }`}
                   />
                   <div className={TEXT_BLOCK}>
@@ -837,7 +837,7 @@ export default function CurriculumPage({
                       {earned.toFixed(1)} earned · {required.toFixed(1)} required
                     </p>
                     <div className="mt-1.5 max-w-[160px]">
-                      <MiniBar pct={pct} tone={pct >= 100 ? "bg-emerald-500" : "bg-primary"} />
+                      <MiniBar pct={pct} tone={pct >= 100 ? "bg-mint" : "bg-primary"} />
                     </div>
                   </div>
                   {baskets.length > 0 && (
@@ -923,7 +923,7 @@ export default function CurriculumPage({
               return (
                 <div key={cat.basketTitle} className={LIST_ROW}>
                   <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${pct >= 100 ? "bg-emerald-500" : "bg-primary"}`}
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${pct >= 100 ? "bg-mint" : "bg-primary"}`}
                   />
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight">
@@ -1100,7 +1100,7 @@ export default function CurriculumPage({
                   onClick={() => toggleIn(setOpenGroups, key)}
                   className={`${LIST_ROW} cursor-pointer`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-mint shrink-0" />
                   <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight flex-1">
                     {type}
                   </p>
@@ -1249,10 +1249,10 @@ export default function CurriculumPage({
 
   const sgpaGap = predictedSgpa - requiredSgpa;
   const verdict = !targetReachable
-    ? { tone: "red", surface: "bg-red-600", badge: "Unreachable" }
+    ? { tone: "red", surface: "bg-coral", badge: "Unreachable" }
     : sgpaGap >= 0
-      ? { tone: "emerald", surface: "bg-emerald-600", badge: "On track" }
-      : { tone: "amber", surface: "bg-amber-600", badge: "Short" };
+      ? { tone: "emerald", surface: "bg-mint", badge: "On track" }
+      : { tone: "amber", surface: "bg-ochre", badge: "Short" };
 
   const blurGrades = isCgpaBlurred ? "crayon-hide" : "";
 

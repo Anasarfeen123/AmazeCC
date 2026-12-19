@@ -174,7 +174,7 @@ function LabFatExamSlot({
       >
         <div className={TEXT_BLOCK}>
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-red-500 text-white shadow-xs shrink-0">
+            <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coral text-white shadow-xs shrink-0">
               Lab FAT
             </span>
             <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-danger-surface text-danger-foreground border border-border-ink shrink-0">

@@ -432,7 +432,7 @@ const OfferingRow: React.FC<{
 
   return (
     <label
-      className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-amber-500/40 ${
+      className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-ochre ${
         isOffChecked ? "bg-warning-surface" : "hover:bg-surface-secondary/60"
       }`}
     >

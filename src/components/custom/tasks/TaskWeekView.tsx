@@ -107,7 +107,7 @@ export default function TaskWeekView({ tasks, onEdit, onNewTask }: TaskWeekViewP
                         key={`${task.id}-${idx}`}
                         {...clickable(() => onEdit(task))}
                         className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all active:scale-[0.99] bg-surface shadow-2xs ${
-                          hasConflict ? "border-border-ink ring-1 ring-amber-500/20" : "border-border-ink"
+                          hasConflict ? "border-border-ink ring-1 ring-ochre" : "border-border-ink"
                         }`}
                       >
                         <div className="flex items-center justify-between text-xs font-bold text-text-muted mb-1">

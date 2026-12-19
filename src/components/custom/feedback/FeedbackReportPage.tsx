@@ -653,7 +653,7 @@ export default function FeedbackReportPage({
           <div className="flex items-center gap-2">
             {isRecordingLive && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] text-xs font-bold bg-danger-surface text-danger-foreground border border-border-ink animate-pulse min-h-9">
-                <span className="w-2 h-2 rounded-full bg-rose-500" />
+                <span className="w-2 h-2 rounded-full bg-coral" />
                 DOM Recording Active
               </span>
             )}
@@ -1544,8 +1544,8 @@ export default function FeedbackReportPage({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="relative flex h-2.5 w-2.5">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-coral opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-coral" />
                         </span>
                         <span className="text-xs font-bold text-danger-foreground">
                           Recording In Progress — Freely Navigate AmazeCC
@@ -1607,7 +1607,7 @@ export default function FeedbackReportPage({
                       onClick={startReproductionRecording}
                       className="w-full sm:w-auto px-4 py-2 rounded-xl bg-surface-tertiary hover:bg-border-muted border border-border-muted text-xs font-bold text-text-primary flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
                     >
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-coral animate-pulse" />
                       <span>Start recording</span>
                     </button>
                   </div>
@@ -1880,7 +1880,7 @@ export default function FeedbackReportPage({
           <div className="p-4 rounded-2xl border border-border-muted bg-surface dark:bg-surface-secondary space-y-1">
             <span className="text-xs font-bold uppercase text-text-muted font-outfit">Identity Verification</span>
             <div className="font-semibold text-xs text-text-primary flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${isIdentityVerified ? "bg-emerald-500" : "bg-primary"}`} />
+              <span className={`w-2 h-2 rounded-full ${isIdentityVerified ? "bg-mint" : "bg-primary"}`} />
               <span>{isIdentityVerified ? "Verified account" : "Device session"}</span>
             </div>
           </div>
@@ -1888,7 +1888,7 @@ export default function FeedbackReportPage({
             <span className="text-xs font-bold uppercase text-text-muted font-outfit">Session Recorder</span>
             <div className="font-semibold text-xs text-text-primary flex items-center gap-1.5">
               <span
-                className={`w-2 h-2 rounded-full ${isRecordingLive ? "bg-rose-500 animate-pulse" : "bg-border-muted"}`}
+                className={`w-2 h-2 rounded-full ${isRecordingLive ? "bg-coral animate-pulse" : "bg-border-muted"}`}
               />
               <span>{isRecordingLive ? "Recording Active" : "On-Demand Standby"}</span>
             </div>

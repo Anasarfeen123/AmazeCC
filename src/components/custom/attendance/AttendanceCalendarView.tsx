@@ -102,29 +102,29 @@ export default function AttendanceCalendarView({
       if (status === "valid od")
         return {
           bg: "bg-success-surface",
-          dot: "bg-emerald-500",
+          dot: "bg-mint",
         };
-      if (status === "wasted od") return { bg: "bg-danger-surface", dot: "bg-red-500" };
+      if (status === "wasted od") return { bg: "bg-danger-surface", dot: "bg-coral" };
       if (status === "partial wasted od")
         return {
           bg: "bg-warning-surface",
-          dot: "bg-amber-500",
+          dot: "bg-ochre",
         };
       return { bg: "", dot: "" };
     }
     if (status === "present")
       return {
         bg: "bg-success-surface",
-        dot: "bg-emerald-500",
+        dot: "bg-mint",
       };
-    if (status === "absent") return { bg: "bg-danger-surface", dot: "bg-red-500" };
-    if (status === "on duty" || status === "partial od") return { bg: "bg-warning-surface", dot: "bg-amber-500" };
+    if (status === "absent") return { bg: "bg-danger-surface", dot: "bg-coral" };
+    if (status === "on duty" || status === "partial od") return { bg: "bg-warning-surface", dot: "bg-ochre" };
     if (status && status.includes("half-day"))
       return {
         bg: "bg-orange-500/15 dark:bg-orange-500/15",
         dot: "bg-orange-500",
       };
-    if (status === "partially absent") return { bg: "bg-danger-surface", dot: "bg-rose-500" };
+    if (status === "partially absent") return { bg: "bg-danger-surface", dot: "bg-coral" };
     return { bg: "", dot: "" };
   };
 
@@ -310,22 +310,22 @@ export default function AttendanceCalendarView({
 
                 if (isODTracker) {
                   if (status === "valid od") {
-                    bgClass = "bg-emerald-50/50 dark:bg-success-surface";
-                    dotColor = "bg-emerald-500";
+                    bgClass = "bg-success-surface dark:bg-success-surface";
+                    dotColor = "bg-mint";
                   } else if (status === "wasted od") {
-                    bgClass = "bg-red-50/50 dark:bg-danger-surface";
-                    dotColor = "bg-red-500";
+                    bgClass = "bg-danger-surface dark:bg-danger-surface";
+                    dotColor = "bg-coral";
                   } else if (status === "partial wasted od") {
-                    bgClass = "bg-amber-50/50 dark:bg-warning-surface";
-                    dotColor = "bg-amber-500";
+                    bgClass = "bg-warning-surface dark:bg-warning-surface";
+                    dotColor = "bg-ochre";
                   }
                 } else {
                   if (status === "present") {
-                    bgClass = "bg-emerald-50/50 dark:bg-success-surface";
-                    dotColor = "bg-emerald-500";
+                    bgClass = "bg-success-surface dark:bg-success-surface";
+                    dotColor = "bg-mint";
                   } else if (status === "absent") {
-                    bgClass = "bg-red-50/50 dark:bg-danger-surface";
-                    dotColor = "bg-red-500";
+                    bgClass = "bg-danger-surface dark:bg-danger-surface";
+                    dotColor = "bg-coral";
                   } else if (status === "on duty" || status === "partial od") {
                     bgClass = "bg-yellow-50/50 dark:bg-warning-surface";
                     dotColor = "bg-yellow-500";
@@ -333,8 +333,8 @@ export default function AttendanceCalendarView({
                     bgClass = "bg-orange-50/50  dark:bg-orange-500/10";
                     dotColor = "bg-orange-500";
                   } else if (status === "partially absent") {
-                    bgClass = "bg-rose-50/50 dark:bg-danger-surface";
-                    dotColor = "bg-rose-500";
+                    bgClass = "bg-danger-surface dark:bg-danger-surface";
+                    dotColor = "bg-coral";
                   }
                 }
 
@@ -402,7 +402,7 @@ export default function AttendanceCalendarView({
                             }}
                             className={`relative hit-expand flex items-center justify-center gap-1 p-1 sm:px-2 sm:py-1 rounded-md border text-xs sm:text-xs font-semibold transition-all shrink-0 mt-auto ${
                               hasNotes
-                                ? "bg-success-surface border border-border-ink text-success-foreground dark:border-emerald-800/50 dark:text-success-foreground"
+                                ? "bg-success-surface border border-border-ink text-success-foreground dark:border-border-ink dark:text-success-foreground"
                                 : "bg-surface border border-border-ink text-text-muted hover:bg-surface-secondary "
                             }`}
                           >

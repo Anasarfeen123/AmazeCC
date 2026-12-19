@@ -125,9 +125,9 @@ export default function MoodleDisplay({ moodleData, handleFetchMoodle, setMoodle
                 <span
                   className={`px-3 py-1 rounded-[10px] text-xs ${
                     item.done
-                      ? "bg-green-200 text-green-800"
+                      ? "bg-success-surface text-success-foreground"
                       : isOverdue
-                        ? "bg-red-200 text-red-800"
+                        ? "bg-danger-surface text-danger-foreground"
                         : "bg-yellow-200 text-yellow-800"
                   } min-h-9`}
                 >
@@ -170,7 +170,7 @@ export default function MoodleDisplay({ moodleData, handleFetchMoodle, setMoodle
       <div className="mt-6 flex items-center justify-center gap-3 text-sm text-text-primary">
         <button
           onClick={LogOutMoodle}
-          className="w-full max-w-md px-4 py-2 rounded-lg font-medium flex items-center justify-center bg-red-600 hover:bg-red-700 text-white transition-colors"
+          className="w-full max-w-md px-4 py-2 rounded-lg font-medium flex items-center justify-center bg-coral hover:bg-coral text-white transition-colors"
         >
           <LogOut className="w-4 h-4 mr-1" />
           Log Out Moodle

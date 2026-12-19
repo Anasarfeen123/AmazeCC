@@ -128,7 +128,7 @@ export default function AutoBlockingCard({
               >
                 <span>{d.name}</span>
                 {blockedInDay > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-md bg-rose-500/30 text-danger-foreground text-xs font-mono">
+                  <span className="px-1.5 py-0.2 rounded-md bg-danger-surface text-danger-foreground text-xs font-mono">
                     {blockedInDay}
                   </span>
                 )}

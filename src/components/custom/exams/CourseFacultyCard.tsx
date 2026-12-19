@@ -190,7 +190,7 @@ export default function CourseFacultyCard({
           type="button"
           onClick={() => onOpenFacultyReview?.({ name: cleanName, employeeId: effectiveEmpId, courseCode })}
           disabled={!cleanName || !onOpenFacultyReview}
-          className="min-h-[44px] h-11 sm:h-12 w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-warning-surface hover:bg-warning-surface active:bg-amber-500/25 text-warning-foreground border border-border-ink shadow-2xs transition-all duration-100 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed select-none touch-manipulation"
+          className="min-h-[44px] h-11 sm:h-12 w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-warning-surface hover:bg-warning-surface active:bg-warning-surface text-warning-foreground border border-border-ink shadow-2xs transition-all duration-100 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed select-none touch-manipulation"
           title="View Vitfac student ratings and reviews"
         >
           <Star className="w-4 h-4 fill-current text-warning-foreground shrink-0" />

@@ -792,7 +792,7 @@ function ConfirmSheet({
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-coral hover:bg-coral text-white text-xs font-bold shadow-xs cursor-pointer"
           >
             {confirmIcon}
             {confirmLabel}

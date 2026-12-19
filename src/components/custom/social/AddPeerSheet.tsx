@@ -294,7 +294,7 @@ export default function AddPeerSheet({
                 <button
                   type="button"
                   onClick={signInInteractive}
-                  className="mt-2 rounded-[10px] bg-red-600 px-3 py-1.5 text-white hover:bg-red-700 dark:bg-red-300 dark:text-red-950 dark:hover:bg-red-200 min-h-9"
+                  className="mt-2 rounded-[10px] bg-coral px-3 py-1.5 text-white hover:bg-coral dark:bg-coral dark:text-danger-foreground dark:hover:bg-danger-surface min-h-9"
                 >
                   Sign in with Amaze ID
                 </button>

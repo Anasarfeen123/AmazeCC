@@ -258,9 +258,9 @@ export default function ScannerEditor({
   if (!mounted || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex flex-col bg-zinc-950 text-white select-none overflow-hidden touch-none h-[100dvh] w-screen">
+    <div className="fixed inset-0 z-[100] flex flex-col bg-text-muted text-white select-none overflow-hidden touch-none h-[100dvh] w-screen">
       {/* ── Top Bar ── */}
-      <div className="shrink-0 flex items-center justify-between px-4 py-2.5 bg-zinc-900/95 border-b border-white/10 z-20">
+      <div className="shrink-0 flex items-center justify-between px-4 py-2.5 bg-text-muted border-b border-white/10 z-20">
         <button
           type="button"
           onClick={onRetake}
@@ -315,7 +315,7 @@ export default function ScannerEditor({
       {/* ── Center Stage (Interactive Crop Canvas with Exact Aspect-Ratio Mapping) ── */}
       <div
         ref={stageRef}
-        className="relative flex-1 min-h-0 w-full flex items-center justify-center p-3 sm:p-6 overflow-hidden bg-zinc-950"
+        className="relative flex-1 min-h-0 w-full flex items-center justify-center p-3 sm:p-6 overflow-hidden bg-text-muted"
       >
         <div
           ref={wrapRef}
@@ -397,7 +397,7 @@ export default function ScannerEditor({
           {/* Precision Magnifying Loupe while dragging */}
           {activeCorner && wrapRef.current && (
             <div
-              className={`pointer-events-none absolute z-30 flex h-26 w-26 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full border-2 border-white shadow-[0_12px_36px_rgba(0,0,0,0.85)] ring-4 ring-border-ink bg-zinc-950 ${
+              className={`pointer-events-none absolute z-30 flex h-26 w-26 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full border-2 border-white shadow-[0_12px_36px_rgba(0,0,0,0.85)] ring-4 ring-border-ink bg-text-muted ${
                 flipLoupeBelow ? "translate-y-6" : "-translate-y-28"
               }`}
               style={{
@@ -431,7 +431,7 @@ export default function ScannerEditor({
       </div>
 
       {/* ── Bottom Controls ── */}
-      <div className="shrink-0 bg-zinc-900/95 border-t border-white/10 px-4 pt-3 pb-6 sm:pb-4 space-y-3 z-20">
+      <div className="shrink-0 bg-text-muted border-t border-white/10 px-4 pt-3 pb-6 sm:pb-4 space-y-3 z-20">
         {/* Row 1: Cleanup Enhancement Modes */}
         <div className="flex items-center justify-center gap-1.5 sm:gap-2">
           {CLEANUP_OPTIONS.map((opt) => {

@@ -184,7 +184,7 @@ export default function ModernHorizontalTimetableGrid({
                             <span className="text-[12px] font-bold text-warning-foreground leading-tight tracking-widest drop-shadow-xs">
                               H
                             </span>
-                            <div className="w-4 h-[1px] bg-amber-500/30 dark:bg-amber-500/40 my-2" />
+                            <div className="w-4 h-[1px] bg-warning-surface dark:bg-warning-surface my-2" />
                             <span className="text-xs font-bold text-warning-foreground leading-tight">1:20</span>
                             <span className="text-[7px] text-warning-foreground leading-tight">-</span>
                             <span className="text-xs font-bold text-warning-foreground leading-tight">2:00</span>
@@ -259,7 +259,7 @@ export default function ModernHorizontalTimetableGrid({
                             "h-[44px] p-1 rounded-md flex flex-col items-center justify-center relative transition-all duration-200 border border-border-ink",
                             "bg-[repeating-linear-gradient(45deg,transparent,transparent_3px,rgba(239,68,68,0.12)_3px,rgba(239,68,68,0.12)_6px)] dark:bg-[repeating-linear-gradient(45deg,transparent,transparent_3px,rgba(239,68,68,0.25)_3px,rgba(239,68,68,0.25)_6px)]",
                             "bg-danger-surface text-danger-foreground shadow-inner",
-                            onToggleBlockSlot && "cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/40",
+                            onToggleBlockSlot && "cursor-pointer hover:bg-danger-surface dark:hover:bg-danger-surface",
                           )}
                         >
                           <span className="text-xs font-bold tracking-wide">Blocked</span>

@@ -757,7 +757,7 @@ export default function OverallAttendancePredictor({
                                     <span
                                       className={`flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-xl border ${
                                         skipped
-                                          ? "border-border-ink bg-amber-500 text-white"
+                                          ? "border-border-ink bg-ochre text-white"
                                           : "border-border-muted bg-surface-secondary"
                                       }`}
                                     >

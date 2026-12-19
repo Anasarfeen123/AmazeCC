@@ -263,7 +263,7 @@ export default function FacultyReviewSheet({
 
             {/* Progress split bar */}
             <div className="w-full h-2.5 rounded-full bg-danger-surface overflow-hidden flex">
-              <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${wPct}%` }} />
+              <div className="h-full bg-mint transition-all duration-500" style={{ width: `${wPct}%` }} />
             </div>
           </div>
 

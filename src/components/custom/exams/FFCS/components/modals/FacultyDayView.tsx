@@ -105,14 +105,14 @@ export default function FacultyDayView({ courses, periods }: FacultyScheduleProp
               role="tab"
               aria-selected={on}
               onClick={() => setDay(d.id)}
-              className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[8px] border text-[11px] font-semibold transition-colors ${
+              className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[8px] border text-xs font-semibold transition-colors ${
                 on
                   ? "border-border-ink bg-text-primary text-background"
                   : "border-border-muted bg-surface text-text-heading hover:bg-surface-secondary"
               }`}
             >
               {d.short}
-              <span className={`text-[10px] font-normal ${on ? "opacity-80" : "text-text-muted"}`}>
+              <span className={`text-xs font-normal ${on ? "opacity-80" : "text-text-muted"}`}>
                 {count ? `${count} class${count === 1 ? "" : "es"}` : "Free"}
               </span>
             </button>
@@ -131,7 +131,7 @@ export default function FacultyDayView({ courses, periods }: FacultyScheduleProp
               key={`${e.course.id}-${e.start}-${i}`}
               className="flex items-center gap-2 rounded-[10px] border border-border-muted bg-surface px-2.5 py-2"
             >
-              <div className="w-[3.75rem] shrink-0 text-[11px] font-bold leading-tight tabular-nums text-text-heading sm:w-[4.5rem] sm:text-xs">
+              <div className="w-[3.75rem] shrink-0 text-xs font-bold leading-tight tabular-nums text-text-heading sm:w-[4.5rem] sm:text-xs">
                 <Clock className="mb-0.5 h-3 w-3 text-primary" aria-hidden />
                 {clock(e.start)}–{clock(e.end)}
               </div>

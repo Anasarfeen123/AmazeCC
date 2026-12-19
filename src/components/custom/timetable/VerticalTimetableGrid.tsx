@@ -291,10 +291,10 @@ export default function VerticalTimetableGrid({
       onClick: () => handleTap(cell),
       tileClassName: cn(
         cell.kind === "blocked" &&
-          "border-border-ink bg-[repeating-linear-gradient(45deg,transparent,transparent_2px,rgba(239,68,68,0.3)_2px,rgba(239,68,68,0.3)_4px)] bg-red-950/40 text-red-200 shadow-inner",
+          "border-border-ink bg-[repeating-linear-gradient(45deg,transparent,transparent_2px,rgba(239,68,68,0.3)_2px,rgba(239,68,68,0.3)_4px)] bg-danger-surface text-danger-foreground shadow-inner",
         cell.kind !== "blocked" &&
           cell.partiallyBlocked &&
-          "border-border-ink bg-[repeating-linear-gradient(45deg,transparent,transparent_2px,rgba(245,158,11,0.15)_2px,rgba(245,158,11,0.15)_4px)] bg-amber-950/20 text-amber-200 shadow-inner",
+          "border-border-ink bg-[repeating-linear-gradient(45deg,transparent,transparent_2px,rgba(245,158,11,0.15)_2px,rgba(245,158,11,0.15)_4px)] bg-warning-surface text-warning-foreground shadow-inner",
         cell.kind === "course" &&
           cell.course &&
           cn(courseColorClass(cell.course.color), "border-2 border-obsidian shadow-brutal-sm"),
@@ -302,7 +302,7 @@ export default function VerticalTimetableGrid({
         cell.kind === "empty" &&
           cn(
             "border-dashed border-border-muted bg-surface-secondary/60 text-text-muted",
-            isToday && "border-border-ink bg-amber-50/60 dark:border-border-ink dark:bg-warning-surface",
+            isToday && "border-border-ink bg-warning-surface dark:border-border-ink dark:bg-warning-surface",
           ),
       ),
     };
@@ -327,7 +327,7 @@ export default function VerticalTimetableGrid({
           class
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] border-2 border-border-ink bg-red-500/30" />
+          <span className="h-2.5 w-2.5 rounded-[3px] border-2 border-border-ink bg-danger-surface" />
           blocked
         </span>
         {today && grid.days.some((d) => d.id.toLowerCase() === today) && (

@@ -521,7 +521,7 @@ function Notice({
   const palette =
     tone === "red"
       ? "border-border-ink bg-danger-surface text-danger-foreground"
-      : "border-border-ink bg-warning-surface text-amber-800 dark:text-amber-200";
+      : "border-border-ink bg-warning-surface text-warning-foreground dark:text-warning-foreground";
   return (
     <div
       role="alert"
@@ -1202,7 +1202,7 @@ export default function FriendFinderTab({
               onBlur={() => setConfirmingRemove(false)}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                 confirmingRemove
-                  ? "!bg-red-500 !text-white hover:!bg-red-600 shadow-sm"
+                  ? "!bg-coral !text-white hover:!bg-coral shadow-sm"
                   : "!bg-danger-surface !text-danger-foreground dark:!text-danger-foreground hover:!bg-danger-surface border border-border-ink"
               }`}
             >
@@ -1229,7 +1229,7 @@ export default function FriendFinderTab({
               onBlur={() => setConfirmingLogout(false)}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                 confirmingLogout
-                  ? "!bg-rose-600 !text-white hover:!bg-rose-700 shadow-sm"
+                  ? "!bg-coral !text-white hover:!bg-coral shadow-sm"
                   : "bg-surface-secondary hover:bg-surface-tertiary text-text-primary border border-border-subtle"
               }`}
             >

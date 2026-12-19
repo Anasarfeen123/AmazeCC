@@ -2049,7 +2049,7 @@ export default function SimplifiedMobileHome({
                         aria-pressed={isSelected}
                         aria-current={item.isToday ? "date" : undefined}
                         className={cn(
-                          "relative flex w-full max-w-[56px] md:max-w-none min-w-0 h-[70px] md:h-[76px] justify-self-center cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 px-0.5",
+                          "relative flex w-full max-w-[56px] md:max-w-none min-w-0 h-[64px] md:h-[72px] justify-self-center cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 px-0.5",
                           "transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none",
                           isSelected
                             ? "border-border-ink bg-teal text-cream shadow-brutal-sm"
@@ -2073,35 +2073,26 @@ export default function SimplifiedMobileHome({
                         <span className="font-display text-[22px] sm:text-2xl md:text-[28px] font-bold leading-none tabular-nums">
                           {item.dayNumber}
                         </span>
-                        {/* One fixed-height line: dots for classes, a word otherwise. */}
-                        <span className="flex h-3 items-center justify-center" aria-hidden>
-                          {examDay ? (
-                            <span className="rounded-[3px] bg-coral px-0.5 font-mono text-xs font-bold uppercase leading-none text-obsidian">
-                              Exam
-                            </span>
-                          ) : count > 0 ? (
-                            <span className="flex max-w-full items-center gap-0.5">
-                              {Array.from({ length: Math.min(count, 5) }).map((_, k) => (
-                                <span
-                                  key={k}
-                                  className={cn(
-                                    "h-[5px] w-[5px] rounded-full",
-                                    isSelected ? "bg-ochre" : "bg-current opacity-70",
-                                  )}
-                                />
-                              ))}
-                            </span>
-                          ) : (
-                            <span
-                              className={cn(
-                                "font-mono text-xs font-semibold uppercase leading-none",
-                                holiday && !isSelected ? "text-success-foreground" : "",
-                              )}
-                            >
-                              {holiday ? "Off" : item.dayType === "semiholiday" ? "Half" : "—"}
-                            </span>
-                          )}
-                        </span>
+                        {/* No per-class dots (feedback: too much info). Only days
+                            that differ get a word: Exam, Off, Half. */}
+                        {examDay ? (
+                          <span
+                            aria-hidden
+                            className="rounded-[3px] bg-coral px-0.5 font-mono text-xs font-bold uppercase leading-none text-obsidian"
+                          >
+                            Exam
+                          </span>
+                        ) : holiday || item.dayType === "semiholiday" ? (
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "font-mono text-xs font-semibold uppercase leading-none",
+                              holiday && !isSelected ? "text-success-foreground" : "",
+                            )}
+                          >
+                            {holiday ? "Off" : "Half"}
+                          </span>
+                        ) : null}
                         {/* Today: a small ochre bar along the top edge. */}
                         {item.isToday ? (
                           <span

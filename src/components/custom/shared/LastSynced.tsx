@@ -13,6 +13,7 @@ import {
   subscribeSyncTimes,
 } from "@/lib/syncTimes";
 import { getOpMeta } from "@/lib/sync-engine/operation-registry";
+import { friendlyErrorMessage } from "@/lib/sync-engine/errors";
 
 const EMPTY = {};
 
@@ -54,7 +55,7 @@ export default function LastSynced({ ops, className = "" }: { ops: readonly stri
     return (
       <p
         className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-medium text-danger-foreground ${className}`.trim()}
-        title={failure.message}
+        title={friendlyErrorMessage(failure.message)}
       >
         <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>

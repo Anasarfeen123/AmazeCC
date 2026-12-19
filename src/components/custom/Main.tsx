@@ -72,6 +72,7 @@ import { hasStoredVtopCredentials } from "./app/readBootstrapSnapshot";
 import GameSheet from "@/components/custom/games/GameSheet";
 import ConnectionBanner from "./shared/ConnectionBanner";
 import { ACTION_SHORTCUTS, isMacPlatform, NAV_SHORTCUTS } from "@/lib/shortcuts";
+import { friendlyErrorMessage } from "@/lib/sync-engine/errors";
 
 interface MainProps {
   initialIntent?: "login" | "demo";
@@ -362,7 +363,10 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
       // modal can pop up behind the hero that deliberately suppressed it.
       const failure = [...getSyncSessionSnapshot().lines].reverse().find((line) => line.status === "error");
       setLoginError(
-        failure?.text ?? (err instanceof Error && err.message ? err.message : "Sign-in failed. Please try again."),
+        failure?.text ??
+          (err instanceof Error && err.message
+            ? friendlyErrorMessage(err.message)
+            : "Sign-in failed. Please try again."),
       );
       if (isSyncSessionOpen()) dismissSyncSession();
       return false;

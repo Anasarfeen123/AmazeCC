@@ -297,7 +297,7 @@ const AppLibraryPortal = memo(
 
         {/* Moved up from the very bottom of the sheet (critique #25). */}
         {!librarySearchQuery && (
-          <details className="group/pins mb-4 rounded-[12px] border-2 border-border-muted bg-surface-secondary px-4 py-1">
+          <details className="group/pins mb-4 rounded-[12px] border border-border-muted bg-surface-secondary px-4 py-1">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
               <span className="font-label text-xs font-bold text-text-heading">Bottom bar shortcuts</span>
               <span className="flex items-center gap-2 font-label text-xs font-bold text-text-muted">

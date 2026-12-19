@@ -5,6 +5,9 @@ import { formatSemesterName } from "@/lib/formatSemesterName";
 import { lastInstructionalDay, type ExamPaper, type SemesterDay } from "@/lib/ics";
 import { CalendarExportSheet, ShareImageSheet } from "./TimetableExportSheets";
 import HomeShortcuts from "./HomeShortcuts";
+import ExamWeekCard from "./ExamWeekCard";
+import { examWeek, planStudyTasks } from "@/lib/examPrep";
+import { createTask } from "@/lib/tasksStorage";
 import { isMacPlatform } from "@/lib/shortcuts";
 import { courseDisplayName } from "./courseDisplayName";
 import PullToRefresh from "../shared/PullToRefresh";
@@ -396,7 +399,7 @@ export default function SimplifiedMobileHome({
   setODhoursIsOpen,
 }: SimplifiedMobileHomeProps) {
   const [isSpinning, setIsSpinning] = useState(false);
-  const [tasks] = useAtom(tasksAtom);
+  const [tasks, setTasks] = useAtom(tasksAtom);
   const setIsFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
   const setFeedbackCategory = useSetAtom(feedbackModalCategoryAtom);
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
@@ -764,6 +767,17 @@ export default function SimplifiedMobileHome({
     () => scheduleRows.find((row) => classifyExamState(row.date, row.endAt, minuteNow) !== "past") ?? null,
     [scheduleRows, minuteNow],
   );
+
+  // Exam week (backlog #40) and revision tasks (#44).
+  const examWeekInfo = useMemo(() => examWeek(scheduleRows, minuteNow), [scheduleRows, minuteNow]);
+  const studyDrafts = useMemo(
+    () => (examWeekInfo ? planStudyTasks(scheduleRows, tasks, minuteNow) : []),
+    [examWeekInfo, scheduleRows, tasks, minuteNow],
+  );
+  const openTasks = () => {
+    setActiveTab("tools");
+    setActiveToolsSubTab?.("tasks");
+  };
 
   // Next upcoming moodle deadline
   const nextMoodleDeadline = useMemo(() => {
@@ -1768,6 +1782,22 @@ export default function SimplifiedMobileHome({
               />
             ) : null}
 
+            {examWeekInfo ? (
+              <ExamWeekCard
+                week={examWeekInfo}
+                plannable={studyDrafts.length}
+                onAddTasks={() => {
+                  let next = tasks;
+                  for (const draft of studyDrafts) next = createTask(draft);
+                  setTasks(next);
+                }}
+                onOpenTasks={openTasks}
+                onOpenSchedule={() => {
+                  setActiveTab("academics");
+                  setActiveSubTab("schedule");
+                }}
+              />
+            ) : null}
             {nowNextCard ? (
               <div>
                 <button

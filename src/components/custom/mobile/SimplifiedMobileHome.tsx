@@ -260,12 +260,23 @@ function SyncTimestamp({ id }: { id: string }) {
   const age = mins < 1 ? "just now" : `${count} ${unit}${count === 1 ? "" : "s"} ago`;
   const stale = !!at && now.getTime() - at > STALE_AFTER_MS;
   const description = failed
-    ? at ? `Last sync failed; last successful sync ${age}` : "Last sync failed"
+    ? at
+      ? `Last sync failed; last successful sync ${age}`
+      : "Last sync failed"
     : `Last synced ${age}${stale ? "; sync is stale" : ""}`;
   return (
-    <span id={id} className="inline-flex items-center gap-1 whitespace-nowrap font-label text-xs font-semibold normal-case">
+    <span
+      id={id}
+      className="inline-flex items-center gap-1 whitespace-nowrap font-label text-xs font-semibold normal-case"
+    >
       <span className="sr-only">{description}</span>
-      <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-border-ink", failed ? "bg-danger" : stale ? "bg-warning" : "bg-mint")} />
+      <span
+        aria-hidden
+        className={cn(
+          "h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-border-ink",
+          failed ? "bg-danger" : stale ? "bg-warning" : "bg-mint",
+        )}
+      />
       <span aria-hidden>{compact}</span>
     </span>
   );
@@ -819,12 +830,14 @@ export default function SimplifiedMobileHome({
         title: "Courses at Risk",
         headline: `${criticalCount} ${criticalCount === 1 ? "course" : "courses"}`,
         // Allow the supporting line to wrap so the course name remains readable.
-        subline: worstCourse
-          ? <span title={worstCourse.title} aria-label={`Lowest: ${Math.floor(worstCourse.pct)}%, ${worstCourse.title}`}>
-              <span className="block">Lowest: {Math.floor(worstCourse.pct)}%</span>
-              <span className="block line-clamp-2">{courseDisplayName(worstCourse.title)}</span>
-            </span>
-          : "Attend the next classes",
+        subline: worstCourse ? (
+          <span title={worstCourse.title} aria-label={`Lowest: ${Math.floor(worstCourse.pct)}%, ${worstCourse.title}`}>
+            <span className="block">Lowest: {Math.floor(worstCourse.pct)}%</span>
+            <span className="block line-clamp-2">{courseDisplayName(worstCourse.title)}</span>
+          </span>
+        ) : (
+          "Attend the next classes"
+        ),
         badge: "Warning",
         badgeColor: "bg-danger-surface text-danger-foreground border-border-ink !font-label !tracking-normal",
         onClick: () => {
@@ -938,12 +951,12 @@ export default function SimplifiedMobileHome({
       id: "attendance",
       label: "Attendance",
       value:
-        overallAttendance.total > 0
-          ? `${overallAttendance.percentage.toFixed(settings?.decimalValues ? 1 : 0)}%`
-          : "—",
+        overallAttendance.total > 0 ? `${overallAttendance.percentage.toFixed(settings?.decimalValues ? 1 : 0)}%` : "—",
       sub: (
         <span data-private="attendance">
-          <span className="block font-bold text-sm tabular-nums">{overallAttendance.attended}/{overallAttendance.total}</span>
+          <span className="block font-bold text-sm tabular-nums">
+            {overallAttendance.attended}/{overallAttendance.total}
+          </span>
           <span className="block">attended</span>
         </span>
       ),
@@ -1776,8 +1789,16 @@ export default function SimplifiedMobileHome({
                       {courseDisplayName(nowNextCard.title)}
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs">
-                      <span className="inline-flex items-center gap-1 font-semibold tabular-nums"><Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />{nowNextCard.time.replace("-", "–")}</span>
-                      {nowNextCard.room ? <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />{nowNextCard.room}</span> : null}
+                      <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
+                        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        {nowNextCard.time.replace("-", "–")}
+                      </span>
+                      {nowNextCard.room ? (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          {nowNextCard.room}
+                        </span>
+                      ) : null}
                     </span>
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0" aria-hidden />
@@ -1824,7 +1845,10 @@ export default function SimplifiedMobileHome({
                         : undefined
                     }
                     privacyCategory={tile.privacyCategory}
-                    className={cn((tile.id === "attendance" || tile.id === "alerts") && "!p-3 sm:!p-5 !shadow-brutal-sm", tile.onClick && "brutal-press group")}
+                    className={cn(
+                      (tile.id === "attendance" || tile.id === "alerts") && "!p-3 sm:!p-5 !shadow-brutal-sm",
+                      tile.onClick && "brutal-press group",
+                    )}
                   />
                 </div>
               ))}
@@ -1999,7 +2023,7 @@ export default function SimplifiedMobileHome({
                                 ? "border-dashed border-border-muted bg-success-surface text-success-foreground hover:border-border-ink"
                                 : off
                                   ? "border-dashed border-border-muted bg-transparent text-text-muted hover:border-border-ink"
-                                : "border-border-muted bg-surface text-text-primary hover:-translate-y-0.5 hover:border-border-ink",
+                                  : "border-border-muted bg-surface text-text-primary hover:-translate-y-0.5 hover:border-border-ink",
                         )}
                       >
                         <span
@@ -2314,7 +2338,16 @@ export default function SimplifiedMobileHome({
                       <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                       {doneCount} {doneCount === 1 ? "class" : "classes"} done
                     </span>
-                    <span className="inline-flex items-center gap-1 text-text-primary">{showDone ? "Hide" : "Show"}<ChevronDown className={cn("h-4 w-4 transition-transform motion-reduce:transition-none", showDone && "rotate-180")} aria-hidden /></span>
+                    <span className="inline-flex items-center gap-1 text-text-primary">
+                      {showDone ? "Hide" : "Show"}
+                      <ChevronDown
+                        className={cn(
+                          "h-4 w-4 transition-transform motion-reduce:transition-none",
+                          showDone && "rotate-180",
+                        )}
+                        aria-hidden
+                      />
+                    </span>
                   </button>
                 ) : null}
                 {visibleRows.map((row: any, index: number) => {
@@ -2430,12 +2463,33 @@ export default function SimplifiedMobileHome({
                             </div>
 
                             <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-text-muted">
-                              <span className="inline-flex items-center gap-1 font-semibold text-text-primary tabular-nums"><Clock className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden />{String(cls.time).replace("-", "–")}</span>
-                              <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />{cls.slotVenue || "Room TBA"}</span>
-                              {cls.slotName ? <span className="inline-flex items-center gap-1"><DoorOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />{cls.slotName}</span> : null}
+                              <span className="inline-flex items-center gap-1 font-semibold text-text-primary tabular-nums">
+                                <Clock className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden />
+                                {String(cls.time).replace("-", "–")}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                                {cls.slotVenue || "Room TBA"}
+                              </span>
+                              {cls.slotName ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <DoorOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                                  {cls.slotName}
+                                </span>
+                              ) : null}
                               {cls.faculty ? (
-                                <button type="button" onClick={(e) => { e.stopPropagation(); const erp = getFacultyErp(cls); handleOpenFacultySchedule(erp || cls.faculty); }} className="hidden sm:inline-flex max-w-[160px] items-center gap-1 truncate font-semibold hover:text-primary cursor-pointer" title="View faculty timetable schedule">
-                                  <UserSearch className="h-3.5 w-3.5 shrink-0" aria-hidden />{facultyTitleCase(cls.faculty)}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const erp = getFacultyErp(cls);
+                                    handleOpenFacultySchedule(erp || cls.faculty);
+                                  }}
+                                  className="hidden sm:inline-flex max-w-[160px] items-center gap-1 truncate font-semibold hover:text-primary cursor-pointer"
+                                  title="View faculty timetable schedule"
+                                >
+                                  <UserSearch className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                                  {facultyTitleCase(cls.faculty)}
                                 </button>
                               ) : null}
                             </p>
@@ -2565,7 +2619,11 @@ export default function SimplifiedMobileHome({
 
                         {/* Middle Row: Title & Course Meta */}
                         <div>
-                          <h3 className="font-bold text-base text-text-heading leading-snug font-outfit" title={cls.courseTitle} aria-label={cls.courseTitle}>
+                          <h3
+                            className="font-bold text-base text-text-heading leading-snug font-outfit"
+                            title={cls.courseTitle}
+                            aria-label={cls.courseTitle}
+                          >
                             {courseDisplayName(cls.courseTitle)}
                           </h3>
                           <p className="text-xs text-text-muted font-semibold mt-1 flex items-center gap-2 flex-wrap">

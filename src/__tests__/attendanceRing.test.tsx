@@ -10,6 +10,7 @@ describe("attendance meter", () => {
     expect(
       screen.getByRole("meter", { name: "0% of classes attended, target 75%" }).getAttribute("aria-valuenow"),
     ).toBe("0");
+    expect(screen.getByRole("meter").querySelectorAll("circle")[1].getAttribute("stroke-opacity")).toBe("0");
     view.rerender(<StatTile label="Attendance" value="80%" sub="4/5 attended" meter={{ value: 80, target: 75 }} />);
     expect(
       screen.getByRole("meter", { name: "80% of classes attended, target 75%" }).getAttribute("aria-valuenow"),

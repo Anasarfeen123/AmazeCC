@@ -149,7 +149,7 @@ export function StatTile({
             aria-valuemin={0}
             aria-valuemax={100}
             data-private={privacyCategory ?? "all"}
-            className="relative flex h-[72px] w-[72px] min-[380px]:h-20 min-[380px]:w-20 min-[420px]:h-[84px] min-[420px]:w-[84px] shrink-0 items-center justify-center text-teal"
+            className="relative flex h-[68px] w-[68px] min-[380px]:h-[72px] min-[380px]:w-[72px] min-[420px]:h-20 min-[420px]:w-20 shrink-0 items-center justify-center text-teal"
           >
             <svg viewBox="0 0 72 72" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
               <circle cx="36" cy="36" r="31" fill="none" stroke="currentColor" strokeWidth="5" opacity="0.2" />
@@ -160,6 +160,8 @@ export function StatTile({
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="5"
+                strokeLinecap="round"
+                strokeOpacity={meter.value <= 0 ? 0 : 1}
                 pathLength="100"
                 strokeDasharray={`${Math.max(0, Math.min(100, meter.value))} 100`}
               />

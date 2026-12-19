@@ -2019,7 +2019,7 @@ export default function SimplifiedMobileHome({
                   // this is a 900px column where a stretched circle would be a
                   // swimming pool. `justify-self` parks the capped circle in the
                   // middle of its track.
-                  className="grid grid-cols-7 gap-1 sm:gap-2"
+                  className="grid grid-cols-7 gap-1"
                 >
                   {weekDays.map((item) => {
                     const isSelected = selectedDay === item.dayCode;
@@ -2049,10 +2049,10 @@ export default function SimplifiedMobileHome({
                         aria-pressed={isSelected}
                         aria-current={item.isToday ? "date" : undefined}
                         className={cn(
-                          "relative flex w-full min-w-0 min-h-[84px] sm:min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[12px] border-2 px-0.5 py-2.5",
+                          "relative flex w-full max-w-[56px] min-w-0 h-[70px] justify-self-center cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 px-0.5",
                           "transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none",
                           isSelected
-                            ? "-translate-y-0.5 border-border-ink bg-teal text-cream shadow-brutal-sm"
+                            ? "border-border-ink bg-teal text-cream shadow-brutal-sm"
                             : examDay
                               ? "border-border-ink bg-danger-surface text-danger-foreground hover:-translate-y-0.5"
                               : holiday
@@ -2070,20 +2070,13 @@ export default function SimplifiedMobileHome({
                         >
                           {item.dayCode}
                         </span>
-                        <span className="font-display text-[26px] sm:text-[30px] font-bold leading-none tabular-nums">
+                        <span className="font-display text-[22px] sm:text-2xl font-bold leading-none tabular-nums">
                           {item.dayNumber}
                         </span>
                         {/* One fixed-height line: dots for classes, a word otherwise. */}
-                        <span className="flex h-4 items-center justify-center" aria-hidden>
+                        <span className="flex h-3 items-center justify-center" aria-hidden>
                           {examDay ? (
-                            <span
-                              className={cn(
-                                "rounded-[4px] border-2 px-1 font-mono text-xs font-bold uppercase leading-tight",
-                                isSelected
-                                  ? "border-cream bg-coral text-obsidian"
-                                  : "border-obsidian bg-coral text-obsidian",
-                              )}
-                            >
+                            <span className="rounded-[3px] bg-coral px-0.5 font-mono text-xs font-bold uppercase leading-none text-obsidian">
                               Exam
                             </span>
                           ) : count > 0 ? (
@@ -2092,7 +2085,7 @@ export default function SimplifiedMobileHome({
                                 <span
                                   key={k}
                                   className={cn(
-                                    "h-1.5 w-1.5 rounded-full",
+                                    "h-[5px] w-[5px] rounded-full",
                                     isSelected ? "bg-ochre" : "bg-current opacity-70",
                                   )}
                                 />

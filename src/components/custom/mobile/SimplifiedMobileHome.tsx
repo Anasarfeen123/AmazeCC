@@ -1930,10 +1930,10 @@ export default function SimplifiedMobileHome({
                 keyboard and a screen reader without a gesture. */}
                 <div className="flex items-center gap-1.5 shrink-0">
                   {/* One joined control: previous | next, brand edge. */}
-                  <div className="order-2 inline-flex h-11 items-stretch overflow-hidden rounded-[10px] border-2 border-border-ink bg-surface shadow-brutal-sm">
+                  <div className="order-2 inline-flex h-9 items-stretch rounded-[10px] border-2 border-border-ink bg-surface shadow-brutal-sm">
                     <button
                       onClick={() => goToWeek(weekOffset - 1, -1)}
-                      className="inline-flex w-11 items-center justify-center text-text-primary hover:bg-surface-secondary transition-colors cursor-pointer"
+                      className="relative inline-flex w-9 items-center justify-center text-text-primary first:rounded-l-[8px] last:rounded-r-[8px] hover:bg-surface-secondary transition-colors cursor-pointer after:absolute after:-inset-1 after:content-['']"
                       title="Previous Week"
                       aria-label="Previous Week"
                     >
@@ -1942,7 +1942,7 @@ export default function SimplifiedMobileHome({
                     <span className="w-0.5 bg-border-ink" aria-hidden />
                     <button
                       onClick={() => goToWeek(weekOffset + 1, 1)}
-                      className="inline-flex w-11 items-center justify-center text-text-primary hover:bg-surface-secondary transition-colors cursor-pointer"
+                      className="relative inline-flex w-9 items-center justify-center text-text-primary first:rounded-l-[8px] last:rounded-r-[8px] hover:bg-surface-secondary transition-colors cursor-pointer after:absolute after:-inset-1 after:content-['']"
                       title="Next Week"
                       aria-label="Next Week"
                     >
@@ -1975,7 +1975,7 @@ export default function SimplifiedMobileHome({
                         if (weekOffset !== 0) goToWeek(0, 0 < weekOffset ? 1 : -1);
                         setSelectedDay(todayDayCode);
                       }}
-                      className="order-1 inline-flex h-11 items-center font-mono text-xs font-bold uppercase tracking-[0.06em] px-3 rounded-[10px] bg-secondary text-secondary-foreground border-2 border-border-ink shadow-brutal-sm brutal-press cursor-pointer"
+                      className="relative order-1 inline-flex h-9 items-center font-mono text-xs font-bold uppercase tracking-[0.06em] px-3 rounded-[10px] bg-secondary text-secondary-foreground border-2 border-border-ink shadow-brutal-sm brutal-press cursor-pointer after:absolute after:-inset-1 after:content-['']"
                       title="Back to today"
                     >
                       Today
@@ -2019,7 +2019,7 @@ export default function SimplifiedMobileHome({
                   // this is a 900px column where a stretched circle would be a
                   // swimming pool. `justify-self` parks the capped circle in the
                   // middle of its track.
-                  className="grid grid-cols-7 gap-1"
+                  className="grid grid-cols-7 gap-1 md:gap-2"
                 >
                   {weekDays.map((item) => {
                     const isSelected = selectedDay === item.dayCode;
@@ -2049,7 +2049,7 @@ export default function SimplifiedMobileHome({
                         aria-pressed={isSelected}
                         aria-current={item.isToday ? "date" : undefined}
                         className={cn(
-                          "relative flex w-full max-w-[56px] min-w-0 h-[70px] justify-self-center cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 px-0.5",
+                          "relative flex w-full max-w-[56px] md:max-w-none min-w-0 h-[70px] md:h-[76px] justify-self-center cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 px-0.5",
                           "transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none",
                           isSelected
                             ? "border-border-ink bg-teal text-cream shadow-brutal-sm"
@@ -2070,7 +2070,7 @@ export default function SimplifiedMobileHome({
                         >
                           {item.dayCode}
                         </span>
-                        <span className="font-display text-[22px] sm:text-2xl font-bold leading-none tabular-nums">
+                        <span className="font-display text-[22px] sm:text-2xl md:text-[28px] font-bold leading-none tabular-nums">
                           {item.dayNumber}
                         </span>
                         {/* One fixed-height line: dots for classes, a word otherwise. */}

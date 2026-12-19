@@ -42,6 +42,17 @@ export default function PushPromptModal({ UserID }: { UserID: string }) {
     setIsOpen(false);
   };
 
+  // The prompt is dismissible without hunting for the small X: Escape closes it
+  // just like the "Maybe Later" button, and the listener is removed on unmount.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, handleClose]);
+
   const DEFAULT_VAPID_PUBLIC_KEY =
     "BPWVsRBGW3upzaJFeMS2vd-U8YheUIu7_d1h4zQKqPv7KH-s27CnpGlZHKnjy0aVqTQmQUjCMIk3LITlQsBZuy8";
 

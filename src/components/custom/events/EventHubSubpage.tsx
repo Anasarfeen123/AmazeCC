@@ -22,7 +22,7 @@ import BottomSheet from "../shared/BottomSheet";
 import { AnimatePresence } from "framer-motion";
 import ClubDetailsModal from "../clubs/ClubDetailsModal";
 import { KeyValue, PageShell, ToneBadge } from "../shared/primitives";
-import { TILE_CARD } from "@/lib/uiTokens";
+import {    TILE_CARD } from "@/lib/uiTokens";
 import { getSimilarity } from "@/lib/string-similarity";
 
 interface EventHubSubpageProps {

@@ -15,7 +15,7 @@ import {
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
-import { LIST_ROW } from "@/lib/uiTokens";
+import { LIST_ROW, } from "@/lib/uiTokens";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { predictGpa } from "@/lib/predictorGpa";
 import { manualClassStats } from "@/lib/gradeBoundaries";

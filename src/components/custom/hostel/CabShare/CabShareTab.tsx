@@ -12,7 +12,7 @@ import CabShareAuthModal from "./CabShareAuthModal";
 import { api } from "@/lib/sync-engine";
 import { readJsonResponse } from "./cabShareFallback";
 import { PageShell, ChipTabs, ListSkeleton, SectionHeader, StatTile, ToneBadge } from "../../shared/primitives";
-import { TILE_INTERACTIVE_ROW, TILE_CARD } from "@/lib/uiTokens";
+import {   TILE_INTERACTIVE_ROW, TILE_CARD } from "@/lib/uiTokens";
 
 const TABS = [
   { value: "search", label: "Find Ride" },

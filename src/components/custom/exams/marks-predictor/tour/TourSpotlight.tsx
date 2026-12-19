@@ -154,7 +154,7 @@ export function TourSpotlight() {
           <button
             type="button"
             onClick={tour.stop}
-            className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-text-heading transition-colors px-2 py-1.5 rounded-lg cursor-pointer"
+            className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-text-heading active:text-text-heading transition-colors px-2 py-1.5 min-h-11 rounded-lg cursor-pointer"
           >
             <X className="w-3.5 h-3.5" /> Skip
           </button>
@@ -164,7 +164,7 @@ export function TourSpotlight() {
               onClick={tour.prev}
               disabled={tour.stepIndex === 0}
               aria-label="Previous step"
-              className="p-2 rounded-lg border border-border-strong text-muted-foreground hover:text-text-heading hover:bg-surface-secondary/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="p-2 min-h-11 min-w-11 flex items-center justify-center rounded-lg border border-border-strong text-muted-foreground hover:text-text-heading hover:bg-surface-secondary/50 active:bg-surface-secondary transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>

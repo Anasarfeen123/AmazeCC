@@ -13,7 +13,8 @@ import { Clock, Sparkles } from "lucide-react";
 import { EMPTY_STATE, LIST_SHELL } from "@/lib/libraries/ui";
 import { FreeNowRow, SectionHeader } from "./rows";
 import { PageShell } from "../shared/primitives";
-import { slotCoveringNow, parseSlotKey, slotMap } from "@/lib/social/schedule";
+import { SLOT_MAP } from "@/lib/generated/timetable";
+import { slotCoveringNow, parseSlotKey } from "@/lib/social/schedule";
 import { useOverlap, usePeerTimetables } from "@/lib/social/usePeerTimetables";
 import { useSocialData } from "@/lib/social/useSocialData";
 
@@ -23,7 +24,7 @@ function currentSlotLabel(now = new Date()): { label: string; key: string } | nu
   if (!key) return null;
   const parsed = parseSlotKey(key);
   if (!parsed) return null;
-  const slot = slotMap[parsed.day]?.[parsed.slotId];
+  const slot = SLOT_MAP[parsed.day]?.[parsed.slotId];
   return { key, label: slot ? `${parsed.day} · ${parsed.slotId} · ${slot.time}` : `${parsed.day} · ${parsed.slotId}` };
 }
 

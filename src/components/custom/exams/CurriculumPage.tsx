@@ -45,6 +45,8 @@ import { CHIP, LIST_ROW, LIST_SHELL, SEARCH_FIELD, TILE } from "@/lib/uiTokens";
 import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
 import { buildCategoryRows, splitCurriculumRows, num, type CategoryRow } from "@/lib/curriculum";
+import { ICON_WELL } from "@/lib/uiTokens";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 
 // ── helpers & constants ──────────────────────────────────────────────
 const normalizeDistributionType = (raw?: string) => {
@@ -815,7 +817,7 @@ export default function CurriculumPage({
                       pct >= 100 ? "bg-emerald-500" : pct > 0 ? "bg-primary" : "bg-surface-tertiary "
                     }`}
                   />
-                  <div className="min-w-0 flex-1">
+                  <div className={TEXT_BLOCK}>
                     <div className="flex items-center gap-2 min-w-0">
                       {cat.code && (
                         <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border-2 border-border-ink shrink-0">
@@ -1399,7 +1401,7 @@ export default function CurriculumPage({
               : "You fall short of the target this term"
             : "The target is out of reach this term"}
         </p>
-        <p className="mt-1 text-sm font-semibold leading-relaxed text-white/90">
+        <p className="mt-1 text-sm text-pretty font-semibold leading-relaxed text-white/90">
           {semCredits === 0 ? (
             <>Set an expected grade for each course above to see what this term does to your CGPA.</>
           ) : !targetReachable ? (
@@ -1599,9 +1601,7 @@ export default function CurriculumPage({
             const suffix = v.id === "planner" ? "cr left" : "";
             return (
               <button key={v.id} type="button" onClick={() => setScreen(v.id)} className={`${LIST_ROW} cursor-pointer`}>
-                <div
-                  className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${v.iconClass}`}
-                >
+                <div className={`${ICON_WELL} ${v.iconClass}`}>
                   <Icon className="w-4.5 h-4.5" />
                 </div>
                 <ListRowText title={v.title} subtitle={v.desc} />

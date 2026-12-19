@@ -331,7 +331,7 @@ export default function PushNotificationManager() {
               {[
                 {
                   key: "notifyLowAttendance",
-                  label: "Low Attendance Alerts",
+                  label: "Low attendance",
                   desc: "Notify immediately when course attendance drops below target",
                   icon: AlertTriangle,
                   color: "text-danger-foreground",
@@ -371,7 +371,7 @@ export default function PushNotificationManager() {
                   label: "Hostel Mess Serving Alerts",
                   desc: "Notifications when Breakfast, Lunch, Snacks or Dinner serving starts",
                   icon: Utensils,
-                  color: "text-teal-500",
+                  color: "text-info",
                 },
                 {
                   key: "notifyHostelLeave",

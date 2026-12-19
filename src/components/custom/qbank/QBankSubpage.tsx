@@ -14,7 +14,7 @@ import {
   ToneBadge,
   useSubpageStack,
 } from "../shared/primitives";
-import { SEARCH_FIELD, TILE_CARD, TILE_INTERACTIVE } from "@/lib/uiTokens";
+import { SEARCH_FIELD, TILE_CARD, TILE_INTERACTIVE,  } from "@/lib/uiTokens";
 import UploadPaperModal from "./UploadPaperModal";
 import ExamQuestion from "./ExamQuestion";
 import { getQBankPapers, getQBankQuestions } from "@/lib/qbankApi";
@@ -277,7 +277,7 @@ export default function QBankSubpage({
             <button
               type="button"
               onClick={() => selectedCourse && void handleSelectCourse(selectedCourse)}
-              className="mt-3 text-xs font-bold flex items-center gap-1 hover:underline cursor-pointer"
+              className="mt-3 text-xs font-bold flex items-center gap-1 min-h-11 hover:underline active:underline cursor-pointer"
             >
               <RefreshCcw className="w-3 h-3" /> Retry
             </button>

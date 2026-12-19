@@ -434,7 +434,7 @@ export function FFCSSettingsModal({
 
   const body = (
     <>
-      <p className="text-xs text-muted-foreground mb-4">
+      <p className="text-pretty text-xs text-muted-foreground mb-4">
         Defaults for new runs — everything stays editable where you use it, and everything stays on this device.
       </p>
 
@@ -560,7 +560,7 @@ export function FFCSSettingsModal({
                         key={priority}
                         className="flex items-center justify-between gap-2 rounded-lg bg-surface-secondary/40 px-3 py-1.5 text-xs"
                       >
-                        <span className="font-medium text-text-heading">
+                        <span className="font-medium text-text-heading tabular-nums">
                           {index + 1}. {RANKING_PRIORITY_LABELS[priority]}
                         </span>
                         <span className="flex">

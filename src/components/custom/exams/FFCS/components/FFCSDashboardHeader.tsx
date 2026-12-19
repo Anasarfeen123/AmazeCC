@@ -37,10 +37,11 @@ import {
   type InsightSlide,
 } from "../../../shared/primitives";
 import Switch from "../../../shared/primitives/Switch";
+import {  ICON_WELL, } from "@/lib/uiTokens";
 import type { AddedCourse, ParsedCourse, TimetableState, Friend, FriendGroup } from "@/lib/ffcsTypes";
 import { periodsForSlot, findPeriodClash, splitSlots } from "@/lib/slots";
 import { freeHalfDays } from "@/lib/timetableMetrics";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 import { FacultyAvatar, VitfacReviewPill } from "./FacultyAvatar";
 import ExportDossierWidget from "./ExportDossierWidget";
 import { getFacultyReview, loadVitfacCatalog } from "@/lib/vitfacService";
@@ -294,6 +295,10 @@ export default function FFCSDashboardHeader({
   const [mobileWidget, setMobileWidget] = useState<MobileWidget | null>(null);
   const [isWeeklyDetailsOpen, setIsWeeklyDetailsOpen] = useState(false);
   const [isClashDetailsOpen, setIsClashDetailsOpen] = useState(false);
+  // The add-course menu keeps every action reachable but tucks the supporting
+  // descriptions behind one disclosure so the planner menu is not a wall of
+  // five equally loud tiles on first paint.
+  const [showAllCourseActions, setShowAllCourseActions] = useState(false);
   const [widgetPreferencesReady, setWidgetPreferencesReady] = useState(false);
   const statsContainerRef = useRef<HTMLDivElement>(null);
   const [statTileCount, setStatTileCount] = useState(MAX_STAT_TILES);
@@ -311,7 +316,7 @@ export default function FFCSDashboardHeader({
   }, [availableSlots, enableVitfacIntegration, selectedCourseCode]);
 
   const recommendedSlotOptions = useMemo(() => {
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     return availableSlots
       .map((option, index) => {
         const optionSlots = splitSlots(option.SLOT).filter((slot) => slot !== "NIL");
@@ -465,7 +470,7 @@ export default function FFCSDashboardHeader({
   const { courseClashes, blockedSlotClashes } = useMemo(() => {
     const courseClashes: CourseClash[] = [];
     const blockedSlotClashes: BlockedSlotClash[] = [];
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     for (let i = 0; i < courses.length; i++) {
       const pA = courses[i].slots.flatMap((s) => periodsForSlot(schema, s));
       for (let j = i + 1; j < courses.length; j++) {
@@ -503,7 +508,7 @@ export default function FFCSDashboardHeader({
 
   // Schedule rhythm: Days with classes and free half-days
   const { daysWithClassesCount, freeHalfDaysCount } = useMemo(() => {
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     const days = new Set<string>();
     courses.forEach((c) => {
       c.slots.forEach((s) => {
@@ -551,16 +556,28 @@ export default function FFCSDashboardHeader({
             },
           ]
         : []),
-      ...(clashCount > 0
+      ...(clashCount > 0 || courses.length > 0
         ? [
-            {
-              id: "clash-status",
-              label: "Clash Status",
-              value: `${clashCount} Clash${clashCount > 1 ? "es" : ""}`,
-              sub: "Slot collision detected",
-              badge: "Alert",
-              tone: "red",
-            },
+            clashCount > 0
+              ? {
+                  id: "clash-status",
+                  label: "Clash Status",
+                  value: `${clashCount} Clash${clashCount > 1 ? "es" : ""}`,
+                  sub: "Slot collision detected",
+                  badge: "Alert",
+                  tone: "red",
+                }
+              : {
+                  // The core promise needs a visible "success" state, not just
+                  // the absence of the red tile. Emerald is this dashboard's
+                  // existing success accent (see the credits/rhythm tiles).
+                  id: "clash-status",
+                  label: "Clash Status",
+                  value: "Conflict-free",
+                  sub: "0 clashes",
+                  badge: "Clear",
+                  tone: "emerald",
+                },
           ]
         : []),
       ...(courses.length > 0
@@ -712,8 +729,8 @@ export default function FFCSDashboardHeader({
               key={tile.id}
               type="button"
               onClick={() => setIsClashDetailsOpen(true)}
-              aria-label={`Clash Status: ${clashCount === 0 ? "Conflict-Free" : `${clashCount} ${clashCount === 1 ? "clash" : "clashes"}`}. View clashing courses.`}
-              className="min-w-0 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              aria-label={`Clash Status: ${clashCount === 0 ? "Conflict-free, 0 clashes" : `${clashCount} ${clashCount === 1 ? "clash" : "clashes"}`}. View clashing courses.`}
+              className={`min-w-0 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 ${clashCount > 0 ? "focus-visible:ring-red-500" : "focus-visible:ring-emerald-500"}`}
             >
               {statTile}
             </button>
@@ -835,12 +852,14 @@ export default function FFCSDashboardHeader({
                       data-tour-id={tourTarget}
                       className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink"
                     >
-                      <span
-                        className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${iconClass}`}
-                      >
+                      <span className={`${ICON_WELL} ${iconClass}`}>
                         <Icon className="w-4 h-4" />
                       </span>
-                      <ListRowText title={label} titleTag="span" subtitle={description} />
+                      <ListRowText
+                        title={label}
+                        titleTag="span"
+                        subtitle={showAllCourseActions ? description : undefined}
+                      />
                       {value === "target-courses" && courseLocksCount > 0 && (
                         <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0">
                           {courseLocksCount}
@@ -889,9 +908,7 @@ export default function FFCSDashboardHeader({
                         isEnabled ? "bg-secondary" : "hover:bg-surface-secondary/60"
                       }`}
                     >
-                      <span
-                        className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${iconClass}`}
-                      >
+                      <span className={`${ICON_WELL} ${iconClass}`}>
                         <Icon className="w-4 h-4" />
                       </span>
                       <ListRowText title={label} titleTag="span" subtitle={description} />
@@ -1203,6 +1220,14 @@ export default function FFCSDashboardHeader({
                         Choose how to add courses to this timetable.
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllCourseActions((current) => !current)}
+                      aria-expanded={showAllCourseActions}
+                      className="shrink-0 px-1.5 py-0.5 text-[12px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline rounded-md"
+                    >
+                      {showAllCourseActions ? "Show less" : `Show all ${COURSE_MENU_ACTIONS.length}`}
+                    </button>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {COURSE_MENU_ACTIONS.map(({ value, label, description, Icon, iconClass, tourTarget }) => (
@@ -1461,8 +1486,8 @@ export default function FFCSDashboardHeader({
                 >
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-text-heading">Faculty Schedule Insights</h4>
-                      <p className="text-xs text-muted-foreground mt-0.5">
+                      <h4 className="text-balance text-sm font-bold text-text-heading">Faculty Schedule Insights</h4>
+                      <p className="text-pretty text-xs text-muted-foreground mt-0.5">
                         Look up entire weekly schedules of faculty members across campus.
                       </p>
                     </div>

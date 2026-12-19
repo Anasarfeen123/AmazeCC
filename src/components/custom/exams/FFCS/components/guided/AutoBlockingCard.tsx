@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { DAYS } from "@/lib/ffcsConstants";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 import { ensureLunchPeriod } from "@/lib/slots";
 import { TimetablePeriod } from "@/lib/ffcsTypes";
 import { RotateCcw } from "lucide-react";
@@ -77,7 +77,7 @@ export default function AutoBlockingCard({
     currentDayData.eveningLab.length > 0 && currentDayData.eveningLab.every((s) => effectiveBlockedSlots.has(s));
   const dayAllBlocked = currentDayData.all.length > 0 && currentDayData.all.every((s) => effectiveBlockedSlots.has(s));
 
-  const schema = getTimetableSchema();
+  const schema = FFCS_SCHEMA;
   const theoryPeriods = ensureLunchPeriod(schema.theory as TimetablePeriod[]);
   const labPeriods = ensureLunchPeriod(schema.lab as TimetablePeriod[]);
 

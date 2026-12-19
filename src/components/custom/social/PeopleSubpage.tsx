@@ -1,5 +1,6 @@
 "use client";
 
+import { SPINNER_ICON } from "@/lib/uiTokens";
 import { useMemo, useState } from "react";
 import { Loader2, RefreshCcw, Search, Users, X } from "lucide-react";
 import { EMPTY_STATE, ICON_BUTTON, LIST_SHELL, SEARCH_FIELD } from "@/lib/libraries/ui";
@@ -48,7 +49,7 @@ export default function PeopleSubpage({
         title="Refresh peer timetables"
         className={`${ICON_BUTTON} disabled:opacity-50`}
       >
-        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
+        {loading ? <Loader2 className={SPINNER_ICON} /> : <RefreshCcw className="w-4 h-4" />}
       </button>
       <button
         type="button"

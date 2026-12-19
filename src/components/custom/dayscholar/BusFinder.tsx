@@ -4,23 +4,9 @@ import { AnimatePresence } from "framer-motion";
 import { Bus, ChevronRight, MapPin, MessageCircle, RefreshCcw, Search } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
 import TransportRegistration from "./TransportRegistration";
-import {
-  PlacementZones,
-  RouteContacts,
-  RouteSection,
-  StopsTimeline,
-  routeTone,
-} from "./routeParts";
-import {
-  EmptyPanel,
-  IconButton,
-  ListRowText,
-  ListShell,
-  PageShell,
-  StatTile,
-  ToneBadge,
-} from "../shared/primitives";
-import { LIST_ROW, SEARCH_FIELD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { PlacementZones, RouteContacts, RouteSection, StopsTimeline, routeTone } from "./routeParts";
+import { EmptyPanel, IconButton, ListRowText, ListShell, PageShell, StatTile, ToneBadge } from "../shared/primitives";
+import {  LIST_ROW,  SEARCH_FIELD,  TONE_ICON_TILE } from "@/lib/uiTokens";
 import type { BusRoute, TransportData } from "@/types/transport";
 
 interface BusFinderProps {
@@ -49,14 +35,7 @@ interface BusFinderProps {
  * *mine*" is the question most people arrive with, and the full route list is
  * the fallback.
  */
-const BusFinder = ({
-  buses,
-  transportData,
-  transportLoading,
-  onRefresh,
-  refreshing,
-  onBack,
-}: BusFinderProps) => {
+const BusFinder = ({ buses, transportData, transportLoading, onRefresh, refreshing, onBack }: BusFinderProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBus, setSelectedBus] = useState<BusRoute | null>(null);
 
@@ -81,14 +60,8 @@ const BusFinder = ({
       onBack={onBack}
       actions={
         onRefresh ? (
-          <IconButton
-            onClick={onRefresh}
-            title="Refresh bus data"
-            disabled={refreshing}
-          >
-            <RefreshCcw
-              className={`w-4 h-4 ${refreshing ? "animate-spin text-primary" : ""}`}
-            />
+          <IconButton onClick={onRefresh} title="Refresh bus data" disabled={refreshing}>
+            <RefreshCcw className={`w-4 h-4 ${refreshing ? "animate-spin text-primary" : ""}`} />
           </IconButton>
         ) : null
       }
@@ -113,17 +86,9 @@ const BusFinder = ({
           />
         </div>
 
-        <TransportRegistration
-          data={transportData ?? null}
-          loading={transportLoading ?? false}
-          buses={buses}
-        />
+        <TransportRegistration data={transportData ?? null} loading={transportLoading ?? false} buses={buses} />
 
-        <RouteSection
-          title="All routes"
-          icon={Bus}
-          count={filteredBuses.length}
-        >
+        <RouteSection title="All routes" icon={Bus} count={filteredBuses.length}>
           <div className="space-y-3">
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
@@ -189,9 +154,7 @@ const BusFinder = ({
       </div>
 
       <AnimatePresence>
-        {selectedBus && (
-          <BusDetailSheet bus={selectedBus} onClose={() => setSelectedBus(null)} />
-        )}
+        {selectedBus && <BusDetailSheet bus={selectedBus} onClose={() => setSelectedBus(null)} />}
       </AnimatePresence>
     </PageShell>
   );
@@ -212,7 +175,10 @@ function BusDetailSheet({ bus, onClose }: { bus: BusRoute; onClose: () => void }
         <span className="inline-flex items-center gap-2 flex-wrap">
           <ToneBadge tone={routeTone(bus.type)}>{bus.type}</ToneBadge>
           {bus.busLocation ? (
-            <span title={bus.busLocation} className="text-xs font-medium text-text-secondary dark:text-text-muted truncate max-w-32">
+            <span
+              title={bus.busLocation}
+              className="text-xs font-medium text-text-secondary dark:text-text-muted truncate max-w-32"
+            >
               {bus.busLocation}
             </span>
           ) : null}
@@ -243,11 +209,7 @@ function BusDetailSheet({ bus, onClose }: { bus: BusRoute; onClose: () => void }
         ) : null}
 
         {bus.placements && bus.placements.length > 0 && (
-          <RouteSection
-            title="Placements"
-            icon={Bus}
-            count={bus.placements.length}
-          >
+          <RouteSection title="Placements" icon={Bus} count={bus.placements.length}>
             <PlacementZones placements={bus.placements} />
           </RouteSection>
         )}

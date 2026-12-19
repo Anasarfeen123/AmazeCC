@@ -13,7 +13,7 @@ import { Check, Users } from "lucide-react";
 import { StatTile, InsightCarousel, useCarousel, type InsightSlide } from "../../../shared/primitives";
 import { getFittingStatTileCount, STAT_TILE_MIN_WIDTH } from "./FFCSDashboardHeader";
 import type { TimetableState } from "@/lib/ffcsTypes";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 import { DAYS_OF_WEEK } from "@/lib/slots";
 import { dayOccupancy, formatHours } from "@/lib/timetableMetrics";
 import { clickable } from "@/lib/a11y";
@@ -217,7 +217,7 @@ export const StagedCard = memo(function StagedCard({
   socialOn,
   onPreview,
 }: StagedCardProps) {
-  const optionSchema = getTimetableSchema();
+  const optionSchema = FFCS_SCHEMA;
   const occupancyByDay = DAYS_OF_WEEK.map((day) => dayOccupancy(tt.courses, optionSchema, day));
   const occupiedClasses = occupancyByDay.flatMap((occupancy) => occupancy.classes);
   const latestEnd = occupiedClasses.slice().sort((a, b) => b.endMin - a.endMin)[0]?.end;
@@ -251,7 +251,7 @@ export const StagedCard = memo(function StagedCard({
     >
       <div className="p-3 sm:p-5 flex-1 flex flex-col">
         <div className="flex justify-between items-center gap-2 mb-2 sm:mb-4">
-          <h3 className="font-bold text-sm sm:text-lg text-text-heading">{tt.name}</h3>
+          <h3 className="text-balance font-bold text-sm sm:text-lg text-text-heading">{tt.name}</h3>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -319,10 +319,16 @@ export const StagedCard = memo(function StagedCard({
             <span className="text-2xl font-bold text-text-heading">{tt.metrics?.halfDays}</span>
             <span className="font-label text-xs font-bold text-muted-foreground">Free Half-Days</span>
           </div>
-          <div className="bg-surface-secondary/30 rounded-xl p-3 flex flex-col items-center justify-center text-center group relative">
-            <span className="text-2xl font-bold text-text-heading">{formatHours(tt.metrics?.gaps ?? 0)}h</span>
-            <span className="font-label text-xs font-bold text-muted-foreground">Total Gaps</span>
-            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-max max-w-[200px] bg-surface text-text-heading text-xs p-2 rounded-lg opacity-0 group-hover:opacity-100 active:opacity-100 pointer-events-none transition-opacity z-50 shadow-xl grid grid-cols-2 gap-x-3 gap-y-1">
+          <div
+            tabIndex={0}
+            aria-label="Total gaps breakdown per day"
+            className="bg-surface-secondary/30 rounded-xl p-3 flex flex-col items-center justify-center text-center group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+          >
+            <span className="text-2xl font-black text-text-heading tabular-nums">
+              {formatHours(tt.metrics?.gaps ?? 0)}h
+            </span>
+            <span className="text-[12px] uppercase font-bold text-muted-foreground tracking-wider">Total Gaps</span>
+            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-max max-w-[200px] bg-slate-900 text-white text-[12px] p-2 rounded-lg opacity-0 group-hover:opacity-100 group-focus:opacity-100 active:opacity-100 pointer-events-none transition-opacity z-50 shadow-xl grid grid-cols-2 gap-x-3 gap-y-1">
               {Object.entries(tt.metrics?.gapsPerDay || {}).map(([day, gap]) => (
                 <div key={day} className="flex justify-between gap-3">
                   <span className="font-bold text-text-muted uppercase">{day}</span>
@@ -434,7 +440,7 @@ export const StagedCard = memo(function StagedCard({
                     })}
                     className={`flex items-center justify-between p-2 rounded-lg border text-xs cursor-pointer transition-colors ${isSelected ? "bg-warning-surface border-border-ink text-text-heading" : "bg-surface border-border-strong text-muted-foreground hover:border-border-ink"}`}
                   >
-                    <span className="font-medium">Variant {vIdx + 1}</span>
+                    <span className="font-medium tabular-nums">Variant {vIdx + 1}</span>
                     <div
                       className={`w-4 h-4 rounded-sm border flex items-center justify-center ${isSelected ? "bg-ochre border-border-ink text-obsidian" : "border-muted-foreground/30"}`}
                     >
@@ -444,7 +450,7 @@ export const StagedCard = memo(function StagedCard({
                 );
               })}
               {tt.variants.length > 50 && (
-                <div className="p-2 text-xs text-center text-muted-foreground bg-surface-secondary/20 rounded-lg">
+                <div className="p-2 text-xs text-center text-muted-foreground bg-surface-secondary/20 rounded-lg tabular-nums">
                   + {tt.variants.length - 50} more variations
                 </div>
               )}

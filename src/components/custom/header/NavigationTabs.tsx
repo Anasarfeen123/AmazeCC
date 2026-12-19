@@ -52,6 +52,8 @@ import {
   Bus,
   Search,
   LogOut,
+  Blocks,
+  X,
   CarTaxiFront,
   MoreHorizontal,
   Rss,
@@ -77,7 +79,13 @@ import {
 import { useSyncTrigger } from "../shared/useSyncTrigger";
 import config from "../../../../config.json";
 import { shouldShowGpa, shouldShowProfilePhoto } from "@/lib/settingsVisibility";
-import { activateEntry, getModuleRegistry, type ModuleEntry } from "@/lib/navigation/registry";
+import {
+  activateEntry,
+  getModuleRegistry,
+  getPinLabel,
+  getRailLabel,
+  type ModuleEntry,
+} from "@/lib/navigation/registry";
 
 type NavItem = {
   id: string;
@@ -100,6 +108,8 @@ type Group = {
 type MobileNavItem = {
   id: string;
   label: string;
+  /** Short registry-sourced name shown under the icon on the bottom rail. */
+  shortLabel: string;
   icon: ReactNode;
   isActive: boolean;
   onClick: () => void;
@@ -120,6 +130,9 @@ const TAB_ALIASES: Record<string, string> = {
   credentials: "profile",
   predictor: "tools-attendance-predictor",
 };
+
+/** Pins beyond this stay reachable in the App Library, not on the narrow rail. */
+const MAX_VISIBLE_RAIL_PINS = 3;
 
 const MobileBottomNav = memo(function MobileBottomNav({
   items,
@@ -185,7 +198,7 @@ const SIDEBAR_ITEM_BRAND =
   "min-h-11 rounded-[10px] text-text-primary [&>div:first-child]:text-text-muted [&[data-active=true]>div:first-child]:text-highlight-foreground [&>div:first-child:empty]:hidden data-[active=true]:border-2 data-[active=true]:border-border-ink data-[active=true]:bg-highlight data-[active=true]:text-highlight-foreground data-[active=true]:shadow-brutal-sm [&[data-active=true]_svg]:text-highlight-foreground hover:bg-surface-hover";
 const SIDEBAR_GROUP_LABEL_BRAND = "font-mono text-xs font-bold tracking-[0.06em] text-highlight";
 
-export default function NavigationTabs({
+function NavigationTabs({
   activeTab,
   setActiveTab,
   handleLogOutRequest,
@@ -240,6 +253,7 @@ export default function NavigationTabs({
   const sidebarRef = useRef<HTMLDivElement>(null);
   const flyoutRef = useRef<HTMLDivElement | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
+  const [isThemeExpanded, setIsThemeExpanded] = useState(false);
   const [currentIcon, setCurrentIcon] = useState(getAssetPath("/logo.png"));
   const [profileData, setProfileData] = useState<any>(null);
 
@@ -259,7 +273,40 @@ export default function NavigationTabs({
 
   // Theme settings (next-themes)
   const { theme, setTheme } = useTheme();
-  const [isThemeExpanded, setIsThemeExpanded] = useState(false);
+
+  // The pin limit used to fail silently. One small status message, shared by
+  // every pin control in this sheet, now names the limit and the recovery.
+  const [pinToast, setPinToast] = useState<string | null>(null);
+  const pinToastTimer = useRef<number | null>(null);
+  const showPinToast = useCallback((message: string) => {
+    setPinToast(message);
+    if (pinToastTimer.current !== null) window.clearTimeout(pinToastTimer.current);
+    pinToastTimer.current = window.setTimeout(() => setPinToast(null), 2600);
+  }, []);
+  useEffect(
+    () => () => {
+      if (pinToastTimer.current !== null) window.clearTimeout(pinToastTimer.current);
+    },
+    [],
+  );
+
+  // A first-use hint makes the section-home gesture discoverable without
+  // changing the gesture itself (and without a permanent label on every rail
+  // item). Dismiss once; the preference survives reloads.
+  const [showDoubleTapHint, setShowDoubleTapHint] = useState(false);
+  useEffect(() => {
+    try {
+      setShowDoubleTapHint(localStorage.getItem("amaze_double_tap_hint_seen") !== "true");
+    } catch {
+      setShowDoubleTapHint(true);
+    }
+  }, []);
+  const dismissDoubleTapHint = useCallback(() => {
+    setShowDoubleTapHint(false);
+    try {
+      localStorage.setItem("amaze_double_tap_hint_seen", "true");
+    } catch {}
+  }, []);
 
   // Tablets (md up to lg, 768-1023px) get the icon rail by default so the
   // content keeps its width; opening it there is temporary and overlays the
@@ -477,14 +524,17 @@ export default function NavigationTabs({
       const current = settings?.pinnedNavTabs ?? [];
       const isPinned = current.includes(tabId);
       const atLimit = !isPinned && current.length >= 4;
-      if (atLimit) return;
+      if (atLimit) {
+        showPinToast("4 of 4 pins used — unpin one first");
+        return;
+      }
       const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
       setSettings((prev: any) => {
         const updated = { ...prev, pinnedNavTabs: next };
         return updated;
       });
     },
-    [settings, setSettings],
+    [settings, setSettings, showPinToast],
   );
 
   const rawNavItems = useMemo(() => {
@@ -494,6 +544,7 @@ export default function NavigationTabs({
         id: "home",
         icon: <Home className="h-5 w-5 stroke-[2]" />,
         label: "Home",
+        shortLabel: getRailLabel("home"),
         isActive: activeTab === "home" && !isAppLibraryOpen,
         onClick: () => {
           setIsAppLibraryOpen(false);
@@ -507,23 +558,35 @@ export default function NavigationTabs({
         id: "search",
         icon: <Search className="h-5 w-5 stroke-[2]" />,
         label: "Search",
+        shortLabel: getRailLabel("search"),
         isActive: false,
         onClick: openCommandPalette,
       });
     } else {
-      pinnedTabs.forEach((tabId: string) => {
+      // The rail is a fixed-height strip: show only the first few pins and keep
+      // the rest in the App Library, so adding a pin never grows the rail. The
+      // active pin is always kept in view when a student has pinned more than fit.
+      const pinIsActive = (tabId: string) =>
+        tabId === "credentials"
+          ? activeTab === "profile" && activeProfileSubTab === "credentials" && !isAppLibraryOpen
+          : tabId === "profile" && pinnedTabs.includes("credentials")
+            ? activeTab === "profile" && activeProfileSubTab !== "credentials" && !isAppLibraryOpen
+            : activeTab === tabId && !isAppLibraryOpen;
+      const visiblePinnedTabs =
+        pinnedTabs.length > MAX_VISIBLE_RAIL_PINS
+          ? [...pinnedTabs]
+              .sort((a, b) => Number(pinIsActive(b)) - Number(pinIsActive(a)))
+              .slice(0, MAX_VISIBLE_RAIL_PINS)
+          : pinnedTabs;
+      visiblePinnedTabs.forEach((tabId: string) => {
         const t = tabIcons[tabId];
         if (t) {
           rawItems.push({
             id: tabId,
             icon: t.icon,
             label: t.label,
-            isActive:
-              tabId === "credentials"
-                ? activeTab === "profile" && activeProfileSubTab === "credentials" && !isAppLibraryOpen
-                : tabId === "profile" && pinnedTabs.includes("credentials")
-                  ? activeTab === "profile" && activeProfileSubTab !== "credentials" && !isAppLibraryOpen
-                  : activeTab === tabId && !isAppLibraryOpen,
+            shortLabel: getRailLabel(tabId),
+            isActive: pinIsActive(tabId),
             onClick: () => {
               setIsAppLibraryOpen(false);
               if (tabId === "credentials") {
@@ -543,8 +606,9 @@ export default function NavigationTabs({
 
     rawItems.push({
       id: "modules",
-      icon: <LayoutGrid className="h-5 w-5 stroke-[2]" />,
+      icon: <Blocks className="h-5 w-5 stroke-[2]" />,
       label: "Modules",
+      shortLabel: getRailLabel("modules"),
       isActive: isAppLibraryOpen,
       onClick: () => {
         setIsAppLibraryOpen((prev) => !prev);
@@ -911,7 +975,11 @@ export default function NavigationTabs({
         },
       },
     };
-    return pinnedTabs.map((id: string) => ({ id, ...tabData[id] })).filter((item: any) => item.label !== undefined);
+    // One name per destination, read from the registry rather than retyped in
+    // each nav surface (sidebar, rail, app library, pin chips).
+    return pinnedTabs
+      .filter((id: string) => Boolean(tabData[id]))
+      .map((id: string) => ({ ...tabData[id], id, label: getPinLabel(id) }));
   }, [
     settings?.pinnedNavTabs,
     activeTab,
@@ -1083,6 +1151,32 @@ export default function NavigationTabs({
           onItemTap={handleNavItemTap}
           onSwipeUp={settings.swipeUpModules !== false ? () => setIsAppLibraryOpen(true) : undefined}
         />
+
+        {showDoubleTapHint && (
+          <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[360px] z-30 flex items-start gap-2 rounded-2xl border border-zinc-200 bg-white/95 px-3 py-2 text-sm font-medium text-zinc-600 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950/95 dark:text-zinc-300">
+            <span className="flex-1">Tip: tap the active tab again to go to its home.</span>
+            <button
+              type="button"
+              onClick={dismissDoubleTapHint}
+              aria-label="Dismiss navigation tip"
+              className="shrink-0 rounded-md p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Above the App Library sheet so the pin-limit message is actually
+            seen at the moment the fifth pin is tapped. */}
+        {pinToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] left-1/2 -translate-x-1/2 z-[70] max-w-[calc(100%-2rem)] rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-bold text-white shadow-2xl dark:border-zinc-200 dark:bg-zinc-100 dark:text-zinc-900"
+          >
+            {pinToast}
+          </div>
+        )}
 
         <AppLibraryPortal
           open={isAppLibraryOpen}
@@ -1442,7 +1536,7 @@ export default function NavigationTabs({
                   <div className="space-y-4">
                     <button
                       onClick={() => setShowAcademicsPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
+                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>Back</span>
@@ -1471,7 +1565,7 @@ export default function NavigationTabs({
                   <div className="space-y-4">
                     <button
                       onClick={() => setShowToolsPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
+                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>Back</span>
@@ -1716,7 +1810,7 @@ export default function NavigationTabs({
                             item.onSelect();
                             setActiveRailGroup(null);
                           }}
-                          className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
+                          className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                             item.isActive
                               ? sidebarActiveStyles
                               : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
@@ -1933,5 +2027,10 @@ export default function NavigationTabs({
     </>
   );
 }
+
+// The shell only re-renders when one of the values it actually reads changes;
+// DashboardContent hands it stable callbacks, so an unrelated atom write no
+// longer repaints the whole navigation.
+export default memo(NavigationTabs);
 
 // Optimized Sub-component to isolate App Library state & prevent parent re-renders

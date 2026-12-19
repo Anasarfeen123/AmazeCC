@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Maximize2, Plus, RotateCcw, RotateCw, ScanLine, Sparkles } from "lucide-react";
-import { detectQuad, fitWithin, fullFrameQuad, rotateQuad90, rotateRaster90, scaleQuad } from "@/lib/scanner/imageOps";
+import { fitWithin, fullFrameQuad, rotateQuad90, rotateRaster90, scaleQuad } from "@/lib/scanner/imageOps";
+import { detectQuadAsync } from "@/lib/scanner/scannerWorkerBridge";
 import { rasterToDataUrl } from "@/lib/scanner/rasterIO";
 import type { CleanupMode, Quad, Raster } from "@/lib/scanner/types";
 
@@ -39,11 +40,15 @@ const CLEANUP_OPTIONS: readonly { value: CleanupMode; label: string; desc: strin
 
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
 
-/** Best-effort page quad: detect on a probe, scale back, never throw. */
-function autoQuad(raster: Raster): Quad {
+/**
+ * Best-effort page quad: detect on a probe through the shared worker, scale
+ * back, never throw. Detection is a hint, not a gate — a failure falls back to
+ * the full frame so the student can still drag the corners by hand.
+ */
+async function autoQuad(raster: Raster): Promise<Quad> {
   try {
     const probe = raster.width > 1280 || raster.height > 1280 ? fitWithin(raster, 1280) : raster;
-    const found = detectQuad(probe);
+    const found = await detectQuadAsync(probe);
     if (found) return scaleQuad(found, raster.width / probe.width, raster.height / probe.height);
   } catch {
     /* detection is a hint, not a gate */
@@ -79,6 +84,8 @@ export default function ScannerEditor({
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const dragCorner = useRef<Corner | null>(null);
+  /** A late worker reply must not repaint a page the student already left. */
+  const aliveRef = useRef(true);
 
   const [mounted, setMounted] = useState(false);
   const [stageBounds, setStageBounds] = useState<{ width: number; height: number } | null>(null);
@@ -89,6 +96,10 @@ export default function ScannerEditor({
 
   useEffect(() => {
     setMounted(true);
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
   }, []);
 
   // Measure stage size to guarantee subpixel aspect-ratio accuracy
@@ -114,9 +125,11 @@ export default function ScannerEditor({
     setDetecting(true);
     let cancelled = false;
     const id = window.setTimeout(() => {
-      if (cancelled) return;
-      setQuad(autoQuad(initialRaster));
-      setDetecting(false);
+      void autoQuad(initialRaster).then((found) => {
+        if (cancelled || !aliveRef.current) return;
+        setQuad(found);
+        setDetecting(false);
+      });
     }, 10);
     return () => {
       cancelled = true;
@@ -128,10 +141,11 @@ export default function ScannerEditor({
 
   const redetect = useCallback(() => {
     setDetecting(true);
-    window.setTimeout(() => {
-      setQuad(autoQuad(raster));
+    void autoQuad(raster).then((found) => {
+      if (!aliveRef.current) return;
+      setQuad(found);
       setDetecting(false);
-    }, 10);
+    });
   }, [raster]);
 
   const resetFullFrame = useCallback(() => {
@@ -180,6 +194,13 @@ export default function ScannerEditor({
       (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
     } catch {}
   };
+
+  // Losing capture to a scroll, a second finger, or window blur must re-arm the
+  // handle for the next drag instead of leaving dragCorner stuck.
+  const cancelDrag = useCallback(() => {
+    dragCorner.current = null;
+    setActiveCorner(null);
+  }, []);
 
   const onHandleKeyDown = (corner: Corner) => (e: React.KeyboardEvent) => {
     const step = e.shiftKey ? 10 : 1;
@@ -298,7 +319,7 @@ export default function ScannerEditor({
       >
         <div
           ref={wrapRef}
-          className="relative touch-none select-none overflow-hidden rounded-xl shadow-2xl border border-white/10 bg-black flex items-center justify-center"
+          className="relative touch-none select-none overflow-hidden rounded-xl border border-white/10 bg-black flex items-center justify-center"
           style={boxStyle}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -352,8 +373,10 @@ export default function ScannerEditor({
                 onPointerMove={onDragMove}
                 onPointerUp={endDrag}
                 onPointerCancel={endDrag}
+                onLostPointerCapture={cancelDrag}
+                onBlur={cancelDrag}
                 onKeyDown={onHandleKeyDown(corner)}
-                className="absolute z-20 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing focus-visible:outline-none"
+                className="absolute z-20 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 style={{
                   left: `${(quad[corner].x / raster.width) * 100}%`,
                   top: `${(quad[corner].y / raster.height) * 100}%`,

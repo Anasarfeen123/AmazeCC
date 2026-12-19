@@ -35,6 +35,10 @@ const SESSION_OPTIONS: readonly { value: TheorySession | "all"; label: string; t
   { value: "mixed", label: "Mixed", title: "Theory on both sides of the lunch break" },
 ];
 
+// Local (not a DS token): the /50 ring belongs to this bar's chips and text
+// actions, and no canonical FILTER_CHIP token exists. Written once here.
+const CHIP_FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50";
+
 export default function FFCSResultsFilterBar({
   filters,
   onChange,
@@ -96,7 +100,7 @@ export default function FFCSResultsFilterBar({
               type="button"
               onClick={() => onChange({ ...filters, facultyQuery: "" })}
               aria-label="Clear faculty filter"
-              className="p-1 rounded-md text-muted-foreground hover:text-text-heading transition-colors shrink-0"
+              className={`relative hit-expand p-1.5 rounded-md text-muted-foreground hover:text-text-heading active:scale-95 transition-colors shrink-0 ${CHIP_FOCUS_RING}`}
             >
               <X className="w-3.5 h-3.5" />
             </button>

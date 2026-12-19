@@ -2,7 +2,7 @@
 import { Phone, Shield, UserCircle2 } from "lucide-react";
 import type { ElementType, ReactNode } from "react";
 import { ListRowText, SectionHeader, ToneBadge } from "../shared/primitives";
-import { LIST_ROW, LIST_SHELL, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { ICON_WELL, LIST_ROW, LIST_SHELL, TEXT_BLOCK, TONE_ICON_TILE } from "@/lib/uiTokens";
 import type { BusPlacement, BusRoute, BusStop } from "@/types/transport";
 
 /**
@@ -14,13 +14,7 @@ import type { BusPlacement, BusRoute, BusStop } from "@/types/transport";
 export const routeTone = (type?: string) => (type === "AC" ? "sky" : "emerald");
 
 /** The `#id · name · AC · location` block, in every place a route is named. */
-export function RouteIdentity({
-  route,
-  right,
-}: {
-  route: BusRoute;
-  right?: ReactNode;
-}) {
+export function RouteIdentity({ route, right }: { route: BusRoute; right?: ReactNode }) {
   return (
     <div className="flex items-center gap-3 min-w-0">
       <span
@@ -82,11 +76,7 @@ export function RouteContacts({ route }: { route: BusRoute }) {
     <div className={LIST_SHELL}>
       {people.map((p) => (
         <div key={p.fallback} className={LIST_ROW}>
-          <span
-            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE[p.tone]}`}
-          >
-            {p.icon}
-          </span>
+          <span className={`${ICON_WELL} ${TONE_ICON_TILE[p.tone]}`}>{p.icon}</span>
           <ListRowText title={p.name || p.fallback} subtitle={p.fallback} />
           {p.phone ? (
             <a
@@ -141,9 +131,7 @@ export function StopsTimeline({
               />
               {!isLast && <span className="w-px flex-1 my-0.5 bg-border-muted" />}
             </span>
-            <span className="text-xs font-semibold text-text-heading leading-5 min-w-0 flex-1">
-              {stop.stopName}
-            </span>
+            <span className={`text-xs font-semibold text-text-heading leading-5 ${TEXT_BLOCK}`}>{stop.stopName}</span>
           </div>
         );
       })}
@@ -163,9 +151,7 @@ export function PlacementZones({ placements }: { placements: BusPlacement[] }) {
             <span className="block text-base font-bold font-outfit text-text-heading leading-none">
               {p.dispersalTime}
             </span>
-            <span className="font-label text-xs font-bold text-text-muted">
-              dispersal
-            </span>
+            <span className="font-label text-xs font-bold text-text-muted">dispersal</span>
           </span>
           <ListRowText title={p.zone} subtitle="Placement zone" />
         </div>

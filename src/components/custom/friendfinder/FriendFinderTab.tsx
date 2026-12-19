@@ -74,7 +74,18 @@ import posthog from "@/lib/posthogClient";
 import { forgetStoredCredentials, SIGNED_OUT_EVENT } from "@/lib/forgetDevice";
 import { getActiveRegNumber } from "@/lib/social/identity";
 import ThemeToggle from "@/components/custom/ThemeToggle";
-import { GHOST_BUTTON, LIST_ROW, LIST_SHELL, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import {
+  
+  
+  
+  GHOST_BUTTON,
+  LIST_ROW,
+  LIST_SHELL,
+  SPINNER_ICON,
+  TEXT_BLOCK,
+  TILE_CARD,
+  TONE_ICON_TILE,
+} from "@/lib/uiTokens";
 import {
   IconButton,
   ListSkeleton,
@@ -579,7 +590,7 @@ function SectionCard({
         >
           <BookOpen className="w-4 h-4" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className={TEXT_BLOCK}>
           <p className="text-sm font-bold text-text-heading leading-snug">
             <span className="font-outfit font-bold tracking-tight">{entry.code}</span>
             <span className="text-muted-foreground font-medium"> · </span>
@@ -1114,7 +1125,7 @@ export default function FriendFinderTab({
           <div className="p-4 rounded-2xl bg-surface-secondary border border-border-subtle space-y-3">
             <div className="flex items-center gap-3">
               <Avatar person={{ handle: me.handle, name: me.name }} size="md" />
-              <div className="min-w-0 flex-1">
+              <div className={TEXT_BLOCK}>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <h4 className="text-base font-bold text-text-heading truncate">{displayName(me.name)}</h4>
                   {me.source === "registered" ? <VerifiedTick /> : null}
@@ -1336,7 +1347,7 @@ export default function FriendFinderTab({
                   >
                     <BookOpen className="w-4 h-4" />
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className={TEXT_BLOCK}>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className="text-sm font-bold text-text-heading truncate">
                         {`${entry.code} · ${entry.title.replace(/\s+-\s*|-\s+/g, "-")}`}
@@ -1823,7 +1834,7 @@ export default function FriendFinderTab({
                       className="flex items-center gap-3 px-4 py-3 border-b last:border-b-0 border-border-subtle cursor-pointer hover:bg-surface-hover active:scale-[0.99] transition-all"
                     >
                       <Avatar person={p} />
-                      <div className="min-w-0 flex-1">
+                      <div className={TEXT_BLOCK}>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-sm font-bold text-text-heading truncate">
                             {displayName(p.name) || p.handle}
@@ -1944,7 +1955,7 @@ export default function FriendFinderTab({
                   disabled={busy}
                   onClick={publish}
                 >
-                  {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UsersRound className="w-4 h-4" />}
+                  {busy ? <Loader2 className={SPINNER_ICON} /> : <UsersRound className="w-4 h-4" />}
                   {busy ? "Sharing…" : editing ? "Save and update matches" : "Share and find classmates"}
                 </button>
               </div>
@@ -2136,7 +2147,7 @@ export default function FriendFinderTab({
                           className={`${LIST_ROW} cursor-pointer hover:bg-surface-hover active:scale-[0.99] transition-all`}
                         >
                           <Avatar person={o} />
-                          <div className="min-w-0 flex-1">
+                          <div className={TEXT_BLOCK}>
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-sm font-bold text-text-heading truncate">
                                 {displayName(o.name) || o.handle}

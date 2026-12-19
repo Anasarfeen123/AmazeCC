@@ -1,6 +1,5 @@
 "use client";
 
-import { plainErrorMessage } from "@/lib/plainError";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, Receipt, RefreshCcw, TriangleAlert } from "lucide-react";
 import { api } from "@/lib/sync-engine";
@@ -8,7 +7,17 @@ import { runPageSync } from "@/lib/sync-engine/single-sync";
 import { setTypedStorageItem, storage } from "@/lib/storage";
 import { DEMO_DUES } from "@/lib/libraries/demo";
 import { num, type LibraryDueResponse, type PatronTable } from "@/lib/libraries/koha";
-import { EMPTY_STATE, LIST_ROW, LIST_SHELL, SECTION_CHIP, TONE_BADGE } from "@/lib/libraries/ui";
+import {
+  
+  EMPTY_STATE,
+  LIST_ROW,
+  LIST_SHELL,
+  SECTION_CHIP,
+  
+  TEXT_BLOCK,
+  
+  TONE_BADGE,
+} from "@/lib/libraries/ui";
 import { ListSkeleton } from "../shared/primitives";
 
 interface DuesViewProps {
@@ -29,7 +38,7 @@ function renderTable(table: PatronTable, idx: number) {
         {(table.rows || []).map((row, ri) => (
           <div key={ri} className={LIST_ROW}>
             {(row || []).map((cell, ci) => (
-              <div key={ci} className={`min-w-0 flex-1 ${ci === 0 ? "shrink-0 basis-1/4" : ""}`}>
+              <div key={ci} className={`${TEXT_BLOCK} ${ci === 0 ? "shrink-0 basis-1/4" : ""}`}>
                 {ci === 0 ? (
                   <span className="text-xs font-bold text-text-heading font-outfit truncate block">
                     {String(cell ?? "—")}
@@ -107,8 +116,8 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
         if (res?.wallet) setTypedStorageItem("payments_wallet", res.wallet);
         if (res?.bank) storage.cache.set("bank-info", res.bank);
       } catch {}
-    } catch (e: any) {
-      setError(plainErrorMessage(e, "Could not load dues."));
+    } catch {
+      setError("Couldn't load your library dues. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -139,8 +148,8 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
         }
       })();
       if (fresh) setData(fresh);
-    } catch (e: any) {
-      setError(plainErrorMessage(e, "Could not load dues."));
+    } catch {
+      setError("Couldn't load your library dues. Check your connection and try again.");
     } finally {
       setLoading(false);
     }

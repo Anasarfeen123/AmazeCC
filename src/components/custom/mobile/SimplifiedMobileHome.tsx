@@ -70,6 +70,7 @@ import {
   isExamDay as calendarIsExamDay,
 } from "@/lib/calendarDay";
 import { isLabFatMarked, labFatPapersByDate, labSlotTokens, type LabFatPaper } from "@/lib/labFatWeek";
+import {  TEXT_BLOCK } from "@/lib/uiTokens";
 import { cn } from "@amazecontinuityprojects/amazeui";
 import { ICON_BUTTON, TONE_BADGE, TONE_ICON_TILE } from "@/lib/uiTokens";
 import { facultyDisplayName, facultyTitleCase, greetingName, shortCourseName } from "@/lib/displayNames";
@@ -79,6 +80,7 @@ import TimetableGrid from "../attendance/TimetableGrid";
 import DesktopCourseDetail from "../attendance/DesktopCourseDetail";
 import BottomSheet from "../shared/BottomSheet";
 import { useSyncTrigger } from "../shared/useSyncTrigger";
+import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
 import {
   EmptyPanel,
   IconButton,
@@ -167,7 +169,7 @@ function LabFatExamSlot({
         aria-label={`Lab FAT exam slot ${paper.slot} — ${paper.courseTitle || paper.courseCode}`}
         className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
       >
-        <div className="min-w-0 flex-1">
+        <div className={TEXT_BLOCK}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-red-500 text-white shadow-xs shrink-0">
               Lab FAT
@@ -335,7 +337,8 @@ const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: 
   // A shortage leads the slides; it stays until swiped (critique
   // 2026-11-22: "am I short anywhere?" showed only a third of the time).
   const holdShortage = slides[0]?.id === "alerts";
-  const carousel = useCarousel(slides.length, holdShortage ? 0 : 5000);
+  const autoplayMs = useCarouselAutoplayPolicy();
+  const carousel = useCarousel(slides.length, holdShortage ? 0 : autoplayMs);
   return <InsightCarousel slides={slides} carousel={carousel} ariaLabel="Rotating insights" className="min-w-0" />;
 });
 
@@ -2274,7 +2277,7 @@ export default function SimplifiedMobileHome({
 
                         <div className="relative py-2.5 pl-4 pr-3 z-10 flex items-center justify-between gap-3">
                           {/* Left: 2 Lines of info */}
-                          <div className="min-w-0 flex-1">
+                          <div className={TEXT_BLOCK}>
                             {/* Line 1: Slot + Title + Status */}
                             <div className="flex items-center gap-2 min-w-0">
                               <span className="shrink-0 rounded-md border-2 border-border-ink bg-secondary px-1.5 py-px font-mono text-xs font-bold text-secondary-foreground">

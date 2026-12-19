@@ -3,7 +3,7 @@
 import type React from "react";
 import type { TimetableState } from "@/lib/ffcsTypes";
 import type { GuidedPhase } from "@/components/custom/exams/FFCS/components/FFCSGuidedSelector";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 import { timetableMetrics } from "@/lib/timetableMetrics";
 import { DAYS } from "@/lib/ffcsConstants";
 import { ensureLunchPeriod } from "@/lib/slots";
@@ -34,7 +34,7 @@ export default function AutoTimetableViewCard({
   const currentVariant = autoResultsList[selectedVariantIndex];
   if (!currentVariant) return null;
 
-  const schema = getTimetableSchema();
+  const schema = FFCS_SCHEMA;
   const metrics = timetableMetrics(currentVariant.courses, schema);
   const totalCredits = currentVariant.courses.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
   const daysList = DAYS || [

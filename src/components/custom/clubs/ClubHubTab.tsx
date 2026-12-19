@@ -23,6 +23,7 @@ import {
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
+import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
 
 /**
  * The club directory.
@@ -183,7 +184,8 @@ export default function ClubHubTab({ IDs, onBack }: { IDs: any; onBack?: () => v
     return slides;
   }, [summary]);
 
-  const carousel = useCarousel(insightSlides.length);
+  const autoplayMs = useCarouselAutoplayPolicy();
+  const carousel = useCarousel(insightSlides.length, autoplayMs);
 
   const filtered = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();

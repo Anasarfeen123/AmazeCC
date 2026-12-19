@@ -8,7 +8,7 @@ import { normalizeCourse, normalizeSlots } from "@/lib/courseNormalizer";
 import { AnimatePresence, m } from "framer-motion";
 import { Award, Calendar, CheckCircle2, ChevronRight, Clock, FileText, ShieldAlert } from "lucide-react";
 import { cn } from "@amazecontinuityprojects/amazeui";
-import { LIST_ROW, TILE } from "@/lib/uiTokens";
+import { LIST_ROW, TILE,   TEXT_BLOCK } from "@/lib/uiTokens";
 import {
   EmptyPanel,
   InsightCarousel,
@@ -21,13 +21,13 @@ import {
   type InsightSlide,
 } from "../shared/primitives";
 import { parseAttendanceTime } from "@/lib/attendanceTimetable";
-import config from "../../../../config.json";
-import { syncEngine } from "@/lib/sync-engine";
-import { storage } from "@/lib/storage";
+import { SLOT_MAP } from "@/lib/generated/timetable";
 import TabHelpFooter from "../shared/TabHelpFooter";
 import { getOfficialOd, matchOfficialOdForDate } from "@/lib/officialOd";
 
 import { formatClock } from "@/lib/timeUtils";
+import { syncEngine } from "@/lib/sync-engine";
+import { storage } from "@/lib/storage";
 
 type StatusFilter = "all" | "valid" | "wasted";
 
@@ -85,7 +85,7 @@ export default function ODTrackerSubpage({
 
     const trackerRaw = typeof window !== "undefined" ? localStorage.getItem("wastedODsTracker") : null;
     const tracker = trackerRaw ? JSON.parse(trackerRaw) : {};
-    const slotMap: any = (config as any).slotMap || {};
+    const slotMap = SLOT_MAP;
 
     // Course title → slotName lookup from live attendance (OD entries only carry titles)
     const attendanceSlotByTitle = new Map<string, string>();
@@ -513,7 +513,7 @@ export default function ODTrackerSubpage({
                                   )}
                                   {block.courses.map((c, idx) => (
                                     <div key={idx} className="flex items-center justify-between gap-3 min-w-0 py-1">
-                                      <div className="min-w-0 flex-1 flex items-center gap-2">
+                                      <div className={`${TEXT_BLOCK} flex items-center gap-2`}>
                                         <p
                                           className={`text-[13px] font-semibold truncate ${c.isWasted ? "text-text-muted line-through" : "text-text-primary"}`}
                                         >

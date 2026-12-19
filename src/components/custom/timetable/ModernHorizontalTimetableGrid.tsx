@@ -1,19 +1,22 @@
 "use client";
 
+import { useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { type AddedCourse, type GapDetail, type TimetablePeriod } from "@amazecontinuityprojects/amazeui";
 import type { NormalizedCourse } from "@/types/course";
 import { cn } from "@/lib/utils";
 import { COLOR_HEX_MAP } from "@/lib/ffcsConstants";
 import { ensureLunchPeriod, expandSlotSpellings, hasSlot, ownSlotSpelling, timeToMinutes } from "@/lib/slots";
 import { clickable } from "@/lib/a11y";
+import { DAY_LABELS, DAY_ORDER } from "@/lib/generated/timetable";
+import type { Cell } from "@/lib/buildBands";
+import SlotDetailSheet, { type AttendanceTone } from "./SlotDetailSheet";
 
-const DEFAULT_DAYS: { id: string; name: string }[] = [
-  { id: "mon", name: "Monday" },
-  { id: "tue", name: "Tuesday" },
-  { id: "wed", name: "Wednesday" },
-  { id: "thu", name: "Thursday" },
-  { id: "fri", name: "Friday" },
-];
+/** The teaching week's day scaffolding, from the generated unified timetable. */
+const DEFAULT_DAYS: { id: string; name: string }[] = DAY_ORDER.slice(0, 5).map((id) => ({
+  id: id.toLowerCase(),
+  name: DAY_LABELS[id],
+}));
 
 export interface ModernHorizontalTimetableGridProps {
   courses: (AddedCourse | NormalizedCourse | any)[];
@@ -23,6 +26,8 @@ export interface ModernHorizontalTimetableGridProps {
   blockedSlots?: Set<string>;
   onToggleBlockSlot?: (slot: string) => void;
   selectedGapDetails?: GapDetail[] | null;
+  /** Attendance figures for the tapped cell's sheet; read-only surfaces pass them in. */
+  attendanceByCourse?: Record<string, AttendanceTone>;
   title?: string;
   showLegend?: boolean;
   className?: string;
@@ -36,10 +41,20 @@ export default function ModernHorizontalTimetableGrid({
   blockedSlots,
   onToggleBlockSlot,
   selectedGapDetails,
+  attendanceByCourse,
   title = "Unified Schedule",
   showLegend = true,
   className,
 }: ModernHorizontalTimetableGridProps) {
+  /**
+   * A tapped course tile opens the same `SlotDetailSheet` the vertical grid
+   * uses. The old cell carried a 220px hover-tooltip wall that a touch device
+   * never saw; a native `title` is enough on desktop, and the tap is the real
+   * drill-down. In the planner `onToggleBlockSlot` is supplied, so a tap keeps
+   * its original "rule this slot out" meaning instead.
+   */
+  const [activeCell, setActiveCell] = useState<{ cell: Cell; dayName: string } | null>(null);
+
   const effectiveTheory = ensureLunchPeriod(theoryPeriods);
   const effectiveLab = ensureLunchPeriod(labPeriods);
   const numPeriods = Math.max(effectiveTheory.length, effectiveLab.length);
@@ -256,22 +271,51 @@ export default function ModernHorizontalTimetableGrid({
                     if (course) {
                       const colorHex =
                         COLOR_HEX_MAP[course.color] || (course.color?.startsWith("#") ? course.color : "#2563eb");
-                      const facultyStr =
-                        typeof course.faculty === "object"
-                          ? course.faculty?.raw || course.faculty?.name || ""
-                          : course.faculty || "";
+
+                      const handleTap = () => {
+                        // The planner owns the tap: it has always meant "rule
+                        // this slot out". Read-only surfaces use the same tap
+                        // to open the full course detail sheet.
+                        if (onToggleBlockSlot) {
+                          onToggleBlockSlot(slotName);
+                          return;
+                        }
+                        const period = isLab ? lp : tp;
+                        const toMin = (value?: string) => timeToMinutes(value ?? "") ?? 0;
+                        const detailCell: Cell = {
+                          dayId: day.id,
+                          bandIndex: pIdx,
+                          bandCount: 1,
+                          label: slotName,
+                          shortLabel: slotName,
+                          slots: [slotName],
+                          course: course as Cell["course"],
+                          half: isLab ? "lab" : "theory",
+                          kind: "course",
+                          blocked: false,
+                          partiallyBlocked: false,
+                          inGap: false,
+                          shadowed: [],
+                          startMin: toMin(period?.start),
+                          endMin: toMin(period?.end),
+                        };
+                        setActiveCell({
+                          cell: detailCell,
+                          dayName: days.find((d) => d.id === day.id)?.name ?? day.id,
+                        });
+                      };
+
                       return (
                         <div
-                          {...clickable(() => onToggleBlockSlot?.(slotName))}
-                          className={cn(
-                            // 44px fits the code and the venue (38px cut the venue line in half; owner).
-                            "h-[44px] px-1.5 py-1 rounded-md flex flex-col justify-center gap-0.5 relative transition-all duration-200 group/tile",
-                            onToggleBlockSlot && "cursor-pointer",
-                          )}
+                          {...clickable(handleTap)}
+                          // Native tooltips only appear on hover, so this is a
+                          // desktop-only hint; touch users get the sheet.
+                          title={`${course.code}${course.title ? ` · ${course.title}` : ""}`}
+                          // 44px fits the code and the venue (38px cut the venue line in half; owner).
+                          className="h-[44px] px-1.5 py-1 rounded-md flex flex-col justify-center gap-0.5 relative transition-all duration-200 group/tile cursor-pointer"
                           style={{
                             backgroundColor: `${colorHex}25`,
                             border: `1px solid ${colorHex}77`,
-                            boxShadow: `0 1px 4px ${colorHex}15`,
                           }}
                         >
                           <div className="flex items-center justify-between gap-1 leading-none">
@@ -285,18 +329,6 @@ export default function ModernHorizontalTimetableGrid({
 
                           <div className="text-xs font-semibold text-text-muted truncate leading-tight">
                             {course.venue || "TBA"}
-                          </div>
-
-                          {/* Hover tooltip */}
-                          <div className="absolute opacity-0 group-hover/tile:opacity-100 transition-opacity duration-200 bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-max max-w-[220px] bg-surface text-text-primary text-xs rounded-xl p-2.5 shadow-2xl z-50 pointer-events-none border border-border-ink text-center">
-                            <p className="font-bold text-text-primary">{course.title}</p>
-                            {facultyStr && <p className="text-text-muted text-xs mt-0.5">{facultyStr}</p>}
-                            <div className="flex items-center justify-center gap-1.5 mt-1 text-xs text-primary font-semibold">
-                              <span>Slot: {slotName}</span>
-                              <span>•</span>
-                              <span>Venue: {course.venue || "TBA"}</span>
-                            </div>
-                            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-surface rotate-45 border-r border-b border-border-ink" />
                           </div>
                         </div>
                       );
@@ -348,6 +380,19 @@ export default function ModernHorizontalTimetableGrid({
           </tbody>
         </table>
       </div>
+
+      <AnimatePresence>
+        {activeCell && (
+          <SlotDetailSheet
+            cell={activeCell.cell}
+            dayName={activeCell.dayName}
+            blockedSlots={blockedSlots}
+            onToggleBlockSlot={onToggleBlockSlot}
+            attendanceByCourse={attendanceByCourse}
+            onClose={() => setActiveCell(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

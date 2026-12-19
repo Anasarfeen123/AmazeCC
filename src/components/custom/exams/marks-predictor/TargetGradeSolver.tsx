@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Target, AlertTriangle, CheckCircle2, Sparkles, Flame, ShieldAlert } from "lucide-react";
+import { Target, AlertTriangle, CheckCircle2, Sparkles, Flame } from "lucide-react";
 import { solveTargetFAT, TargetFATSolverResult, CoursePredictionResult, estimateGrade } from "@/lib/marksPredictor";
 import { fatNeededForEachGrade } from "@/lib/gradeInsights";
 import { isAssessmentPublished, isFinalExamAssessment, onlyFatRemains } from "./useCoursePredictionScope";
 import { ChipTabs, ToneBadge } from "../../shared/primitives";
-import { FIELD_INPUT, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { FIELD_INPUT, TILE_CARD, TONE_ICON_TILE, } from "@/lib/uiTokens";
 
 interface TargetGradeSolverProps {
   prediction: CoursePredictionResult;
@@ -139,10 +139,13 @@ export default function TargetGradeSolver({
         return { label: "Achievable", tone: "blue", icon: Target };
       case "tough":
         return { label: "Tough", tone: "amber", icon: Flame };
+      // The two hard cases keep their honest severity (amber / red) but name
+      // the action, not the odds — "Needs a strong finish" tells the student
+      // what to do without implying the goal is a fantasy.
       case "miracle":
-        return { label: "Miracle", tone: "violet", icon: ShieldAlert };
+        return { label: "Needs a strong finish", tone: "amber", icon: Target };
       default:
-        return { label: "Out of reach", tone: "red", icon: AlertTriangle };
+        return { label: "Needs a strong finish", tone: "red", icon: AlertTriangle };
     }
   };
 
@@ -276,7 +279,7 @@ export default function TargetGradeSolver({
                     type="button"
                     onClick={() => handleSelectPreset(need.target)}
                     aria-label={`${need.grade}: ${need.raw === null ? "out of reach" : `${need.raw} of ${fatMax}`}`}
-                    className="cursor-pointer"
+                    className="cursor-pointer min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 active:scale-95 transition-transform"
                   >
                     <ToneBadge tone={need.raw === null ? "zinc" : need.secured ? "emerald" : "indigo"}>
                       {need.grade} · {need.raw === null ? "✕" : `${need.raw}/${fatMax}`}

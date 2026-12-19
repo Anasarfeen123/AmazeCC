@@ -30,7 +30,7 @@ import {
   ToneBadge,
   ToneDot,
 } from "../shared/primitives";
-import { TILE_CARD } from "@/lib/uiTokens";
+import { TILE_CARD,   TEXT_BLOCK } from "@/lib/uiTokens";
 import {
   buildAttendanceDayCardsMap,
   parseAttendanceTime,
@@ -760,10 +760,10 @@ export default function CalendarSubpage({
                     it said something the dot already says in colour, so it
                     pushed the title — the part worth reading — off the line. */}
                 <ToneDot tone={item.tone} size="md" className="mt-[7px]" />
-                <div className="min-w-0 flex-1">
+                <div className={TEXT_BLOCK}>
                   <div className="flex items-center gap-2">
                     <AvatarDot src={item.avatarUrl} name={profileName} />
-                    <div className="min-w-0 flex-1">
+                    <div className={TEXT_BLOCK}>
                       <ListRowText
                         title={item.title}
                         titleTag="h4"
@@ -913,7 +913,7 @@ function LogRow({ row, onClick }: { row: AttendanceLogRow; onClick: () => void }
       className="w-full flex items-start gap-3 py-3 px-4 text-left transition-colors hover:bg-surface-hover active:bg-surface-secondary cursor-pointer"
     >
       <ToneDot tone={row.tone} size="md" className="mt-[7px]" />
-      <div className="min-w-0 flex-1">
+      <div className={TEXT_BLOCK}>
         <ListRowText
           title={row.dateObj.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
           titleTag="h3"

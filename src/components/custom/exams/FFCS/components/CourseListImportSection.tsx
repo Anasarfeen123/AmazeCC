@@ -70,7 +70,7 @@ export function CourseListImportSection({ onImport }: CourseListImportSectionPro
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs text-muted-foreground">
+      <p className="text-pretty text-xs text-muted-foreground">
         Download the sample sheet, fill in your courses, and import it back. Columns can be renamed or reordered — only
         the required ones must stay.
       </p>
@@ -212,7 +212,7 @@ function ImportPreview({ result, onImport }: { result: FileImport; onImport: () 
                     <td className="px-2.5 py-1.5 font-medium text-text-heading/80 whitespace-nowrap">
                       {row.CODE ?? "—"}
                     </td>
-                    <td className="px-2.5 py-1.5 font-mono text-text-heading/70 whitespace-nowrap">
+                    <td className="px-2.5 py-1.5 font-mono text-text-heading/70 whitespace-nowrap tabular-nums">
                       {row.SLOT ?? "—"}
                     </td>
                     <td className="px-2.5 py-1.5 text-text-heading/70 max-w-[9rem] truncate" title={row.FACULTY}>

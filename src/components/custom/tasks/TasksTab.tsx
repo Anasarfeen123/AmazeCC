@@ -35,6 +35,7 @@ import TaskWeekView from "./TaskWeekView";
 import FocusPage from "./FocusPage";
 import TaskEditSheet from "./TaskEditSheet";
 import MoodleImportModal from "./MoodleImportModal";
+import { useCarouselAutoplayPolicy } from "./useCarouselAutoplayPolicy";
 
 const posthogConfigured = Boolean(
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -49,7 +50,8 @@ interface TasksTabProps {
   onBack?: () => void;
 }
 
-// Tone tokens mirror the course pages (CourseDetailSubpage STATUS_/TONE_ maps)
+// The red/amber/emerald/indigo entries are byte-identical to the canonical
+// maps; spread those and keep the diverging zinc step as a local override.
 const TONE_TEXT: Record<string, string> = {
   red: "text-danger-foreground",
   amber: "text-warning-foreground",
@@ -253,7 +255,8 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
     [todayTasks, overdueTasks.length, scheduledChunks, doneCount],
   );
 
-  const carousel = useCarousel(slides.length);
+  const autoplayMs = useCarouselAutoplayPolicy();
+  const carousel = useCarousel(slides.length, autoplayMs);
   const insightSlides = useMemo<InsightSlide[]>(
     () =>
       slides.map((s) => ({

@@ -84,10 +84,8 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
       setUploadSuccess(true);
       setTitle("");
       setFileUrl("");
-      setTimeout(() => {
-        setUploadSuccess(false);
-        setShowUploadForm(false);
-      }, 3000);
+      // The confirmation below stays put until the student dismisses it —
+      // an in-app result, not a toast that vanishes before it is read.
     } catch (err: any) {
       setUploadError("Failed to upload paper. " + (err.message || ""));
     } finally {

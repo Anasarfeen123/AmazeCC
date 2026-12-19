@@ -4,6 +4,7 @@ import { AnimatePresence, m } from "framer-motion";
 import { CheckCircle2, FileText } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
 import { clickable } from "@/lib/a11y";
+import { DAY_LABELS, DAY_ORDER } from "@/lib/generated/timetable";
 import type { CourseAttendanceHistoryEntry } from "@/types/course";
 
 export interface AttendanceCalendarViewProps {
@@ -38,7 +39,8 @@ export default function AttendanceCalendarView({
   }, [analyzeCalendars]);
 
   const activeMonth = safeCalendars[activeIdx];
-  const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  // Mon-first weekday headers from the canonical day order/labels.
+  const weekdays = DAY_ORDER.map((d) => DAY_LABELS[d].slice(0, 3));
 
   const monthData = useMemo(() => {
     if (!activeMonth) return null;
@@ -155,8 +157,9 @@ export default function AttendanceCalendarView({
           ))}
         </div>
 
-        {/* Compact date grid */}
-        <div className="w-full">
+        {/* Compact date grid. The weekday header lives inside the same grid, so
+            it scrolls with the cells instead of staying pinned over them. */}
+        <div className="w-full overflow-x-auto hide-scrollbar">
           <AnimatePresence mode="wait">
             <m.div
               key={activeIdx}
@@ -164,7 +167,7 @@ export default function AttendanceCalendarView({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -10 }}
               transition={{ duration: 0.2 }}
-              className="w-full grid grid-cols-7 gap-1 text-center"
+              className="w-full min-w-[420px] grid grid-cols-7 gap-1 text-center"
             >
               {weekdays.map((day) => (
                 <div key={day} className="text-xs font-bold uppercase tracking-wider text-text-muted py-1">
@@ -232,7 +235,7 @@ export default function AttendanceCalendarView({
                       </div>
                       <button
                         onClick={(e) => toggleIndividualNote(selectedOverallDate.date, c.courseCode, e)}
-                        className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shrink-0 ${
+                        className={`flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all shrink-0 active:scale-95 ${
                           isSecured
                             ? "bg-success-surface text-success-foreground"
                             : "bg-surface border border-border-ink text-text-muted hover:bg-surface-secondary "
@@ -260,7 +263,7 @@ export default function AttendanceCalendarView({
           <button
             key={idx}
             onClick={() => setActiveIdx(idx)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${
+            className={`px-4 py-1.5 min-h-11 rounded-lg text-sm font-semibold transition-all whitespace-nowrap active:scale-95 ${
               idx === activeIdx
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "bg-surface-secondary text-text-muted hover:bg-surface-hover"
@@ -282,7 +285,7 @@ export default function AttendanceCalendarView({
             transition={{ duration: 0.2 }}
             className="w-full overflow-x-auto hide-scrollbar"
           >
-            <div className="min-w-0 w-full grid grid-cols-7 text-center border-collapse">
+            <div className="w-full min-w-[420px] grid grid-cols-7 text-center border-collapse">
               {weekdays.map((day) => (
                 <div
                   key={day}
@@ -443,7 +446,7 @@ export default function AttendanceCalendarView({
                     </div>
                     <button
                       onClick={(e) => toggleIndividualNote(selectedOverallDate.date, c.courseCode, e)}
-                      className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shrink-0 ${
+                      className={`flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all shrink-0 active:scale-95 ${
                         isSecured
                           ? "bg-success-surface text-success-foreground"
                           : "bg-surface border border-border-ink text-text-muted hover:bg-surface-secondary "

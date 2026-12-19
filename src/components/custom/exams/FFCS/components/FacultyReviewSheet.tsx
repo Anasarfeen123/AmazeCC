@@ -172,7 +172,7 @@ export default function FacultyReviewSheet({
         <div className="py-8 text-center bg-surface-secondary/20 rounded-2xl border border-dashed border-border-strong p-6">
           <GraduationCap className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-50" />
           <p className="text-sm font-semibold text-text-heading">No reviews yet on vitfac</p>
-          <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
+          <p className="text-pretty text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
             This faculty has not received any reviews yet on vitfac.pages.dev.
           </p>
           <a

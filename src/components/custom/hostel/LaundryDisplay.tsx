@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { RefreshCcw, Sparkles, Info, Clock, CheckCircle2, Search, CalendarDays } from "lucide-react";
 import { WORKER_BASE } from "@/lib/workerBase";
+import {  FOCUS_RING,    } from "@/lib/uiTokens";
 
 /**
  * Laundry slots, served by the AmazeCC worker instead of unmessify's GitHub
@@ -79,9 +80,7 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
 
     try {
       const cached = getTypedStorageItem(fileName) as { list?: any[] } | null;
-      if (cached?.list) {
-        setSchedule(cached.list);
-      }
+      if (cached?.list) setSchedule(cached.list);
     } catch (err) {
       console.warn("Storage read failed:", err);
     }
@@ -281,7 +280,7 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
                   return (
                     <div
                       key={idx}
-                      className={`px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
+                      className={`px-3 py-2 rounded-2xl border text-xs font-bold transition-all ${
                         isCurrentDay
                           ? "bg-success-surface border-border-ink text-success-foreground scale-105"
                           : "bg-surface border-border-ink text-text-primary"
@@ -373,7 +372,7 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
                     <button
                       key={`day-${dayNum}`}
                       onClick={() => setSelectedDay(dayNum)}
-                      className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex flex-col items-center justify-center text-xs transition-all relative hit-expand ${cellStyle}`}
+                      className={`w-8 h-8 sm:w-10 sm:h-10 flex flex-col items-center justify-center text-xs transition-all relative hit-expand ${FOCUS_RING} ${cellStyle}`}
                     >
                       <span>{dayNum}</span>
                       {/* Optional slot indicator dot */}
@@ -421,7 +420,9 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
                         {isSelectedUserSlot ? (
                           <span className="font-bold text-primary uppercase">Your Laundry Slot</span>
                         ) : selectedDay === today ? (
-                          <span className="font-bold text-emerald-450 uppercase">Active Today</span>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase">
+                            Active Today
+                          </span>
                         ) : (
                           <span className="font-semibold text-text-muted uppercase">Other Room Slot</span>
                         )}

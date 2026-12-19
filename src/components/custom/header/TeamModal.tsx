@@ -3,7 +3,7 @@ import { Github, Linkedin, Users } from "lucide-react";
 import ContributorList, { CONTRIBUTORS, CONTRIBUTORS_AS_OF } from "./ContributorList";
 import teamData from "../../../data/team.json";
 import { IconLink, ListRowText, ListShell, PageShell, SectionHeader, StatTile } from "../shared/primitives";
-import { LIST_ROW, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { LIST_ROW, STAT_GRID, TONE_ICON_TILE } from "@/lib/uiTokens";
 
 /**
  * The team behind AmazeCC.
@@ -27,7 +27,7 @@ export default function TeamModal({ handleClose }: { handleClose: () => void }) 
       onBack={handleClose}
     >
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className={STAT_GRID}>
           <StatTile
             label="Commits"
             value={CONTRIBUTORS.reduce((n, c) => n + c.commits, 0).toLocaleString("en-IN")}

@@ -196,7 +196,7 @@ export default function ScannerCamera({
       disabled={busy}
       icon={<ImageUp className="h-4 w-4" />}
     >
-      Import image
+      Choose from photos
     </Button>
   );
 
@@ -247,14 +247,17 @@ export default function ScannerCamera({
       </div>
 
       {/* ── Viewfinder stage (Takes exact remaining flex space with min-h-0) ── */}
-      <div className="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden bg-black">
+      <div
+        className="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden bg-black"
+        style={{ containerType: "size" }}
+      >
         <video
           ref={videoRef}
           autoPlay
           playsInline
           muted
           aria-label="Camera preview"
-          className={`w-full h-full object-cover pointer-events-none transition-opacity duration-300 ${
+          className={`w-full h-full object-contain pointer-events-none transition-opacity duration-300 ${
             state === "live" ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -279,7 +282,7 @@ export default function ScannerCamera({
                 onClick={() => systemInputRef.current?.click()}
                 icon={<Smartphone className="h-4 w-4" />}
               >
-                Use System Camera
+                Use device camera
               </Button>
               {importButton}
             </div>
@@ -299,7 +302,7 @@ export default function ScannerCamera({
                 onClick={() => systemInputRef.current?.click()}
                 icon={<Smartphone className="h-4 w-4" />}
               >
-                Use System Camera
+                Use device camera
               </Button>
               {importButton}
             </div>

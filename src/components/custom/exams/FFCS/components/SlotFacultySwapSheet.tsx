@@ -25,7 +25,7 @@ import type { AddedCourse, ParsedCourse } from "@/lib/ffcsTypes";
 import { VitfacReviewPill, FacultyAvatar } from "./FacultyReviewSheet";
 import FacultyReviewSheetHost from "./FacultyReviewSheetHost";
 import { getFacultyReview, isVitfacIntegrationEnabled, useVitfacEnabled } from "@/lib/vitfacService";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 import { downloadHtmlImage } from "@/lib/imageDownload";
 import { periodsForSlot, findPeriodClash, splitSlots } from "@/lib/slots";
 import { useFacultyReviewSheet } from "../hooks/useFacultyReviewSheet";
@@ -59,7 +59,7 @@ function checkOfferingClash(
   blocked: ReadonlySet<string> = new Set(),
 ): { clashes: boolean; reason?: string } {
   try {
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     for (const s of offSlots) {
       if (blocked.has(s)) {
         return { clashes: true, reason: `Blocked slot (${s})` };
@@ -117,13 +117,13 @@ function generateFacultyGuideHtml(
           const mRev = getFacultyReview({ employeeId: m.ERP_ID, name: m.FACULTY });
           const mRatingBadge =
             mRev && mRev.reviews > 0
-              ? `<span style="background:${mRev.wPct >= 70 ? "rgba(16,185,129,0.2)" : mRev.wPct >= 40 ? "rgba(245,158,11,0.2)" : "rgba(239,68,68,0.2)"};color:${mRev.wPct >= 70 ? "#34d399" : mRev.wPct >= 40 ? "#fbbf24" : "#f87171"};font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;">${mRev.wPct}% W (${mRev.reviews})</span>`
+              ? `<span style="background:${mRev.wPct >= 70 ? "rgba(16,185,129,0.2)" : mRev.wPct >= 40 ? "rgba(245,158,11,0.2)" : "rgba(239,68,68,0.2)"};color:${mRev.wPct >= 70 ? "#34d399" : mRev.wPct >= 40 ? "#fbbf24" : "#f87171"};font-size:12px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;">${mRev.wPct}% W (${mRev.reviews})</span>`
               : "";
           return `
           <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(30,41,59,0.7);border:1px solid rgba(59,130,246,0.3);border-radius:8px;padding:8px 12px;margin-bottom:6px;">
             <div style="display:flex;align-items:center;gap:10px;">
-              <span style="background:#2563eb;color:#ffffff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;">#${mIdx + 1} DROP-IN</span>
-              <span style="font-weight:700;color:#f1f5f9;font-size:13px;">${escape(m.FACULTY)}</span>
+              <span style="background:#2563eb;color:#ffffff;font-size:12px;font-weight:700;padding:2px 6px;border-radius:4px;">#${mIdx + 1} DROP-IN</span>
+              <span style="font-weight:700;color:#f1f5f9;font-size:14px;">${escape(m.FACULTY)}</span>
               ${mRatingBadge}
             </div>
             <span style="color:#94a3b8;font-size:12px;">${escape(m.ROOM || "TBA")}</span>
@@ -150,18 +150,18 @@ function generateFacultyGuideHtml(
           const mRev = getFacultyReview({ employeeId: off.ERP_ID, name: off.FACULTY });
           const mRatingBadge =
             mRev && mRev.reviews > 0
-              ? `<span style="background:${mRev.wPct >= 70 ? "rgba(16,185,129,0.2)" : mRev.wPct >= 40 ? "rgba(245,158,11,0.2)" : "rgba(239,68,68,0.2)"};color:${mRev.wPct >= 70 ? "#34d399" : mRev.wPct >= 40 ? "#fbbf24" : "#f87171"};font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;">${mRev.wPct}% W (${mRev.reviews})</span>`
+              ? `<span style="background:${mRev.wPct >= 70 ? "rgba(16,185,129,0.2)" : mRev.wPct >= 40 ? "rgba(245,158,11,0.2)" : "rgba(239,68,68,0.2)"};color:${mRev.wPct >= 70 ? "#34d399" : mRev.wPct >= 40 ? "#fbbf24" : "#f87171"};font-size:12px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;">${mRev.wPct}% W (${mRev.reviews})</span>`
               : "";
           return `
           <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(30,41,59,0.7);border:1px solid rgba(51,65,85,0.7);border-radius:8px;padding:8px 12px;margin-bottom:6px;">
             <div style="display:flex;align-items:center;gap:10px;">
-              <span style="background:#0284c7;color:#ffffff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;">EMBEDDED</span>
-              <span style="font-weight:600;color:#f1f5f9;font-size:13px;">${escape(off.FACULTY)}</span>
+              <span style="background:#0284c7;color:#ffffff;font-size:12px;font-weight:700;padding:2px 6px;border-radius:4px;">EMBEDDED</span>
+              <span style="font-weight:600;color:#f1f5f9;font-size:14px;">${escape(off.FACULTY)}</span>
               ${mRatingBadge}
             </div>
             <div style="text-align:right;">
-              <span style="color:#fbbf24;font-size:11px;font-weight:700;">${escape(o.slots.join("+"))}</span>
-              <span style="color:#64748b;font-size:11px;margin-left:6px;">${escape(off.ROOM || "TBA")}</span>
+              <span style="color:#fbbf24;font-size:12px;font-weight:700;">${escape(o.slots.join("+"))}</span>
+              <span style="color:#64748b;font-size:12px;margin-left:6px;">${escape(off.ROOM || "TBA")}</span>
             </div>
           </div>
         `;
@@ -179,7 +179,7 @@ function generateFacultyGuideHtml(
           const slotBadges = half.slots
             .map(
               (s) =>
-                `<span style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;">${escape(s)}</span>`,
+                `<span style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;">${escape(s)}</span>`,
             )
             .join(" ");
 
@@ -187,13 +187,13 @@ function generateFacultyGuideHtml(
           const currentRev = getFacultyReview({ employeeId: half.employeeId, name: half.faculty });
           const currentRatingBadge =
             currentRev && currentRev.reviews > 0
-              ? `<span style="background:${currentRev.wPct >= 70 ? "rgba(16,185,129,0.2)" : currentRev.wPct >= 40 ? "rgba(245,158,11,0.2)" : "rgba(239,68,68,0.2)"};color:${currentRev.wPct >= 70 ? "#34d399" : currentRev.wPct >= 40 ? "#fbbf24" : "#f87171"};font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;">${currentRev.wPct}% W (${currentRev.reviews})</span>`
+              ? `<span style="background:${currentRev.wPct >= 70 ? "rgba(16,185,129,0.2)" : currentRev.wPct >= 40 ? "rgba(245,158,11,0.2)" : "rgba(239,68,68,0.2)"};color:${currentRev.wPct >= 70 ? "#34d399" : currentRev.wPct >= 40 ? "#fbbf24" : "#f87171"};font-size:12px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;">${currentRev.wPct}% W (${currentRev.reviews})</span>`
               : "";
 
           const currentTeacherHtml = `
         <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:10px 14px;margin-bottom:8px;">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="background:#10b981;color:#022c22;font-size:10px;font-weight:900;padding:2px 6px;border-radius:4px;letter-spacing:0.5px;">PRIMARY PICK</span>
+            <span style="background:#10b981;color:#022c22;font-size:12px;font-weight:900;padding:2px 6px;border-radius:4px;letter-spacing:0.5px;">PRIMARY PICK</span>
             <span style="font-weight:700;color:#ffffff;font-size:14px;">${escape(half.faculty)}</span>
             ${currentRatingBadge}
           </div>
@@ -208,13 +208,13 @@ function generateFacultyGuideHtml(
                 const mRev = getFacultyReview({ employeeId: m.ERP_ID, name: m.FACULTY });
                 const mRatingBadge =
                   mRev && mRev.reviews > 0
-                    ? `<span style="background:${mRev.wPct >= 70 ? "rgba(16,185,129,0.2)" : mRev.wPct >= 40 ? "rgba(245,158,11,0.2)" : "rgba(239,68,68,0.2)"};color:${mRev.wPct >= 70 ? "#34d399" : mRev.wPct >= 40 ? "#fbbf24" : "#f87171"};font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;">${mRev.wPct}% W (${mRev.reviews})</span>`
+                    ? `<span style="background:${mRev.wPct >= 70 ? "rgba(16,185,129,0.2)" : mRev.wPct >= 40 ? "rgba(245,158,11,0.2)" : "rgba(239,68,68,0.2)"};color:${mRev.wPct >= 70 ? "#34d399" : mRev.wPct >= 40 ? "#fbbf24" : "#f87171"};font-size:12px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;">${mRev.wPct}% W (${mRev.reviews})</span>`
                     : "";
                 return `
             <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(30,41,59,0.7);border:1px solid rgba(51,65,85,0.7);border-radius:8px;padding:8px 12px;margin-bottom:6px;">
               <div style="display:flex;align-items:center;gap:10px;">
-                <span style="background:#334155;color:#cbd5e1;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;">#${mIdx + 1} BACKUP</span>
-                <span style="font-weight:600;color:#f1f5f9;font-size:13px;">${escape(m.FACULTY)}</span>
+                <span style="background:#334155;color:#cbd5e1;font-size:12px;font-weight:700;padding:2px 6px;border-radius:4px;">#${mIdx + 1} BACKUP</span>
+                <span style="font-weight:600;color:#f1f5f9;font-size:14px;">${escape(m.FACULTY)}</span>
                 ${mRatingBadge}
               </div>
               <span style="color:#94a3b8;font-size:12px;">${escape(m.ROOM || (m.ERP_ID ? `ERP ${m.ERP_ID}` : "TBA"))}</span>
@@ -225,7 +225,7 @@ function generateFacultyGuideHtml(
 
             alternativesHtml = `
           <div style="margin-top:10px;">
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#94a3b8;margin-bottom:6px;padding-left:2px;">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#94a3b8;margin-bottom:6px;padding-left:2px;">
               Backup Options (Exact Same Slot · Zero Clash Risk)
             </div>
             ${rows}
@@ -243,8 +243,8 @@ function generateFacultyGuideHtml(
         <div style="background:rgba(15,23,42,0.9);border:1px solid #1e293b;border-radius:14px;padding:16px;margin-bottom:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:12px;">
             <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:13px;font-weight:700;color:#e2e8f0;">${escape(halfTitle)}</span>
-              <span style="font-size:11px;color:#94a3b8;">(${1 + allMatches.length} ${1 + allMatches.length === 1 ? "faculty" : "faculties"} in this slot)</span>
+              <span style="font-size:14px;font-weight:700;color:#e2e8f0;">${escape(halfTitle)}</span>
+              <span style="font-size:12px;color:#94a3b8;">(${1 + allMatches.length} ${1 + allMatches.length === 1 ? "faculty" : "faculties"} in this slot)</span>
             </div>
             <div style="display:flex;gap:6px;">${slotBadges}</div>
           </div>
@@ -260,7 +260,7 @@ function generateFacultyGuideHtml(
       <!-- Header -->
       <div style="display:flex;align-items:flex-start;justify-content:space-between;border-bottom:1px solid #1e293b;padding-bottom:16px;margin-bottom:20px;">
         <div>
-          <div style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#60a5fa;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
+          <div style="font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#60a5fa;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
             <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3b82f6;"></span>
             AmazeCC • FFCS Slot Faculty Sheet
           </div>
@@ -269,7 +269,7 @@ function generateFacultyGuideHtml(
           </h1>
         </div>
         <div style="text-align:right;">
-          <span style="font-size:10px;color:#94a3b8;font-weight:600;display:block;">Target Schedule</span>
+          <span style="font-size:12px;color:#94a3b8;font-weight:600;display:block;">Target Schedule</span>
           <span style="font-size:12px;font-weight:800;color:#fbbf24;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);padding:3px 8px;border-radius:6px;display:inline-block;margin-top:2px;">
             ${escape(targetSlots)}
           </span>
@@ -298,7 +298,7 @@ function generateFacultyGuideHtml(
       </div>
 
       <!-- Footer -->
-      <div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#64748b;border-top:1px solid #1e293b;padding-top:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#64748b;border-top:1px solid #1e293b;padding-top:12px;">
         <span>Generated with AmazeCC${isVitfacIntegrationEnabled() ? " &bull; Ratings sourced from third-party vitfac.pages.dev" : ""}</span>
         <span>Clash-Free Timetable Builder</span>
       </div>
@@ -536,7 +536,7 @@ export default function SlotFacultySwapSheet({
         icon={<Users className="w-5 h-5 text-primary" />}
       >
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-xs text-muted-foreground flex-1 min-w-[200px]">
+          <p className="text-pretty text-xs text-muted-foreground flex-1 min-w-[200px]">
             {onSwap
               ? "Everyone below teaches this course at the exact same time slot — a swap changes the teacher only."
               : "Everyone below teaches this course at the exact same time slot."}

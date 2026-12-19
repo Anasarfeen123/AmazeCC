@@ -63,7 +63,7 @@ export function FFCSShortcutsModal({ isOpen, onClose }: { isOpen: boolean; onClo
           <h3 className="font-bold text-base text-text-heading flex items-center gap-2">
             <Keyboard className="w-5 h-5 text-primary" /> Keyboard Shortcuts
           </h3>
-          <p className="text-xs text-muted-foreground mb-2">
+          <p className="text-pretty text-xs text-muted-foreground mb-2">
             Boost your timetable drafting speed with these global hotkeys:
           </p>
           <div className="divide-y divide-border/40">

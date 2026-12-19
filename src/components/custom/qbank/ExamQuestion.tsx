@@ -1,10 +1,30 @@
-import { useState } from "react";
+"use client";
+
+import { lazy, memo, Suspense, useState } from "react";
 import "katex/dist/katex.min.css";
-import Latex from "./Latex";
 import { CheckCircle2, XCircle, RotateCcw } from "lucide-react";
 import { QBankQuestion } from "@/types/qbank.types";
 
-export default function ExamQuestion({ question, index }: { question: QBankQuestion; index: number }) {
+/**
+ * `Latex` pulls in KaTeX (~258 KB). Keep it out of the course list and the
+ * plain-text papers: the chunk is only requested when a rendered string
+ * actually contains a math delimiter, and the raw text is the fallback while
+ * it loads. `Latex` itself is memoised on its raw children.
+ */
+const KatexLatex = lazy(() => import("./Latex"));
+
+const MATH_RUN = /\$\$[^$]+\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$/;
+
+function MathText({ value }: { value: string }) {
+  if (!MATH_RUN.test(value)) return <>{value}</>;
+  return (
+    <Suspense fallback={<>{value}</>}>
+      <KatexLatex>{value}</KatexLatex>
+    </Suspense>
+  );
+}
+
+function ExamQuestionBase({ question, index }: { question: QBankQuestion; index: number }) {
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
 
   const isWrong = (opt: string) => selectedOption === opt && opt !== question.correct_answer;
@@ -50,8 +70,8 @@ export default function ExamQuestion({ question, index }: { question: QBankQuest
       </div>
 
       {/* Question Text */}
-      <div className="text-text-primary text-base leading-relaxed mb-6 overflow-x-auto">
-        <Latex>{question.question_text || ""}</Latex>
+      <div className="text-gray-800  dark:text-gray-200 text-base leading-relaxed mb-6 overflow-x-auto">
+        <MathText value={question.question_text || ""} />
       </div>
 
       {/* Fallback Image */}
@@ -85,13 +105,13 @@ export default function ExamQuestion({ question, index }: { question: QBankQuest
                 key={key}
                 disabled={!!selectedOption}
                 onClick={() => setSelectedOption(key)}
-                className={`w-full flex items-center p-3 rounded-lg border text-left transition-all ${btnClass}`}
+                className={`w-full flex items-center p-3 rounded-lg border text-left transition-all active:scale-[0.99] ${btnClass}`}
               >
                 <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-surface-secondary text-sm font-semibold text-text-primary mr-3">
                   {key}
                 </div>
-                <div className="flex-grow text-sm text-text-primary overflow-x-auto">
-                  <Latex>{(value as string) || ""}</Latex>
+                <div className="flex-grow text-sm text-gray-700  dark:text-gray-300 overflow-x-auto">
+                  <MathText value={(value as string) || ""} />
                 </div>
                 {selectedOption && key === question.correct_answer && (
                   <CheckCircle2 className="w-5 h-5 text-success-foreground ml-2 shrink-0" />
@@ -114,10 +134,12 @@ export default function ExamQuestion({ question, index }: { question: QBankQuest
               Show Answer / Hints
             </button>
           ) : (
-            <div className="p-4 bg-success-surface border border-border-ink rounded-lg">
-              <h4 className="font-label text-xs font-bold text-success-foreground mb-2">Answer:</h4>
-              <div className="text-sm text-text-primary font-medium">
-                <Latex>{question.correct_answer}</Latex>
+            <div className="p-4 bg-green-50  dark:bg-green-900/20 border border-green-200  dark:border-green-800/50 rounded-lg">
+              <h4 className="text-xs font-bold text-green-700  dark:text-green-400 uppercase tracking-wider mb-2">
+                Answer:
+              </h4>
+              <div className="text-sm text-gray-800  dark:text-white font-medium">
+                <MathText value={question.correct_answer} />
               </div>
             </div>
           )}
@@ -126,3 +148,7 @@ export default function ExamQuestion({ question, index }: { question: QBankQuest
     </div>
   );
 }
+
+/** A paper's questions don't change while the reader answers one of them. */
+const ExamQuestion = memo(ExamQuestionBase);
+export default ExamQuestion;

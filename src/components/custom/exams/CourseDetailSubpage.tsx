@@ -22,7 +22,16 @@ import {
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
-import { LIST_ROW, TILE_CARD, TONE_BADGE, TONE_ICON_TILE, TONE_TEXT } from "@/lib/uiTokens";
+import {
+  LIST_ROW,
+  TILE_CARD,
+  TONE_BADGE,
+  TONE_ICON_TILE,
+  TONE_TEXT,
+  ICON_WELL,
+  TEXT_BLOCK,
+  SPINNER_ICON,
+} from "@/lib/uiTokens";
 import { toneForGrade, gradePoints } from "@/lib/gradeHistory";
 import {
   buildGradeBoundaries,
@@ -1758,7 +1767,7 @@ export default function CourseDetailSubpage({
               title={`Download ${tag ? `${tag} ` : ""}course plan Excel`}
               aria-label={`Download ${tag ? `${tag} ` : ""}course plan Excel`}
             >
-              {busy("course-plan") ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              {busy("course-plan") ? <RefreshCw className={SPINNER_ICON} /> : <Download className="w-4 h-4" />}
             </button>
           </div>
 
@@ -1780,11 +1789,7 @@ export default function CourseDetailSubpage({
               title={`Download ${tag ? `${tag} ` : ""}all course materials ZIP`}
               aria-label={`Download ${tag ? `${tag} ` : ""}all course materials ZIP`}
             >
-              {busy("all-materials") ? (
-                <RefreshCw className="w-4 h-4 animate-spin" />
-              ) : (
-                <Download className="w-4 h-4" />
-              )}
+              {busy("all-materials") ? <RefreshCw className={SPINNER_ICON} /> : <Download className="w-4 h-4" />}
             </button>
           </div>
 
@@ -1806,11 +1811,7 @@ export default function CourseDetailSubpage({
               title={`Download ${tag ? `${tag} ` : ""}general materials ZIP`}
               aria-label={`Download ${tag ? `${tag} ` : ""}general materials ZIP`}
             >
-              {busy("general-materials") ? (
-                <RefreshCw className="w-4 h-4 animate-spin" />
-              ) : (
-                <Download className="w-4 h-4" />
-              )}
+              {busy("general-materials") ? <RefreshCw className={SPINNER_ICON} /> : <Download className="w-4 h-4" />}
             </button>
           </div>
         </ListShell>
@@ -1829,8 +1830,7 @@ export default function CourseDetailSubpage({
   // of these used to be four hand-rolled maps declared inside the component,
   // which is exactly what `TONE_TEXT` / `TONE_BADGE` in `@/lib/uiTokens` exist
   // to stop — `ATT_TONE` above is the only lookup this file owns now.
-  const scopeAccent = (badge: "Theory" | "Lab") =>
-    `w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE[SCOPE_TONE[badge]]}`;
+  const scopeAccent = (badge: "Theory" | "Lab") => `${ICON_WELL} ${TONE_ICON_TILE[SCOPE_TONE[badge]]}`;
 
   const renderLogRow = (item: any, d: any, badge: "Theory" | "Lab") => (
     <button onClick={() => setInnerTab(`${badge.toLowerCase()}-log`)} className={LIST_ROW}>
@@ -2021,7 +2021,7 @@ export default function CourseDetailSubpage({
                 const hasNotes = notesTracker[item?.courseCode || ""]?.[h.date] === true;
                 return (
                   <div key={i} className={LIST_ROW}>
-                    <span className="flex items-center gap-3 min-w-0 flex-1">
+                    <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${ATT_DOT[st] ?? "bg-amber-500"}`} />
                       <span className="min-w-0">
                         <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">
@@ -2452,7 +2452,7 @@ export default function CourseDetailSubpage({
               >
                 <Sparkles className="h-4.5 w-4.5" />
               </span>
-              <span className="min-w-0 flex-1">
+              <span className={TEXT_BLOCK}>
                 <span className="block text-sm font-bold text-text-heading font-outfit tracking-tight">
                   Simulate marks &amp; regimen
                 </span>
@@ -3063,7 +3063,7 @@ export default function CourseDetailSubpage({
                                       aria-label={`Download ${mat.label} for session on ${row.date}`}
                                     >
                                       {downloadingRef === key ? (
-                                        <RefreshCw className="w-4 h-4 animate-spin" />
+                                        <RefreshCw className={SPINNER_ICON} />
                                       ) : (
                                         <Download className="w-4 h-4" />
                                       )}
@@ -3175,7 +3175,7 @@ export default function CourseDetailSubpage({
                         <span className="w-28 shrink-0 text-xs font-bold text-text-muted truncate">
                           {historyTermLabel(gh.semester)}
                         </span>
-                        <span className="min-w-0 flex-1">
+                        <span className={TEXT_BLOCK}>
                           <MiniBar pct={score ?? 0} tone={scoreBarTone(score)} />
                         </span>
                         <span

@@ -81,7 +81,7 @@ export function GeneratorTargetCoursesWidget({
             </span>
           }
         />
-        <p className="px-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+        <p className="text-pretty px-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
           Lock onto courses for this generator run. Slot filters here stay separate from planner target locks.
         </p>
       </header>

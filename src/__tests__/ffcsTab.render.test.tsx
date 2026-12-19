@@ -655,7 +655,6 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
       json: async () => [],
     } as any);
@@ -736,7 +735,6 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -783,12 +781,18 @@ describe("FFCSTimetableTab", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Import 1 course/ }));
 
-    // The picker closes (framer-motion plays the exit, so wait for it) and
-    // the tab confirms; the row joined the master list.
+    // The success toast auto-dismisses after 4s, so assert it BEFORE waiting
+    // for the sheet's framer-motion exit — under parallel-suite load that exit
+    // can outlast the toast and leave a synchronous getByText too late.
+    expect(
+      await screen.findByText(/Imported 1 course offering into your course list\./, {}, { timeout: 10000 }),
+    ).toBeDefined();
+
+    // The picker closes (framer-motion plays the exit, so wait for it); the row
+    // joined the master list.
     await waitForElementToBeRemoved(() => screen.getByRole("button", { name: /Download sample CSV/ }), {
-      timeout: 5000,
+      timeout: 10000,
     });
-    expect(screen.getByText(/Imported 1 course offering into your course list\./)).toBeDefined();
   }, 30_000);
 
   it("renames and deletes timetables inside the Select Timetable sheet", () => {
@@ -865,7 +869,6 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -930,7 +933,6 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -970,7 +972,6 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -1067,7 +1068,6 @@ describe("FFCSTimetableTab", () => {
       ok: true,
       json: async () => [],
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -1092,7 +1092,6 @@ describe("FFCSTimetableTab", () => {
       ok: true,
       json: async () => [],
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -1116,7 +1115,6 @@ describe("FFCSTimetableTab", () => {
       ok: true,
       json: async () => [],
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 

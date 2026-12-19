@@ -186,8 +186,8 @@ describe("PaperScannerPage", () => {
     // Clicking Add page opens the Add Document Page sheet
     fireEvent.click(screen.getByRole("button", { name: "Add page" }));
     expect(await screen.findByText("Add Document Page")).toBeTruthy();
-    expect(screen.getByText("Live In-App Scanner")).toBeTruthy();
-    expect(screen.getByText("System Camera / Scanner")).toBeTruthy();
-    expect(screen.getByText("Photo Gallery / Files")).toBeTruthy();
+    expect(screen.getByText("Scan with camera")).toBeTruthy();
+    expect(screen.getByText("Use device camera")).toBeTruthy();
+    expect(screen.getByText("Choose from photos")).toBeTruthy();
   });
 });

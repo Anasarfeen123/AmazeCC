@@ -9,6 +9,7 @@ import { scanFilename, uploadStoredScan } from "@/lib/scanner/pipeline";
 import { loadScannerSettings } from "@/lib/scanner/settings";
 import type { ScanStore } from "@/lib/scanner/store";
 import type { ExamCategory, ExamDetails, ScanMeta, ScanRecord, UploadStatus } from "@/lib/scanner/types";
+import {  TEXT_BLOCK } from "@/lib/uiTokens";
 
 /**
  * One scan, in full: preview, the net's classification, extracted text, the
@@ -203,7 +204,7 @@ export default function PaperDetailSheet({ record, store, onClose, onChanged, on
               <FileText className="h-6 w-6 text-text-muted" aria-hidden />
             </div>
           )}
-          <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+          <div className={`grid ${TEXT_BLOCK} grid-cols-2 gap-2`}>
             <KeyValue
               label="Kind"
               value={
@@ -383,7 +384,7 @@ export default function PaperDetailSheet({ record, store, onClose, onChanged, on
           />
           {record.ocrText ? (
             <div className="max-h-56 overflow-y-auto overscroll-y-contain rounded-2xl border border-border-muted dark:border-border bg-surface-secondary dark:bg-surface/60 px-4 py-3">
-              <p className="whitespace-pre-wrap break-words text-left text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
+              <p className="text-pretty whitespace-pre-wrap break-words text-left text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
                 {record.ocrText}
               </p>
             </div>

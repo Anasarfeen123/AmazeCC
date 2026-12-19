@@ -87,7 +87,8 @@ export default function BugRecordingFloatingBar() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-top-4 duration-300 pointer-events-auto select-none"
+      className="fixed left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-top-4 duration-300 pointer-events-auto select-none"
+      style={{ top: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }}
     >
       <div className="flex items-center gap-2.5 sm:gap-3 px-3.5 py-1.5 sm:py-2 rounded-[10px] bg-background text-white border border-border-ink shadow-brutal-sm min-h-9">
         <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-danger-foreground shrink-0">

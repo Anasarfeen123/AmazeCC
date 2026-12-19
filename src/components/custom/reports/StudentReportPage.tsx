@@ -505,19 +505,22 @@ export default function StudentReportPage() {
     Record<string, { review: any; profile: FacultyDirectoryProfile | null; bundle: VitfacProfileBundle | null }>
   >({});
   const [mode, setMode] = useState<"color" | "greyscale">("color");
+  // The fourth field groups the ten switches into three short sets so the
+  // customiser reads as a few decisions, not a wall of toggles.
   const segmentOptions = [
-    ["overview", "Academic performance overview", "Summary, comparisons, and academic calendar"],
-    ["curriculum", "Curriculum and credit progress", "Course baskets and degree requirements"],
-    ["attendance", "Current semester attendance", "Subject summary and datewise register"],
-    ["od", "On Duty records", "OD usage comparison and official records"],
-    ["exams", "Current semester exam schedule", "CAT and FAT schedules"],
-    ["subjects", "Current semester subject dossiers", "Assessments, predictions, and faculty details"],
-    ["history", "Archived academic records", "Previous semesters and complete grade history"],
-    ["events", "Registered events", "Event registrations and payment status"],
-    ["finance", "Financial records", "Dues, receipts, and wallet information"],
-    ["services", "Other student services", "Transport, library, and Moodle details"],
+    ["overview", "Academic performance overview", "Summary, comparisons, and academic calendar", "Academics"],
+    ["curriculum", "Curriculum and credit progress", "Course baskets and degree requirements", "Academics"],
+    ["subjects", "Current semester subject dossiers", "Assessments, predictions, and faculty details", "Academics"],
+    ["history", "Archived academic records", "Previous semesters and complete grade history", "Academics"],
+    ["attendance", "Current semester attendance", "Subject summary and datewise register", "Attendance & exams"],
+    ["od", "On Duty records", "OD usage comparison and official records", "Attendance & exams"],
+    ["exams", "Current semester exam schedule", "CAT and FAT schedules", "Attendance & exams"],
+    ["events", "Registered events", "Event registrations and payment status", "Campus & admin"],
+    ["finance", "Financial records", "Dues, receipts, and wallet information", "Campus & admin"],
+    ["services", "Other student services", "Transport, library, and Moodle details", "Campus & admin"],
   ] as const;
   type SegmentKey = (typeof segmentOptions)[number][0];
+  const segmentGroups = ["Academics", "Attendance & exams", "Campus & admin"] as const;
   const [segments, setSegments] = useState<Record<SegmentKey, boolean>>({
     overview: true,
     curriculum: true,
@@ -530,8 +533,21 @@ export default function StudentReportPage() {
     finance: true,
     services: true,
   });
+  const includedTitles = segmentOptions.filter(([key]) => segments[key]).map(([, title]) => title);
   const [isDownloading, setIsDownloading] = useState(false);
   const [exportError, setExportError] = useState("");
+  const [exportSuccess, setExportSuccess] = useState("");
+  /**
+   * The hidden 1120px canvas is the heaviest thing on this page: a full report
+   * article with dozens of tables, charts and calendar cells. Mount it only
+   * when an export is requested, then clone that single instance for both PDF
+   * and HTML. Provenance and `generatedAt` still come from the one snapshot, so
+   * delaying the mount changes only when the DOM is built, not what it says.
+   */
+  const [exportReady, setExportReady] = useState(false);
+  const [pendingExport, setPendingExport] = useState<"pdf" | "html" | null>(null);
+  const [isPreparing, setIsPreparing] = useState(false);
+  const [exportProgress, setExportProgress] = useState("");
   const reportMarkup = () => {
     const root = document.querySelector("#student-report-preview-source #student-report");
     const article = root?.querySelector("article");
@@ -578,7 +594,9 @@ export default function StudentReportPage() {
     { attended: 0, total: 0 },
   );
   const percentage = totals.total ? ((totals.attended / totals.total) * 100).toFixed(1) : "—";
-  const calendarRows = academicCalendar(snapshot?.calendar);
+  // Memoise the derived rows so `calendarMonths` is not invalidated on every
+  // render by a freshly allocated array with identical contents.
+  const calendarRows = useMemo(() => academicCalendar(snapshot?.calendar), [snapshot?.calendar]);
   const calendarMonths = useMemo(() => {
     const grouped = new Map<
       string,
@@ -691,26 +709,32 @@ export default function StudentReportPage() {
     if (!markup) return;
     setIsDownloading(true);
     setExportError("");
+    setExportSuccess("");
+    setExportProgress("Preparing PDF…");
     try {
       const html = `<div class="report-capture"><style>${markup.styles}.report-capture{width:820px;background:#fff}.mb-4{margin-bottom:1rem}.mb-3{margin-bottom:.75rem}.mb-1{margin-bottom:.25rem}.font-bold{font-weight:700}.text-xs{font-size:12px}.text-center{text-align:center}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:anywhere}.grid{display:grid}.place-items-center{place-items:center}</style><main id="student-report" class="student-report ${mode}">${markup.article.outerHTML}</main></div>`;
       await downloadStudentReportPdf(
         html,
         `AmazeCC-Student-Report-${new Date().toISOString().slice(0, 10)}.pdf`,
         mode === "greyscale",
+        (completed, total) => setExportProgress(`Preparing PDF — section ${completed} of ${total}`),
+      );
+      setExportSuccess(
+        `PDF download started — ${includedTitles.length} of ${segmentOptions.length} sections included.`,
       );
     } catch (error) {
       console.error("Failed to generate student report PDF:", error);
       setExportError("PDF generation failed. Refresh the report and try again.");
     } finally {
       setIsDownloading(false);
+      setExportProgress("");
     }
-  };
-  const downloadHtml = () => {
-    void createHtmlDownload();
   };
   const createHtmlDownload = async () => {
     const markup = reportMarkup();
     if (!markup) return;
+    setExportError("");
+    setExportSuccess("");
     await embedReportImages(markup.article);
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AmazeCC Student Academic Report</title><style>${markup.styles}.mb-4{margin-bottom:1rem}.mb-3{margin-bottom:.75rem}.mb-1{margin-bottom:.25rem}.font-bold{font-weight:700}.text-xs{font-size:12px}.text-center{text-align:center}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:anywhere}.grid{display:grid}.place-items-center{place-items:center}</style></head><body><main id="student-report" class="student-report ${mode}">${markup.article.outerHTML}</main></body></html>`;
     const blob = new Blob([html], { type: "text/html;charset=utf-8" });
@@ -720,9 +744,49 @@ export default function StudentReportPage() {
     link.download = `AmazeCC-Student-Report-${new Date().toISOString().slice(0, 10)}.html`;
     link.click();
     URL.revokeObjectURL(url);
+    setExportSuccess(`HTML download started — ${includedTitles.length} of ${segmentOptions.length} sections included.`);
   };
+
+  /**
+   * Mount the canvas on demand. The first export schedules the mount at idle
+   * so the settings page is interactive first; the effect below runs the
+   * pending download once the article has actually committed to the DOM.
+   */
+  const requestExport = (kind: "pdf" | "html") => {
+    if (exportReady) {
+      if (kind === "pdf") void downloadPdf();
+      else void createHtmlDownload();
+      return;
+    }
+    setPendingExport(kind);
+    setIsPreparing(true);
+    setExportError("");
+    setExportSuccess("");
+    setExportProgress("Preparing…");
+    const mount = () => setExportReady(true);
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      (window as any).requestIdleCallback(mount, { timeout: 800 });
+    } else {
+      setTimeout(mount, 0);
+    }
+  };
+
+  useEffect(() => {
+    if (!exportReady || !pendingExport) return;
+    const kind = pendingExport;
+    setPendingExport(null);
+    setIsPreparing(false);
+    // The download helpers are deliberately not dependencies: they set the
+    // very state this effect watches, and this must run once per request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (kind === "pdf") void downloadPdf();
+    else void createHtmlDownload();
+  }, [exportReady, pendingExport]);
+
   const downloadJson = () => {
     if (!snapshot) return;
+    setExportError("");
+    setExportSuccess("");
     const payload = {
       schema: "amazecc.student-report.v1",
       generatedAt: snapshot.collectedAt.toISOString(),
@@ -786,6 +850,7 @@ export default function StudentReportPage() {
     link.download = `AmazeCC-Student-Report-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
+    setExportSuccess(`JSON download started — ${includedTitles.length} of ${segmentOptions.length} sections included.`);
   };
 
   return (
@@ -822,15 +887,30 @@ export default function StudentReportPage() {
 
         <section className="space-y-3">
           <SectionHeader icon={Download} title="Download report" />
+          {/* Collapsed preview of what will actually land in the file, so the
+              format buttons below are never a blind export. */}
+          <details className="rounded-2xl border border-border-muted bg-surface px-3.5 py-3 text-sm">
+            <summary className="cursor-pointer font-bold text-text-heading">
+              Sections included ({includedTitles.length} of {segmentOptions.length})
+            </summary>
+            <p className="mt-2 text-xs leading-relaxed text-text-secondary">
+              {includedTitles.length
+                ? includedTitles.join(" · ")
+                : "None selected — pick at least one section below before exporting."}
+            </p>
+          </details>
           <ListShell className="divide-y divide-border-muted">
             {[
               {
                 key: "pdf",
                 title: "Download as PDF",
-                description: isDownloading ? "Preparing your report…" : "Print ready, with color or greyscale styling",
+                description:
+                  isDownloading || isPreparing
+                    ? exportProgress || "Preparing your report…"
+                    : "Print ready, with color or greyscale styling",
                 icon: FileText,
-                action: downloadPdf,
-                disabled: isDownloading || !snapshot,
+                action: () => requestExport("pdf"),
+                disabled: isDownloading || isPreparing || !snapshot,
                 tint: "bg-danger-surface text-danger-foreground border-border-ink dark:text-danger-foreground",
               },
               {
@@ -845,10 +925,10 @@ export default function StudentReportPage() {
               {
                 key: "html",
                 title: "Download as HTML",
-                description: "Formatted report with images embedded for offline viewing",
+                description: isPreparing ? "Preparing…" : "Formatted report with images embedded for offline viewing",
                 icon: Code2,
-                action: downloadHtml,
-                disabled: !snapshot,
+                action: () => requestExport("html"),
+                disabled: isPreparing || !snapshot,
                 tint: "bg-secondary text-secondary-foreground border-border-ink",
               },
             ].map(({ key, title, description, icon: Icon, action, disabled, tint }) => (
@@ -857,7 +937,7 @@ export default function StudentReportPage() {
                 type="button"
                 onClick={action}
                 disabled={disabled}
-                className="group flex w-full items-center gap-3.5 p-3.5 text-left transition-colors hover:bg-surface-secondary/70 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4"
+                className="group flex w-full items-center gap-3.5 p-3.5 text-left transition-colors hover:bg-surface-secondary/70 active:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:p-4"
               >
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform ${tint}`}
@@ -894,23 +974,32 @@ export default function StudentReportPage() {
               </button>
             }
           />
-          <ListShell className="divide-y divide-border-muted">
-            {segmentOptions.map(([key, title, description]) => (
-              <SettingRow
-                key={key}
-                title={title}
-                description={description}
-                control={
-                  <Switch
-                    checked={segments[key]}
-                    onCheckedChange={(checked) => setSegments((current) => ({ ...current, [key]: checked }))}
-                    size="md"
-                    label={title}
-                  />
-                }
-              />
+          <div className="space-y-4">
+            {segmentGroups.map((group) => (
+              <div key={group} className="space-y-2">
+                <p className="px-1 text-xs font-black uppercase tracking-wider text-text-muted">{group}</p>
+                <ListShell className="divide-y divide-border-muted">
+                  {segmentOptions
+                    .filter(([, , , category]) => category === group)
+                    .map(([key, title, description]) => (
+                      <SettingRow
+                        key={key}
+                        title={title}
+                        description={description}
+                        control={
+                          <Switch
+                            checked={segments[key]}
+                            onCheckedChange={(checked) => setSegments((current) => ({ ...current, [key]: checked }))}
+                            size="md"
+                            label={title}
+                          />
+                        }
+                      />
+                    ))}
+                </ListShell>
+              </div>
             ))}
-          </ListShell>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3 px-1">
             <label className="flex items-center gap-2 text-xs text-text-secondary">
               PDF color{" "}
@@ -926,7 +1015,7 @@ export default function StudentReportPage() {
             <button
               type="button"
               onClick={refresh}
-              className="inline-flex items-center gap-2 rounded-lg border border-border-muted bg-surface px-3 py-2 text-xs font-bold text-text-heading hover:bg-surface-secondary"
+              className="inline-flex items-center gap-2 min-h-11 rounded-lg border border-border-muted bg-surface px-3 py-2 text-xs font-bold text-text-heading hover:bg-surface-secondary active:bg-surface-tertiary"
             >
               <RotateCw size={14} />
               Refresh data
@@ -936,6 +1025,18 @@ export default function StudentReportPage() {
               Generated on this device
             </span>
           </div>
+          {exportProgress && (
+            <p role="status" className="flex items-center gap-2 text-sm font-medium text-text-secondary">
+              <ShieldCheck size={14} />
+              {exportProgress}
+            </p>
+          )}
+          {exportSuccess && (
+            <p role="status" className="flex items-center gap-2 text-sm font-medium text-success">
+              <ShieldCheck size={14} />
+              {exportSuccess}
+            </p>
+          )}
           {exportError && (
             <p role="alert" className="text-sm text-danger-foreground">
               {exportError}
@@ -963,6 +1064,17 @@ export default function StudentReportPage() {
         }}
       >
         <main id="student-report" className={`student-report ${mode}`}>
+          {/*
+            Print-only surface: this hidden 1120px canvas is the PDF export,
+            not the live app UI. It ships its own self-contained stylesheet
+            (Arial/Georgia, its own ink/paper tokens, page breaks) — that
+            serif/print pairing is a deliberate exception to the app's DM Sans
+            / Geist type system. Off-ramp headline sizes are mapped to the
+            named steps here; the remaining 7–9px values in tables, calendars,
+            charts and the nested TOC are a documented exception — they are
+            laid out for pagination on a fixed print canvas, where 12px cells
+            would break the grid.
+          */}
           <style>{`
         .student-report{--ink:#001e1d;--muted:#4a5f5c;--line:#d9d1c2;--band:#eef3ef;--paper:#fff;--accent:#004643;color:var(--ink);background:var(--paper);font:14px/1.45 Arial,Helvetica,sans-serif;padding:clamp(16px,3vw,36px);max-width:1120px;margin:0 auto}
         .student-report.greyscale{--ink:#171717;--muted:#555;--line:#bdbdbd;--band:#ededed;--accent:#222}
@@ -972,10 +1084,10 @@ export default function StudentReportPage() {
         .report-controls button{display:inline-flex;align-items:center;gap:7px;font-weight:700;cursor:pointer}.report-controls label{display:inline-flex;align-items:center;gap:6px}
         .report-cover{position:relative;isolation:isolate;overflow:hidden;min-height:78vh;display:grid;grid-template-columns:1fr 150px;gap:24px;align-items:center;padding:clamp(30px,7vw,82px);margin:0 -1px 34px;border:1px solid color-mix(in srgb,var(--accent) 16%,white);border-radius:28px;background:radial-gradient(ellipse at 84% 16%,color-mix(in srgb,#f3bd61 42%,white),transparent 31%),radial-gradient(ellipse at 76% 79%,color-mix(in srgb,#60b8a5 30%,white),transparent 34%),linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,white),var(--paper) 72%)}.report-cover:before,.report-cover:after{content:"";position:absolute;z-index:-1;border-radius:50%;animation:report-bounce 5s ease-in-out infinite}.report-cover:before{width:210px;height:210px;right:17%;top:9%;background:color-mix(in srgb,#e4a7c6 45%,white)}.report-cover:after{width:120px;height:120px;right:4%;bottom:10%;background:color-mix(in srgb,#f3bd61 55%,white);animation-delay:-2.1s}.report-cover-copy{max-width:620px}.report-cover-eyebrow{font-size:11px!important;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)!important}.report-cover h1{font:700 clamp(38px,7vw,72px)/1.02 Georgia,serif;max-width:600px;margin:15px 0 22px;color:var(--accent)}.report-cover p{margin:6px 0;color:var(--muted)}.report-cover-student{font-size:17px!important;color:var(--ink)!important}.report-cover-chips{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}.report-cover-chips span{padding:7px 12px;border:1px solid color-mix(in srgb,var(--accent) 20%,white);border-radius:999px;background:color-mix(in srgb,var(--paper) 82%,transparent);font-size:10px;font-weight:700;color:var(--accent);box-shadow:0 5px 14px #00464615}.report-logo{position:absolute;left:24px;top:22px;width:44px;height:44px;object-fit:contain}.report-photo{width:132px;height:160px;object-fit:cover;border:5px solid white;border-radius:26px;box-shadow:0 18px 46px #00464630;transform:rotate(3deg)}.report-cover-photo-placeholder{display:grid;place-items:center;text-align:center;background:color-mix(in srgb,var(--paper) 84%,transparent);color:var(--accent);font-weight:700}
         @keyframes report-bounce{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-18px) rotate(7deg)}}
-        .report-index{break-before:page;break-after:page;page-break-before:always;page-break-after:always;min-height:84vh;margin:0;padding:36px 28px;border:1px solid color-mix(in srgb,var(--accent) 18%,white);border-radius:22px;background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,#60b8a5 22%,white),transparent 35%),linear-gradient(145deg,var(--band),var(--paper) 72%);display:flex;flex-direction:column;justify-content:center}.report-index h2{font:700 26px Georgia,serif;color:var(--accent);margin:0 0 20px;text-align:center}.report-index ol{list-style:none;counter-reset:toc;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;padding:0}.report-index li{counter-increment:toc}.report-index a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--paper);color:var(--ink);text-decoration:none;border:1px solid color-mix(in srgb,var(--accent) 12%,white);font-size:11px}.report-index a:before{content:counter(toc,decimal-leading-zero);color:var(--accent);font-weight:700;font-size:10px}.report-index li ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px;margin:4px 0 5px 15px}.report-index li ol a{padding:5px 8px;font-size:9px;background:color-mix(in srgb,var(--accent) 3%,white)}
+        .report-index{break-before:page;break-after:page;page-break-before:always;page-break-after:always;min-height:84vh;margin:0;padding:36px 28px;border:1px solid color-mix(in srgb,var(--accent) 18%,white);border-radius:22px;background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,#60b8a5 22%,white),transparent 35%),linear-gradient(145deg,var(--band),var(--paper) 72%);display:flex;flex-direction:column;justify-content:center}.report-index h2{font:700 24px Georgia,serif;color:var(--accent);margin:0 0 20px;text-align:center}.report-index ol{list-style:none;counter-reset:toc;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;padding:0}.report-index li{counter-increment:toc}.report-index a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--paper);color:var(--ink);text-decoration:none;border:1px solid color-mix(in srgb,var(--accent) 12%,white);font-size:12px}.report-index a:before{content:counter(toc,decimal-leading-zero);color:var(--accent);font-weight:700;font-size:12px}.report-index li ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px;margin:4px 0 5px 15px}.report-index li ol a{padding:5px 8px;font-size:9px;background:color-mix(in srgb,var(--accent) 3%,white)}
         .report-logo{width:58px;height:58px;object-fit:contain}.report-photo{width:78px;height:92px;object-fit:cover;border:1px solid var(--line);border-radius:4px}
-        .report-cover h1{font-family:Georgia,serif;font-size:25px;line-height:1.15;margin:0 0 5px;color:var(--accent)}.report-cover p{margin:2px 0;color:var(--muted)}
-        .report-notice{font-size:11px;color:var(--muted);margin:14px 0 26px;padding:10px 12px;border-left:3px solid var(--line);background:var(--band)}.report-section{margin:34px 0 42px;padding-top:4px;break-inside:auto}.report-section h2{font:700 16px Georgia,serif;color:var(--accent);padding:8px 11px;margin:0 0 18px;background:var(--band);border-left:3px solid var(--accent);text-align:center}.report-section>*+*{margin-top:18px}.report-section h3{margin-top:26px}.report-section .report-chart{margin:18px 0 22px}
+        .report-cover h1{font-family:Georgia,serif;font-size:24px;line-height:1.15;margin:0 0 5px;color:var(--accent)}.report-cover p{margin:2px 0;color:var(--muted)}
+        .report-notice{font-size:12px;color:var(--muted);margin:14px 0 26px;padding:10px 12px;border-left:3px solid var(--line);background:var(--band)}.report-section{margin:34px 0 42px;padding-top:4px;break-inside:auto}.report-section h2{font:700 16px Georgia,serif;color:var(--accent);padding:8px 11px;margin:0 0 18px;background:var(--band);border-left:3px solid var(--accent);text-align:center}.report-section>*+*{margin-top:18px}.report-section h3{margin-top:26px}.report-section .report-chart{margin:18px 0 22px}
         .report-table-wrap{overflow-x:auto;border:1px solid color-mix(in srgb,var(--accent) 24%,white);border-radius:7px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:0;border-bottom:1px solid color-mix(in srgb,var(--accent) 14%,white);padding:7px 9px;text-align:left;vertical-align:top;overflow-wrap:anywhere}thead{display:table-header-group}th{background:color-mix(in srgb,var(--accent) 9%,white);color:var(--accent);font-weight:700;border-bottom:1px solid color-mix(in srgb,var(--accent) 25%,white)}tbody tr:nth-child(even){background:color-mix(in srgb,var(--accent) 3.5%,white)}tbody tr:last-child td{border-bottom:0}tr{break-inside:avoid}
         .report-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:16px 0}.report-summary div{border:1px solid var(--line);border-top:3px solid var(--accent);padding:11px 12px;background:var(--paper);min-height:58px}.report-summary strong{display:block;font:700 19px Georgia,serif}.report-summary span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
         .report-chart{border:1px solid var(--line);padding:12px;margin:10px 0 14px;break-inside:avoid}.report-chart h4{margin:0 0 9px;font:700 12px Georgia,serif;color:var(--accent)}.report-bars{display:flex;align-items:end;gap:5px;height:110px;border-bottom:1px solid var(--line);padding:0 4px;overflow:hidden}.report-bar-item{flex:1;min-width:16px;text-align:center;font-size:8px;color:var(--muted)}.report-bar-pair{height:86px;display:flex;align-items:end;justify-content:center;gap:2px}.report-bar{min-height:2px;background:#004643;border-radius:3px 3px 0 0;width:40%;max-width:13px}.report-bar.absent{background:#c55454}.report-chart-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:7px;font-size:9px;color:var(--muted)}.report-chart-legend span{display:inline-flex;align-items:center;gap:4px}.report-chart-legend i{display:inline-block;width:8px;height:8px;background:#004643}.report-chart-legend .absent-key{background:#c55454}.report-pie-layout{display:flex;align-items:center;gap:20px}.report-pie-disc{width:116px;height:116px;flex:0 0 116px;border-radius:50%;position:relative}.report-pie-disc:after{content:"";position:absolute;inset:30px;border-radius:50%;background:var(--paper);border:1px solid var(--line)}.report-pie-disc>i{display:none}.report-pie .report-chart-legend{display:grid}.report-month{break-inside:avoid}.report-month h3,.report-subject h3,.report-curriculum-category h3{font:700 15px Georgia,serif;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:16px}.report-subject{break-inside:avoid;padding-top:8px}.report-subject>*+*{margin-top:18px}.report-subject h4,.report-curriculum-basket h4{font:700 12px Georgia,serif;color:var(--accent);margin:22px 0 9px;padding-bottom:5px;border-bottom:1px solid var(--line)}.report-faculty-card{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-left:4px solid var(--accent);padding:12px 14px;margin:14px 0;background:var(--band);break-inside:avoid}.report-faculty-card img,.report-faculty-placeholder{width:58px;height:68px;object-fit:cover;border:1px solid var(--line);background:var(--paper);flex:none}.report-faculty-placeholder{display:grid;place-items:center;font:700 18px Georgia,serif;color:var(--accent)}.report-faculty-card-copy{display:grid;gap:3px;flex:1}.report-faculty-card-copy strong{font:700 14px Georgia,serif;color:var(--accent)}.report-faculty-card-copy span,.report-faculty-card-stat span{font-size:10px;color:var(--muted)}.report-faculty-card-stat{text-align:right}.report-faculty-card-stat strong{display:block;font:700 18px Georgia,serif;color:var(--accent)}.report-curriculum-category{break-inside:avoid}.report-curriculum-basket{margin-bottom:24px}
@@ -988,7 +1100,7 @@ export default function StudentReportPage() {
         @media print{.report-cover:before,.report-cover:after{animation:none}}
       `}</style>
 
-          {snapshot && (
+          {snapshot && exportReady && (
             <article>
               <header className="report-cover">
                 <img className="report-logo" src={getAssetPath("/brand/icon-app.svg")} alt="AmazeCC" />

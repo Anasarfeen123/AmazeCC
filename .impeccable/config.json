@@ -25,5 +25,6 @@
         "reason": "Agent: this rule flags the right edge of .live-progress-fill, a time-progress marker rather than a card accent border; its comment and fill styling establish the intended progress indicator."
       }
     ]
-  }
+  },
+  "buildPath": "code"
 }

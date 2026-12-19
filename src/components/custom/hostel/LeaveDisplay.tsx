@@ -1,26 +1,77 @@
 "use client";
 
 import { useState } from "react";
-import { RefreshCcw, Calendar, Info, PlusCircle, AlertCircle, Clock, FileText } from "lucide-react";
+import {
+  RefreshCcw,
+  Calendar,
+  Info,
+  PlusCircle,
+  AlertCircle,
+  Clock,
+  FileText,
+  Check,
+  Copy,
+  ExternalLink,
+} from "lucide-react";
 import { Button } from "@amazecontinuityprojects/amazeui";
 import BottomSheet from "../shared/BottomSheet";
 import { AnimatePresence } from "framer-motion";
 import SelectField from "../shared/primitives/SelectField";
+import {
+  
+  FIELD_INPUT,
+  FOCUS_RING,
+  GHOST_BUTTON,
+  ICON_WELL,
+  
+  OPTION_PICKER_TRIGGER,
+  PRIMARY_BUTTON,
+  SECTION_TITLE,
+  TEXT_CAPTION,
+  
+  TONE_ICON_TILE,
+  
+} from "@/lib/uiTokens";
+import { VTOP_HOSTEL_URL } from "./hostelContactData";
 
 interface LeaveDisplayProps {
   leaveData: any[];
   handleHostelDetailsFetch: () => void;
 }
 
+type LeaveForm = {
+  type: string;
+  from: string;
+  to: string;
+  place: string;
+  reason: string;
+};
+
+const EMPTY_FORM: LeaveForm = { type: "Outing", from: "", to: "", place: "", reason: "" };
+
+/** Readable summary put on the clipboard when VTOP cannot be prefilled. */
+function leaveDetailsText(f: LeaveForm) {
+  const typeLabel: Record<string, string> = {
+    Outing: "Non-working Day Outing",
+    Home: "Home Leave",
+    Emergency: "Emergency Leave",
+  };
+  return [
+    "Leave / outing request (prepared in AmazeCC — submit on VTOP)",
+    `Type: ${typeLabel[f.type] || f.type}`,
+    `From: ${f.from}`,
+    `To: ${f.to}`,
+    `Place of visit: ${f.place}`,
+    `Reason: ${f.reason}`,
+  ].join("\n");
+}
+
 export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: LeaveDisplayProps) {
   const [showApplyModal, setShowApplyModal] = useState(false);
-  const [applyForm, setApplyForm] = useState({
-    type: "Outing",
-    from: "",
-    to: "",
-    place: "",
-    reason: "",
-  });
+  const [applyForm, setApplyForm] = useState<LeaveForm>(EMPTY_FORM);
+  /** The prepared (not submitted) request shown in the result panel. */
+  const [prepared, setPrepared] = useState<LeaveForm | null>(null);
+  const [copied, setCopied] = useState(false);
 
   if (!leaveData || leaveData.length === 0) {
     return (
@@ -76,12 +127,28 @@ export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: Le
     return "bg-danger-surface text-danger-foreground border-border-ink";
   };
 
+  /** Prepare the request in-app. Submission stays on VTOP (session tokens). */
   const handleApplySubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    alert(
-      "Leave request simulation successful! Direct submission is restricted by VTOP session tokens; please complete registration via the VTOP Portal.",
-    );
+    setPrepared({ ...applyForm });
+    setCopied(false);
+  };
+
+  const handleCopyDetails = async () => {
+    if (!prepared) return;
+    try {
+      await navigator.clipboard?.writeText(leaveDetailsText(prepared));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  /** Closing never clears `applyForm`, so the draft is retained. */
+  const closeSheet = () => {
     setShowApplyModal(false);
+    setPrepared(null);
+    setCopied(false);
   };
 
   return (
@@ -110,6 +177,7 @@ export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: Le
             onClick={handleHostelDetailsFetch}
             className="p-2 border border-border-muted hover:bg-surface-hover rounded-xl transition-colors shrink-0"
             title="Reload data"
+            aria-label="Reload leave data"
           >
             <RefreshCcw size={14} className="text-text-muted" />
           </button>
@@ -297,91 +365,177 @@ export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: Le
       <AnimatePresence>
         {showApplyModal && (
           <BottomSheet
-            onClose={() => setShowApplyModal(false)}
+            onClose={closeSheet}
             overlayId="hostel-apply-leave"
             maxWidth="max-w-md"
             title="File Outing / Leave"
             closeLabel="Close leave form"
           >
-            <form onSubmit={handleApplySubmit} className="space-y-4 text-xs pt-1">
-              <div className="space-y-1">
-                <label className="font-semibold text-text-muted">Leave / Outing Type</label>
-                <SelectField
-                  value={applyForm.type}
-                  onChange={(val) => setApplyForm((prev) => ({ ...prev, type: val }))}
-                  options={[
-                    { value: "Outing", label: "Non-working Day Outing" },
-                    { value: "Home", label: "Home Leave" },
-                    { value: "Emergency", label: "Emergency Leave" },
-                  ]}
-                  searchable={false}
-                  stacked
-                  role="group"
-                  aria-label="Leave type"
-                  className="[&>button:first-child]:border-border-ink [&>button:first-child]:bg-surface [&>button:first-child]:text-text-primary"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            {prepared ? (
+              /* ── In-app result panel: no alert(), VTOP still submits ── */
+              <div className="space-y-4 text-sm pt-1" role="status" aria-live="polite">
+                <div className={`${ICON_WELL} ${TONE_ICON_TILE.emerald}`}>
+                  <Check size={20} />
+                </div>
                 <div className="space-y-1">
-                  <label htmlFor="leave-from" className="font-semibold text-text-muted">
-                    From Date / Time
+                  <h3 className={SECTION_TITLE}>Request prepared — VTOP must submit it</h3>
+                  <p className={`${TEXT_CAPTION} font-medium`}>
+                    AmazeCC has prepared the details below. Direct submission is restricted by VTOP session tokens, so
+                    open VTOP to file the request. Your draft stays here if you close this sheet.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-border-muted bg-surface-secondary p-4 space-y-2 text-xs">
+                  <div className="flex justify-between gap-3">
+                    <span className="text-text-muted">Type</span>
+                    <span className="font-bold text-text-primary text-right">{prepared.type}</span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-text-muted">From</span>
+                    <span className="font-bold text-text-primary tabular-nums text-right">{prepared.from}</span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-text-muted">To</span>
+                    <span className="font-bold text-text-primary tabular-nums text-right">{prepared.to}</span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-text-muted">Place</span>
+                    <span className="font-bold text-text-primary text-right">{prepared.place}</span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-text-muted">Reason</span>
+                    <span className="font-bold text-text-primary text-right max-w-[65%]">{prepared.reason}</span>
+                  </div>
+                </div>
+
+                {/* Prefilled VTOP link carries the request details as query params;
+                  the copy fallback below is the reliable path if VTOP ignores them. */}
+                <a
+                  href={`${VTOP_HOSTEL_URL}?module=hostel&leaveType=${encodeURIComponent(prepared.type)}&from=${encodeURIComponent(prepared.from)}&to=${encodeURIComponent(prepared.to)}&place=${encodeURIComponent(prepared.place)}&reason=${encodeURIComponent(prepared.reason)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${PRIMARY_BUTTON} w-full justify-center ${FOCUS_RING}`}
+                >
+                  Open VTOP with details
+                  <ExternalLink size={14} />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleCopyDetails}
+                  className={`${GHOST_BUTTON} w-full justify-center ${FOCUS_RING}`}
+                >
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  {copied ? "Details copied" : "Copy details instead"}
+                </button>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPrepared(null);
+                      setCopied(false);
+                    }}
+                    className={`${GHOST_BUTTON} flex-1 justify-center ${FOCUS_RING}`}
+                  >
+                    Edit request
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeSheet}
+                    className={`${GHOST_BUTTON} flex-1 justify-center ${FOCUS_RING}`}
+                  >
+                    Done — keep draft
+                  </button>
+                </div>
+                <p className="text-xs text-text-muted text-center">
+                  Return here any time — closing keeps what you typed.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleApplySubmit} className="space-y-4 text-xs pt-1">
+                <div className="space-y-1">
+                  <label className="font-bold text-text-secondary">Leave / Outing Type</label>
+                  <SelectField
+                    value={applyForm.type}
+                    onChange={(val) => setApplyForm((prev) => ({ ...prev, type: val }))}
+                    options={[
+                      { value: "Outing", label: "Non-working Day Outing" },
+                      { value: "Home", label: "Home Leave" },
+                      { value: "Emergency", label: "Emergency Leave" },
+                    ]}
+                    searchable={false}
+                    stacked
+                    role="group"
+                    aria-label="Leave type"
+                    className={OPTION_PICKER_TRIGGER}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label htmlFor="leave-from" className="font-bold text-text-secondary">
+                      From Date / Time
+                    </label>
+                    <input
+                      id="leave-from"
+                      type="datetime-local"
+                      value={applyForm.from}
+                      onChange={(e) => setApplyForm((prev) => ({ ...prev, from: e.target.value }))}
+                      className={FIELD_INPUT}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="leave-to" className="font-bold text-text-secondary">
+                      To Date / Time
+                    </label>
+                    <input
+                      id="leave-to"
+                      type="datetime-local"
+                      value={applyForm.to}
+                      onChange={(e) => setApplyForm((prev) => ({ ...prev, to: e.target.value }))}
+                      className={FIELD_INPUT}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="leave-place" className="font-bold text-text-secondary">
+                    Place of Visit
                   </label>
                   <input
-                    id="leave-from"
-                    type="datetime-local"
-                    value={applyForm.from}
-                    onChange={(e) => setApplyForm((prev) => ({ ...prev, from: e.target.value }))}
-                    className="w-full border border-border-ink bg-background rounded-lg p-2 text-white"
+                    id="leave-place"
+                    type="text"
+                    placeholder="Chennai, etc."
+                    value={applyForm.place}
+                    onChange={(e) => setApplyForm((prev) => ({ ...prev, place: e.target.value }))}
+                    className={FIELD_INPUT}
                     required
                   />
                 </div>
+
                 <div className="space-y-1">
-                  <label htmlFor="leave-to" className="font-semibold text-text-muted">
-                    To Date / Time
+                  <label htmlFor="leave-reason" className="font-bold text-text-secondary">
+                    Reason
                   </label>
-                  <input
-                    id="leave-to"
-                    type="datetime-local"
-                    value={applyForm.to}
-                    onChange={(e) => setApplyForm((prev) => ({ ...prev, to: e.target.value }))}
-                    className="w-full border border-border-ink bg-background rounded-lg p-2 text-white"
+                  <textarea
+                    id="leave-reason"
+                    rows={3}
+                    placeholder="State your reason clearly..."
+                    value={applyForm.reason}
+                    onChange={(e) => setApplyForm((prev) => ({ ...prev, reason: e.target.value }))}
+                    className={`${FIELD_INPUT} h-auto`}
                     required
                   />
                 </div>
-              </div>
 
-              <div className="space-y-1">
-                <label className="font-semibold text-text-muted">Place of Visit</label>
-                <input
-                  type="text"
-                  placeholder="Chennai, etc."
-                  value={applyForm.place}
-                  onChange={(e) => setApplyForm((prev) => ({ ...prev, place: e.target.value }))}
-                  className="w-full border border-border-ink bg-background rounded-lg p-2 text-white"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-text-muted">Reason</label>
-                <textarea
-                  rows={3}
-                  placeholder="State your reason clearly..."
-                  value={applyForm.reason}
-                  onChange={(e) => setApplyForm((prev) => ({ ...prev, reason: e.target.value }))}
-                  className="w-full border border-border-ink bg-background rounded-lg p-2 text-white"
-                  required
-                />
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full bg-primary hover:brightness-110 text-primary-foreground font-bold text-xs py-3 rounded-xl"
-              >
-                Submit Request
-              </Button>
-            </form>
+                <Button type="submit" className={`w-full ${PRIMARY_BUTTON} justify-center font-bold`}>
+                  Prepare Request
+                </Button>
+              </form>
+            )}
           </BottomSheet>
         )}
       </AnimatePresence>

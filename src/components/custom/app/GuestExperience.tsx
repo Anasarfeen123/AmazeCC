@@ -15,7 +15,9 @@ import { CycleWord } from "../landing/LandingMotion";
  * timeline, roadmap, FAQ) moved here from `LoginForm`. It stays behind a
  * dynamic import so a guest paints the hero above the fold first.
  */
-const LandingSections = dynamic(() => import("../landing/LandingSections"), {
+const loadLandingSections = () => import("../landing/LandingSections");
+
+const LandingSections = dynamic(loadLandingSections, {
   ssr: false,
   loading: () => <div className="h-64" aria-hidden="true" />,
 });
@@ -60,9 +62,26 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    // Warm the below-the-fold chunk once the hero has painted and the main
+    // thread is idle, so the first scroll doesn't wait on the network.
+    const prefetch = () => {
+      void loadLandingSections();
+    };
+    const supportsIdle = typeof window.requestIdleCallback === "function";
+    if (supportsIdle) {
+      const handle = window.requestIdleCallback(prefetch, { timeout: 1500 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = window.setTimeout(prefetch, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const scrollToSection = (sectionId: string) => {
     setMenuOpen(false);
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
   };
 
   const navLink =

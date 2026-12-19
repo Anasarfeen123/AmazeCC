@@ -32,6 +32,7 @@ import {
 } from "../shared/primitives";
 import CatalogSearch from "./CatalogSearch";
 import DuesView from "./DuesView";
+import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
 import { DEMO_PATRON_PAGES } from "@/lib/libraries/demo";
 import {
   computeDuesTotals,
@@ -44,12 +45,21 @@ import {
   type PatronPages,
 } from "@/lib/libraries/koha";
 import {
+  
+  
   CHIP,
   EMPTY_STATE,
   FIELD_INPUT,
+  FOCUS_RING,
+  ICON_WELL,
   LIST_ROW,
   LIST_SHELL,
+  
   SECTION_CHIP,
+  
+  
+  TEXT_BLOCK,
+  
   TILE,
   TONE_BADGE,
   TONE_ICON_TILE,
@@ -77,30 +87,27 @@ interface SectionMeta {
   title: string;
   desc: string;
   icon: React.ElementType;
-  tone: string;
 }
 
+// Destinations, not states: a uniform neutral well and a monochrome glyph.
 const SECTIONS: SectionMeta[] = [
   {
     id: "catalog",
     title: "Catalog Search",
     desc: "Search the OPAC by keyword, title, author, subject or ISBN",
     icon: Search,
-    tone: "sky",
   },
   {
     id: "account",
     title: "Library Account",
     desc: "Charges, checkout history and search history",
     icon: Library,
-    tone: "emerald",
   },
   {
     id: "dues",
     title: "Library Dues",
     desc: "Overdue books and outstanding amounts from VTOP",
     icon: Receipt,
-    tone: "amber",
   },
 ];
 
@@ -194,7 +201,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                                   isFine ? "bg-red-500" : "bg-emerald-500"
                                 }`}
                               />
-                              <div className="min-w-0 flex-1">
+                              <div className={TEXT_BLOCK}>
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span
                                     className={`text-xs font-bold uppercase px-1.5 py-0.5 rounded-md border ${
@@ -250,7 +257,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                           return (
                             <div key={ri} className={LIST_ROW}>
                               <span
-                                className={`w-9 h-12 rounded-xl flex items-center justify-center shrink-0 ${TONE_ICON_TILE.sky}`}
+                                className={`w-9 h-12 rounded-xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE.zinc}`}
                               >
                                 <BookOpen className="w-4 h-4" />
                               </span>
@@ -280,7 +287,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                         return (
                           <div key={ri} className={LIST_ROW}>
                             <span
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${TONE_ICON_TILE.violet}`}
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE.zinc}`}
                             >
                               <Search className="w-4 h-4" />
                             </span>
@@ -516,7 +523,8 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
     openCatalog,
   ]);
 
-  const carousel = useCarousel(slides.length);
+  const autoplayMs = useCarouselAutoplayPolicy();
+  const carousel = useCarousel(slides.length, autoplayMs);
   const insightSlides = useMemo<InsightSlide[]>(
     () =>
       slides.map((s) => ({
@@ -648,15 +656,13 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
                 onClick={() => (s.id === "catalog" ? openCatalog() : setScreen(s.id))}
                 className={`${LIST_ROW} cursor-pointer`}
               >
-                <span
-                  className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE[s.tone]}`}
-                >
+                <span className={`${ICON_WELL} ${TONE_ICON_TILE.zinc}`}>
                   <Icon className="w-4.5 h-4.5" />
                 </span>
                 <ListRowText title={s.title} subtitle={s.desc} />
 
                 {count > 0 && (
-                  <span className={`${CHIP} shrink-0`}>
+                  <span className={`tabular-nums ${CHIP} shrink-0`}>
                     {count} {sectionSuffix(s.id)}
                   </span>
                 )}
@@ -679,9 +685,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 px-1">
           <div className="flex items-center gap-2 min-w-0">
-            <span
-              className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE.emerald}`}
-            >
+            <span className={`${ICON_WELL} ${TONE_ICON_TILE.zinc}`}>
               <User className="w-4.5 h-4.5" />
             </span>
             <div className="min-w-0">
@@ -716,7 +720,8 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
         <SectionHeader icon={Library} title="Sign in to Koha" />
         <div className={`${TILE} space-y-3`}>
           <p className="text-xs text-text-muted font-medium">
-            Use your library card and password. Save them on the Profile page to skip this next time.
+            Use your library card and password to sign in here. You can save them on the Profile page later — this
+            sign-in stays in AmazeCC when you return.
           </p>
           {loginError && (
             <p className="p-3 rounded-2xl bg-danger-surface border border-border-ink text-danger-foreground text-xs font-bold">
@@ -809,7 +814,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
       title="Libraries"
       onBack={() => (screen === "landing" ? onBack?.() : setScreen("landing"))}
       actions={
-        <IconButton onClick={reload} title="Reload library data">
+        <IconButton onClick={reload} title="Reload library data" className={`relative hit-expand ${FOCUS_RING}`}>
           <RefreshCcw className="w-4 h-4" />
         </IconButton>
       }

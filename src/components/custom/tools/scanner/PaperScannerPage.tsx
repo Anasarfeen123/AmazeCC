@@ -17,11 +17,12 @@ import {
   SectionHeader,
   ToneBadge,
 } from "@/components/custom/shared/primitives";
-import { LIST_ROW } from "@/lib/uiTokens";
+import { FOCUS_RING, LIST_ROW, TEXT_BLOCK } from "@/lib/uiTokens";
 import { processScan, type ProcessScanPage, type ScanProgress, type ScanWarning } from "@/lib/scanner/pipeline";
 import { createScanStore, isIndexedDbAvailable, type ScanStore } from "@/lib/scanner/store";
 import { loadScannerSettings } from "@/lib/scanner/settings";
 import { decodeToRaster } from "@/lib/scanner/rasterIO";
+import { shutdownScannerWorker } from "@/lib/scanner/scannerWorkerBridge";
 import type { CleanupMode, PaperKind, Quad, Raster, ScanMeta, ScanRecord } from "@/lib/scanner/types";
 import posthog from "@/lib/posthogClient";
 import ScannerCamera from "./ScannerCamera";
@@ -124,6 +125,13 @@ export default function PaperScannerPage({ onBack }: PaperScannerPageProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const systemInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  /* The shared scanner worker belongs to this screen. Terminating it on unmount
+     also settles any in-flight detect through its inline fallback; the next
+     visit lazily creates a fresh one. */
+  useEffect(() => {
+    return () => shutdownScannerWorker();
+  }, []);
 
   /* Store + first list read. `createScanStore` falls back to memory when
      IndexedDB is unavailable (private mode), which the badge surfaces. */
@@ -395,12 +403,16 @@ export default function PaperScannerPage({ onBack }: PaperScannerPageProps) {
       subtitle="Scan papers into clean PDFs, extract their text, and keep them on this device"
       onBack={handleBack}
       actions={
-        <IconButton title="Scanner settings" onClick={() => setShowSettings(true)}>
+        <IconButton
+          title="Scanner settings"
+          className={`relative hit-expand ${FOCUS_RING}`}
+          onClick={() => setShowSettings(true)}
+        >
           <Settings className="h-4 w-4" />
         </IconButton>
       }
     >
-      {/* ── Primary actions (library state) ── */}
+      {/* ── Primary actions (library state): one shutter, one disclosure ── */}
       {mode.name === "library" && (
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <Button onClick={enterCamera} icon={<Camera className="h-4 w-4" />}>
@@ -679,8 +691,8 @@ export default function PaperScannerPage({ onBack }: PaperScannerPageProps) {
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground transition-transform">
                   <Camera className="h-5 w-5" />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-text-primary">Live In-App Scanner</p>
+                <div className={TEXT_BLOCK}>
+                  <p className="text-sm font-bold text-text-primary">Scan with camera</p>
                   <p className="text-xs text-text-secondary dark:text-text-muted">
                     Interactive full-screen viewfinder with A4 guide &amp; auto-edge detect
                   </p>
@@ -691,8 +703,8 @@ export default function PaperScannerPage({ onBack }: PaperScannerPageProps) {
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-surface text-success-foreground transition-transform">
                   <Smartphone className="h-5 w-5" />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-text-primary">System Camera / Scanner</p>
+                <div className={TEXT_BLOCK}>
+                  <p className="text-sm font-bold text-text-primary">Use device camera</p>
                   <p className="text-xs text-text-secondary dark:text-text-muted">
                     Invoke device native camera with hardware lens &amp; HDR
                   </p>
@@ -710,8 +722,8 @@ export default function PaperScannerPage({ onBack }: PaperScannerPageProps) {
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground transition-transform">
                   <ImageUp className="h-5 w-5" />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-text-primary">Photo Gallery / Files</p>
+                <div className={TEXT_BLOCK}>
+                  <p className="text-sm font-bold text-text-primary">Choose from photos</p>
                   <p className="text-xs text-text-secondary dark:text-text-muted">
                     Pick one or multiple existing photos from this device
                   </p>

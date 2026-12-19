@@ -291,7 +291,9 @@ export default function AssessmentRegimenEditor({
                     <IconButton
                       title={freeze.frozen ? "Frozen — published facts and the reserved FAT stay" : "Remove assessment"}
                       onClick={() => handleRemoveItem(item.id)}
-                      className={freeze.frozen ? "opacity-30 cursor-not-allowed" : ""}
+                      className={
+                        freeze.frozen ? "min-h-11 min-w-11 opacity-30 cursor-not-allowed" : "min-h-11 min-w-11"
+                      }
                     >
                       <Trash2 className={freeze.frozen ? "w-4 h-4" : "w-4 h-4"} />
                     </IconButton>

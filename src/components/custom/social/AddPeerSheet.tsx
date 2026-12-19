@@ -17,6 +17,7 @@
  *      arrive in the UI without a second manual sync.
  */
 
+import { SPINNER_ICON, } from "@/lib/uiTokens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Link2, Loader2, ShieldCheck, UserCheck, UserX } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
@@ -337,7 +338,7 @@ export default function AddPeerSheet({
             disabled={busy || stage !== "ready" || isSelf}
             className={`flex-1 py-3 rounded-2xl font-bold text-xs transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 ${TONE_BADGE.indigo} bg-primary text-primary-foreground border border-border-ink hover:brightness-110`}
           >
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
+            {busy ? <Loader2 className={SPINNER_ICON} /> : <Link2 className="w-4 h-4" />}
             {busy ? "Pairing…" : "Pair"}
           </button>
         </div>

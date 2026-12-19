@@ -61,9 +61,10 @@ function applyFinanceAll(res: any) {
     wallet: wallet as PaymentWalletData | null,
   };
 }
-import { Wallet, Receipt, RefreshCcw, XCircle, Building, ExternalLink, FileText, ChevronRight } from "lucide-react";
+import { Wallet, Receipt, RefreshCcw, XCircle, Building, ExternalLink, FileText, ChevronRight, Check, Copy } from "lucide-react";
 import { Skeleton } from "@amazecontinuityprojects/amazeui";
 import BottomSheet from "./shared/BottomSheet";
+import { useCarouselAutoplayPolicy } from "./tasks/useCarouselAutoplayPolicy";
 import {
   EmptyPanel,
   IconButton,
@@ -87,6 +88,11 @@ import type {
   PaymentsDuesData,
   PaymentWalletData,
 } from "@/types/payments";
+import { FOCUS_RING } from "@/lib/uiTokens";
+import { MICRO_LABEL } from "@/lib/uiTokens";
+import { TEXT_CAPTION } from "@/lib/uiTokens";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
+import { STAT_GRID } from "@/lib/uiTokens";
 
 const SUB_TABS = ["dues", "receipts", "wallet"] as const;
 type SubTab = (typeof SUB_TABS)[number];
@@ -144,6 +150,11 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
     receipts: false,
     wallet: false,
   });
+  /** When the fee state was last read, so "All clear" is not a stale claim. */
+  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
+  /** Confirming an external handoff instead of dropping the student on VTOP. */
+  const [showPayHandoff, setShowPayHandoff] = useState(false);
+  const [payCopied, setPayCopied] = useState(false);
   const [error, setError] = useState<Record<SubTab, string | null>>({
     dues: null,
     receipts: null,
@@ -193,13 +204,15 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
       if (dues) setDuesData(dues);
       if (receipts) setReceiptsData(receipts);
       if (wallet) setWalletData(wallet);
+      setLastCheckedAt(new Date());
       if (res?.errors && typeof res.errors === "object") {
         const msg = (k: string) => (res.errors as Record<string, string>)[k] || null;
         setError({ dues: msg("dues"), receipts: msg("receipts"), wallet: msg("wallet") });
       }
       return res;
-    } catch (err: any) {
-      const msg = err?.message || "Fetch failed";
+    } catch {
+      // Raw transport errors are not student-facing copy.
+      const msg = "Couldn't refresh your payment details. Check your connection and try again.";
       setError({ dues: msg, receipts: msg, wallet: msg });
       return null;
     } finally {
@@ -291,7 +304,8 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
     return list;
   }, [balanceINR, balanceUSD, lastTxn, receiptList.length]);
 
-  const carousel = useCarousel(slides.length);
+  const autoplayMs = useCarouselAutoplayPolicy();
+  const carousel = useCarousel(slides.length, autoplayMs);
   const insightSlides = useMemo<InsightSlide[]>(
     () =>
       slides.map((s) => ({
@@ -379,7 +393,7 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
         </IconButton>
       }
     >
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      <div className={STAT_GRID}>
         {/* CARD 1: DUES */}
         <div
           className={`${CARD_BASE} ${
@@ -430,20 +444,25 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
               ) : duesData?.message ? (
                 <span data-private="fees">{duesData.message}</span>
               ) : (
-                "No outstanding fee dues"
+                `No outstanding fee dues${
+                  lastCheckedAt
+                    ? ` · checked ${lastCheckedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                    : ""
+                }`
               )}
             </p>
             {hasPendingDues && (
-              <a
-                href="https://vtop.vit.ac.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
+              <button
+                type="button"
+                onClick={() => {
+                  setPayCopied(false);
+                  setShowPayHandoff(true);
+                }}
                 className="inline-flex min-h-9 items-center gap-1 rounded-[8px] border-2 border-obsidian bg-obsidian px-2.5 font-mono text-xs font-bold uppercase text-cream shrink-0"
               >
                 Pay
                 <ExternalLink className="w-3 h-3" />
-              </a>
+              </button>
             )}
           </div>
         </div>
@@ -494,7 +513,7 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
                     <span
                       className={`w-1.5 h-1.5 rounded-full shrink-0 ${isDebit ? "bg-rose-500" : "bg-emerald-500"}`}
                     />
-                    <div className="min-w-0 flex-1">
+                    <div className={TEXT_BLOCK}>
                       <div className="flex items-center gap-2 min-w-0">
                         <p
                           data-private="fees"
@@ -660,6 +679,78 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
           </BottomSheet>
         )}
       </AnimatePresence>
+
+      {/* ── External handoff: explain, carry identity, copy, return point ── */}
+      {showPayHandoff && (
+        <BottomSheet
+          overlayId="payments-vtop-handoff"
+          onClose={() => setShowPayHandoff(false)}
+          title="Pay on VTOP"
+          subtitle="AmazeCC shows dues; VTOP takes payment"
+          maxWidth="max-w-md"
+        >
+          <div className="space-y-4 p-1 text-left" role="status">
+            <p className={`${TEXT_CAPTION} font-medium`}>
+              This opens VTOP&apos;s payments page in a new tab. Sign in there to see the exact amount and complete the
+              payment — AmazeCC cannot charge you.
+            </p>
+
+            <div className="rounded-2xl border border-border-muted bg-surface-secondary p-4 space-y-2 text-xs">
+              <p className={MICRO_LABEL}>Details to carry over</p>
+              <div className="flex justify-between gap-3">
+                <span className="text-text-muted">Register no.</span>
+                <span className="font-bold text-text-primary tabular-nums text-right">
+                  {duesData?.studentInfo?.registerNumber || "Not on file"}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-text-muted">Student</span>
+                <span className="font-bold text-text-primary text-right">
+                  {duesData?.studentInfo?.studentName || "Not on file"}
+                </span>
+              </div>
+              <p className="text-text-muted pt-1">Confirm the final amount on VTOP before paying.</p>
+            </div>
+
+            <a
+              href="https://vtop.vit.ac.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white transition-colors hover:bg-red-700 ${FOCUS_RING}`}
+            >
+              Open VTOP payments <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <button
+              type="button"
+              onClick={async () => {
+                const lines = [
+                  "VTOP payments: https://vtop.vit.ac.in",
+                  `Register no.: ${duesData?.studentInfo?.registerNumber || "Not on file"}`,
+                  `Student: ${duesData?.studentInfo?.studentName || "Not on file"}`,
+                  "Confirm the exact amount on VTOP before paying.",
+                ];
+                try {
+                  await navigator.clipboard?.writeText(lines.join("\n"));
+                  setPayCopied(true);
+                } catch {
+                  setPayCopied(false);
+                }
+              }}
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-sm font-bold text-text-primary transition-colors hover:bg-surface-secondary ${FOCUS_RING}`}
+            >
+              {payCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {payCopied ? "Copied" : "Copy payment details"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPayHandoff(false)}
+              className={`w-full text-center text-xs font-bold text-text-secondary hover:text-text-heading ${FOCUS_RING} rounded`}
+            >
+              Stay in AmazeCC
+            </button>
+          </div>
+        </BottomSheet>
+      )}
     </PageShell>
   );
 }

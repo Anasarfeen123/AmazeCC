@@ -180,43 +180,34 @@
   color: var(--text-primary);
 }
 
-.error-banner {
-  padding: 1rem;
-  border-radius: 1rem;
-  background: var(--danger-surface);
-  color: var(--danger-foreground);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.success-banner {
-  padding: 1rem;
-  border-radius: 1rem;
-  background: var(--success-surface);
-  color: var(--success-foreground);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
+/* One banner shape, three semantic hues. The geometry lives once; a banner
+   only names which status surface and foreground it paints. */
+.error-banner,
+.success-banner,
 .warning-banner {
   padding: 1rem;
   border-radius: 1rem;
-  background: var(--warning-surface);
-  color: var(--warning-foreground);
   font-size: 0.875rem;
   line-height: 1.25rem;
   font-weight: 500;
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.error-banner {
+  background: var(--danger-surface);
+  color: var(--danger-foreground);
+}
+
+.success-banner {
+  background: var(--success-surface);
+  color: var(--success-foreground);
+}
+
+.warning-banner {
+  background: var(--warning-surface);
+  color: var(--warning-foreground);
 }
 
 /* Apply to everything */
@@ -228,13 +219,15 @@
 
 body {
   overscroll-behavior-y: none; /* Prevent pull-to-refresh and bounce on mobile */
-  user-select: none; /* Make text unselectable to feel like a native app */
 }
 
-input,
-textarea,
-[contenteditable] {
-  user-select: auto; /* Keep text fields selectable */
+/* Text stays selectable app-wide so students can copy course codes, dates and
+   notes. Only genuine gesture surfaces opt out: the slider below, and the
+   scanner/drag surfaces that already carry Tailwind's `select-none`
+   (ScannerEditor.tsx) and `touch-none`. */
+input[type="range"].m3-range {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /*
@@ -472,11 +465,10 @@ input:-webkit-autofill:focus {
     -webkit-backdrop-filter: none !important;
   }
 
-  /* GPU Hardware accelerate and smooth the overflow-y scrolling in the AppLibrary sheet drawer */
+  /* Backdrop blur is disabled for this sheet above, so the scroll container no
+     longer needs a permanent GPU hint. Keep native momentum scrolling only. */
   .fixed.bottom-0.left-0.right-0.z-\[60\] div.overflow-y-auto {
-    will-change: scroll-position, transform;
     -webkit-overflow-scrolling: touch;
-    transform: translate3d(0, 0, 0);
     overscroll-behavior-y: contain;
   }
 }
@@ -508,6 +500,16 @@ input:-webkit-autofill:focus {
   content: "";
   position: absolute;
   inset: -0.5rem;
+  border-radius: inherit;
+}
+
+/* Compact toggle switches (a 20px-tall track) need a wider invisible ring than
+   `hit-expand` to reach the 44px touch minimum. Same mechanism, one extra step:
+   no layout or visual change, just a larger tappable region. */
+.hit-expand-lg::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem;
   border-radius: inherit;
 }
 

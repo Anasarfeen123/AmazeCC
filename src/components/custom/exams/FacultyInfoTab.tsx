@@ -29,7 +29,16 @@ import {
   ToneBadge,
   useSubpageStack,
 } from "../shared/primitives";
-import { CHIP, LIST_ROW, LIST_SHELL, SEARCH_FIELD, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import {
+  CHIP,
+  LIST_ROW,
+  LIST_SHELL,
+  SEARCH_FIELD,
+  TILE_CARD,
+  TONE_ICON_TILE,
+  
+  ICON_WELL,
+} from "@/lib/uiTokens";
 import FacultyScheduleModal from "./FFCS/components/modals/FacultyScheduleModal";
 import { VitfacReviewPill, FacultyAvatar } from "./FFCS/components/FacultyReviewSheet";
 import FacultyReviewSheetHost from "./FFCS/components/FacultyReviewSheetHost";
@@ -542,9 +551,7 @@ export default function FacultyInfoTab({
                   }}
                   className={`${LIST_ROW} cursor-pointer`}
                 >
-                  <span
-                    className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE.sky}`}
-                  >
+                  <span className={`${ICON_WELL} ${TONE_ICON_TILE.sky}`}>
                     <GraduationCap className="w-4.5 h-4.5" />
                   </span>
                   <ListRowText title={cleanName} subtitle={acronym || undefined} titleTooltip={school.school_name} />
@@ -657,7 +664,7 @@ export default function FacultyInfoTab({
               <button
                 type="button"
                 onClick={() => handleSelectSchool(selectedSchool)}
-                className="shrink-0 rounded-xl bg-red-600 px-3 py-1 text-xs font-bold text-white hover:bg-red-700 transition-colors cursor-pointer"
+                className="shrink-0 rounded-xl bg-red-600 px-3 py-1 min-h-11 text-xs font-bold text-white hover:bg-red-700 active:bg-red-800 transition-colors cursor-pointer"
               >
                 Retry
               </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import {  TEXT_BLOCK } from "@/lib/uiTokens";
 import { useMemo } from "react";
 import {
   BookOpen,
@@ -32,6 +33,7 @@ import {
   ToneBadge,
   ToneDot,
 } from "../shared/primitives";
+import { resolveSlot } from "@/lib/generated/timetable";
 import { minutesToTimeStr, slotRange } from "@/lib/social/schedule";
 import { resolveTeachingDay, type AttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import type { NormalizedCourse } from "@/types/course";
@@ -290,7 +292,19 @@ export default function DayDetailSheet({
                     typeof cls.faculty === "object" ? cls.faculty?.name || cls.faculty?.raw || "" : cls.faculty || "";
                   const { start, end } = slotRange(cls.time);
                   const status = statusForClass(attendanceByDate, day.dateKey, courseCode);
-                  const isLab = cls.isLab !== undefined ? cls.isLab : String(slotName ?? "").startsWith("L");
+                  // Prefer the canonical slot's kind from the unified timetable.
+                  // The L-prefix stays as the fallback for legacy/unknown tokens,
+                  // so a record the vocabulary cannot resolve still renders.
+                  const firstToken = String(slotName ?? "")
+                    .split("+")[0]
+                    ?.trim();
+                  const canonicalSlot = firstToken ? resolveSlot(teachingDay, firstToken) : undefined;
+                  const isLab =
+                    cls.isLab !== undefined
+                      ? cls.isLab
+                      : canonicalSlot
+                        ? canonicalSlot.kind === "lab"
+                        : String(slotName ?? "").startsWith("L");
                   // A course with no code has no page to open, so it stays a
                   // plain row rather than a button that does nothing.
                   const canOpen = Boolean(onOpenCourse && courseCode);
@@ -310,7 +324,7 @@ export default function DayDetailSheet({
                       <span
                         className={cn("w-1.5 h-1.5 rounded-full shrink-0", isLab ? "bg-emerald-500" : "bg-primary")}
                       />
-                      <div className="min-w-0 flex-1">
+                      <div className={TEXT_BLOCK}>
                         <ListRowText
                           title={courseTitle}
                           subtitle={[
@@ -393,7 +407,7 @@ export default function DayDetailSheet({
                     key={`${event.taskId ?? event.url ?? event.title}-${i}`}
                     className="flex items-center gap-3 py-3 px-4"
                   >
-                    <div className="min-w-0 flex-1">
+                    <div className={TEXT_BLOCK}>
                       <ListRowText
                         title={event.title}
                         titleTag="h4"
@@ -405,7 +419,7 @@ export default function DayDetailSheet({
                                 href={event.url}
                                 title="Open in Moodle"
                                 ariaLabel={`Open ${event.title} in Moodle`}
-                                className="p-2"
+                                className="p-2.5 min-h-11 min-w-11 flex items-center justify-center"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
                               </IconLink>
@@ -416,7 +430,7 @@ export default function DayDetailSheet({
                               <IconButton
                                 onClick={() => onCycleTask(event.taskId!)}
                                 title="Cycle status"
-                                className="p-2"
+                                className="p-2.5 min-h-11 min-w-11 flex items-center justify-center"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                               </IconButton>
@@ -490,7 +504,7 @@ export default function DayDetailSheet({
                 const secured = notes.hasNotes(c.courseCode, c.rawDate);
                 return (
                   <div key={c.courseCode} className="flex items-center gap-3 py-3 px-4">
-                    <div className="min-w-0 flex-1">
+                    <div className={TEXT_BLOCK}>
                       <ListRowText
                         title={c.courseTitle || c.courseCode}
                         titleTag="h4"
@@ -501,7 +515,7 @@ export default function DayDetailSheet({
                       type="button"
                       onClick={() => notes.onToggleNotes(c.courseCode, c.rawDate)}
                       className={cn(
-                        "shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer",
+                        "shrink-0 flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all cursor-pointer active:scale-95",
                         secured
                           ? "bg-success-surface border-border-ink text-success-foreground dark:border-emerald-800/50 dark:text-success-foreground"
                           : "bg-surface border-border-ink text-text-muted hover:bg-surface-secondary",
@@ -601,7 +615,7 @@ function EventRow({ event }: { event: CalendarDayEvent }) {
           photo-visibility setting allows it — both decided before the event was
           built, so there is nothing to check here. */}
       <AvatarDot src={event.avatarUrl} />
-      <div className="min-w-0 flex-1">
+      <div className={TEXT_BLOCK}>
         <ListRowText
           title={event.title}
           titleTag="h4"
@@ -617,7 +631,7 @@ function EventRow({ event }: { event: CalendarDayEvent }) {
                 href={event.url}
                 title="Open in Moodle"
                 ariaLabel={`Open ${event.title} in Moodle`}
-                className="p-2"
+                className="p-2.5 min-h-11 min-w-11 flex items-center justify-center"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </IconLink>

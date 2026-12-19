@@ -11,6 +11,8 @@ import { useKeyboardInset } from "@/lib/useKeyboardInset";
 import { SHEET_ENTER, SHEET_EXIT, useSheetDrag } from "@/lib/useSheetDrag";
 import { IconButton } from "./primitives/Controls";
 
+/** Pull distance past which releasing the grabber dismisses the sheet. */
+
 interface BottomSheetProps {
   onClose: () => void;
   /** Width cap on sm+ (e.g. "max-w-md", "max-w-5xl"). Sheet stays bottom-anchored. */
@@ -191,7 +193,14 @@ export default function BottomSheet({
 
   useEffect(() => acquireBodyScrollLock(), []);
 
-  // Grabber-initiated swipe-down to dismiss (content keeps native scrolling)
+  // Grabber-initiated swipe-down to dismiss (content keeps native scrolling).
+  //
+  // A drag belongs to exactly one pointer from down to up. Losing that
+  // exclusivity is how gestures break on real touch screens: a second finger
+  // landing mid-drag used to re-anchor `startY` and snap the panel to the new
+  // finger, and a pointerup from an unrelated pointer could end someone else's
+  // drag. Cancel, lost capture and a window blur end an in-flight gesture
+  // without dismissing — only a completed swipe past the threshold closes it.
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(panelRef, true);
   // Drag-to-dismiss from the grabber and the header (see useSheetDrag).

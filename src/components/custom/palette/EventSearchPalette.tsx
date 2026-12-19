@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { api } from "@/lib/sync-engine";
 import { eventhubImageUrl } from "@/lib/eventhub";
 import { getTypedStorageItem } from "@/lib/storage";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 
 interface EventItem {
   title?: string;
@@ -500,7 +501,7 @@ export default function EventSearchPalette() {
                   <CalendarDays className="w-8 h-8 text-text-muted" />
                 </div>
               )}
-              <div className="min-w-0 flex-1 space-y-2">
+              <div className={`${TEXT_BLOCK} space-y-2`}>
                 <div className="flex items-center gap-3">
                   {!posterSrc && !selectedEvent.eid && (
                     <div

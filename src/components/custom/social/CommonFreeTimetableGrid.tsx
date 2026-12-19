@@ -38,12 +38,16 @@ import { AnimatePresence } from "framer-motion";
 import { CalendarRange, Info, Users } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
 import { CHIP, EMPTY_STATE, TONE_TEXT } from "@/lib/libraries/ui";
-import { DAYS, fmt, parseSlotKey, slotMap, type Day } from "@/lib/social/schedule";
+import { DAY_ORDER, SLOT_MAP } from "@/lib/generated/timetable";
+import { fmt, parseSlotKey, type Day } from "@/lib/social/schedule";
 import type { BusyEntry, BusyMap, SocialVisibility } from "@/lib/social/types";
 import TimetableGridShell, { useTodayKey, type ShellCell, type ShellDay } from "../timetable/TimetableGridShell";
 import type { Band } from "@/lib/buildBands";
 import { buildPeriodSkeleton } from "../timetable/periodSkeleton";
 import { useTimetableViewMode } from "../timetable/useTimetableViewMode";
+
+/** Days in the canonical order, shared by every grid on this page. */
+const DAYS = DAY_ORDER as readonly Day[];
 
 export type GridPeer = {
   handle: string;
@@ -143,8 +147,8 @@ export default function CommonFreeTimetableGrid({
           else freeNames.push({ name: person.name, handle: person.handle });
         }
 
-        const theoryTime = col.theory ? slotMap[day]?.[col.theory.slotId]?.time : undefined;
-        const labTime = col.lab ? slotMap[day]?.[col.lab.slotId]?.time : undefined;
+        const theoryTime = col.theory ? SLOT_MAP[day]?.[col.theory.slotId]?.time : undefined;
+        const labTime = col.lab ? SLOT_MAP[day]?.[col.lab.slotId]?.time : undefined;
         const dayTime = theoryTime ?? labTime ?? "";
 
         return {

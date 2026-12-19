@@ -7,6 +7,7 @@ import BottomSheet from "../shared/BottomSheet";
 import { moodleDataAtom, tasksAtom } from "@/store/dataAtoms";
 import { previewMoodleImport, importMoodleTasks } from "@/lib/moodleImport";
 import { clickable } from "@/lib/a11y";
+import { FOCUS_RING, } from "@/lib/uiTokens";
 
 interface MoodleImportModalProps {
   isOpen: boolean;
@@ -107,7 +108,7 @@ export default function MoodleImportModal({ isOpen, onClose, onImportComplete }:
                     <div
                       key={key}
                       {...clickable(() => !item.alreadyImported && toggleItem(key))}
-                      className={`p-3 rounded-xl border flex items-start gap-3 transition-all ${
+                      className={`p-3 rounded-xl border flex items-start gap-3 transition-all ${FOCUS_RING} ${
                         item.alreadyImported
                           ? "bg-surface-secondary border-border-ink opacity-60 cursor-default"
                           : isChecked

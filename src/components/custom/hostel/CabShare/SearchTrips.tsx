@@ -28,7 +28,14 @@ import {
 import type { CabShareTrip, CabShareUser } from "@/types/storage";
 import SelectField from "../../shared/primitives/SelectField";
 import { EmptyPanel, ListRowText, ListSkeleton, SectionHeader, ToneBadge } from "../../shared/primitives";
-import { FIELD_INPUT, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import {
+  FIELD_INPUT,
+  FIELD_LABEL as 
+  
+  SPINNER_ICON,
+  TILE_CARD,
+  TONE_ICON_TILE,
+} from "@/lib/uiTokens";
 
 const FIELD_LABEL = "font-label block text-xs font-bold text-text-muted mb-1";
 
@@ -251,7 +258,7 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
               className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className={SPINNER_ICON} />
               ) : (
                 <>
                   <Search className="w-4 h-4" /> Search
@@ -341,7 +348,7 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
                     </ToneBadge>
                   </div>
                   {trip.notes && (
-                    <p className="text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
+                    <p className="text-pretty text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
                       {trip.notes}
                     </p>
                   )}

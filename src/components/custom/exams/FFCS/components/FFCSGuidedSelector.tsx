@@ -67,7 +67,7 @@ import { storage } from "@/lib/storage";
 import { hasFacultyPriority, sanitizeFacultyPriority, type FacultyPriorityMap } from "@/lib/ffcsFacultyPriority";
 import { applyResultFilters, DEFAULT_RESULT_FILTERS, type ResultFilters } from "@/lib/ffcsResultFilters";
 import FFCSResultsFilterBar from "./FFCSResultsFilterBar";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 import { timetableMetrics, type SortBy } from "@/lib/timetableMetrics";
 import { RANKING_MODES, type RankingMode } from "@/lib/ffcsRanking";
 import { FFCSSettingsDefaults, type FFCSSettings, type RankingPriority } from "@/lib/ffcsSettings";
@@ -390,7 +390,7 @@ export default function FFCSGuidedSelector({
    */
   const [autoResultFilters, setAutoResultFilters] = useState<ResultFilters>(DEFAULT_RESULT_FILTERS);
   const autoResultsList = useMemo(
-    () => applyResultFilters(stagedTimetables, autoResultFilters, getTimetableSchema()),
+    () => applyResultFilters(stagedTimetables, autoResultFilters, FFCS_SCHEMA),
     [stagedTimetables, autoResultFilters],
   );
   // A filter change restarts the carousel at its top recommendation: a stale
@@ -479,7 +479,7 @@ export default function FFCSGuidedSelector({
   };
 
   const getSlotsOutsideTimeWindow = (minStart: string, maxEnd: string): string[] => {
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     const minM = toMinutes(minStart);
     const maxM = toMinutes(maxEnd);
     const outsideSlots = new Set<string>();
@@ -598,6 +598,12 @@ export default function FFCSGuidedSelector({
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<string>("-1");
   const [slotFilter, setSlotFilter] = useState<string>("all");
   const [addedJustNow, setAddedJustNow] = useState<{ code: string; isReplacement: boolean } | null>(null);
+  // Adding a variant appends to the destination, so confirm first when it is
+  // not empty and report the clash result once the courses have been added.
+  const [applyConfirm, setApplyConfirm] = useState<{ variant: TimetableState; existingCount: number } | null>(null);
+  const [applyReport, setApplyReport] = useState<{ name: string; added: number; clashError: string | null } | null>(
+    null,
+  );
   const [fullScreenMode, setFullScreenMode] = useState<boolean>(isFullScreen);
   const [hasLaunchedHero, setHasLaunchedHero] = useState<boolean>(() => {
     if (initialHasLaunchedHero !== undefined) {
@@ -943,7 +949,7 @@ export default function FFCSGuidedSelector({
         : undefined;
     const outcome = await generation.run(
       {
-        schema: getTimetableSchema(),
+        schema: FFCS_SCHEMA,
         masterCourses,
         courseLocks: effectiveCourseLocks,
         blockedSlots: Array.from(effectiveBlockedSlots),
@@ -1011,7 +1017,11 @@ export default function FFCSGuidedSelector({
     }
   };
 
-  const handleApplyVariant = (variant: TimetableState) => {
+  const addVariantCourses = (variant: TimetableState) => {
+    const destinationName = activeTimetable?.name || "Timetable";
+    // The checker reads the destination's current courses plus blocked slots,
+    // so this is the clash state the plan will be in after the append.
+    const clashError = checkClashes(variant.courses.flatMap((c) => c.slots ?? []));
     if (onApplyTimetable) {
       onApplyTimetable(variant.courses);
     } else if (onImportToTimetable) {
@@ -1021,8 +1031,20 @@ export default function FFCSGuidedSelector({
     }
     setAddedJustNow({ code: `${variant.courses.length} Courses`, isReplacement: false });
     setTimeout(() => setAddedJustNow(null), 5000);
+    setApplyConfirm(null);
+    setApplyReport({ name: destinationName, added: variant.courses.length, clashError });
     // Transition to Hero Multi-Timetable Browser
     setGuidedPhase("manual_timetable_view");
+  };
+
+  const handleApplyVariant = (variant: TimetableState) => {
+    const existingCount = activeTimetable?.courses?.length ?? 0;
+    setApplyReport(null);
+    if (existingCount > 0) {
+      setApplyConfirm({ variant, existingCount });
+      return;
+    }
+    addVariantCourses(variant);
   };
 
   const handleSwapVariantFaculty = (courseId: string, offering: ParsedCourse) => {
@@ -1253,7 +1275,7 @@ export default function FFCSGuidedSelector({
   };
 
   const getDaySlots = (dayId: string) => {
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     const lowerDay = dayId.toLowerCase().slice(0, 3);
     const morningTheory = new Set<string>();
     const eveningTheory = new Set<string>();
@@ -3048,7 +3070,7 @@ export default function FFCSGuidedSelector({
     const currentVariant = autoResultsList[selectedVariantIndex];
     if (!currentVariant) return null;
 
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     const metrics = timetableMetrics(currentVariant.courses, schema);
     const totalCredits = currentVariant.courses.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
     const gapHours = (metrics.gaps || 0) / 60;
@@ -3290,7 +3312,7 @@ export default function FFCSGuidedSelector({
   const renderManualTimetableViewCard = (isLandscape = false) => {
     const currentTt = effectiveTimetables[browsingTimetableIndex] || activeTimetable;
     const browsingCourses = currentTt?.courses || [];
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     const totalCredits = browsingCourses.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
     const metrics = timetableMetrics(browsingCourses, schema);
     const isCurrentActive = (currentTt?.id || "") === (activeTimetable?.id || "");
@@ -4205,58 +4227,86 @@ export default function FFCSGuidedSelector({
     if (guidedPhase === "auto_results" || guidedPhase === "auto_timetable_view") {
       const currentVariant = autoResultsList[selectedVariantIndex];
       return (
-        <div className="flex flex-wrap items-center gap-2 w-full">
-          <button
-            type="button"
-            onClick={() => setGuidedPhase("auto_half_days")}
-            className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 sm:px-4 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-primary font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
-            title="Adjust Generation Settings"
-          >
-            <Sliders className="w-4 h-4 shrink-0" />
-            <span className="whitespace-nowrap">Settings</span>
-          </button>
-
-          {guidedPhase === "auto_results" ? (
-            <button
-              type="button"
-              onClick={() => setGuidedPhase("auto_timetable_view")}
-              className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
-              title="Switch to Timetable Grid View"
+        <div className="w-full space-y-2">
+          {applyConfirm && (
+            <div
+              role="alert"
+              className="p-3 rounded-[10px] border-2 border-border-ink bg-warning-surface text-warning-foreground text-sm font-semibold flex flex-wrap items-center gap-2"
             >
-              <LayoutGrid className="w-4 h-4 text-primary shrink-0" />
-              <span className="whitespace-nowrap">Grid View</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setGuidedPhase("auto_results")}
-              className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
-              title="Switch to Faculty List View"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-text-muted shrink-0" />
-              <span className="whitespace-nowrap">List View</span>
-            </button>
+              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />
+              <span className="flex-1 min-w-0">
+                {activeTimetable.name} already has {applyConfirm.existingCount} course
+                {applyConfirm.existingCount === 1 ? "" : "s"}. Add {applyConfirm.variant.courses.length} more?
+              </span>
+              <button
+                type="button"
+                onClick={() => setApplyConfirm(null)}
+                className="min-h-11 px-3 rounded-[10px] border-2 border-border-ink bg-surface text-text-primary font-mono text-xs font-semibold uppercase tracking-[0.06em] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => addVariantCourses(applyConfirm.variant)}
+                className="min-h-11 px-3 rounded-[10px] border-2 border-border-ink bg-primary text-primary-foreground font-mono text-xs font-bold uppercase tracking-[0.06em] shadow-brutal-sm brutal-press cursor-pointer"
+              >
+                Add {applyConfirm.variant.courses.length} courses
+              </button>
+            </div>
           )}
+          <div className="flex flex-wrap items-center gap-2 w-full">
+            <button
+              type="button"
+              onClick={() => setGuidedPhase("auto_half_days")}
+              className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 sm:px-4 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-primary font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
+              title="Adjust Generation Settings"
+            >
+              <Sliders className="w-4 h-4 shrink-0" />
+              <span className="whitespace-nowrap">Settings</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setGuidedPhase("manual_timetable_view")}
-            className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
-            title="Browse My Timetables"
-          >
-            <Calendar className="w-4 h-4 text-text-muted shrink-0" />
-            <span className="whitespace-nowrap">My Timetables</span>
-          </button>
+            {guidedPhase === "auto_results" ? (
+              <button
+                type="button"
+                onClick={() => setGuidedPhase("auto_timetable_view")}
+                className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
+                title="Switch to Timetable Grid View"
+              >
+                <LayoutGrid className="w-4 h-4 text-primary shrink-0" />
+                <span className="whitespace-nowrap">Grid View</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setGuidedPhase("auto_results")}
+                className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
+                title="Switch to Faculty List View"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-text-muted shrink-0" />
+                <span className="whitespace-nowrap">List View</span>
+              </button>
+            )}
 
-          <button
-            type="button"
-            disabled={!currentVariant}
-            onClick={() => currentVariant && handleApplyVariant(currentVariant)}
-            className="flex-1 min-w-[260px] lg:whitespace-nowrap py-3.5 px-4 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground border-2 border-border-ink font-bold text-xs sm:text-sm shadow-brutal-sm transition-all cursor-pointer font-outfit tracking-wide flex items-center justify-center gap-2 shrink-0"
-          >
-            <Check className="w-4 h-4 shrink-0" />
-            <span className="lg:whitespace-nowrap">Apply This Recommendation to {activeTimetable.name}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setGuidedPhase("manual_timetable_view")}
+              className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
+              title="Browse My Timetables"
+            >
+              <Calendar className="w-4 h-4 text-text-muted shrink-0" />
+              <span className="whitespace-nowrap">My Timetables</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={!currentVariant}
+              onClick={() => currentVariant && handleApplyVariant(currentVariant)}
+              className="flex-1 min-w-[260px] lg:whitespace-nowrap py-3.5 px-4 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground border-2 border-border-ink font-bold text-xs sm:text-sm shadow-brutal-sm transition-all cursor-pointer font-outfit tracking-wide flex items-center justify-center gap-2 shrink-0"
+            >
+              <Check className="w-4 h-4 shrink-0" />
+              <span className="lg:whitespace-nowrap">Add these courses to {activeTimetable.name}</span>
+            </button>
+          </div>
         </div>
       );
     }
@@ -4639,6 +4689,29 @@ export default function FFCSGuidedSelector({
                 View Grid →
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {applyReport && (
+        <div className="relative z-30 w-full max-w-md sm:max-w-2xl mx-auto mb-2">
+          <div
+            role="status"
+            className={`p-3 rounded-[10px] border-2 border-border-ink text-sm font-semibold flex items-center gap-2 shadow-brutal-sm ${
+              applyReport.clashError
+                ? "bg-danger-surface text-danger-foreground"
+                : "bg-success-surface text-success-foreground"
+            }`}
+          >
+            {applyReport.clashError ? (
+              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden />
+            )}
+            <span>
+              Added {applyReport.added} course{applyReport.added === 1 ? "" : "s"} to {applyReport.name}.{" "}
+              {applyReport.clashError ?? "No clashes."}
+            </span>
           </div>
         </div>
       )}

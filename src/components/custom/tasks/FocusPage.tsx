@@ -9,6 +9,7 @@ import type { Task } from "@/types/tasks";
 import PomodoroTimer from "./PomodoroTimer";
 import SelectField from "../shared/primitives/SelectField";
 import { clickable } from "@/lib/a11y";
+import { FOCUS_RING, } from "@/lib/uiTokens";
 
 interface FocusPageProps {
   tasks: Task[];
@@ -113,7 +114,7 @@ export default function FocusPage({ tasks, onCycleStatus, onEditTask }: FocusPag
               <div
                 key={idx}
                 {...clickable(() => setSelectedTaskId(task.id))}
-                className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 text-xs transition-all cursor-pointer ${
+                className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 text-xs transition-all cursor-pointer ${FOCUS_RING} ${
                   selectedTaskId === task.id
                     ? "bg-secondary border-border-ink text-secondary-foreground dark:text-primary"
                     : "bg-surface border-border-ink text-text-primary hover:border-border-ink"

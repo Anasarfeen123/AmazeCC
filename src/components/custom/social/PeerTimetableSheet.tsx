@@ -13,14 +13,15 @@ import { useMemo } from "react";
 import { BookOpen, EyeOff, MapPin, Clock } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
 import { CHIP, TONE_TEXT } from "@/lib/libraries/ui";
-import { DAYS, computeOverlap, parseSlotKey, slotMap, type Day } from "@/lib/social/schedule";
+import { DAY_ORDER, SLOT_MAP } from "@/lib/generated/timetable";
+import { computeOverlap, parseSlotKey, type Day } from "@/lib/social/schedule";
 import { relativePublished, type PeerTimetable } from "@/lib/social/usePeerTimetables";
 import type { BusyMap, SocialCourse } from "@/lib/social/types";
 import { sharedWithPeer } from "@/lib/social/sharedClasses";
 import { initials } from "./rows";
 
 function busyDays(busyMap: BusyMap): { day: Day; count: number }[] {
-  return DAYS.map((day) => ({
+  return DAY_ORDER.map((day) => ({
     day,
     count: Object.keys(busyMap ?? {}).filter((k) => k.startsWith(`${day}:`)).length,
   })).filter((d) => d.count > 0);
@@ -211,7 +212,7 @@ export default function PeerTimetableSheet({
                 <div className="flex flex-wrap gap-1.5">
                   {clashSlots.slice(0, 12).map((k) => {
                     const parsed = parseSlotKey(k);
-                    const slot = parsed ? slotMap[parsed.day]?.[parsed.slotId] : null;
+                    const slot = parsed ? SLOT_MAP[parsed.day]?.[parsed.slotId] : null;
                     return (
                       <span key={k} className={`${CHIP} border-border-ink text-warning-foreground`}>
                         {parsed?.day} {parsed?.slotId}

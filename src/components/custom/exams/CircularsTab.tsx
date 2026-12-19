@@ -54,12 +54,14 @@ function flattenIds(items: CircularItem[]): string[] {
 
 function TreeNode({ item, depth = 0, creds }: { item: CircularItem; depth?: number; creds: Creds | null }) {
   const [open, setOpen] = useState(true);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const hasChildren = item.children && item.children.length > 0;
 
   const downloadCircular = useCallback(
     async (id: string, title: string) => {
       if (!creds) return;
       try {
+        setDownloadError(null);
         const res = (await api("circulars/download", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -76,6 +78,7 @@ function TreeNode({ item, depth = 0, creds }: { item: CircularItem; depth?: numb
         URL.revokeObjectURL(url);
       } catch (err: any) {
         console.error("Circular download error:", err.message);
+        setDownloadError("Couldn't download this circular. Check your connection and try again.");
       }
     },
     [creds],
@@ -83,19 +86,33 @@ function TreeNode({ item, depth = 0, creds }: { item: CircularItem; depth?: numb
 
   if (item.id != null && item.title) {
     return (
-      <div
-        className="flex items-center gap-3 px-5 py-3 hover:bg-surface-hover transition-colors group"
-        style={{ paddingLeft: `${16 + depth * 20}px` }}
-      >
-        <File className="w-3.5 h-3.5 shrink-0 text-text-muted" />
-        <p className="text-sm text-text-primary flex-1 min-w-0">{item.title}</p>
-        <button
-          onClick={() => downloadCircular(item.id!, item.title!)}
-          className="p-1.5 rounded-lg relative hit-expand opacity-0 group-hover:opacity-100 [@media(any-hover:none)]:opacity-100 hover:bg-surface-hover text-text-muted text-primary transition-all"
-          title="Download"
+      <div>
+        <div
+          className="flex items-center gap-3 px-5 py-3 hover:bg-surface-hover transition-colors group"
+          style={{ paddingLeft: `${16 + depth * 20}px` }}
         >
-          <Download className="w-3.5 h-3.5" />
-        </button>
+          <File className="w-3.5 h-3.5 shrink-0 text-text-muted" />
+          <p className="text-sm text-text-primary flex-1 min-w-0 truncate" title={item.title}>
+            {item.title}
+          </p>
+          <button
+            onClick={() => downloadCircular(item.id!, item.title!)}
+            className="p-1.5 rounded-lg relative hit-expand opacity-0 group-hover:opacity-100 [@media(any-hover:none)]:opacity-100 hover:bg-surface-hover text-primary transition-all"
+            title="Download"
+            aria-label={`Download ${item.title}`}
+          >
+            <Download className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        {downloadError ? (
+          <p
+            role="alert"
+            className="px-5 pb-3 text-xs font-medium text-danger-foreground"
+            style={{ paddingLeft: `${16 + depth * 20}px` }}
+          >
+            {downloadError}
+          </p>
+        ) : null}
       </div>
     );
   }

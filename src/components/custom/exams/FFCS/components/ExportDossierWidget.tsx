@@ -49,8 +49,8 @@ export default function ExportDossierWidget({
           <FileText className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <h4 className="text-sm font-bold text-text-heading">Export Dossier</h4>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <h4 className="text-balance text-sm font-bold text-text-heading">Export Dossier</h4>
+          <p className="text-pretty mt-0.5 text-xs text-muted-foreground">
             Choose a format and save the timetable for sharing or printing.
           </p>
         </div>

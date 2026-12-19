@@ -1,7 +1,7 @@
 "use client";
 
 import { plainErrorMessage } from "@/lib/plainError";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, type CSSProperties } from "react";
 import { useSetAtom } from "jotai";
 import { activeTabAtom } from "@/store";
 import { api } from "@/lib/sync-engine";
@@ -12,16 +12,20 @@ import { TILE_CARD, TONE_BADGE, CHIP } from "@/lib/uiTokens";
 import {
   EmptyPanel,
   GhostButton,
-  IconButton,
   InsightCarousel,
   ListSkeleton,
   PageShell,
+  ReloadButton,
   StatTile,
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
+
+/** A feed can be long; keep every post focusable while skipping off-screen paint. */
+const LAZY_POST: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "240px" };
 
 /**
  * Club announcements.
@@ -178,7 +182,8 @@ export default function CommunityFeed({
 
   // Longer than the app default: a feed has few distinct numbers, and a card
   // that changes every five seconds is just noise.
-  const carousel = useCarousel(insightSlides.length, 8000);
+  const autoplayMs = useCarouselAutoplayPolicy(8000);
+  const carousel = useCarousel(insightSlides.length, autoplayMs);
 
   return (
     <PageShell
@@ -187,16 +192,14 @@ export default function CommunityFeed({
       title="Announcements"
       subtitle="What clubs and chapters have posted, newest first."
       actions={
-        <IconButton
+        <ReloadButton
           title="Reload feed"
-          disabled={loading}
+          loading={loading}
           onClick={() => {
             setLoading(true);
             fetchFeed(IDs?.VtopUsername);
           }}
-        >
-          <RefreshCcw className={loading ? "animate-spin" : ""} />
-        </IconButton>
+        />
       }
       selectable
     >
@@ -253,6 +256,7 @@ export default function CommunityFeed({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   key={post.id}
+                  style={LAZY_POST}
                   className={cn(TILE_CARD, "space-y-4")}
                 >
                   <div className="flex items-start justify-between gap-3">

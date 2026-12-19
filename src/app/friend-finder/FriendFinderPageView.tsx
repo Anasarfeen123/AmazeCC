@@ -151,12 +151,6 @@ export default function FriendFinderPageView() {
 
         {/* Hero Onboarding Section */}
         <section className="relative overflow-hidden pt-10 sm:pt-16 pb-12 sm:pb-20 border-b border-border-ink">
-          {/* Glow gradients */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-6xl h-96 pointer-events-none -z-10 overflow-hidden opacity-60 dark:opacity-40">
-            <div className="absolute top-[-10%] left-[20%] w-[450px] h-[350px] rounded-full bg-secondary blur-[100px]" />
-            <div className="absolute top-[10%] right-[20%] w-[400px] h-[320px] rounded-full bg-secondary blur-[110px]" />
-          </div>
-
           <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-6">
             {/* Semester Badge */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[10px] bg-secondary border-2 border-border-ink shadow-2xs min-h-9">

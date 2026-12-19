@@ -317,6 +317,33 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     [persistDefaultSyncMode, handleReloadRequest],
   );
 
+  // These actions are handed straight through AuthenticatedWorkspace to
+  // memo(DashboardContent). Their hook implementations close over `settings`
+  // and `IDs`, so their identities change on an unrelated atom write (a sync
+  // completion or a settings toggle) and the memoized shell re-renders anyway.
+  // The wrappers keep one identity for the whole session and always call the
+  // latest implementation via a ref — no stale closures, no whole-shell churn.
+  const latestActions = useRef({
+    handleLogOutRequest,
+    handleReloadRequest,
+    loginToVTOP,
+    handleLogin,
+    selectSyncMode,
+  });
+  latestActions.current = { handleLogOutRequest, handleReloadRequest, loginToVTOP, handleLogin, selectSyncMode };
+
+  const stableHandleLogOutRequest = useCallback(() => latestActions.current.handleLogOutRequest(), []);
+  const stableHandleReloadRequest = useCallback(
+    (semesterId?: string, modeId?: string) => latestActions.current.handleReloadRequest(semesterId, modeId),
+    [],
+  );
+  const stableLoginToVTOP = useCallback(() => latestActions.current.loginToVTOP(), []);
+  const stableHandleLogin = useCallback(
+    (semesterId?: string, ids?: Ids) => latestActions.current.handleLogin(semesterId, ids),
+    [],
+  );
+  const stableSelectSyncMode = useCallback((id: string) => latestActions.current.selectSyncMode(id), []);
+
   // Sign-in now lives on page one of the onboarding hero, so this returns the
   // outcome instead of driving a sheet: `true` on success, and on failure the
   // reason from the sync log is surfaced by the caller.
@@ -524,13 +551,13 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
           <ConnectionBanner enabled={isLoggedIn && !demoMode} />
           <GameSheet />
           <AuthenticatedWorkspace
-            handleLogOutRequest={handleLogOutRequest}
-            handleReloadRequest={handleReloadRequest}
-            loginToVTOP={loginToVTOP}
-            handleLogin={handleLogin}
+            handleLogOutRequest={stableHandleLogOutRequest}
+            handleReloadRequest={stableHandleReloadRequest}
+            loginToVTOP={stableLoginToVTOP}
+            handleLogin={stableHandleLogin}
             onOpenCommandPalette={openCommandPalette}
             onOpenShortcutsHelp={openShortcutsHelp}
-            onRunSyncMode={selectSyncMode}
+            onRunSyncMode={stableSelectSyncMode}
             intro={{
               // "Try the demo" and a saved session skip straight to the welcome
               // beat; everyone else lands on page one of onboarding: sign in.

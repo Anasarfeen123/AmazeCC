@@ -26,6 +26,7 @@ import { COLOR_HEX_MAP, typeLabels, getCourseBadgeProps } from "@/lib/ffcsConsta
 import { getFacultyReview, getVitfacProfileUrl, useVitfacEnabled } from "@/lib/vitfacService";
 import { sameSlotFacultyAlternatives, expandCourseHalves } from "@/lib/ffcsGenerate";
 import { downloadModernDossierHtml } from "@/lib/exportTimetable";
+import { SPINNER_ICON } from "@/lib/uiTokens";
 import PdfGenerationBadge from "./PdfGenerationBadge";
 
 export interface FFCSDossierSubpageProps {
@@ -442,7 +443,7 @@ export default function FFCSDossierSubpage({
           >
             {isGeneratingPdf ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className={SPINNER_ICON} />
                 <span>Preparing HTML dossier...</span>
               </>
             ) : (
@@ -510,7 +511,9 @@ export default function FFCSDossierSubpage({
                   {viewMode === "vertical" ? "Mobile Vertical Heatmap" : "Horizontal University Grid"}
                 </span>
               </div>
-              <h1 className={`text-2xl md:text-3xl tracking-tight mb-1 dossier-heading-text ${textHeading}`}>
+              <h1
+                className={`text-balance text-2xl md:text-3xl tracking-tight mb-1 dossier-heading-text ${textHeading}`}
+              >
                 {timetable.name}
               </h1>
               <p className={`text-xs dossier-muted-text ${textMuted} flex items-center gap-2`}>

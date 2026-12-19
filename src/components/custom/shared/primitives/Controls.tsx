@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { RefreshCcw } from "lucide-react";
 import { cn } from "@amazecontinuityprojects/amazeui";
-import { ICON_BUTTON, GHOST_BUTTON, SEG_ACTIVE, SEG_IDLE } from "@/lib/uiTokens";
+import { ICON_BUTTON, GHOST_BUTTON, SEG_ACTIVE, SEG_IDLE, FOCUS_RING } from "@/lib/uiTokens";
 
 /**
  * Icon-only action for page headers. `title` doubles as the accessible name
@@ -32,6 +33,34 @@ export function IconButton({
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * Refresh/reload action. Eight surfaces repeated the same IconButton with a
+ * hit-expand target, focus ring, rotating glyph and disabled-while-loading
+ * behaviour; this owns that recipe so a missed suffix reads as a dead button.
+ */
+export function ReloadButton({
+  onClick,
+  title = "Reload",
+  loading = false,
+  className = "",
+}: {
+  onClick: () => void;
+  title?: string;
+  loading?: boolean;
+  className?: string;
+}) {
+  return (
+    <IconButton
+      onClick={onClick}
+      title={title}
+      disabled={loading}
+      className={`relative hit-expand ${FOCUS_RING} ${className}`.trim()}
+    >
+      <RefreshCcw className={loading ? "animate-spin" : ""} />
+    </IconButton>
   );
 }
 

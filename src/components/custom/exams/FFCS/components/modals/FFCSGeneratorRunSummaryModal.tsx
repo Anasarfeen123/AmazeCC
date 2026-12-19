@@ -112,8 +112,10 @@ export default function FFCSGeneratorRunSummaryModal({
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
         )}
         <div className="min-w-0">
-          <p className="text-sm font-bold">{courses.length > 0 ? "Ready to search" : "Choose courses first"}</p>
-          <p className="text-xs mt-0.5 opacity-80">
+          <p className="text-pretty text-sm font-bold">
+            {courses.length > 0 ? "Ready to search" : "Choose courses first"}
+          </p>
+          <p className="text-pretty text-xs mt-0.5 opacity-80">
             {courses.length > 0
               ? `${courses.length} target course${courses.length === 1 ? "" : "s"} · ${blockedSlotCount} blocked slot${blockedSlotCount === 1 ? "" : "s"}`
               : "Pick at least one target course to enable generation."}

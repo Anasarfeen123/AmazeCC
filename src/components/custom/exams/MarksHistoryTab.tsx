@@ -56,6 +56,7 @@ import {
 } from "@/lib/gradeHistory";
 import { resolveCgpa } from "@/lib/gradesEffective";
 import type { GradeItem, GradeResultsMap } from "@/types/data/allgrades";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 
 /**
  * Grade history.
@@ -399,7 +400,7 @@ export default function MarksHistoryTab({
                 >
                   {r.label}
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className={TEXT_BLOCK}>
                   <MiniBar pct={(r.gpa / 10) * 100} tone={gpaBarTone(r.gpa)} />
                 </span>
                 <span
@@ -422,7 +423,7 @@ export default function MarksHistoryTab({
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border-ink bg-secondary text-secondary-foreground">
           <BarChart3 className="h-4.5 w-4.5" />
         </span>
-        <span className="min-w-0 flex-1">
+        <span className={TEXT_BLOCK}>
           <span className="block text-sm font-bold text-text-heading font-outfit tracking-tight">Grade insights</span>
           <span className="block text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5 truncate">
             Grade distribution, theory against lab, and score by term

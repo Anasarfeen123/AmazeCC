@@ -1,5 +1,4 @@
 "use client";
-import { plainErrorMessage } from "@/lib/plainError";
 import { isDemoSession } from "@/lib/demoDates";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearEventHubSession, eventHubRequest, loginToEventHub } from "@/lib/sync-engine";
@@ -17,17 +16,19 @@ import {
 } from "@/lib/eventhub";
 import { Calendar, CalendarOff, ChevronRight, RefreshCcw, Search, SearchX, Ticket, X } from "lucide-react";
 import { m } from "framer-motion";
-import { SEARCH_FIELD, TILE_CARD } from "@/lib/uiTokens";
+import { FOCUS_RING, SEARCH_FIELD,  TILE_CARD } from "@/lib/uiTokens";
+import { clickable } from "@/lib/a11y";
 import EventHubSubpage from "./EventHubSubpage";
+import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
 import TabHelpFooter from "../shared/TabHelpFooter";
 import {
   ChipTabs,
   DotPill,
   EmptyPanel,
   GhostButton,
-  IconButton,
   InsightCarousel,
   PageShell,
+  ReloadButton,
   SegmentedControl,
   SectionHeader,
   StatTile,
@@ -35,6 +36,7 @@ import {
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
+import { type CSSProperties } from "react";
 
 /** Demo fixture for the registered-events view, mirroring `fetchEvents`. */
 const DEMO_REGISTERED = [
@@ -95,6 +97,9 @@ function hideBrokenImage(e: React.SyntheticEvent<HTMLImageElement>) {
   (e.currentTarget as HTMLImageElement).style.visibility = "hidden";
 }
 
+/** Long grids stay in the DOM (and a11y tree); only off-screen paint is skipped. */
+const LAZY_CARD: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "380px" };
+
 /**
  * Placeholder for the event grid.
  *
@@ -126,7 +131,12 @@ function CardSkeletonGrid({ count }: { count: number }) {
  */
 function EventCard({ event, onOpen }: { event: any; onOpen: (e: any) => void }) {
   return (
-    <m.div whileTap={{ scale: 0.99 }} onClick={() => onOpen(event)} className="h-full cursor-pointer">
+    <m.div
+      whileTap={{ scale: 0.99 }}
+      {...clickable(() => onOpen(event))}
+      style={LAZY_CARD}
+      className={`h-full cursor-pointer rounded-2xl ${FOCUS_RING}`}
+    >
       <div className={cn(TILE_CARD, "h-full flex flex-col")}>
         {/* Posters vary wildly in shape, so the frame takes the poster's own
             height rather than cropping it to a fixed ratio. */}
@@ -158,8 +168,8 @@ function EventCard({ event, onOpen }: { event: any; onOpen: (e: any) => void }) 
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <DateChip event={event} />
           <PaymentPill details={event.registeredDetails} />
-          {event.type ? <DotPill tone="violet">{event.type}</DotPill> : null}
-          {event.eligibility ? <DotPill tone="sky">{event.eligibility}</DotPill> : null}
+          {event.type ? <DotPill tone="zinc">{event.type}</DotPill> : null}
+          {event.eligibility ? <DotPill tone="zinc">{event.eligibility}</DotPill> : null}
         </div>
 
         <div className="mt-auto pt-3 border-t border-border-ink flex items-center justify-between gap-2">
@@ -345,8 +355,8 @@ export default function EventHubTab({
       });
       if (!res) return;
       setError("");
-    } catch (err: any) {
-      setError(plainErrorMessage(err, "Something went wrong. Please try again."));
+    } catch {
+      setError("Couldn't load events. Check your connection and try again.");
       clearEventHubSession();
     } finally {
       setLoading(false);
@@ -415,8 +425,8 @@ export default function EventHubTab({
           password: IDs.VtopPassword,
         })) as EventHubPreview;
         setPreviewData(data);
-      } catch (err: any) {
-        setPreviewError(plainErrorMessage(err, "Couldn't load preview."));
+      } catch {
+        setPreviewError("Couldn't load this event's preview. Try again.");
         clearEventHubSession();
       } finally {
         setPreviewLoading(false);
@@ -465,8 +475,8 @@ export default function EventHubTab({
         const list: EventHubRegistration[] = data.events || [];
         setRegisteredEvents?.(list);
         setTypedStorageItem("registeredEvents", list);
-      } catch (err: any) {
-        if (!cancelled) setRegisteredError(plainErrorMessage(err, "Something went wrong. Please try again."));
+      } catch {
+        if (!cancelled) setRegisteredError("Couldn't load your registrations. Try again.");
         clearEventHubSession();
       } finally {
         if (!cancelled) setLoadingRegistered(false);
@@ -549,7 +559,8 @@ export default function EventHubTab({
     return slides;
   }, [summary, openPreview]);
 
-  const carousel = useCarousel(insightSlides.length);
+  const autoplayMs = useCarouselAutoplayPolicy();
+  const carousel = useCarousel(insightSlides.length, autoplayMs);
 
   if (selectedEvent) {
     return (
@@ -605,11 +616,7 @@ export default function EventHubTab({
       eyebrow="Campus · Events"
       title="Event Hub"
       subtitle="Clubs, chapters and technical events at VIT."
-      actions={
-        <IconButton title="Reload events" onClick={fetchEvents} disabled={loading}>
-          <RefreshCcw className={loading ? "animate-spin" : ""} />
-        </IconButton>
-      }
+      actions={<ReloadButton title="Reload events" onClick={fetchEvents} loading={loading} />}
       selectable
     >
       {/* ── HERO STATS ── */}

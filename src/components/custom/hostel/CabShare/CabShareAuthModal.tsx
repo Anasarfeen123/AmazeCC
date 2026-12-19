@@ -156,7 +156,7 @@ export default function CabShareAuthModal({
             <h2 className="mt-1 text-lg font-bold font-outfit tracking-tight text-text-heading">
               Start using Cab Share
             </h2>
-            <p className="mt-1 text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
+            <p className="text-pretty mt-1 text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
               Sign in with Amaze ID, link your VTOP account, and register a reachable phone number.
             </p>
           </div>

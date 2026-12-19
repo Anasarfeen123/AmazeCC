@@ -329,13 +329,13 @@ export function FacultyScheduleModal({
                             className="hover:bg-surface-secondary/20 transition-colors"
                           >
                             <td className="py-2.5 px-3">
-                              <span className="font-bold text-xs text-text-heading">{offering.CODE}</span>
-                              <span className="block text-xs text-muted-foreground truncate max-w-[220px]">
+                              <span className="font-bold text-xs text-text-heading tabular-nums">{offering.CODE}</span>
+                              <span className="block text-xs text-muted-foreground truncate max-w-[220px] tabular-nums">
                                 {offering.TITLE}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 text-xs text-text-heading/80">{offering.TYPE}</td>
-                            <td className="py-2.5 px-3 font-mono text-xs text-text-heading/80">
+                            <td className="py-2.5 px-3 font-mono text-xs text-text-heading/80 tabular-nums">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span>{offering.SLOT}</span>
                                 <button

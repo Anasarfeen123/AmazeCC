@@ -252,6 +252,7 @@ export default function TimetableView({
               blockedSlots={blockedSlots}
               onToggleBlockSlot={onToggleBlockSlot}
               selectedGapDetails={selectedGapDetails}
+              attendanceByCourse={attendanceByCourse}
               title={forceView ? title : ""}
               showLegend={showLegend}
               variant={view === "classic" ? "classic" : "modern"}

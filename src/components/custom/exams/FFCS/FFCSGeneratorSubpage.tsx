@@ -43,7 +43,7 @@ import {
 import { applyResultFilters, DEFAULT_RESULT_FILTERS, type ResultFilters } from "@/lib/ffcsResultFilters";
 import FFCSResultsFilterBar from "./components/FFCSResultsFilterBar";
 import SearchInput from "../../shared/SearchInput";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA, FFCS_EXTRAMURAL_SLOTS } from "@/lib/ffcsTimetableData";
 import { safeStorage } from "@/lib/safeStorage";
 import { offeringMatches } from "@/lib/ffcsReports";
 import { sameSlotFacultyAlternatives, expandCourseHalves } from "@/lib/ffcsGenerate";
@@ -79,6 +79,7 @@ import FacultyPriorityModal from "./components/modals/FacultyPriorityModal";
 import { loadVitfacRankingData } from "@/lib/vitfacService";
 import type { FacultyRatingLookup } from "@/lib/ffcsFacultyRanking";
 import { DAYS_OF_WEEK, type DayId } from "@/lib/slots";
+import {  ICON_WELL,  TEXT_BLOCK } from "@/lib/uiTokens";
 
 const posthogConfigured = Boolean(
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -144,11 +145,10 @@ const DEFAULT_FACULTY_METRIC_ORDER: FacultyMetricKey[] = ["wPct", "lecture", "da
 /**
  * Slots held for extramural hours (sports, NCC, cultural blocks) — no
  * academic offering can sit in them, so the toggle rules them out of every
- * run. The spellings exist in the campus schemas (Chennai `wed`, AP `thu`,
- * where the labs arrive as the combined `L17+L18`); a schema without them
- * simply has the toggle change nothing.
+ * run. The tokens come from the canonical `EXTRAMURAL_SLOT_KEYS`; a slot map
+ * without them simply has the toggle change nothing.
  */
-const EXTRAMURAL_SLOTS = ["TBB1", "L17", "L18"] as const;
+const EXTRAMURAL_SLOTS: readonly string[] = FFCS_EXTRAMURAL_SLOTS;
 
 /**
  * How many option cards the review grid paints before it pauses for a
@@ -283,6 +283,9 @@ export function FFCSGeneratorSubpage({
   const [rankingFactorDisabled, setRankingFactorDisabled] = useState<RankingFactor[]>(() => [
     ...(sessionPrefs.rankingFactorDisabled ?? []),
   ]);
+  // The first five factors carry nearly every run; the rest stay one click
+  // away instead of forming an eight-row wall on first paint.
+  const [showAllRankingFactors, setShowAllRankingFactors] = useState(false);
   // The Faculty quality sub-list, same recipe. An older session that tuned the
   // numeric weights still seeds the order (highest first, ties in the default
   // order); after that the list order IS the weights, derived below.
@@ -332,7 +335,7 @@ export function FFCSGeneratorSubpage({
    * more than the search it is meant to tame.
    */
   const filteredStagedTimetables = useMemo(
-    () => applyResultFilters(stagedTimetables, resultFilters, getTimetableSchema()),
+    () => applyResultFilters(stagedTimetables, resultFilters, FFCS_SCHEMA),
     [stagedTimetables, resultFilters],
   );
   const [generatorMinHalfDays, setGeneratorMinHalfDays] = useState<number>(
@@ -977,7 +980,7 @@ export function FFCSGeneratorSubpage({
         : undefined;
     const outcome = await generation.run(
       {
-        schema: getTimetableSchema(),
+        schema: FFCS_SCHEMA,
         masterCourses,
         courseLocks: generatorTargets,
         blockedSlots: [...blockedSlots, ...(blockExtramuralSlots ? EXTRAMURAL_SLOTS : [])],
@@ -1672,7 +1675,7 @@ export function FFCSGeneratorSubpage({
                         </div>
                         <div className="max-h-[calc(100vh-210px)] space-y-2 overflow-y-auto p-2 custom-scrollbar">
                           {filteredStagedTimetables.slice(0, stagedVisibleCount).map((option) => {
-                            const optionSchema = getTimetableSchema();
+                            const optionSchema = FFCS_SCHEMA;
                             const optionMetrics = timetableMetrics(option.courses, optionSchema);
                             const occupancyByDay = DAYS_OF_WEEK.map((day) =>
                               dayOccupancy(option.courses, optionSchema, day),
@@ -1709,7 +1712,7 @@ export function FFCSGeneratorSubpage({
                                   <span className="rounded-md bg-surface px-1.5 py-1 text-text-secondary">
                                     {optionMetrics.halfDays} free half-days
                                   </span>
-                                  <span className="rounded-md bg-surface px-1.5 py-1 text-text-secondary">
+                                  <span className="rounded-md bg-surface px-1.5 py-1 text-text-secondary tabular-nums">
                                     {formatHours(optionMetrics.gaps)}h gaps
                                   </span>
                                   <span className="rounded-md bg-surface px-1.5 py-1 text-text-secondary">
@@ -1762,8 +1765,8 @@ export function FFCSGeneratorSubpage({
                     <section className="rounded-2xl border border-border-ink bg-secondary p-4 md:p-5 space-y-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <h2 className="font-bold text-text-heading">Why this timetable ranks here</h2>
-                          <p className="mt-1 text-xs text-muted-foreground">
+                          <h2 className="text-balance font-bold text-text-heading">Why this timetable ranks here</h2>
+                          <p className="text-pretty mt-1 text-xs text-muted-foreground">
                             Combined score {generatorPreviewTimetable.rankingScore.toFixed(1)}/100. Higher-priority
                             criteria carry more weight; missing faculty reviews are excluded from averages and reduce
                             review coverage.
@@ -1781,7 +1784,7 @@ export function FFCSGeneratorSubpage({
                             <span className="font-label block text-xs text-muted-foreground">
                               {key in RANKING_FACTOR_META ? RANKING_FACTOR_META[key as RankingFactor].label : key}
                             </span>
-                            <span className="font-bold text-text-heading">{points.toFixed(1)} pts</span>
+                            <span className="font-bold text-text-heading tabular-nums">{points.toFixed(1)} pts</span>
                           </div>
                         ))}
                       </div>
@@ -1874,7 +1877,7 @@ export function FFCSGeneratorSubpage({
                     {generatorPreviewTimetable?.courses && generatorPreviewTimetable.courses.length > 0 && (
                       <div className="bg-transparent md:card-surface border-0 md:border md:border-border-strong rounded-none md:rounded-2xl shadow-none md:shadow-xs text-text-primary p-0 md:p-6 overflow-x-auto">
                         <div className="flex flex-wrap items-center justify-between gap-4 mb-4 min-w-[600px]">
-                          <h2 className="text-xl font-bold text-text-heading flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                          <h2 className="text-balance text-xl font-bold text-text-heading flex flex-wrap items-center gap-2 w-full sm:w-auto">
                             Selected Courses
                             <span className="bg-secondary text-secondary-foreground text-xs py-1 px-2.5 rounded-[10px] border border-border-ink whitespace-nowrap font-normal min-h-9">
                               Total Credits:{" "}
@@ -2077,12 +2080,12 @@ export function FFCSGeneratorSubpage({
                       panelZIndex={210}
                       backdropZIndex={205}
                     >
-                      <h3 className="font-bold text-text-heading flex items-center gap-2">
+                      <h3 className="text-balance font-bold text-text-heading flex items-center gap-2">
                         <span className="text-xl"></span> Block Dash Details
                       </h3>
                       <div>
                         {selectedDashDetails.length === 0 ? (
-                          <p className="text-muted-foreground text-center py-4">
+                          <p className="text-pretty text-muted-foreground text-center py-4">
                             No block dashes in this timetable. Great!
                           </p>
                         ) : (
@@ -2142,7 +2145,9 @@ export function FFCSGeneratorSubpage({
                       panelZIndex={210}
                       backdropZIndex={205}
                     >
-                      <h3 className="font-bold text-text-heading flex items-center gap-2">Gap Hours Detail</h3>
+                      <h3 className="text-balance font-bold text-text-heading flex items-center gap-2">
+                        Gap Hours Detail
+                      </h3>
                       <div>
                         <p className="text-sm text-muted-foreground mb-4">
                           We have highlighted the empty gap slots in{" "}
@@ -2218,8 +2223,8 @@ export function FFCSGeneratorSubpage({
               <div className="w-full flex flex-col h-full animate-in slide-in-from-right duration-300">
                 <div className="flex items-center justify-between mb-4 px-4 sm:px-6 pt-4">
                   <div>
-                    <h2 className="text-xl font-bold text-text-heading">Compare Options</h2>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <h2 className="text-balance text-xl font-bold text-text-heading">Compare Options</h2>
+                    <p className="text-pretty text-xs text-muted-foreground mt-1">
                       Comparing {selectedTimetablesToCompare.length} timetables side-by-side
                     </p>
                   </div>
@@ -2244,12 +2249,12 @@ export function FFCSGeneratorSubpage({
                           className="flex flex-col bg-surface border border-border-strong rounded-2xl overflow-hidden shadow-sm"
                         >
                           <div className="p-4 bg-surface-secondary/30 border-b border-border-strong flex justify-between items-center">
-                            <h3 className="font-bold text-lg text-text-heading">{tt.name}</h3>
+                            <h3 className="text-balance font-bold text-lg text-text-heading">{tt.name}</h3>
                             <div className="flex gap-2">
-                              <span className="text-xs font-bold text-muted-foreground bg-surface px-2 py-1 rounded-md border border-border-strong">
+                              <span className="text-xs font-bold text-muted-foreground bg-surface px-2 py-1 rounded-md border border-border-strong tabular-nums">
                                 {tt.metrics?.halfDays} Half Days
                               </span>
-                              <span className="text-xs font-bold text-muted-foreground bg-surface px-2 py-1 rounded-md border border-border-strong">
+                              <span className="text-xs font-bold text-muted-foreground bg-surface px-2 py-1 rounded-md border border-border-strong tabular-nums">
                                 {formatHours(tt.metrics?.gaps ?? 0)}h Gaps
                               </span>
                             </div>
@@ -2302,7 +2307,7 @@ export function FFCSGeneratorSubpage({
                 {filteredStagedTimetables.length === 0 && (
                   <div className="rounded-2xl border border-dashed border-border-strong p-8 text-center pb-20">
                     <p className="text-sm font-semibold text-text-heading">No plans match the current filters.</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="text-pretty mt-1 text-xs text-muted-foreground">
                       All {stagedTimetables.length.toLocaleString()} options are still here — clear the filters to see
                       them.
                     </p>
@@ -2321,7 +2326,7 @@ export function FFCSGeneratorSubpage({
                     bottom padding stays the Saved bar's scroll clearance. */}
                 {filteredStagedTimetables.length > stagedVisibleCount && (
                   <div className="flex flex-col items-center gap-3 pb-20 -mt-14">
-                    <p className="text-xs text-muted-foreground text-center max-w-md">
+                    <p className="text-pretty text-xs text-muted-foreground text-center max-w-md">
                       Showing the first {stagedVisibleCount.toLocaleString()} of{" "}
                       {filteredStagedTimetables.length.toLocaleString()} options. Everything is kept — &ldquo;Save
                       Selected&rdquo; scans the whole list, and the ranked order keeps the best ones here.
@@ -2428,9 +2433,7 @@ export function FFCSGeneratorSubpage({
                                 }}
                                 className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink ${isActive ? `${activeClass} text-text-heading` : "text-text-secondary hover:bg-surface-secondary/60 hover:text-text-heading"}`}
                               >
-                                <span
-                                  className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${tileClass}`}
-                                >
+                                <span className={`${ICON_WELL} ${tileClass}`}>
                                   <Icon className="w-4 h-4" />
                                 </span>
                                 <ListRowText title={label} titleTag="span" subtitle={detail} wrapSubtitle />
@@ -2494,7 +2497,7 @@ export function FFCSGeneratorSubpage({
                               <span className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 bg-warning-surface text-warning-foreground border-border-ink text-xs font-bold">
                                 {t.code.slice(0, 2)}
                               </span>
-                              <span className="min-w-0 flex-1">
+                              <span className={TEXT_BLOCK}>
                                 <span className="block truncate text-xs font-semibold">{t.code}</span>
                                 <span className="block truncate text-xs text-muted-foreground" title={t.title}>
                                   {t.title}
@@ -2570,7 +2573,7 @@ export function FFCSGeneratorSubpage({
                       >
                         <div className="flex items-start justify-between gap-3">
                           {generatorViewMode === "modern" ? (
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-pretty text-sm text-muted-foreground">
                               Pick the slots and faculties the generator should focus on for this course.
                             </p>
                           ) : (
@@ -2579,7 +2582,7 @@ export function FFCSGeneratorSubpage({
                                 <span className="font-bold text-lg text-text-heading">{lkCourse.code}</span>
                                 <span className="text-sm text-muted-foreground truncate">{lkCourse.title}</span>
                               </div>
-                              <p className="text-sm text-muted-foreground mt-1">
+                              <p className="text-pretty text-sm text-muted-foreground mt-1">
                                 Pick the slots and faculties the generator should focus on for this course.
                               </p>
                             </div>
@@ -2681,7 +2684,7 @@ export function FFCSGeneratorSubpage({
                               </span>
                               Target Courses
                             </h3>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-pretty text-sm text-muted-foreground">
                               Select the courses you want to take and optionally filter faculties/slots.
                             </p>
                           </div>
@@ -2937,7 +2940,7 @@ export function FFCSGeneratorSubpage({
                           title={activeSectionInfo.label}
                           className="mb-1 hidden lg:flex"
                         />
-                        <p className="mb-5 hidden px-1 text-xs leading-relaxed text-text-secondary dark:text-text-muted lg:block">
+                        <p className="text-pretty mb-5 hidden px-1 text-xs leading-relaxed text-text-secondary dark:text-text-muted lg:block">
                           {activeGeneratorSection === "ranking"
                             ? "Choose how options are ordered and how faculty review data affects scores."
                             : activeGeneratorSection === "schedule"
@@ -3059,8 +3062,8 @@ export function FFCSGeneratorSubpage({
                         className={`scroll-mt-24 space-y-4 rounded-xl border p-4 ${generatorViewMode === "modern" ? "border-border-ink bg-surface-secondary" : "border-border-strong/70 bg-surface-secondary/20"} ${showGeneratorSection("ranking") ? "" : "hidden"}`}
                       >
                         <div>
-                          <h4 className="text-sm font-semibold text-text-heading">What matters most</h4>
-                          <p className="mt-1 text-xs text-muted-foreground">
+                          <h4 className="text-balance text-sm font-semibold text-text-heading">What matters most</h4>
+                          <p className="text-pretty mt-1 text-xs text-muted-foreground">
                             One ranked list for this run — order decides priority (the top factor weighs most); switch a
                             factor off to ignore it. Tuned here only, independent from your saved Planner Settings.
                           </p>
@@ -3073,6 +3076,7 @@ export function FFCSGeneratorSubpage({
                             </p>
                             <ListShell>
                               {rankingFactorOrder.map((factor, index) => {
+                                if (!showAllRankingFactors && index >= 5) return null;
                                 const enabled = !rankingFactorDisabled.includes(factor);
                                 const rank = enabled
                                   ? rankingFactorOrder
@@ -3124,6 +3128,16 @@ export function FFCSGeneratorSubpage({
                                 );
                               })}
                             </ListShell>
+                            {rankingFactorOrder.length > 5 && (
+                              <button
+                                type="button"
+                                onClick={() => setShowAllRankingFactors((current) => !current)}
+                                aria-expanded={showAllRankingFactors}
+                                className="mt-1.5 px-1.5 py-0.5 text-[12px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline rounded-md"
+                              >
+                                {showAllRankingFactors ? "Show fewer" : `Show all ${rankingFactorOrder.length} factors`}
+                              </button>
+                            )}
                           </div>
 
                           <div className={enabledFactors.includes("faculty") ? "" : "opacity-60"}>
@@ -3196,8 +3210,8 @@ export function FFCSGeneratorSubpage({
                         className={`scroll-mt-24 space-y-3 ${scheduleCardClass} ${showGeneratorSection("schedule") ? "" : "hidden"}`}
                       >
                         <div>
-                          <h4 className="text-sm font-semibold text-text-heading">Time windows</h4>
-                          <p className="mt-1 text-xs text-muted-foreground">
+                          <h4 className="text-balance text-sm font-semibold text-text-heading">Time windows</h4>
+                          <p className="text-pretty mt-1 text-xs text-muted-foreground">
                             Earliest start and latest end. Slots outside these windows never appear in a generated
                             timetable.
                           </p>
@@ -3312,7 +3326,7 @@ export function FFCSGeneratorSubpage({
                       <div
                         className={`space-y-2.5 ${scheduleCardClass} ${showGeneratorSection("schedule") ? "" : "hidden"}`}
                       >
-                        <h4 className="text-sm font-semibold text-text-heading">Time preference</h4>
+                        <h4 className="text-balance text-sm font-semibold text-text-heading">Time preference</h4>
                         <RadioGroup
                           name="generatorPreference"
                           options={GENERATOR_TIME_PREFERENCE_OPTIONS}
@@ -3337,7 +3351,10 @@ export function FFCSGeneratorSubpage({
                         aria-labelledby="generator-lab-rules-heading"
                         className={`scroll-mt-24 space-y-2.5 ${scheduleCardClass} ${showGeneratorSection("schedule") ? "" : "hidden"}`}
                       >
-                        <h4 id="generator-lab-rules-heading" className="text-sm font-semibold text-text-heading">
+                        <h4
+                          id="generator-lab-rules-heading"
+                          className="text-balance text-sm font-semibold text-text-heading"
+                        >
                           Lab rules
                         </h4>
                         <ListShell>
@@ -3371,8 +3388,8 @@ export function FFCSGeneratorSubpage({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <h4 className="text-sm font-semibold text-text-heading">Slot map</h4>
-                            <p className="mt-1 text-xs text-muted-foreground">
+                            <h4 className="text-balance text-sm font-semibold text-text-heading">Slot map</h4>
+                            <p className="text-pretty mt-1 text-xs text-muted-foreground">
                               Tap a slot to block or unblock it. Red = out: hand-blocked, extramural, or past your time
                               windows.
                             </p>
@@ -3407,7 +3424,7 @@ export function FFCSGeneratorSubpage({
                         <ListShell>
                           <ToggleRow
                             title="Block extramural hours"
-                            description="Never schedule TBB1, L17, L18 — the college's extramural slots."
+                            description={`Never schedule ${EXTRAMURAL_SLOTS.join(", ")} — the college's extramural slots.`}
                             checked={blockExtramuralSlots}
                             onCheckedChange={setBlockExtramuralSlots}
                           />
@@ -3433,8 +3450,8 @@ export function FFCSGeneratorSubpage({
                     {generatorViewMode === "modern" ? (
                       <SectionHeader icon={Users} title="Social matching" count={friends.length} className="mb-4" />
                     ) : (
-                      <h3 className="font-semibold text-lg mb-4 text-text-heading flex items-center gap-2">
-                        <span className="bg-pink-500/10 text-pink-500 w-7 h-7 rounded-full flex items-center justify-center text-sm">
+                      <h3 className="text-balance font-semibold text-lg mb-4 text-text-heading flex items-center gap-2">
+                        <span className="bg-pink-500/10 text-pink-500 w-7 h-7 rounded-full flex items-center justify-center text-sm tabular-nums">
                           3
                         </span>
                         Social Preferences
@@ -3469,7 +3486,7 @@ export function FFCSGeneratorSubpage({
                           <label className="text-sm font-bold text-text-heading block mb-2">
                             Maximize Shared Free Time
                           </label>
-                          <p className="text-xs text-muted-foreground mb-3">
+                          <p className="text-pretty text-xs text-muted-foreground mb-3">
                             Timetables will be sorted to show the ones where you and these friends have the most mutual
                             free time.
                           </p>

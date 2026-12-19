@@ -10,6 +10,7 @@
  * is the moment someone should learn that pairing is two-way.
  */
 
+import {  SPINNER_ICON, } from "@/lib/uiTokens";
 import { useCallback, useMemo, useState } from "react";
 import { Check, Copy, Download, Link2, Loader2, MessageSquare, RefreshCcw, Share2, ShieldCheck } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -238,7 +239,7 @@ export default function ShareHandleSheet({ onClose }: { onClose: () => void }) {
               disabled={syncing}
               className="w-full py-3 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-xs transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
+              {syncing ? <Loader2 className={SPINNER_ICON} /> : <RefreshCcw className="w-4 h-4" />}
               {syncing ? "Syncing…" : "Sync now"}
             </button>
           </div>

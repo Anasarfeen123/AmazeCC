@@ -130,7 +130,7 @@ export const PasteRegisteredCoursesModal: React.FC<PasteRegisteredCoursesModalPr
                         <span className="truncate max-w-[120px]" title={c.faculty}>
                           {c.faculty}
                         </span>
-                        <span className="font-medium text-text-heading">{c.credits} cr</span>
+                        <span className="font-medium text-text-heading tabular-nums">{c.credits} cr</span>
                       </div>
                     </div>
                   ))}

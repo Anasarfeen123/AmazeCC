@@ -301,6 +301,23 @@ export default function AmazeOnboardingFlow({
     onComplete(finalSettings.currSemesterID);
   }, [temp, setSettings, onComplete]);
 
+  // The wizard is optional: every step can launch right away with the defaults
+  // already in `temp`, so value is never gated behind five screens.
+  const skipSetup = () => finish();
+
+  // Present on every step of both layouts. It calls finish(), which applies the
+  // current defaults and launches, so "Launch AmazeCC" is one tap from step 1.
+  const renderSkipButton = () =>
+    !isStandaloneInterfacePicker ? (
+      <button
+        type="button"
+        onClick={skipSetup}
+        className="relative hit-expand min-h-11 rounded-[10px] px-3 py-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted underline underline-offset-2 hover:text-text-heading"
+      >
+        Skip setup, use defaults
+      </button>
+    ) : null;
+
   useEffect(() => {
     if (!shouldAutoSelectInterface || hasAutoSelectedInterface.current) return;
     hasAutoSelectedInterface.current = true;
@@ -868,6 +885,14 @@ export default function AmazeOnboardingFlow({
             Use your browser&apos;s menu to add AmazeCC to your home screen for the full app experience.
           </p>
         )}
+        <button
+          type="button"
+          onClick={finish}
+          className="mt-2 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-heading shadow-brutal-sm brutal-press"
+        >
+          <ArrowRight className="w-4 h-4" aria-hidden />
+          <span>Open my dashboard</span>
+        </button>
       </div>
     );
   };
@@ -1138,6 +1163,7 @@ export default function AmazeOnboardingFlow({
                 </button>
               )}
             </div>
+            <div className="flex justify-center">{renderSkipButton()}</div>
           </div>
 
           {/* RIGHT PANE: Big island view on the right (~58%) */}
@@ -1414,6 +1440,7 @@ export default function AmazeOnboardingFlow({
                 <ChevronRight className="w-5 h-5" />
               </button>
             )}
+            {renderSkipButton()}
           </footer>
         </>
       )}

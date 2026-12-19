@@ -1,5 +1,6 @@
 "use client";
 
+import { SPINNER_ICON } from "@/lib/uiTokens";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -373,7 +374,7 @@ export default function FriendFinderLoginModal({
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className={SPINNER_ICON} />
                     <span>Signing in via Sync Engine…</span>
                   </>
                 ) : (

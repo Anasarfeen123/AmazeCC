@@ -63,8 +63,8 @@ export default function SelectedCoursesList({
             <button
               type="button"
               onClick={() => onFacultyClick(course)}
-              title={facultyInfo?.title}
-              className="flex items-center gap-1.5 text-sm text-text-heading/80 text-primary transition-colors cursor-pointer max-w-full min-w-0"
+              title={facultyInfo?.title ?? course.faculty}
+              className="relative hit-expand flex items-center gap-1.5 text-sm text-text-heading/80 hover:text-blue-500 active:text-blue-600 transition-colors cursor-pointer max-w-full min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
             >
               <span className="truncate">{course.faculty}</span>
               {facultyInfo && (
@@ -75,7 +75,9 @@ export default function SelectedCoursesList({
               )}
             </button>
           ) : (
-            <span className="text-sm text-text-heading/80 truncate">{course.faculty || "Faculty unstated"}</span>
+            <span className="text-sm text-text-heading/80 truncate" title={course.faculty || "Faculty unstated"}>
+              {course.faculty || "Faculty unstated"}
+            </span>
           )}
           {onReviewClick && (
             <VitfacReviewPill
@@ -132,7 +134,7 @@ export default function SelectedCoursesList({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-        <h2 className="text-xl font-bold text-text-heading flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <h2 className="text-balance text-xl font-bold text-text-heading flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {title}
           <span className="bg-secondary text-secondary-foreground text-xs py-1 px-2.5 rounded-[10px] border border-border-ink whitespace-nowrap min-h-9">
             Total Credits: {totalCredits}
@@ -170,7 +172,10 @@ export default function SelectedCoursesList({
                     </span>
                     {renderBatches(course, true)}
                   </div>
-                  <h3 className="text-xs sm:text-sm font-bold text-text-heading leading-snug line-clamp-2">
+                  <h3
+                    className="text-xs sm:text-sm font-bold text-text-heading leading-snug line-clamp-2"
+                    title={course.title}
+                  >
                     {course.title}
                   </h3>
                 </div>
@@ -202,8 +207,11 @@ export default function SelectedCoursesList({
                     </span>
                   ))}
                 </div>
-                <div className="text-xs text-muted-foreground font-medium truncate shrink-0 max-w-[140px]">
-                  {course.venue}
+                <div
+                  className="text-[12px] text-muted-foreground font-medium truncate shrink-0 max-w-[140px]"
+                  title={course.venue}
+                >
+                  📍 {course.venue}
                 </div>
               </div>
             </div>

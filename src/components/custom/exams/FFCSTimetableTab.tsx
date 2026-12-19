@@ -62,7 +62,7 @@ import {
   downloadModernDossierHtml,
 } from "@/lib/exportTimetable";
 import { downloadElementImage } from "@/lib/imageDownload";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 
 import { groupSelectedCourses } from "./FFCS/logic/groupSelectedCourses";
 import { sameSlotFacultyAlternatives, expandCourseHalves } from "@/lib/ffcsGenerate";
@@ -75,7 +75,7 @@ import { processParsedCourses } from "@/lib/ffcsCourseGrouping";
 export { processParsedCourses } from "@/lib/ffcsCourseGrouping";
 import { track } from "@/lib/analytics";
 import { useFFCSSettings } from "@/lib/ffcsSettings";
-import { parseFastCSV } from "@/lib/courseCatalog";
+import { parseFastCSV } from "@/lib/fastCsv";
 import { storage } from "@/lib/storage";
 import { useAtomValue, useSetAtom } from "jotai";
 import { isLoggedInAtom } from "@/store";
@@ -90,6 +90,7 @@ import {
   matchesCatalogFilters,
   type CatalogFilterState,
 } from "@/lib/ffcsCatalogFilters";
+import { ICON_WELL, TEXT_BLOCK,  } from "@/lib/uiTokens";
 import { CourseCatalogFilters } from "./FFCS/components/CourseCatalogFilters";
 import { notifyCatalogCurriculumChanged, useCatalogCurriculum } from "./FFCS/hooks/useCatalogCurriculum";
 import { notifyCatalogGradesChanged, useCatalogGrades } from "./FFCS/hooks/useCatalogGrades";
@@ -235,6 +236,10 @@ export default function FFCSTimetableTab({
       return !combinedFaculties.has(`${code}|${fac}`) && !combinedFaculties.has(`${base}|${fac}`);
     });
 
+    // The usual case is that the report rows already *are* the master courses:
+    // don't allocate a second full-catalog array just to copy the same items.
+    // (Same contents, same order — only the redundant allocation goes away.)
+    if (filteredRaw.length === 0) return masterCourses;
     return [...masterCourses, ...filteredRaw];
   }, [masterCourses, rawParsedCourses]);
   const [semesterId, setSemesterId] = useState<FFCSSemesterId>(DEFAULT_FFCS_SEMESTER);
@@ -993,8 +998,8 @@ export default function FFCSTimetableTab({
     setSlotSearchLabFilter("");
   }, [selectedCourseCode, isGroupingEnabled]);
 
-  const theoryPeriods = (getTimetableSchema().theory as TimetablePeriod[]).filter((p) => !p.lunch);
-  const labPeriods = (getTimetableSchema().lab as TimetablePeriod[]).filter((p) => !p.lunch);
+  const theoryPeriods = (FFCS_SCHEMA.theory as TimetablePeriod[]).filter((p) => !p.lunch);
+  const labPeriods = (FFCS_SCHEMA.lab as TimetablePeriod[]).filter((p) => !p.lunch);
 
   // The one lookup, shared with the module-level copy above and the modal's.
   // The old local version also returned a `pIdx`, which nothing ever read.
@@ -1060,9 +1065,9 @@ export default function FFCSTimetableTab({
       .sort((a, b) => a.code.localeCompare(b.code));
   }, [masterCourses]);
 
-  const uniqueCourseCodes = useMemo(() => {
-    return uniqueCourses;
-  }, [uniqueCourses]);
+  // A view over the one computed list, not a second memo holding the same
+  // reference — the alias used to recompute for no reason on every change.
+  const uniqueCourseCodes = uniqueCourses;
 
   // Slot chips and the curriculum index behind the Search Course sheet.
   const catalogSlotIndex = useMemo(() => buildSlotIndex(masterCourses), [masterCourses]);
@@ -2279,8 +2284,8 @@ export default function FFCSTimetableTab({
                         title={`${activeSemester.label} loaded`}
                       >
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="sm:hidden">{masterCourses.length.toLocaleString()} slots</span>
-                        <span className="hidden sm:inline">
+                        <span className="sm:hidden tabular-nums">{masterCourses.length.toLocaleString()} slots</span>
+                        <span className="hidden sm:inline tabular-nums">
                           {activeSemester.shortLabel} loaded · {masterCourses.length.toLocaleString()} slots
                         </span>
                       </span>
@@ -2461,7 +2466,7 @@ export default function FFCSTimetableTab({
                         <span className="truncate font-semibold">{activeTimetable?.name || "Select Timetable"}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs text-muted-foreground bg-surface-secondary px-2 py-0.5 rounded-md font-medium">
+                        <span className="text-xs text-muted-foreground bg-surface-secondary px-2 py-0.5 rounded-md font-medium tabular-nums">
                           {activeTimetable?.courses.length || 0} courses
                         </span>
                         <ChevronDown className="w-4 h-4 text-muted-foreground group-hover:text-text-heading transition-transform" />
@@ -2540,7 +2545,7 @@ export default function FFCSTimetableTab({
                       onClick={() =>
                         exportTimetableIcal(
                           activeTimetable,
-                          getTimetableSchema(),
+                          FFCS_SCHEMA,
                           new Date().toISOString().split("T")[0],
                           new Date(new Date().setMonth(new Date().getMonth() + 4)).toISOString().split("T")[0],
                         )
@@ -2660,7 +2665,7 @@ export default function FFCSTimetableTab({
                           <span className="w-5 h-5 rounded-md bg-success-surface text-success-foreground flex items-center justify-center shrink-0 font-bold text-xs">
                             ★
                           </span>
-                          <span className="truncate">Reviewed your profs? Leave a review on vitfac!</span>
+                          <span className="truncate tabular-nums">Reviewed your profs? Leave a review on vitfac!</span>
                         </div>
                         <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-70 group-hover:opacity-100 transition-opacity" />
                       </a>
@@ -2925,7 +2930,7 @@ export default function FFCSTimetableTab({
               onExportIcal={() =>
                 exportTimetableIcal(
                   activeTimetable,
-                  getTimetableSchema(),
+                  FFCS_SCHEMA,
                   new Date().toISOString().split("T")[0],
                   new Date(new Date().setMonth(new Date().getMonth() + 4)).toISOString().split("T")[0],
                 )
@@ -3177,7 +3182,7 @@ export default function FFCSTimetableTab({
               >
                 {/* Header for the exported image */}
                 <div className="hidden print:block p-4 mb-4 bg-surface-secondary rounded-xl border border-border-strong text-center">
-                  <h1 className="text-2xl font-bold text-text-heading">{activeTimetable.name}</h1>
+                  <h1 className="text-balance text-2xl font-bold text-text-heading">{activeTimetable.name}</h1>
                   <p className="text-muted-foreground text-sm mt-1">Generated by AmazeCC FFCS Planner</p>
                 </div>
 
@@ -3269,10 +3274,10 @@ export default function FFCSTimetableTab({
                     <div className="w-12 h-12 rounded-2xl bg-secondary text-secondary-foreground flex items-center justify-center mx-auto">
                       <BookOpen className="w-6 h-6" />
                     </div>
-                    <h3 className="font-bold text-base text-text-heading">
+                    <h3 className="text-balance font-bold text-base text-text-heading">
                       No Courses Added to {activeTimetable.name}
                     </h3>
-                    <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                    <p className="text-pretty text-xs text-muted-foreground max-w-sm mx-auto">
                       Your timetable grid is currently empty. Use the course adder to search courses, verify conflicts,
                       and schedule your semester.
                     </p>
@@ -3587,7 +3592,7 @@ export default function FFCSTimetableTab({
               <h3 className="font-bold text-lg text-text-heading flex items-center gap-2">
                 <Search className="w-5 h-5 text-primary" /> Search Slot & Faculty
               </h3>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-pretty text-xs text-muted-foreground">
                 Search every faculty offering. Conflicting options stay visible but cannot be selected.
               </p>
               <SearchInput
@@ -3799,7 +3804,9 @@ export default function FFCSTimetableTab({
               backdropZIndex={395}
               contentClassName="flex flex-col gap-3"
             >
-              <h3 className="font-bold text-lg text-text-heading flex items-center gap-2">Select Timetable</h3>
+              <h3 className="text-balance font-bold text-lg text-text-heading flex items-center gap-2">
+                Select Timetable
+              </h3>
               <div className="p-2 overflow-y-auto max-h-[50vh] custom-scrollbar bg-surface-secondary/5 rounded-xl">
                 {timetables.map((t) => {
                   const isActive = t.id === activeTimetableId;
@@ -3866,7 +3873,7 @@ export default function FFCSTimetableTab({
                               >
                                 {t.name}
                               </span>
-                              <span className="text-xs text-muted-foreground">
+                              <span className="text-xs text-muted-foreground tabular-nums">
                                 {t.courses.length} course{t.courses.length !== 1 ? "s" : ""}
                               </span>
                             </div>
@@ -4058,7 +4065,9 @@ export default function FFCSTimetableTab({
               panelZIndex={600}
               backdropZIndex={595}
             >
-              <h3 className="font-bold text-lg text-text-heading flex items-center gap-2">Advanced Course Linker</h3>
+              <h3 className="text-balance font-bold text-lg text-text-heading flex items-center gap-2">
+                Advanced Course Linker
+              </h3>
 
               <div>
                 <p className="text-sm text-muted-foreground mb-4">
@@ -4095,7 +4104,9 @@ export default function FFCSTimetableTab({
 
                 {manualLinks.length > 0 && (
                   <div className="mt-6">
-                    <h4 className="text-sm font-semibold mb-2">Parsed Links Preview ({manualLinks.length})</h4>
+                    <h4 className="text-balance text-sm font-semibold mb-2">
+                      Parsed Links Preview ({manualLinks.length})
+                    </h4>
                     <div className="bg-surface-secondary/30 border border-border-strong rounded-xl overflow-x-auto max-h-48 overflow-y-auto custom-scrollbar">
                       <table className="w-full text-left text-xs">
                         <thead className="bg-surface-secondary/50 border-b border-border-strong sticky top-0">
@@ -4295,7 +4306,9 @@ export default function FFCSTimetableTab({
                   }}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400">
+                  <span
+                    className={`${ICON_WELL} bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400`}
+                  >
                     <Megaphone className="w-4 h-4" />
                   </span>
                   <ListRowText
@@ -4322,7 +4335,7 @@ export default function FFCSTimetableTab({
                         <BadgeCheck className="w-4 h-4" />
                       </span>
                     )}
-                    <span className="min-w-0 flex-1">
+                    <span className={TEXT_BLOCK}>
                       <span className="block text-sm font-bold text-text-heading truncate">{shareAccount.name}</span>
                       <span className="block text-xs text-muted-foreground mt-0.5 truncate">
                         {shareAccount.username ? `Signed in as ${shareAccount.username}` : "Signed in to AmazeCC"}
@@ -4338,7 +4351,7 @@ export default function FFCSTimetableTab({
                     <span className="w-10 h-10 rounded-2xl border border-border-ink bg-surface flex items-center justify-center text-primary shrink-0">
                       <LogIn className="w-4 h-4" />
                     </span>
-                    <span className="min-w-0 flex-1">
+                    <span className={TEXT_BLOCK}>
                       <span className="block text-sm font-bold text-text-heading">Sign in to AmazeCC</span>
                       <span className="block text-xs text-muted-foreground mt-0.5">
                         Save your plans and unlock more features.
@@ -4363,7 +4376,7 @@ export default function FFCSTimetableTab({
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-border-strong bg-surface-secondary/50 p-4">
-                <span className="min-w-0 flex-1">
+                <span className={TEXT_BLOCK}>
                   <span className="block text-sm font-bold text-text-heading">Integrate into the planner</span>
                   <span className="block text-xs text-muted-foreground mt-0.5">
                     {settings.integrateCurriculumAndGrades
@@ -4497,7 +4510,9 @@ export default function FFCSTimetableTab({
                 }}
                 className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400">
+                <span
+                  className={`${ICON_WELL} bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400`}
+                >
                   <Share2 className="w-4 h-4" />
                 </span>
                 <ListRowText
@@ -4565,7 +4580,7 @@ export default function FFCSTimetableTab({
                       }`}
                     >
                       <span
-                        className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${
+                        className={`${ICON_WELL} ${
                           isActive
                             ? "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20"
                             : "bg-surface-secondary text-muted-foreground border-border-strong"
@@ -4587,7 +4602,7 @@ export default function FFCSTimetableTab({
                   onClick={() => setIsCourseImportSheetOpen(true)}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-surface-secondary text-muted-foreground border-border-strong">
+                  <span className={`${ICON_WELL} bg-surface-secondary text-muted-foreground border-border-strong`}>
                     <Upload className="w-4 h-4" />
                   </span>
                   <ListRowText

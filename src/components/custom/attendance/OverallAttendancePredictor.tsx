@@ -400,7 +400,11 @@ export default function OverallAttendancePredictor({
   }, [predictions, searchTerm, filterType, targetThreshold]);
 
   // Milestone button options. The date shown is the last day attendance can
-  // still move in that mode, which is three days before a CAT.
+  // still move in that mode, which is three days before a CAT. The dependency
+  // list uses the four date values rather than the `impDates` object: callers
+  // build that object inline, so keying on the object would recompute this —
+  // and every summary slide downstream of `activeMilestone` — on every render.
+  const { cat1Date, cat2Date, lidLabDate, lidTheoryDate } = impDates;
   const milestoneOptions = useMemo(() => {
     const now = new Date();
     return [
@@ -408,21 +412,21 @@ export default function OverallAttendancePredictor({
         id: "CAT1" as SimulationMode,
         label: "Till CAT I",
         lockLabel: "3 days before CAT I",
-        date: lockDateFor(impDates.cat1Date, CAT_LOCK_OFFSET_DAYS),
-        available: !impDates.cat1Date || impDates.cat1Date > now,
+        date: lockDateFor(cat1Date, CAT_LOCK_OFFSET_DAYS),
+        available: !cat1Date || cat1Date > now,
       },
       {
         id: "CAT2" as SimulationMode,
         label: "Till CAT II",
         lockLabel: "3 days before CAT II",
-        date: lockDateFor(impDates.cat2Date, CAT_LOCK_OFFSET_DAYS),
-        available: !impDates.cat2Date || impDates.cat2Date > now,
+        date: lockDateFor(cat2Date, CAT_LOCK_OFFSET_DAYS),
+        available: !cat2Date || cat2Date > now,
       },
       {
         id: "LID" as SimulationMode,
         label: "Till LID",
         lockLabel: "Lab and theory lock separately",
-        date: impDates.lidTheoryDate || impDates.lidLabDate,
+        date: lidTheoryDate || lidLabDate,
         available: true,
       },
       {
@@ -433,7 +437,7 @@ export default function OverallAttendancePredictor({
         available: true,
       },
     ];
-  }, [impDates]);
+  }, [cat1Date, cat2Date, lidLabDate, lidTheoryDate]);
 
   const activeMilestone = useMemo(
     () => milestoneOptions.find((o) => o.id === mode) ?? milestoneOptions[0],

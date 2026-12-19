@@ -36,7 +36,10 @@ import TimetableGridShell, { useTodayKey, type ShellCell, type ShellDay } from "
  * container**, so seven days fit the viewport rather than needing a sideways
  * swipe. At 360px that leaves roughly 36px per day column, which is why a
  * merged run **stacks its slots down the tile** (`L31` over `+L32`) rather than
- * printing `"L31+L32"` on one truncated line.
+ * printing `"L31+L32"` on one truncated line. That 36px budget is also the
+ * documented type exception: slot ids and course codes stay at 9–11px here
+ * instead of the 12px label step — 12px would wrap or clip a 5-character code
+ * in the compact grid. Titles and surrounding prose still use the named steps.
  *
  * A merged tile also fills its whole `rowSpan` — the `<td>` is a containing
  * block and the tile is `absolute inset-0` — so a two-slot lab is one

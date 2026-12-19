@@ -5,7 +5,15 @@ import { Globe, Instagram, MessageCircle, Link as LinkIcon, User, Calendar, Star
 import { useState, useEffect } from "react";
 import { api } from "@/lib/sync-engine";
 import { cn } from "@amazecontinuityprojects/amazeui";
-import { TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import {
+  FOCUS_RING,
+  ICON_WELL,
+  
+  
+  
+  TILE_CARD,
+  TONE_ICON_TILE,
+} from "@/lib/uiTokens";
 import BottomSheet from "../shared/BottomSheet";
 import { SectionHeader } from "../shared/primitives";
 import ReactMarkdown from "react-markdown";
@@ -255,12 +263,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
             {(club.poc || club.poc_name || club.poc_contact || club.poc_email) && (
               <div className={cn(TILE_CARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3")}>
                 <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className={cn(
-                      "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border",
-                      TONE_ICON_TILE.indigo,
-                    )}
-                  >
+                  <span className={cn(ICON_WELL, TONE_ICON_TILE.indigo)}>
                     <User className="w-4.5 h-4.5" />
                   </span>
                   <div className="min-w-0">
@@ -285,7 +288,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                         title="Call"
                         aria-label={`Call ${pocName}`}
                         className={cn(
-                          "w-10 h-10 rounded-2xl flex items-center justify-center border transition-colors",
+                          `w-11 h-11 rounded-2xl flex items-center justify-center border transition-colors ${FOCUS_RING}`,
                           TONE_ICON_TILE.sky,
                         )}
                       >
@@ -298,7 +301,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                         title="Message on WhatsApp"
                         aria-label={`Message ${pocName} on WhatsApp`}
                         className={cn(
-                          "w-10 h-10 rounded-2xl flex items-center justify-center border transition-colors",
+                          `w-11 h-11 rounded-2xl flex items-center justify-center border transition-colors ${FOCUS_RING}`,
                           TONE_ICON_TILE.emerald,
                         )}
                       >
@@ -312,7 +315,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                       title="Email"
                       aria-label={`Email ${pocName}`}
                       className={cn(
-                        "w-10 h-10 rounded-2xl flex items-center justify-center border transition-colors",
+                        `w-11 h-11 rounded-2xl flex items-center justify-center border transition-colors ${FOCUS_RING}`,
                         TONE_ICON_TILE.violet,
                       )}
                     >

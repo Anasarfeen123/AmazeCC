@@ -44,7 +44,7 @@ import { useOverlayBack } from "@/lib/overlayStack";
 import { loadShareInput, ShareInputError } from "@/lib/ffcsShareInput";
 import BottomSheet from "../../shared/BottomSheet";
 import { EmptyPanel, ListRowText, ListShell, PageShell } from "../../shared/primitives";
-import { LIST_ROW } from "@/lib/uiTokens";
+import {  ICON_WELL, LIST_ROW, SPINNER_ICON } from "@/lib/uiTokens";
 import {
   FriendTimetableViewModal,
   type SelectedFriendTimetableData,
@@ -282,9 +282,7 @@ export default function FFCSFriendsSubpage({
                   onClick={() => setSection(row.id)}
                   className={`${LIST_ROW} ${ROW_TAPPABLE}`}
                 >
-                  <div
-                    className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${row.iconBg}`}
-                  >
+                  <div className={`${ICON_WELL} ${row.iconBg}`}>
                     <row.Icon className="w-5 h-5" />
                   </div>
                   <ListRowText title={row.label} subtitle={row.subtitle} titleTag="h3" />
@@ -332,7 +330,7 @@ export default function FFCSFriendsSubpage({
                   onClick={() => void handleAddFromLink()}
                   className="shrink-0 bg-primary hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground border-2 border-border-ink font-bold px-5 py-3 rounded-xl text-sm transition-colors shadow-brutal-sm flex items-center justify-center gap-2"
                 >
-                  {isResolving ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+                  {isResolving ? <Loader2 className={SPINNER_ICON} /> : <UserPlus className="w-4 h-4" />}
                   {isResolving ? "Adding…" : "Add friend"}
                 </button>
               </div>
@@ -359,7 +357,7 @@ export default function FFCSFriendsSubpage({
               />
               <Upload className="w-5 h-5 text-pink-500" /> Import exported JSON
             </label>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-pretty text-xs text-muted-foreground">
               Your friend can export theirs from the planner&rsquo;s share menu. Ask them for the link instead if you
               can — it stays current with their changes.
             </p>
@@ -387,7 +385,7 @@ export default function FFCSFriendsSubpage({
             <ListShell>
               {friends.map((f) => (
                 <div key={f.id} className="w-full flex items-center gap-3 py-3 px-4">
-                  <div className="w-9 h-9 rounded-full bg-pink-500/20 flex items-center justify-center text-pink-500 font-bold shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-pink-500/20 flex items-center justify-center text-pink-500 font-bold shrink-0 tabular-nums">
                     {f.name.charAt(0).toUpperCase()}
                   </div>
                   <ListRowText
@@ -541,9 +539,9 @@ export default function FFCSFriendsSubpage({
             <div className="w-10 h-10 rounded-full bg-pink-500/20 flex items-center justify-center text-pink-500">
               <Users className="w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-text-heading">Name Your Friend</h2>
+            <h2 className="text-balance text-xl font-bold text-text-heading">Name Your Friend</h2>
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-pretty text-sm text-muted-foreground">
             {pendingFriendTimetables.length === 1
               ? "They shared a timetable. Give them a name so you can identify them in the generator."
               : `They're considering ${pendingFriendTimetables.length} timetables. Give them a name so you can identify them in the generator.`}

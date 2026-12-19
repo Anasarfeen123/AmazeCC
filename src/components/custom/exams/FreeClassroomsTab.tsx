@@ -19,7 +19,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { LIST_ROW, SEARCH_FIELD, TILE_CARD, TONE_BADGE } from "@/lib/uiTokens";
+import { LIST_ROW, SEARCH_FIELD, TILE_CARD, TONE_BADGE, } from "@/lib/uiTokens";
 import {
   DAYS_OF_WEEK,
   DAY_LABELS,
@@ -187,7 +187,7 @@ function DayPicker({
             onClick={() => onChange(d)}
             title={`${DAY_LABELS[d].full}${isToday ? " — today" : ""}`}
             className={cn(
-              "flex flex-col items-center justify-center rounded-xl transition-all cursor-pointer",
+              "flex flex-col items-center justify-center min-h-11 rounded-xl transition-all cursor-pointer",
               compact ? "gap-0 py-1.5 px-1" : "gap-0.5 py-2 px-1",
               selected ? "bg-surface shadow-xs" : "hover:bg-white/60",
             )}

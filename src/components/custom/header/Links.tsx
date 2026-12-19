@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, ExternalLink, Globe } from "lucide-react";
 import { ListRowText, ListShell } from "../shared/primitives";
-import { GHOST_BUTTON, LIST_ROW, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { GHOST_BUTTON, ICON_WELL, LIST_ROW, TONE_ICON_TILE } from "@/lib/uiTokens";
 
 const LINKS = [
   { url: "https://amaze-cc.vercel.app", label: "Amaze-CC on Vercel" },
@@ -35,9 +35,7 @@ export default function Links() {
         const copied = copiedUrl === link.url;
         return (
           <div key={link.url} className={LIST_ROW}>
-            <span
-              className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE.sky}`}
-            >
+            <span className={`${ICON_WELL} ${TONE_ICON_TILE.sky}`}>
               <Globe className="w-4.5 h-4.5" />
             </span>
             <ListRowText title={link.label} titleTooltip={link.url} subtitle={link.url} />

@@ -3,6 +3,7 @@
 import type React from "react";
 import type { CourseStrategy } from "@/components/custom/exams/FFCS/components/FFCSGuidedSelector";
 import { Lock, Check, BookOpen, Compass } from "lucide-react";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 
 /** Extracted from FFCSGuidedSelector's `renderSetupStrategyCard`; markup unchanged. */
 export interface SetupStrategyCardProps {
@@ -44,7 +45,7 @@ export default function SetupStrategyCard({
           >
             <Lock className="w-6 h-6" />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className={TEXT_BLOCK}>
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="font-label text-xs font-bold opacity-80">Locked first</span>
               {courseStrategy === "lock_advance" && (
@@ -81,7 +82,7 @@ export default function SetupStrategyCard({
           >
             {planMode === "auto" ? <BookOpen className="w-6 h-6" /> : <Compass className="w-6 h-6" />}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className={TEXT_BLOCK}>
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="font-label text-xs font-bold opacity-80">
                 {planMode === "auto" ? "Open list" : "One by one"}

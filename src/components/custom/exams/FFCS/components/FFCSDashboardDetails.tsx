@@ -22,7 +22,7 @@ import { FacultyAvatar } from "./FacultyAvatar";
 import type { AddedCourse } from "@/lib/ffcsTypes";
 import { periodsForSlot } from "@/lib/slots";
 import { dayOccupancy, freeHalfDays, timetableMetrics } from "@/lib/timetableMetrics";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 import { getFacultyReview, loadVitfacCatalog, useVitfacEnabled, useVitfacReview } from "@/lib/vitfacService";
 
 /**
@@ -239,7 +239,7 @@ export function ClashDetails({
 }
 
 export function WeeklyRhythmDetails({ courses, onClose }: { courses: AddedCourse[]; onClose: () => void }) {
-  const schema = getTimetableSchema();
+  const schema = FFCS_SCHEMA;
   const vitfacEnabled = useVitfacEnabled();
   const metrics = useMemo(() => timetableMetrics(courses, schema), [courses, schema]);
   const free = useMemo(() => new Set(freeHalfDays(courses, schema)), [courses, schema]);
@@ -426,7 +426,7 @@ export function WeeklyRhythmDetails({ courses, onClose }: { courses: AddedCourse
                       </p>
                     </>
                   ) : (
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-pretty text-xs text-muted-foreground mt-1">
                       {facultyLoading ? "Loading faculty reviews…" : "No reviewed faculty in this timetable."}
                     </p>
                   )}
@@ -495,10 +495,10 @@ export function WeeklyRhythmDetails({ courses, onClose }: { courses: AddedCourse
                   key={`${gap.day}-${gap.startMin}-${index}`}
                   className="flex items-center justify-between gap-3 text-xs rounded-lg bg-surface-secondary/60 px-3 py-2"
                 >
-                  <span className="font-semibold text-text-heading">
+                  <span className="font-semibold text-text-heading tabular-nums">
                     {DAY_LABELS[gap.day] ?? gap.day}: {gap.fromTime}–{gap.toTime}
                   </span>
-                  <span className="text-muted-foreground shrink-0">{gap.durationMins} min</span>
+                  <span className="text-muted-foreground shrink-0 tabular-nums">{gap.durationMins} min</span>
                 </div>
               ))}
           </section>

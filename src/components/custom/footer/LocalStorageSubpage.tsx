@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ChevronUp, Copy, Database, Eye, EyeOff, RefreshCcw, Search, Trash2, X } from "lucide-react";
-import { CHIP, LIST_ROW, SEARCH_FIELD } from "@/lib/uiTokens";
+import { CHIP, LIST_ROW,  SEARCH_FIELD, } from "@/lib/uiTokens";
 import { EmptyPanel, GhostButton, IconButton, ListRowText, ListShell, SectionHeader } from "../shared/primitives";
 
 /**

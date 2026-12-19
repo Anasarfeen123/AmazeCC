@@ -7,6 +7,9 @@ import { api } from "@/lib/sync-engine";
 import BookCover from "./BookCover";
 import { ListSkeleton } from "../shared/primitives";
 import { DEMO_BOOKS, DEMO_DETAILS } from "@/lib/libraries/demo";
+
+/** Rows stay focusable/readable; only their off-screen paint is skipped. */
+const LAZY_RESULT: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "68px" };
 import {
   PAGE_SIZE,
   SEARCH_LABELS,
@@ -19,7 +22,23 @@ import {
   type BookResult,
   type SearchIndex,
 } from "@/lib/libraries/koha";
-import { CHIP, EMPTY_STATE, LIST_ROW, LIST_SHELL, SEG_ACTIVE, SEG_IDLE, TONE_BADGE } from "@/lib/libraries/ui";
+import {
+  
+  CHIP,
+  EMPTY_STATE,
+  
+  
+  LIST_ROW,
+  LIST_SHELL,
+  
+  SEG_ACTIVE,
+  
+  SEG_IDLE,
+  
+  
+  TONE_BADGE,
+} from "@/lib/libraries/ui";
+import { type CSSProperties } from "react";
 
 interface CatalogSearchProps {
   /**
@@ -270,12 +289,14 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
       {results.map((book, i) => {
         const available = Number(book.available);
         const hasAvailability = book.available !== undefined && !isNaN(available);
+        // Hover is a CSS cue on LIST_ROW; `selectedIndex` is keyboard state only,
+        // so moving the pointer never re-renders the whole result list.
         return (
           <button
             key={book.biblionumber || i}
             type="button"
             onClick={() => void openDetail(book)}
-            onMouseEnter={() => setSelectedIndex(i)}
+            style={LAZY_RESULT}
             className={`${LIST_ROW} cursor-pointer ${
               i === selectedIndex && !selectedBook ? "bg-surface-secondary" : ""
             }`}

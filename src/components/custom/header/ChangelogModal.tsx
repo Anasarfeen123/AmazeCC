@@ -1,4 +1,5 @@
 "use client";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 import { useState, useEffect } from "react";
 import {
   GitBranch,
@@ -27,11 +28,10 @@ import {
 } from "../shared/primitives";
 
 /**
- * Commit type -> visual icon and tactile tint styling.
+ * Commit type -> visual icon and accessible label.
  *
- * Instead of bulky text badges that consume horizontal space on mobile,
- * each commit type is represented by a crisp, Apple-grade icon well with
- * subtle colored surface depth and crisp micro-borders.
+ * Every type shares one neutral well and the single accent: the icon carries
+ * the distinction, colour never does. Green/amber/red stay reserved for status.
  */
 interface CommitTypeConfig {
   icon: typeof Sparkles;
@@ -228,8 +228,11 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
                         <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${conf.iconClass}`} />
                       </div>
 
-                      <div className="min-w-0 flex-1 pt-0.5">
-                        <p className="text-xs font-semibold text-text-heading leading-relaxed line-clamp-2 sm:line-clamp-none">
+                      <div className={`${TEXT_BLOCK} pt-0.5`}>
+                        <p
+                          title={commit.cleanMessage}
+                          className="text-xs font-semibold text-text-heading leading-relaxed line-clamp-2 sm:line-clamp-none"
+                        >
                           {commit.cleanMessage}
                         </p>
                         <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-text-muted">

@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText, Check, AlertCircle, X } from "lucide-react";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 
 export interface PdfGenerationBadgeProps {
   isGenerating: boolean;
@@ -77,7 +78,7 @@ export default function PdfGenerationBadge({
         </div>
 
         {/* Pinned Info Labels */}
-        <div className="min-w-0 flex-1">
+        <div className={TEXT_BLOCK}>
           <div className="flex items-center gap-1.5">
             <h4 className="text-xs font-bold text-text-primary leading-none font-outfit truncate">
               {isSuccess ? "Dossier Downloaded" : isError ? "Dossier Download Failed" : "Preparing Dossier Download"}

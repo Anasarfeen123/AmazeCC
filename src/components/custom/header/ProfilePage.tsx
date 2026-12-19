@@ -48,8 +48,20 @@ import {
 } from "../shared/primitives";
 // `TILE` was already dead here; `TILE_INTERACTIVE` went with the settings tile
 // grid. `LIST_ROW` is the row shell the course overview uses for the same shape.
-import { LIST_ROW, TILE_CARD, TONE_ICON_TILE, FIELD_INPUT } from "@/lib/uiTokens";
+import {
+  FIELD_INPUT,
+  
+  
+  
+  LIST_ROW,
+  
+  
+  TEXT_BLOCK,
+  TILE_CARD,
+  TONE_ICON_TILE,
+} from "@/lib/uiTokens";
 import { getAssetPath } from "@/lib/utils";
+import { formatSemesterName } from "@/lib/formatSemesterName";
 import { parentOf } from "@/lib/settingsNav";
 import { RegistrationModalContent, BankDayStatusModal } from "./ProfileModals";
 import config from "../../../../config.json";
@@ -208,6 +220,19 @@ export default function ProfilePage({
   // Modals & Credential States
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const closeModal = () => setActiveModal(null);
+  // Destructive sign-out is confirmed explicitly: the sheet lists what goes and
+  // what stays before the one-way action runs.
+  const [forgetConfirmOpen, setForgetConfirmOpen] = useState(false);
+  const [pinNotice, setPinNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pinNotice) return;
+    const id = window.setTimeout(() => setPinNotice(null), 2600);
+    return () => window.clearTimeout(id);
+  }, [pinNotice]);
+  const confirmForgetCredentials = () => {
+    setForgetConfirmOpen(false);
+    handleForgetCredentials();
+  };
   const handleCardClick = (id: string) => {
     setActiveModal(id);
     onCardClick?.(id);
@@ -749,7 +774,7 @@ export default function ProfilePage({
               })()}
             </div>
           )}
-          <div className="min-w-0 flex-1">
+          <div className={TEXT_BLOCK}>
             {isEditingName ? (
               <div className="flex items-center gap-2">
                 <input
@@ -803,7 +828,10 @@ export default function ProfilePage({
                 {resolvedUsername}
               </span>
               {(unifiedIdentity.programme || profileData?.branch) && (
-                <span className="truncate max-w-[200px] sm:max-w-none">
+                <span
+                  title={unifiedIdentity.programme || profileData.branch}
+                  className="truncate max-w-[200px] sm:max-w-none"
+                >
                   {unifiedIdentity.programme || profileData.branch}
                 </span>
               )}
@@ -858,7 +886,7 @@ export default function ProfilePage({
                     {person.photo ? (
                       <img
                         src={person.photo}
-                        alt={person.role}
+                        alt={person.details.name ? `${person.details.name} portrait` : "Faculty mentor portrait"}
                         loading="lazy"
                         decoding="async"
                         className="w-14 h-14 rounded-2xl object-cover shadow-xs border-2 border-border-ink shrink-0"
@@ -916,7 +944,7 @@ export default function ProfilePage({
               <h3 className="font-display text-base font-bold uppercase text-text-heading">Personal Information</h3>
               <p className="text-xs text-text-muted">Official profile records retrieved from university portal</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 text-sm">
               {[
                 ["School", unifiedIdentity.school || profileData?.school],
                 ["Programme", unifiedIdentity.programme || profileData?.branch || profileData?.programme],
@@ -1287,7 +1315,7 @@ export default function ProfilePage({
             >
               <KeyRound className="w-5 h-5" />
             </span>
-            <div className="min-w-0 flex-1">
+            <div className={TEXT_BLOCK}>
               <p className="text-sm font-bold text-text-heading font-outfit tracking-tight">Forget my logins</p>
               <p className="text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5">
                 Removes your VTOP, Moodle, library and VITOL logins from this device. Your tasks, FFCS plans, friends
@@ -1298,7 +1326,7 @@ export default function ProfilePage({
           <div className="mt-4">
             <button
               type="button"
-              onClick={handleForgetCredentials}
+              onClick={() => setForgetConfirmOpen(true)}
               className="inline-flex items-center gap-2 rounded-xl border border-border-ink bg-warning-surface px-4 py-2.5 text-sm font-bold text-warning-foreground transition-colors hover:bg-warning-surface cursor-pointer"
             >
               <KeyRound className="w-3.5 h-3.5" />
@@ -1313,7 +1341,7 @@ export default function ProfilePage({
             >
               <LogOut className="w-5 h-5" />
             </span>
-            <div className="min-w-0 flex-1">
+            <div className={TEXT_BLOCK}>
               <p className="text-sm font-bold text-text-heading font-outfit tracking-tight">
                 Sign out and clear everything
               </p>
@@ -1628,7 +1656,7 @@ export default function ProfilePage({
               onChange={(val) => setSelectedSemester(val)}
               options={(config.semesterIDs ?? []).map((id: string) => ({
                 value: id,
-                label: semesterLabel(id),
+                label: formatSemesterName(id),
               }))}
               searchable
               className="flex-1 sm:w-auto"
@@ -2018,33 +2046,45 @@ export default function ProfilePage({
 
         <div className="flex flex-wrap gap-2 pt-1">
           {quickPinTabs.map((tab) => {
+            const tabId = tab.id;
             const pinned = settings?.pinnedNavTabs ?? [];
-            const isPinned = pinned.includes(tab.id);
+            const isPinned = pinned.includes(tabId);
             const atLimit = !isPinned && pinned.length >= 4;
+            const label = tab.label;
 
             return (
               <button
-                key={tab.id}
-                disabled={atLimit}
+                key={tabId}
                 onClick={() => {
+                  if (atLimit) {
+                    setPinNotice("4 of 4 pins used — unpin one first");
+                    return;
+                  }
                   const current = settings?.pinnedNavTabs ?? [];
-                  const next = isPinned ? current.filter((id: string) => id !== tab.id) : [...current, tab.id];
+                  const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
+                  setPinNotice(null);
                   updateSetting("pinnedNavTabs", next);
                 }}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                className={`hit-expand flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold border transition-all cursor-pointer ${
                   isPinned
                     ? "bg-primary border-border-ink text-primary-foreground shadow-xs"
                     : atLimit
                       ? "bg-surface-secondary border-border-ink text-text-muted cursor-not-allowed opacity-50"
                       : "bg-surface-secondary border-border-ink text-text-primary hover:border-border-ink"
                 }`}
+                title={atLimit ? "4 of 4 pins used — unpin one first" : undefined}
               >
                 {isPinned && <Check className="w-3.5 h-3.5" />}
-                <span>{tab.label}</span>
+                <span>{label}</span>
               </button>
             );
           })}
         </div>
+        {pinNotice && (
+          <p role="status" className="text-xs font-bold text-zinc-600 dark:text-zinc-300">
+            {pinNotice}
+          </p>
+        )}
       </div>
 
       {/* Push Notifications Card */}
@@ -2412,6 +2452,52 @@ export default function ProfilePage({
         >
           <div className="space-y-4 pb-2">
             <BankDayStatusModal endpoint="dayboarder" title="Dayboarder Info" creds={creds} />
+          </div>
+        </BottomSheet>
+      )}
+
+      {forgetConfirmOpen && (
+        <BottomSheet
+          onClose={() => setForgetConfirmOpen(false)}
+          overlayId="profile-forget-credentials"
+          maxWidth="max-w-md"
+          title="Forget logins and sign out?"
+          subtitle="You will need to sign in again to sync."
+          icon={<KeyRound className="w-5 h-5" />}
+          accent="bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-300"
+          closeLabel="Cancel"
+        >
+          <div className="space-y-4 pb-2">
+            <div className="space-y-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Removed</p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-700 dark:text-zinc-200">
+                <li>Saved VTOP, Moodle, library and VITOL logins on this device</li>
+                <li>The active VTOP and EventHub sessions</li>
+              </ul>
+            </div>
+            <div className="space-y-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Kept</p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-700 dark:text-zinc-200">
+                <li>Tasks, FFCS plans and friends</li>
+                <li>Settings, theme and the cached timetable</li>
+              </ul>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setForgetConfirmOpen(false)}
+                className="rounded-xl border border-zinc-200 dark:border-zinc-700 px-4 py-2.5 text-sm font-bold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmForgetCredentials}
+                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white hover:bg-red-700 cursor-pointer"
+              >
+                Forget logins and sign out
+              </button>
+            </div>
           </div>
         </BottomSheet>
       )}

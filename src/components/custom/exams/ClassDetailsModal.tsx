@@ -129,7 +129,7 @@ export default function ClassDetailsModal({
                     type="button"
                     onClick={() => setSelectedIndex(idx)}
                     className={cn(
-                      "px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer",
+                      "px-3 py-1.5 min-h-11 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:bg-zinc-200/70 dark:active:bg-zinc-600/70",
                       selectedIndex === idx
                         ? "bg-surface text-primary shadow-2xs"
                         : "text-text-muted hover:text-text-heading",

@@ -3,6 +3,7 @@
 import type React from "react";
 import type { PlanMode } from "@/components/custom/exams/FFCS/components/FFCSGuidedSelector";
 import { Wand2, Check, Compass } from "lucide-react";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 
 /** Extracted from FFCSGuidedSelector's `renderSetupModeCard`; markup unchanged. */
 export interface SetupModeCardProps {
@@ -38,7 +39,7 @@ export default function SetupModeCard({ isLandscape = false, setPlanMode, planMo
           >
             <Wand2 className="w-6 h-6" />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className={TEXT_BLOCK}>
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="font-label text-xs font-bold text-text-muted">Automatic</span>
               {planMode === "auto" && (
@@ -73,7 +74,7 @@ export default function SetupModeCard({ isLandscape = false, setPlanMode, planMo
           >
             <Compass className="w-6 h-6" />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className={TEXT_BLOCK}>
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="font-label text-xs font-bold text-text-muted">Manual</span>
               {planMode === "custom" && (

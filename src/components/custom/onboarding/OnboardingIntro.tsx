@@ -96,6 +96,14 @@ const inputClass =
 const ctaClass =
   "flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] border-[3px] border-border-ink bg-primary px-5 font-mono text-sm font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-md brutal-press cursor-pointer disabled:opacity-70";
 
+/** Mount ids are internal; students see plain names plus any consequence. */
+function serverLabel(id: string, name: string): string {
+  if (id === "unicc") return "UniCC — sends your VTOP password to api.uni-cc.site";
+  if (id === "legacy") return "AmazeCC (backup)";
+  if (id === "hono") return "AmazeCC (recommended)";
+  return name || "AmazeCC";
+}
+
 export default function OnboardingIntro({ initialPhase, login, onDone }: OnboardingIntroProps) {
   const [phase, setPhase] = useState<IntroPhase>(initialPhase);
   const [showPassword, setShowPassword] = useState(false);
@@ -105,6 +113,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
 
   const [activeApi, setActiveApi] = useState("");
   const uniccTarget = useUniccTarget();
+  const [uniccConsent, setUniccConsent] = useState(false);
   // Only mounts that can serve the login op (vtop) are shown as sign-in targets.
   const mountOptions = listMounts().filter((m) => mountServes(m.id, "login", "vtop"));
   const preferredMount = getPreferredMount();
@@ -115,6 +124,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
       : activeApi === BACKUP_API_URL
         ? (mountOptions.find((m) => m.id === "legacy")?.id ?? mountOptions[0]?.id ?? "hono")
         : (mountOptions.find((m) => m.id === "hono")?.id ?? mountOptions[0]?.id ?? "hono");
+  const usingUnicc = uniccTarget === "unicc" || targetValue === "unicc";
   const [amazeIdUser, setAmazeIdUser] = useState<StoredUser | null>(null);
 
   const isLoggedIn = useAtomValue(isLoggedInAtom);
@@ -148,6 +158,10 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
     if (submitting) return;
     if (!login.username.trim() || !login.password) {
       setLocalError("Enter your VTOP user ID and password to continue.");
+      return;
+    }
+    if (usingUnicc && !uniccConsent) {
+      setLocalError("Confirm the third-party password handoff to sign in with UniCC.");
       return;
     }
     setLocalError(null);
@@ -311,25 +325,34 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                 <div className="flex min-h-11 items-center justify-between gap-3 rounded-[10px] border-2 border-border-muted bg-background px-3 py-1.5">
                   <div className="flex items-center gap-2 text-xs font-bold text-text-muted">
                     <Server size={13} className="text-text-muted" />
-                    Target server
+                    Sign-in server
                   </div>
                   <SelectField
                     value={targetValue}
                     onChange={handleApiChange}
-                    options={mountOptions.map((m) => ({ value: m.id, label: m.name }))}
+                    options={mountOptions.map((m) => ({ value: m.id, label: serverLabel(m.id, m.name) }))}
                     searchable={false}
                     size="sm"
                     role="group"
-                    aria-label="Target server"
+                    aria-label="Sign-in server"
                     className="w-auto shrink-0 [&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-primary"
                   />
                 </div>
 
-                {uniccTarget === "unicc" && (
-                  <p className="rounded-lg border border-border-ink bg-warning-surface px-3 py-2 text-xs leading-relaxed text-warning-foreground">
-                    Your VTOP password is sent to <span className="font-bold">api.uni-cc.site</span>, a third-party
-                    service, to sign you in. Everything else still comes from AmazeCC.
-                  </p>
+                {usingUnicc && (
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border-2 border-border-ink bg-warning-surface px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      checked={uniccConsent}
+                      onChange={(e) => setUniccConsent(e.target.checked)}
+                      disabled={submitting}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
+                    />
+                    <span className="text-xs leading-relaxed text-warning-foreground">
+                      I understand that choosing UniCC sends my VTOP password to <strong>api.uni-cc.site</strong>, a
+                      third-party service, to sign me in. Everything else still comes from AmazeCC.
+                    </span>
+                  </label>
                 )}
 
                 <div className="space-y-1.5">
@@ -371,6 +394,11 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                   </div>
                 </div>
 
+                <p className="text-xs leading-relaxed text-zinc-500">
+                  Stored here: your VTOP user ID and password, cached in this browser. Sign-in runs through the server
+                  selected above.
+                </p>
+
                 {error && (
                   <SignInRejection
                     authFailure={authFailure}
@@ -379,7 +407,11 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                   />
                 )}
 
-                <button type="submit" className={ctaClass} disabled={submitting}>
+                <button
+                  type="submit"
+                  className={`${ctaClass} disabled:cursor-not-allowed disabled:opacity-50`}
+                  disabled={submitting || (usingUnicc && !uniccConsent)}
+                >
                   {submitting ? <Loader2 size={15} className="animate-spin" /> : null}
                   <span>{submitting ? "Signing in…" : "Continue"}</span>
                   {!submitting && <ArrowRight size={15} />}

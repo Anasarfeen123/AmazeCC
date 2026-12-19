@@ -317,7 +317,7 @@ export const TAB_GUIDES: Record<string, TabGuideData> = {
         ],
       },
       {
-        icon: <Users className="w-4 h-4 text-pink-500" />,
+        icon: <Users className="w-4 h-4 text-text-primary" />,
         name: "Friends & Social Score",
         description: "See how many classes you would actually share with each friend, per timetable.",
         steps: [

@@ -75,7 +75,7 @@ const HUB_ROWS = [
     label: "Add a friend",
     subtitle: "Share link, TT-shape code, or exported JSON",
     Icon: UserPlus,
-    iconBg: "bg-pink-500/10 text-pink-500 border-pink-500/20",
+    iconBg: "bg-secondary text-text-primary border-border-muted",
   },
   {
     id: "friends" as const,
@@ -307,7 +307,7 @@ export default function FFCSFriendsSubpage({
                 htmlFor="ffcs-friend-share-input"
                 className="text-sm font-bold text-text-heading flex items-center gap-2"
               >
-                <Link2 className="w-4 h-4 text-pink-500" /> Share link or code
+                <Link2 className="w-4 h-4 text-text-primary" /> Share link or code
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
@@ -322,7 +322,7 @@ export default function FFCSFriendsSubpage({
                     if (e.key === "Enter") void handleAddFromLink();
                   }}
                   placeholder="Paste the full link, or just the code after ?q="
-                  className="flex-1 min-w-0 bg-surface border border-border-strong rounded-xl px-4 py-3 text-base sm:text-sm text-text-heading placeholder:text-muted-foreground focus:outline-none focus:border-pink-500/50 focus:ring-1 focus:ring-pink-500/50 transition-all"
+                  className="flex-1 min-w-0 bg-surface border border-border-strong rounded-xl px-4 py-3 text-base sm:text-sm text-text-heading placeholder:text-muted-foreground focus:outline-none focus:border-border-muted focus:ring-1 focus:ring-highlight transition-all"
                 />
                 <button
                   type="button"
@@ -355,7 +355,7 @@ export default function FFCSFriendsSubpage({
                 onChange={importFriendTimetable}
                 className="absolute inset-0 opacity-0 cursor-pointer"
               />
-              <Upload className="w-5 h-5 text-pink-500" /> Import exported JSON
+              <Upload className="w-5 h-5 text-text-primary" /> Import exported JSON
             </label>
             <p className="text-pretty text-xs text-muted-foreground">
               Your friend can export theirs from the planner&rsquo;s share menu. Ask them for the link instead if you
@@ -551,7 +551,7 @@ export default function FFCSFriendsSubpage({
             value={pendingFriendName}
             onChange={(e) => setPendingFriendName(e.target.value)}
             placeholder="E.g., Rahul"
-            className="w-full bg-surface-secondary/30 border border-border-strong rounded-xl px-4 py-3 text-base sm:text-sm text-text-heading focus:outline-none focus:border-pink-500/50 focus:ring-1 focus:ring-pink-500/50 transition-all"
+            className="w-full bg-surface-secondary/30 border border-border-strong rounded-xl px-4 py-3 text-base sm:text-sm text-text-heading focus:outline-none focus:border-border-muted focus:ring-1 focus:ring-highlight transition-all"
             autoFocus
             onKeyDown={(e) => {
               if (e.key === "Enter") handleSaveFriend();

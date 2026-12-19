@@ -49,7 +49,7 @@ export function SocialMatrixModal({
           contentClassName="space-y-6"
           title="Social Score Breakdown"
           icon={<Users className="w-5 h-5" />}
-          accent="bg-pink-500/10 border-pink-500/20 text-pink-500"
+          accent="bg-secondary border-border-muted text-text-primary"
           closeLabel="Close social breakdown"
         >
           <div>
@@ -134,7 +134,7 @@ export function SocialMatrixModal({
                             bgClass = "bg-warning-surface";
                           } else if (pct >= 40) {
                             colorClass = "text-warning-foreground font-medium";
-                            bgClass = "bg-orange-500/10";
+                            bgClass = "bg-warning-surface";
                           } else if (pct > 0) {
                             colorClass = "text-danger-foreground";
                             bgClass = "bg-danger-surface";

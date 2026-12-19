@@ -199,7 +199,7 @@ const COURSE_MENU_ACTIONS: Array<{
     label: "Advanced Linker",
     description: "Manually pair theory and lab slots using a CSV.",
     Icon: SlidersHorizontal,
-    iconClass: "bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border-cyan-500/20",
+    iconClass: "bg-secondary dark:bg-secondary text-text-primary dark:text-text-primary border-border-muted",
   },
 ];
 
@@ -976,7 +976,7 @@ export default function FFCSDashboardHeader({
                   onClick={onOpenCourseListPicker}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-teal-500/10 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 border-teal-500/20">
+                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary dark:bg-secondary text-text-primary dark:text-text-primary border-border-muted">
                     <ListFilter className="w-4 h-4" />
                   </span>
                   <ListRowText
@@ -1392,14 +1392,14 @@ export default function FFCSDashboardHeader({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <label className="text-xs font-bold text-text-heading flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-pink-500" />
+                        <Users className="w-4 h-4 text-text-primary" />
                         <span>Social Overlap</span>
                       </label>
                       {isCalculatingSocialScore && (
                         <button
                           type="button"
                           onClick={onOpenSocialMatrix}
-                          className="text-xs font-bold text-pink-500 bg-pink-500/10 hover:bg-pink-500/20 px-2.5 py-0.5 rounded-[6px] border border-pink-500/20 transition-colors cursor-pointer"
+                          className="text-xs font-bold text-text-primary bg-secondary hover:bg-secondary px-2.5 py-0.5 rounded-[6px] border border-border-muted transition-colors cursor-pointer"
                         >
                           Score: {dynamicSocialScore}%
                         </button>
@@ -1412,7 +1412,7 @@ export default function FFCSDashboardHeader({
                           type="button"
                           onClick={onOpenSocialMatrix}
                           data-tour-id="ffcs-social"
-                          className="min-h-[38px] px-3 py-1.5 bg-pink-500/10 hover:bg-pink-500/20 text-pink-600 dark:text-pink-400 border border-pink-500/25 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                          className="min-h-[38px] px-3 py-1.5 bg-secondary hover:bg-secondary text-text-primary dark:text-text-primary border border-border-muted rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
                         >
                           <Sparkles className="w-3.5 h-3.5" />
                           <span>Social Matrix</span>
@@ -1496,13 +1496,13 @@ export default function FFCSDashboardHeader({
                       <button
                         type="button"
                         onClick={onOpenFacultySchedule}
-                        className="min-h-[44px] px-4 py-2 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/25 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-2xs shrink-0"
+                        className="min-h-[44px] px-4 py-2 bg-secondary hover:bg-secondary text-text-primary dark:text-text-primary border border-border-muted rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-2xs shrink-0"
                         title="See the full week taught by any faculty member"
                       >
                         <CalendarDays className="w-4 h-4" />
                         <span>Faculty Schedules</span>
                         {facultyGroupsCount > 0 && (
-                          <span className="text-xs font-bold bg-cyan-500/20 px-1.5 py-0.5 rounded-md">
+                          <span className="text-xs font-bold bg-secondary px-1.5 py-0.5 rounded-md">
                             {facultyGroupsCount}
                           </span>
                         )}

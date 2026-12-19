@@ -121,8 +121,8 @@ export default function AttendanceCalendarView({
     if (status === "on duty" || status === "partial od") return { bg: "bg-warning-surface", dot: "bg-ochre" };
     if (status && status.includes("half-day"))
       return {
-        bg: "bg-orange-500/15 dark:bg-orange-500/15",
-        dot: "bg-orange-500",
+        bg: "bg-warning-surface dark:bg-warning-surface",
+        dot: "bg-orange",
       };
     if (status === "partially absent") return { bg: "bg-danger-surface", dot: "bg-coral" };
     return { bg: "", dot: "" };
@@ -327,11 +327,11 @@ export default function AttendanceCalendarView({
                     bgClass = "bg-danger-surface dark:bg-danger-surface";
                     dotColor = "bg-coral";
                   } else if (status === "on duty" || status === "partial od") {
-                    bgClass = "bg-yellow-50/50 dark:bg-warning-surface";
-                    dotColor = "bg-yellow-500";
+                    bgClass = "bg-secondary dark:bg-warning-surface";
+                    dotColor = "bg-ochre";
                   } else if (status && status.includes("half-day")) {
-                    bgClass = "bg-orange-50/50  dark:bg-orange-500/10";
-                    dotColor = "bg-orange-500";
+                    bgClass = "bg-warning-surface  dark:bg-warning-surface";
+                    dotColor = "bg-orange";
                   } else if (status === "partially absent") {
                     bgClass = "bg-danger-surface dark:bg-danger-surface";
                     dotColor = "bg-coral";

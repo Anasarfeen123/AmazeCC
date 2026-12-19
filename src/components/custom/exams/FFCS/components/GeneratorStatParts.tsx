@@ -303,7 +303,7 @@ export const StagedCard = memo(function StagedCard({
             </span>
           )}
           {socialOn && (
-            <span className="rounded-md bg-pink-500/10 px-2 py-1 text-xs font-semibold text-pink-600 dark:text-pink-400">
+            <span className="rounded-md bg-secondary px-2 py-1 text-xs font-semibold text-text-primary dark:text-text-primary">
               Social {tt.metrics?.socialScore ?? 0}
             </span>
           )}
@@ -367,8 +367,8 @@ export const StagedCard = memo(function StagedCard({
         )}
 
         {socialOn && (
-          <div className="hidden sm:block bg-pink-500/5 border border-pink-500/20 rounded-xl p-3 mt-auto mb-3">
-            <div className="text-xs font-bold text-pink-500 mb-1 flex items-center gap-1.5">
+          <div className="hidden sm:block bg-secondary border border-border-muted rounded-xl p-3 mt-auto mb-3">
+            <div className="text-xs font-bold text-text-primary mb-1 flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5" /> Social Score: {tt.metrics?.socialScore}
             </div>
             <div className="text-xs text-muted-foreground truncate" title={tt.metrics?.bestFriendMatches.join(", ")}>

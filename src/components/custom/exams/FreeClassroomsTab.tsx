@@ -129,7 +129,7 @@ function RoomChip({
       className={cn(
         "group inline-flex items-center rounded-[10px] border text-xs font-bold font-display select-none transition-all duration-150",
         lab
-          ? "bg-cyan-500/5 border-border-ink hover:border-cyan-400/50 hover:bg-surface-secondary text-cyan-800 dark:text-cyan-200"
+          ? "bg-secondary border-border-ink hover:border-border-muted hover:bg-surface-secondary text-text-primary dark:text-text-primary"
           : "bg-secondary border-border-ink hover:border-border-ink hover:bg-secondary text-secondary-foreground",
       )}
     >
@@ -142,7 +142,7 @@ function RoomChip({
       >
         <span className="tabular-nums tracking-tight">{roomNumber(code)}</span>
         {lab && (
-          <span className="text-xs font-semibold px-1 py-0.2 rounded bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">
+          <span className="text-xs font-semibold px-1 py-0.2 rounded bg-secondary text-text-primary dark:text-text-primary">
             Lab
           </span>
         )}

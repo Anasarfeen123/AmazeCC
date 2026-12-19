@@ -373,7 +373,7 @@ export default function EventSearchPalette() {
   if (loading) {
     return (
       <div className="flex flex-col h-full min-h-[320px] items-center justify-center">
-        <Loader2 className="w-6 h-6 text-fuchsia-500 animate-spin" />
+        <Loader2 className="w-6 h-6 text-text-primary animate-spin" />
         <p className="text-sm text-text-muted mt-3 animate-pulse">Loading events...</p>
       </div>
     );
@@ -384,7 +384,7 @@ export default function EventSearchPalette() {
       {/* Search header */}
       <div className="flex items-center gap-3 px-5 py-3.5 border-b border-border-ink /[0.03]">
         <div className="p-1.5 rounded-xl shadow-sm">
-          <Search className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-400" />
+          <Search className="w-4 h-4 text-text-primary dark:text-text-primary" />
         </div>
         <input
           ref={inputRef}
@@ -426,7 +426,7 @@ export default function EventSearchPalette() {
             className={cn(
               "relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
               activeTab === tab.id
-                ? "text-fuchsia-700 dark:text-fuchsia-300 shadow-sm"
+                ? "text-text-primary dark:text-text-primary shadow-sm"
                 : "text-text-muted hover:bg-surface-hover",
             )}
           >
@@ -435,7 +435,7 @@ export default function EventSearchPalette() {
               className={cn(
                 "ml-1.5 px-1.5 py-0.5 rounded text-xs font-bold",
                 activeTab === tab.id
-                  ? "bg-fuchsia-200/50 dark:bg-fuchsia-800/30 text-fuchsia-600 dark:text-fuchsia-300"
+                  ? "bg-secondary dark:bg-secondary text-text-primary dark:text-text-primary"
                   : "bg-surface-tertiary text-text-muted",
               )}
             >
@@ -461,7 +461,7 @@ export default function EventSearchPalette() {
               setPreviewError(null);
               setTimeout(() => inputRef.current?.focus(), 0);
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-fuchsia-600 dark:text-fuchsia-400 hover:text-fuchsia-700 dark:hover:text-fuchsia-300 transition-colors group"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-primary dark:text-text-primary hover:text-text-primary dark:hover:text-text-primary transition-colors group"
           >
             <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
             Back to results
@@ -509,7 +509,7 @@ export default function EventSearchPalette() {
                         "p-3 rounded-xl shrink-0 shadow-sm",
                         selectedEvent._source === "registered"
                           ? "bg-success-surface text-success-foreground"
-                          : "bg-fuchsia-100 dark:bg-fuchsia-900/30 text-fuchsia-600",
+                          : "bg-secondary dark:bg-secondary text-text-primary",
                       )}
                     >
                       <CalendarDays className="w-5 h-5" />
@@ -522,7 +522,7 @@ export default function EventSearchPalette() {
                         "inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded text-xs font-semibold",
                         selectedEvent._source === "registered"
                           ? "bg-success-surface text-success-foreground"
-                          : "bg-fuchsia-100 text-fuchsia-800   dark:bg-fuchsia-900/80 dark:text-fuchsia-300",
+                          : "bg-secondary text-text-primary   dark:bg-secondary dark:text-text-primary",
                       )}
                     >
                       {selectedEvent._source === "registered" ? "Registered" : "Discover"}
@@ -624,7 +624,7 @@ export default function EventSearchPalette() {
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-150 group",
                 idx === safeIndex
-                  ? "text-text-heading shadow-sm ring-1 ring-fuchsia-500/10"
+                  ? "text-text-heading shadow-sm ring-1 ring-highlight"
                   : "text-text-primary hover:bg-surface-hover",
               )}
             >
@@ -677,7 +677,7 @@ export default function EventSearchPalette() {
                       "px-1.5 py-0.5 rounded text-xs font-bold",
                       ev._source === "registered"
                         ? "bg-success-surface text-success-foreground"
-                        : "bg-fuchsia-100 text-fuchsia-800   dark:bg-fuchsia-900/80 dark:text-fuchsia-300",
+                        : "bg-secondary text-text-primary   dark:bg-secondary dark:text-text-primary",
                     )}
                   >
                     {ev._source === "registered" ? "REG" : "DSC"}
@@ -698,11 +698,11 @@ export default function EventSearchPalette() {
         /* Empty / no results state */
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-2 py-16">
-            <div className={cn("p-4 rounded-2xl", query ? "bg-surface-secondary" : "ring-1 ring-fuchsia-500/10")}>
+            <div className={cn("p-4 rounded-2xl", query ? "bg-surface-secondary" : "ring-1 ring-highlight")}>
               {query ? (
                 <CalendarDays className="w-10 h-10 text-text-muted" />
               ) : (
-                <Sparkles className="w-10 h-10 text-fuchsia-500 dark:text-fuchsia-400" />
+                <Sparkles className="w-10 h-10 text-text-primary dark:text-text-primary" />
               )}
             </div>
             <p className="text-sm font-semibold text-text-primary mt-2">

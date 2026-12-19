@@ -290,7 +290,7 @@ export function useAppCommands(input: AppCommandInputs) {
         S: "text-success-foreground bg-success-surface border-border-ink",
         A: "text-secondary-foreground bg-secondary border-border-ink",
         B: "text-warning-foreground bg-warning-surface border-border-ink",
-        C: "text-warning-foreground bg-orange-50 dark:bg-orange-900/20 border-orange-200/50 dark:border-orange-800/30",
+        C: "text-warning-foreground bg-warning-surface dark:bg-warning-surface border-border-muted dark:border-border-muted",
         D: "text-danger-foreground bg-danger-surface border-border-ink",
         F: "text-danger-foreground bg-danger-surface border-border-ink",
         N: "text-text-primary bg-surface-secondary border-border-ink",
@@ -863,7 +863,7 @@ export function useAppCommands(input: AppCommandInputs) {
                 : grade === "B"
                   ? "text-warning-foreground bg-warning-surface"
                   : grade === "C"
-                    ? "text-warning-foreground bg-orange-50 dark:bg-orange-900/20"
+                    ? "text-warning-foreground bg-warning-surface dark:bg-warning-surface"
                     : grade === "F" || grade === "N"
                       ? "text-danger-foreground bg-danger-surface"
                       : "text-text-muted bg-surface-secondary";
@@ -902,7 +902,7 @@ export function useAppCommands(input: AppCommandInputs) {
               : grade === "B"
                 ? "text-warning-foreground bg-warning-surface"
                 : grade === "C"
-                  ? "text-warning-foreground bg-orange-50 dark:bg-orange-900/20"
+                  ? "text-warning-foreground bg-warning-surface dark:bg-warning-surface"
                   : grade === "F" || grade === "N"
                     ? "text-danger-foreground bg-danger-surface"
                     : "text-text-muted bg-surface-secondary";
@@ -1275,7 +1275,7 @@ export function useAppCommands(input: AppCommandInputs) {
           icon: "📚",
           category: "LMS · Assignments",
           rightSlot: (
-            <span className="inline-flex items-center justify-center min-w-[3.25rem] h-9 rounded-xl text-xs font-bold text-warning-foreground bg-orange-50 dark:bg-orange-900/20">
+            <span className="inline-flex items-center justify-center min-w-[3.25rem] h-9 rounded-xl text-xs font-bold text-warning-foreground bg-warning-surface dark:bg-warning-surface">
               {pending.length}
             </span>
           ),
@@ -1338,7 +1338,7 @@ export function useAppCommands(input: AppCommandInputs) {
                   </span>
                 )}
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold border ${a.done ? "bg-success-surface text-success-foreground border-border-ink" : "bg-orange-50 dark:bg-orange-900/10 text-warning-foreground border-orange-200/50 dark:border-orange-800/30"}`}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold border ${a.done ? "bg-success-surface text-success-foreground border-border-ink" : "bg-warning-surface dark:bg-warning-surface text-warning-foreground border-border-muted dark:border-border-muted"}`}
                 >
                   <svg className="w-3 h-3" viewBox="0 0 20 20" fill="currentColor">
                     <path
@@ -1490,7 +1490,7 @@ export function useAppCommands(input: AppCommandInputs) {
                 detail: (
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-xl shrink-0 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-600">
+                      <div className="p-2 rounded-xl shrink-0 bg-secondary dark:bg-secondary text-text-primary">
                         <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                           <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z" />
                         </svg>
@@ -1671,7 +1671,7 @@ export function useAppCommands(input: AppCommandInputs) {
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {p?.email && (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-cyan-50 dark:bg-cyan-900/10 text-cyan-700 dark:text-cyan-300 border border-cyan-200/50 dark:border-cyan-800/30">
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-secondary dark:bg-secondary text-text-primary dark:text-text-primary border border-border-muted dark:border-border-muted">
                       <svg className="w-3 h-3" viewBox="0 0 20 20" fill="currentColor">
                         <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
                         <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />

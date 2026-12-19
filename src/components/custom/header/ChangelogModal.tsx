@@ -74,8 +74,7 @@ const TYPE_CONFIG: Record<string, CommitTypeConfig> = {
   style: {
     icon: Palette,
     label: "Design",
-    containerClass:
-      "bg-fuchsia-500/10 dark:bg-fuchsia-500/15 border-fuchsia-500/25 text-fuchsia-600 dark:text-fuchsia-400",
+    containerClass: "bg-secondary dark:bg-secondary border-border-muted text-text-primary dark:text-text-primary",
     iconClass: "stroke-[2.2]",
   },
   chore: {

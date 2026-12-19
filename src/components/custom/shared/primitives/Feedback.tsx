@@ -63,7 +63,7 @@ export function ToneDot({
     violet: "bg-transparent border-2 border-primary",
     indigo: "bg-primary",
     red: "bg-coral",
-    cyan: "bg-cyan-500",
+    cyan: "bg-teal",
     zinc: "bg-text-secondary",
   };
   const box = size === "sm" ? "w-1.5 h-1.5" : "w-2 h-2";

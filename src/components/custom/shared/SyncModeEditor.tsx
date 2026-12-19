@@ -40,7 +40,7 @@ const COST_CHIP: Record<string, string> = {
 
 const AUTH_BADGE: Record<string, string> = {
   vtop: "bg-secondary text-secondary-foreground",
-  eventhub: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
+  eventhub: "bg-secondary text-text-primary dark:text-text-primary",
   none: "bg-surface-secondary text-text-muted",
 };
 

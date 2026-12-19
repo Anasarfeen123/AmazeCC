@@ -82,11 +82,11 @@ export function CourseListImportSection({ onImport }: CourseListImportSectionPro
         onClick={downloadSample}
         className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-border-strong/70 bg-surface hover:bg-surface-secondary text-xs font-bold text-text-heading transition-colors cursor-pointer"
       >
-        <Download className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+        <Download className="w-3.5 h-3.5 text-text-primary dark:text-text-primary" />
         Download sample CSV ({SAMPLE_COURSE_LIST_FILENAME})
       </button>
 
-      <label className="border-2 border-dashed rounded-xl px-4 py-4 text-center cursor-pointer transition-colors border-border-strong hover:border-teal-500/50 focus-within:border-teal-500/50">
+      <label className="border-2 border-dashed rounded-xl px-4 py-4 text-center cursor-pointer transition-colors border-border-strong hover:border-border-muted focus-within:border-border-muted">
         <input
           type="file"
           accept=".csv,.tsv,.txt"
@@ -139,7 +139,7 @@ function FieldLegend() {
               title={required ? "Required — a row without it is dropped" : "Optional — safe to leave out"}
               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-xs font-bold ${
                 required
-                  ? "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/30"
+                  ? "bg-secondary text-text-primary dark:text-text-primary border-border-muted"
                   : "bg-surface-secondary text-muted-foreground border-border-strong/50"
               }`}
             >

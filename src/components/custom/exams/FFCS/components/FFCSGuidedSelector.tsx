@@ -3264,10 +3264,10 @@ export default function FFCSGuidedSelector({
                     <button
                       type="button"
                       onClick={() => onOpenFacultySchedule(course.faculty)}
-                      className="px-2 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-bold border border-cyan-500/20 flex items-center gap-1 cursor-pointer"
+                      className="px-2 py-1 rounded-lg bg-secondary hover:bg-secondary text-text-primary text-xs font-bold border border-border-muted flex items-center gap-1 cursor-pointer"
                       title="View Faculty Schedule for Semester"
                     >
-                      <CalendarDays className="w-3 h-3 text-cyan-400" />
+                      <CalendarDays className="w-3 h-3 text-text-primary" />
                       <span>Schedule</span>
                     </button>
                   )}
@@ -3442,10 +3442,7 @@ export default function FFCSGuidedSelector({
                     {tt.courses?.length || 0}
                   </span>
                   {isMountedActive && (
-                    <span
-                      title="Currently Active Schedule"
-                      className="w-1.5 h-1.5 rounded-full bg-mint shrink-0"
-                    />
+                    <span title="Currently Active Schedule" className="w-1.5 h-1.5 rounded-full bg-mint shrink-0" />
                   )}
                 </button>
               );
@@ -3904,12 +3901,12 @@ export default function FFCSGuidedSelector({
               <button
                 type="button"
                 onClick={() => onOpenFacultySchedule(selectedOffering.FACULTY)}
-                className="w-full mt-2.5 py-2 px-3 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 text-cyan-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full mt-2.5 py-2 px-3 rounded-xl bg-secondary hover:bg-secondary border border-border-muted text-text-primary text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
                 title={`View ${selectedOffering.FACULTY}'s full semester timetable schedule`}
               >
-                <CalendarDays className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <CalendarDays className="w-3.5 h-3.5 text-text-primary shrink-0" />
                 <span>View Faculty Schedule for Semester</span>
-                <ExternalLink className="w-3 h-3 text-cyan-400/70 ml-0.5 shrink-0" />
+                <ExternalLink className="w-3 h-3 text-text-primary ml-0.5 shrink-0" />
               </button>
             )}
           </div>

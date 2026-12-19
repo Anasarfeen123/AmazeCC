@@ -90,7 +90,7 @@ import {
   matchesCatalogFilters,
   type CatalogFilterState,
 } from "@/lib/ffcsCatalogFilters";
-import { ICON_WELL, TEXT_BLOCK,  } from "@/lib/uiTokens";
+import { ICON_WELL, TEXT_BLOCK } from "@/lib/uiTokens";
 import { CourseCatalogFilters } from "./FFCS/components/CourseCatalogFilters";
 import { notifyCatalogCurriculumChanged, useCatalogCurriculum } from "./FFCS/hooks/useCatalogCurriculum";
 import { notifyCatalogGradesChanged, useCatalogGrades } from "./FFCS/hooks/useCatalogGrades";
@@ -2571,10 +2571,10 @@ export default function FFCSTimetableTab({
                       type="button"
                       onClick={() => setIsFriendsManagerOpen(true)}
                       data-tour-id="ffcs-social"
-                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-pink-500/30 rounded-xl hover:bg-surface-secondary/40 transition-all text-xs text-text-heading font-medium shadow-2xs group cursor-pointer"
+                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-border-muted rounded-xl hover:bg-surface-secondary/40 transition-all text-xs text-text-heading font-medium shadow-2xs group cursor-pointer"
                       title="Manage friends and compare schedules"
                     >
-                      <div className="p-1.5 rounded-lg bg-pink-500/10 text-pink-500 group-hover:scale-110 transition-transform">
+                      <div className="p-1.5 rounded-lg bg-secondary text-text-primary group-hover:scale-110 transition-transform">
                         <Users className="w-3.5 h-3.5" />
                       </div>
                       <span className="truncate w-full text-center">Friends</span>
@@ -2647,13 +2647,13 @@ export default function FFCSTimetableTab({
                   <button
                     type="button"
                     onClick={() => setIsFacultyScheduleOpen(true)}
-                    className="w-full bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 text-sm font-semibold py-2.5 rounded-xl border border-cyan-500/20 transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+                    className="w-full bg-secondary hover:bg-secondary text-text-primary dark:text-text-primary text-sm font-semibold py-2.5 rounded-xl border border-border-muted transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
                     title="See the full week taught by any faculty in the course report"
                   >
                     <CalendarDays className="w-4 h-4" />
                     <span>Faculty Schedule</span>
                     {facultyGroups.length > 0 && (
-                      <span className="text-xs font-bold bg-cyan-500/20 px-1.5 py-0.5 rounded-md">
+                      <span className="text-xs font-bold bg-secondary px-1.5 py-0.5 rounded-md">
                         {facultyGroups.length}
                       </span>
                     )}
@@ -3020,12 +3020,12 @@ export default function FFCSTimetableTab({
                     <div className="flex flex-col gap-1 w-full">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-                          <Users className="w-3 h-3 text-pink-500" /> Social Score
+                          <Users className="w-3 h-3 text-text-primary" /> Social Score
                         </label>
                         {isCalculatingSocialScore && (
                           <button
                             onClick={() => setIsSocialMatrixOpen(true)}
-                            className="text-xs font-bold text-pink-500 bg-pink-500/10 hover:bg-pink-500/20 px-2 py-0.5 rounded-[6px] border border-pink-500/20 transition-colors cursor-pointer"
+                            className="text-xs font-bold text-text-primary bg-secondary hover:bg-secondary px-2 py-0.5 rounded-[6px] border border-border-muted transition-colors cursor-pointer"
                           >
                             Score: {dynamicSocialScore}%
                           </button>
@@ -4315,7 +4315,7 @@ export default function FFCSTimetableTab({
                   className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60"
                 >
                   <span
-                    className={`${ICON_WELL} bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400`}
+                    className={`${ICON_WELL} bg-secondary text-text-primary border-border-muted dark:text-text-primary`}
                   >
                     <Megaphone className="w-4 h-4" />
                   </span>
@@ -4519,7 +4519,7 @@ export default function FFCSTimetableTab({
                 className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span
-                  className={`${ICON_WELL} bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400`}
+                  className={`${ICON_WELL} bg-secondary text-text-primary border-border-muted dark:text-text-primary`}
                 >
                   <Share2 className="w-4 h-4" />
                 </span>
@@ -4568,7 +4568,7 @@ export default function FFCSTimetableTab({
               title="Switch Course List"
               subtitle={`Currently using ${activeSemester.label}`}
               icon={<ListFilter className="w-5 h-5" />}
-              accent="bg-teal-500/10 text-teal-600 border-teal-500/20 dark:text-teal-400"
+              accent="bg-secondary text-text-primary border-border-muted dark:text-text-primary"
               maxWidth="max-w-lg"
             >
               <ListShell>
@@ -4583,14 +4583,14 @@ export default function FFCSTimetableTab({
                         setIsCourseListModalOpen(false);
                         void handleSemesterChange(report.id);
                       }}
-                      className={`w-full flex items-center gap-3 px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500 ${
-                        isActive ? "bg-teal-500/10" : "hover:bg-surface-secondary/60"
+                      className={`w-full flex items-center gap-3 px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-highlight ${
+                        isActive ? "bg-secondary" : "hover:bg-surface-secondary/60"
                       }`}
                     >
                       <span
                         className={`${ICON_WELL} ${
                           isActive
-                            ? "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20"
+                            ? "bg-secondary text-text-primary dark:text-text-primary border-border-muted"
                             : "bg-surface-secondary text-muted-foreground border-border-strong"
                         }`}
                       >
@@ -4601,14 +4601,14 @@ export default function FFCSTimetableTab({
                         titleTag="span"
                         subtitle={report.attribution ?? `Load the ${report.shortLabel} course report.`}
                       />
-                      {isActive && <Check className="w-4 h-4 text-teal-500 shrink-0" />}
+                      {isActive && <Check className="w-4 h-4 text-text-primary shrink-0" />}
                     </button>
                   );
                 })}
                 <button
                   type="button"
                   onClick={() => setIsCourseImportSheetOpen(true)}
-                  className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500"
+                  className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-highlight"
                 >
                   <span className={`${ICON_WELL} bg-surface-secondary text-muted-foreground border-border-strong`}>
                     <Upload className="w-4 h-4" />
@@ -4634,7 +4634,7 @@ export default function FFCSTimetableTab({
               title="Use your own course list"
               subtitle="Download the sample, edit it, and import your list."
               icon={<Upload className="w-5 h-5" />}
-              accent="bg-teal-500/10 text-teal-600 border-teal-500/20 dark:text-teal-400"
+              accent="bg-secondary text-text-primary border-border-muted dark:text-text-primary"
               maxWidth="max-w-lg"
             >
               <CourseListImportSection

@@ -105,7 +105,7 @@ export default function vitolDisplay({ vitolData, handleFetchVitol, setVitolData
                       ? "bg-success-surface text-success-foreground"
                       : isOverdue
                         ? "bg-danger-surface text-danger-foreground"
-                        : "bg-yellow-200 text-yellow-800"
+                        : "bg-secondary text-text-primary"
                   } min-h-9`}
                 >
                   {item.done ? "Completed" : isOverdue ? "Overdue" : "Pending"}

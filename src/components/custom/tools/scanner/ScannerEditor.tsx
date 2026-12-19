@@ -421,8 +421,8 @@ export default function ScannerEditor({
 
               {/* Crosshair target in loupe center */}
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <span className="h-full w-px bg-indigo-400/70" />
-                <span className="absolute w-full h-px bg-indigo-400/70" />
+                <span className="h-full w-px bg-secondary" />
+                <span className="absolute w-full h-px bg-secondary" />
                 <span className="h-2 w-2 rounded-full border border-white bg-primary shadow-md" />
               </div>
             </div>

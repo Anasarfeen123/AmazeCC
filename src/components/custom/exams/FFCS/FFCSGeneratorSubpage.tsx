@@ -790,7 +790,7 @@ export function FFCSGeneratorSubpage({
    */
   const scheduleCardClass = `rounded-xl border p-4 ${
     generatorViewMode === "modern"
-      ? "border-cyan-500/20 bg-cyan-500/[0.04]"
+      ? "border-border-muted bg-secondary]"
       : "border-border-strong/70 bg-surface-secondary/20"
   }`;
 
@@ -1345,10 +1345,10 @@ export function FFCSGeneratorSubpage({
         value: generatorMaximizeFreeTimeFriends.length,
         sub: `${friends.length} friends available`,
         tone: "pink",
-        icon: <Users className="h-4 w-4 text-pink-500" />,
+        icon: <Users className="h-4 w-4 text-text-primary" />,
         onClick: () => selectGeneratorSection("social"),
         ariaLabel: `Friend matches: ${generatorMaximizeFreeTimeFriends.length}. Edit social matching.`,
-        focusRingClass: "focus-visible:ring-pink-500",
+        focusRingClass: "focus-visible:ring-highlight",
       },
       {
         id: "options-found",
@@ -1357,7 +1357,7 @@ export function FFCSGeneratorSubpage({
         sub: isGenerating ? "Search in progress" : "Conflict-free schedules",
         badge: isGenerating ? "Live" : undefined,
         tone: "cyan",
-        icon: isGenerating ? undefined : <CalendarDays className="h-4 w-4 text-cyan-500" />,
+        icon: isGenerating ? undefined : <CalendarDays className="h-4 w-4 text-text-primary" />,
         onClick:
           stagedTimetables.length > 0
             ? () => {
@@ -1368,7 +1368,7 @@ export function FFCSGeneratorSubpage({
         ariaLabel: `Options found: ${stagedTimetables.length}. ${
           stagedTimetables.length > 0 ? "View results." : "Conflict-free schedules."
         }`,
-        focusRingClass: "focus-visible:ring-cyan-500",
+        focusRingClass: "focus-visible:ring-highlight",
       },
     ],
     [
@@ -1423,8 +1423,8 @@ export function FFCSGeneratorSubpage({
         tone: "pink",
         onClick: () => alert("Social Matrix is available in the main tab"),
         ariaLabel: `Social Score: ${generatorPreviewTimetable.metrics?.socialScore ?? 0} percent.`,
-        focusRingClass: "focus-visible:ring-pink-500",
-        className: "cursor-pointer hover:border-pink-500/40",
+        focusRingClass: "focus-visible:ring-highlight",
+        className: "cursor-pointer hover:border-border-muted",
       },
     ];
   }, [generatorPreviewTimetable]);
@@ -2387,23 +2387,23 @@ export function FFCSGeneratorSubpage({
                             const tileClass = {
                               indigo: "bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink",
                               violet: "bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink",
-                              cyan: "bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border-cyan-500/20",
+                              cyan: "bg-secondary dark:bg-secondary text-text-primary dark:text-text-primary border-border-muted",
                               amber: "bg-warning-surface text-warning-foreground border-border-ink",
-                              pink: "bg-pink-500/10 dark:bg-pink-500/20 text-pink-600 dark:text-pink-400 border-pink-500/20",
+                              pink: "bg-secondary dark:bg-secondary text-text-primary dark:text-text-primary border-border-muted",
                             }[tone];
                             const activeClass = {
                               indigo: "bg-secondary text-secondary-foreground",
                               violet: "bg-secondary text-secondary-foreground",
-                              cyan: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
+                              cyan: "bg-secondary text-text-primary dark:text-text-primary",
                               amber: "bg-warning-surface text-warning-foreground",
-                              pink: "bg-pink-500/10 text-pink-700 dark:text-pink-300",
+                              pink: "bg-secondary text-text-primary dark:text-text-primary",
                             }[tone];
                             const activeTickClass = {
                               indigo: "bg-primary",
                               violet: "bg-primary",
-                              cyan: "bg-cyan-500",
+                              cyan: "bg-teal",
                               amber: "bg-ochre",
-                              pink: "bg-pink-500",
+                              pink: "bg-coral",
                             }[tone];
                             return (
                               <button
@@ -3464,7 +3464,7 @@ export function FFCSGeneratorSubpage({
                       </div>
                     ) : (
                       <div className="space-y-5">
-                        <label className="flex items-start gap-3 cursor-pointer group bg-surface-secondary/20 p-4 rounded-xl border border-transparent hover:border-pink-500/30 transition-all">
+                        <label className="flex items-start gap-3 cursor-pointer group bg-surface-secondary/20 p-4 rounded-xl border border-transparent hover:border-border-muted transition-all">
                           <div className="relative flex items-center mt-0.5">
                             <input
                               type="checkbox"
@@ -3472,7 +3472,7 @@ export function FFCSGeneratorSubpage({
                               onChange={(e) => setGeneratorSyncFriendsClasses(e.target.checked)}
                               className="peer sr-only"
                             />
-                            <div className="w-10 h-6 bg-surface-secondary rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-ink after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pink-500"></div>
+                            <div className="w-10 h-6 bg-surface-secondary rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-ink after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-coral"></div>
                           </div>
                           <div className="flex flex-col">
                             <span className="text-sm font-bold text-text-heading">Auto-Sync Shared Classes</span>
@@ -3496,11 +3496,11 @@ export function FFCSGeneratorSubpage({
                               return (
                                 <label
                                   key={f.id}
-                                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${isChecked ? "bg-pink-500/10 border-pink-500/30" : "bg-surface-secondary/10 border-border-strong hover:bg-surface-secondary/30"}`}
+                                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${isChecked ? "bg-secondary border-border-muted" : "bg-surface-secondary/10 border-border-strong hover:bg-surface-secondary/30"}`}
                                 >
                                   <input
                                     type="checkbox"
-                                    className="w-4 h-4 rounded border-border-strong text-pink-500 focus:ring-pink-500/30 bg-surface"
+                                    className="w-4 h-4 rounded border-border-strong text-text-primary focus:ring-highlight bg-surface"
                                     checked={isChecked}
                                     onChange={(e) => {
                                       if (e.target.checked)
@@ -3510,7 +3510,7 @@ export function FFCSGeneratorSubpage({
                                     }}
                                   />
                                   <span
-                                    className={`text-sm ${isChecked ? "font-bold text-pink-500" : "text-text-heading"}`}
+                                    className={`text-sm ${isChecked ? "font-bold text-text-primary" : "text-text-heading"}`}
                                   >
                                     {f.name}
                                   </span>

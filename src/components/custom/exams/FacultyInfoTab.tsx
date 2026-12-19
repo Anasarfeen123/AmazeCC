@@ -29,16 +29,7 @@ import {
   ToneBadge,
   useSubpageStack,
 } from "../shared/primitives";
-import {
-  CHIP,
-  LIST_ROW,
-  LIST_SHELL,
-  SEARCH_FIELD,
-  TILE_CARD,
-  TONE_ICON_TILE,
-  
-  ICON_WELL,
-} from "@/lib/uiTokens";
+import { CHIP, LIST_ROW, LIST_SHELL, SEARCH_FIELD, TILE_CARD, TONE_ICON_TILE, ICON_WELL } from "@/lib/uiTokens";
 import FacultyScheduleModal from "./FFCS/components/modals/FacultyScheduleModal";
 import { VitfacReviewPill, FacultyAvatar } from "./FFCS/components/FacultyReviewSheet";
 import FacultyReviewSheetHost from "./FFCS/components/FacultyReviewSheetHost";
@@ -664,7 +655,7 @@ export default function FacultyInfoTab({
               <button
                 type="button"
                 onClick={() => handleSelectSchool(selectedSchool)}
-                className="shrink-0 rounded-xl bg-red-600 px-3 py-1 min-h-11 text-xs font-bold text-white hover:bg-red-700 active:bg-red-800 transition-colors cursor-pointer"
+                className="shrink-0 rounded-[10px] px-3 min-h-11 text-xs border-2 border-border-ink bg-coral font-mono font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm brutal-press cursor-pointer"
               >
                 Retry
               </button>

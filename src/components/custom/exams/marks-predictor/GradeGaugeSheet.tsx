@@ -6,7 +6,7 @@ import BottomSheet from "../../shared/BottomSheet";
 import { gradeAt, isRelativeGrading, type ClassStats, type GradedBoundary } from "@/lib/gradeBoundaries";
 import type { CoursePredictionResult } from "@/lib/marksPredictor";
 import { toneForGrade } from "@/lib/gradeHistory";
-import { TONE_TEXT } from "@/lib/uiTokens";
+import { PRIMARY_BUTTON, TONE_TEXT } from "@/lib/uiTokens";
 import type { EnrolledCourseItem } from "./useCoursePredictionScope";
 
 /**
@@ -35,17 +35,18 @@ const BAND = 18;
 const ARC = `M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`;
 
 /**
- * Band colour and the letter colour that reads on it: light bands (amber,
- * cyan, soft red) take near-black ink, saturated dark ones take white.
+ * Band colour (brand palette) and the letter colour that reads on it: every
+ * light band takes obsidian ink; the dark teal band takes cream. The letter
+ * on each band carries the grade, so colour is never the only cue.
  */
 const GRADE_STYLE: Record<string, { band: string; letter: string }> = {
-  S: { band: "stroke-amber-500", letter: "fill-zinc-900" },
-  A: { band: "stroke-emerald-500", letter: "fill-white" },
-  B: { band: "stroke-blue-500", letter: "fill-white" },
-  C: { band: "stroke-cyan-500", letter: "fill-zinc-900" },
-  D: { band: "stroke-violet-500", letter: "fill-white" },
-  E: { band: "stroke-red-500", letter: "fill-white" },
-  F: { band: "stroke-red-400", letter: "fill-zinc-900" },
+  S: { band: "stroke-ochre", letter: "fill-obsidian" },
+  A: { band: "stroke-mint", letter: "fill-obsidian" },
+  B: { band: "stroke-sage", letter: "fill-obsidian" },
+  C: { band: "stroke-teal", letter: "fill-cream" },
+  D: { band: "stroke-orange", letter: "fill-obsidian" },
+  E: { band: "stroke-coral", letter: "fill-obsidian" },
+  F: { band: "stroke-coral", letter: "fill-obsidian" },
 };
 
 /** One contiguous grade band on the 0-100 scale. */
@@ -107,17 +108,11 @@ function MeterGauge({
       }
       className="w-full max-w-[420px] mx-auto block"
     >
-      <path
-        d={ARC}
-        pathLength={100}
-        fill="none"
-        strokeWidth={BAND}
-        className="stroke-surface-tertiary dark:stroke-zinc-800"
-      />
+      <path d={ARC} pathLength={100} fill="none" strokeWidth={BAND} className="stroke-surface-tertiary" />
 
       {segments.map((segment) => {
         const width = segment.to - segment.from;
-        const style = GRADE_STYLE[segment.grade] ?? { band: "stroke-zinc-400", letter: "fill-white" };
+        const style = GRADE_STYLE[segment.grade] ?? { band: "stroke-border-muted", letter: "fill-obsidian" };
         const active = selectedGrade === segment.grade;
         const dimmed = selectedGrade !== null && !active;
         const mid = polar((segment.from + segment.to) / 2, R);
@@ -170,26 +165,36 @@ function MeterGauge({
             dominantBaseline="central"
             fontSize={6.5}
             fontWeight={700}
-            className="fill-text-muted dark:fill-zinc-400"
+            className="fill-text-muted"
           >
             {segment.from}
           </text>
         ),
       )}
 
-      {/* The class mean: a thick white radial tick, readable over any band. */}
+      {/* The class mean: a cream tick with an ink outline, readable over any band. */}
       {meanInner && meanOuter ? (
-        <line
-          data-gauge-mean
-          x1={meanInner.x}
-          y1={meanInner.y}
-          x2={meanOuter.x}
-          y2={meanOuter.y}
-          strokeWidth={4}
-          strokeLinecap="round"
-          className="stroke-white"
-          style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.6))" }}
-        />
+        <>
+          <line
+            x1={meanInner.x}
+            y1={meanInner.y}
+            x2={meanOuter.x}
+            y2={meanOuter.y}
+            strokeWidth={6}
+            strokeLinecap="round"
+            className="stroke-obsidian"
+          />
+          <line
+            data-gauge-mean
+            x1={meanInner.x}
+            y1={meanInner.y}
+            x2={meanOuter.x}
+            y2={meanOuter.y}
+            strokeWidth={3}
+            strokeLinecap="round"
+            className="stroke-cream"
+          />
+        </>
       ) : null}
 
       {hasMark ? (
@@ -201,24 +206,18 @@ function MeterGauge({
           y2={needleTip.y}
           strokeWidth={3}
           strokeLinecap="round"
-          className="stroke-zinc-900 dark:stroke-white"
+          className="stroke-text-primary"
         />
       ) : null}
 
-      <circle
-        cx={CX}
-        cy={CY}
-        r={HUB_R}
-        strokeWidth={1}
-        className="fill-white dark:fill-zinc-900 stroke-zinc-200 dark:stroke-zinc-700"
-      />
+      <circle cx={CX} cy={CY} r={HUB_R} strokeWidth={1} className="fill-surface stroke-border-ink" />
       <text
         x={CX}
         y={CY - 4}
         textAnchor="middle"
         fontSize={16}
         fontWeight={900}
-        className="fill-zinc-900 dark:fill-white font-outfit"
+        className="fill-text-heading font-display"
       >
         {hasMark ? `${mark.toFixed(1)}%` : "–"}
       </text>
@@ -270,7 +269,7 @@ export default function GradeGaugeSheet({
       title={course.courseTitle}
       subtitle={course.courseCode}
       icon={<Gauge className="w-4 h-4" />}
-      accent="bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
+      accent="bg-secondary border-border-ink text-secondary-foreground"
     >
       {/* A tap anywhere in the sheet clears a band highlight; the bands
           themselves stop propagation. */}
@@ -293,7 +292,7 @@ export default function GradeGaugeSheet({
               </span>
             </p>
           ) : (
-            <p className="text-xs font-medium text-text-muted dark:text-zinc-500">Tap a band for its grade range</p>
+            <p className="font-mono text-xs text-text-muted">Tap a band for its grade range</p>
           )}
         </div>
 
@@ -309,7 +308,7 @@ export default function GradeGaugeSheet({
           </div>
         ) : (
           <div className="flex items-center gap-1.5 text-xs font-bold text-text-secondary dark:text-text-muted">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             Absolute grading
           </div>
         )}
@@ -317,13 +316,13 @@ export default function GradeGaugeSheet({
         <button
           type="button"
           onClick={onOpenDetails}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground font-bold px-5 py-3 text-sm shadow-xs transition-all cursor-pointer"
+          className={`w-full justify-center cursor-pointer ${PRIMARY_BUTTON}`}
         >
           Open full details
           <ChevronRight className="w-4 h-4" />
         </button>
 
-        <p className="text-xs font-medium leading-relaxed text-center text-text-muted dark:text-zinc-500 text-pretty">
+        <p className="text-xs font-medium leading-relaxed text-center text-text-muted text-pretty">
           Bands follow VIT v5.0 curve rules from this page&apos;s engine. A prediction, not an official result.
         </p>
       </div>

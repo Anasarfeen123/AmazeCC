@@ -224,14 +224,14 @@ export default function MyTrips({
                                     <IconButton
                                       title="Accept request"
                                       onClick={() => handleMatchAction(req.match_id, "accept")}
-                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-emerald-500/10`}
+                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-success-surface`}
                                     >
                                       <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                                     </IconButton>
                                     <IconButton
                                       title="Reject request"
                                       onClick={() => handleMatchAction(req.match_id, "reject")}
-                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-red-500/10`}
+                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-danger-surface`}
                                     >
                                       <X className="h-4 w-4 text-red-600 dark:text-red-400" />
                                     </IconButton>

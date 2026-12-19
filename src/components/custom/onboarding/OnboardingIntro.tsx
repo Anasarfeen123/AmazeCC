@@ -394,7 +394,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                   </div>
                 </div>
 
-                <p className="text-xs leading-relaxed text-zinc-500">
+                <p className="text-xs leading-relaxed text-text-muted">
                   Stored here: your VTOP user ID and password, cached in this browser. Sign-in runs through the server
                   selected above.
                 </p>

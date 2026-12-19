@@ -64,7 +64,7 @@ export default function SelectedCoursesList({
               type="button"
               onClick={() => onFacultyClick(course)}
               title={facultyInfo?.title ?? course.faculty}
-              className="relative hit-expand flex items-center gap-1.5 text-sm text-text-heading/80 hover:text-blue-500 active:text-blue-600 transition-colors cursor-pointer max-w-full min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              className="relative hit-expand flex items-center gap-1.5 text-sm text-text-heading/80 hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer max-w-full min-w-0 rounded"
             >
               <span className="truncate">{course.faculty}</span>
               {facultyInfo && (

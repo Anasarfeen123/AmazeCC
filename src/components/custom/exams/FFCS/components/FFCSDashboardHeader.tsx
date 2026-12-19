@@ -37,7 +37,7 @@ import {
   type InsightSlide,
 } from "../../../shared/primitives";
 import Switch from "../../../shared/primitives/Switch";
-import {  ICON_WELL, } from "@/lib/uiTokens";
+import { ICON_WELL } from "@/lib/uiTokens";
 import type { AddedCourse, ParsedCourse, TimetableState, Friend, FriendGroup } from "@/lib/ffcsTypes";
 import { periodsForSlot, findPeriodClash, splitSlots } from "@/lib/slots";
 import { freeHalfDays } from "@/lib/timetableMetrics";
@@ -730,7 +730,7 @@ export default function FFCSDashboardHeader({
               type="button"
               onClick={() => setIsClashDetailsOpen(true)}
               aria-label={`Clash Status: ${clashCount === 0 ? "Conflict-free, 0 clashes" : `${clashCount} ${clashCount === 1 ? "clash" : "clashes"}`}. View clashing courses.`}
-              className={`min-w-0 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 ${clashCount > 0 ? "focus-visible:ring-red-500" : "focus-visible:ring-emerald-500"}`}
+              className="min-w-0 text-left rounded-[14px] focus-visible:outline-offset-2"
             >
               {statTile}
             </button>
@@ -1224,7 +1224,7 @@ export default function FFCSDashboardHeader({
                       type="button"
                       onClick={() => setShowAllCourseActions((current) => !current)}
                       aria-expanded={showAllCourseActions}
-                      className="shrink-0 px-1.5 py-0.5 text-[12px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline rounded-md"
+                      className="shrink-0 px-1.5 py-0.5 text-xs font-bold text-primary underline-offset-4 hover:underline rounded-[6px]"
                     >
                       {showAllCourseActions ? "Show less" : `Show all ${COURSE_MENU_ACTIONS.length}`}
                     </button>

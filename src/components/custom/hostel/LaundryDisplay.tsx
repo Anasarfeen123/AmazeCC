@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { RefreshCcw, Sparkles, Info, Clock, CheckCircle2, Search, CalendarDays } from "lucide-react";
 import { WORKER_BASE } from "@/lib/workerBase";
-import {  FOCUS_RING,    } from "@/lib/uiTokens";
+import { FOCUS_RING } from "@/lib/uiTokens";
 
 /**
  * Laundry slots, served by the AmazeCC worker instead of unmessify's GitHub
@@ -420,9 +420,7 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
                         {isSelectedUserSlot ? (
                           <span className="font-bold text-primary uppercase">Your Laundry Slot</span>
                         ) : selectedDay === today ? (
-                          <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase">
-                            Active Today
-                          </span>
+                          <span className="font-bold text-success-foreground uppercase">Active Today</span>
                         ) : (
                           <span className="font-semibold text-text-muted uppercase">Other Room Slot</span>
                         )}

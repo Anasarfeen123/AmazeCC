@@ -44,7 +44,7 @@ import { useOverlayBack } from "@/lib/overlayStack";
 import { loadShareInput, ShareInputError } from "@/lib/ffcsShareInput";
 import BottomSheet from "../../shared/BottomSheet";
 import { EmptyPanel, ListRowText, ListShell, PageShell } from "../../shared/primitives";
-import {  ICON_WELL, LIST_ROW, SPINNER_ICON } from "@/lib/uiTokens";
+import { ICON_WELL, LIST_ROW, SPINNER_ICON } from "@/lib/uiTokens";
 import {
   FriendTimetableViewModal,
   type SelectedFriendTimetableData,
@@ -385,7 +385,7 @@ export default function FFCSFriendsSubpage({
             <ListShell>
               {friends.map((f) => (
                 <div key={f.id} className="w-full flex items-center gap-3 py-3 px-4">
-                  <div className="w-9 h-9 rounded-full bg-pink-500/20 flex items-center justify-center text-pink-500 font-bold shrink-0 tabular-nums">
+                  <div className="w-9 h-9 rounded-full border-2 border-border-ink bg-secondary flex items-center justify-center text-secondary-foreground font-bold shrink-0 tabular-nums">
                     {f.name.charAt(0).toUpperCase()}
                   </div>
                   <ListRowText
@@ -536,7 +536,7 @@ export default function FFCSFriendsSubpage({
           contentClassName="flex flex-col gap-4"
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-pink-500/20 flex items-center justify-center text-pink-500">
+            <div className="w-10 h-10 rounded-full border-2 border-border-ink bg-secondary flex items-center justify-center text-secondary-foreground">
               <Users className="w-5 h-5" />
             </div>
             <h2 className="text-balance text-xl font-bold text-text-heading">Name Your Friend</h2>

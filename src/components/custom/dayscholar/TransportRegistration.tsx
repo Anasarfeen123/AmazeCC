@@ -169,7 +169,7 @@ export default function TransportRegistration({ data, loading, buses }: Transpor
               href="https://vtopcc.vit.ac.in/vtop/transport/transportRegistration"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-black text-white transition-colors hover:bg-indigo-700"
+              className="inline-flex w-full items-center justify-center gap-2 min-h-11 rounded-[10px] px-4 text-sm border-2 border-border-ink bg-primary font-mono font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press"
             >
               Open VTOP transport <ExternalLink className="h-3.5 w-3.5" />
             </a>

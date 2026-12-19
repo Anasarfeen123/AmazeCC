@@ -6,7 +6,7 @@ import { solveTargetFAT, TargetFATSolverResult, CoursePredictionResult, estimate
 import { fatNeededForEachGrade } from "@/lib/gradeInsights";
 import { isAssessmentPublished, isFinalExamAssessment, onlyFatRemains } from "./useCoursePredictionScope";
 import { ChipTabs, ToneBadge } from "../../shared/primitives";
-import { FIELD_INPUT, TILE_CARD, TONE_ICON_TILE, } from "@/lib/uiTokens";
+import { FIELD_INPUT, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
 
 interface TargetGradeSolverProps {
   prediction: CoursePredictionResult;
@@ -204,9 +204,9 @@ export default function TargetGradeSolver({
           editable: the prediction counts it as zero and only ever *asks*
           about it, so the tile states the freeze and the solve below does
           the talking. */}
-      <div className="w-full flex items-center gap-3 py-3 px-3.5 rounded-2xl border border-dashed border-border-ink bg-warning-surface text-left">
+      <div className="w-full flex items-center gap-3 py-3 px-3.5 rounded-[14px] border border-dashed border-border-ink bg-warning-surface text-left">
         <span
-          className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.amber}`}
+          className={`h-10 w-10 shrink-0 rounded-[14px] border flex items-center justify-center ${TONE_ICON_TILE.amber}`}
         >
           <Flame className="h-5 w-5" />
         </span>
@@ -227,7 +227,7 @@ export default function TargetGradeSolver({
           carries a mark. The gate's copy does the teaching too — people
           stall here without knowing the blanks are theirs to fill. */}
       {!gateOpen ? (
-        <div className="rounded-2xl border border-dashed border-border-ink bg-warning-surface px-3.5 py-3">
+        <div className="rounded-[14px] border border-dashed border-border-ink bg-warning-surface px-3.5 py-3">
           <p className="text-xs leading-relaxed text-text-muted font-medium">
             <strong className="font-bold text-text-primary">Assign a mark to every other assessment first.</strong>{" "}
             {otherFatMissing ? (
@@ -251,7 +251,7 @@ export default function TargetGradeSolver({
             <div className="min-w-0">
               <p className="font-label text-xs font-bold text-text-muted">Required in {fatExamName}</p>
               <p className="mt-1 flex items-baseline gap-2 flex-wrap min-w-0">
-                <span className="text-2xl font-bold text-text-heading font-outfit tracking-tight">
+                <span className="text-2xl font-bold text-text-heading font-display tracking-tight">
                   {solverResult.isAlreadyAchieved ? "0" : solverResult.requiredFATRawScore.toFixed(1)}
                 </span>
                 <span className="text-xs font-bold text-text-muted">/ {solverResult.fatMaxMark}</span>
@@ -279,7 +279,7 @@ export default function TargetGradeSolver({
                     type="button"
                     onClick={() => handleSelectPreset(need.target)}
                     aria-label={`${need.grade}: ${need.raw === null ? "out of reach" : `${need.raw} of ${fatMax}`}`}
-                    className="cursor-pointer min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 active:scale-95 transition-transform"
+                    className="cursor-pointer min-h-11 min-w-11 inline-flex items-center justify-center rounded-[10px] brutal-press transition-transform"
                   >
                     <ToneBadge tone={need.raw === null ? "zinc" : need.secured ? "emerald" : "indigo"}>
                       {need.grade} · {need.raw === null ? "✕" : `${need.raw}/${fatMax}`}
@@ -292,7 +292,7 @@ export default function TargetGradeSolver({
           {!solverResult.meetsVITMinimumCutoff && (
             <div className={`${TILE_CARD} flex items-center gap-3`}>
               <span
-                className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.amber}`}
+                className={`h-10 w-10 shrink-0 rounded-[14px] border flex items-center justify-center ${TONE_ICON_TILE.amber}`}
               >
                 <AlertTriangle className="h-4.5 w-4.5" />
               </span>

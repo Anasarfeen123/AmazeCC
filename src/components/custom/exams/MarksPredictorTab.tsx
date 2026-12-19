@@ -641,7 +641,7 @@ export default function MarksPredictorTab({
 
             {/* The page's explanations, kept at the bottom so the first screen
                 is just the pair and the subjects. */}
-            <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-zinc-400 dark:text-zinc-500">
+            <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-text-muted">
               {semesterNote ? <p>{semesterNote}</p> : null}
               <p>Sorted by where you have the most room to improve. Tap a subject to simulate it.</p>
               <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>

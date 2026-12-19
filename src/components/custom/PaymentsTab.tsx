@@ -61,7 +61,18 @@ function applyFinanceAll(res: any) {
     wallet: wallet as PaymentWalletData | null,
   };
 }
-import { Wallet, Receipt, RefreshCcw, XCircle, Building, ExternalLink, FileText, ChevronRight, Check, Copy } from "lucide-react";
+import {
+  Wallet,
+  Receipt,
+  RefreshCcw,
+  XCircle,
+  Building,
+  ExternalLink,
+  FileText,
+  ChevronRight,
+  Check,
+  Copy,
+} from "lucide-react";
 import { Skeleton } from "@amazecontinuityprojects/amazeui";
 import BottomSheet from "./shared/BottomSheet";
 import { useCarouselAutoplayPolicy } from "./tasks/useCarouselAutoplayPolicy";
@@ -716,7 +727,7 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
               href="https://vtop.vit.ac.in"
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white transition-colors hover:bg-red-700 ${FOCUS_RING}`}
+              className={`inline-flex w-full items-center justify-center gap-2 min-h-11 rounded-[10px] px-4 text-sm border-2 border-border-ink bg-primary font-mono font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press ${FOCUS_RING}`}
             >
               Open VTOP payments <ExternalLink className="w-3.5 h-3.5" />
             </a>

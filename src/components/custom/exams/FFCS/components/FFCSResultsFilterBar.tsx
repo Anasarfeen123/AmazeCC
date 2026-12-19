@@ -37,7 +37,8 @@ const SESSION_OPTIONS: readonly { value: TheorySession | "all"; label: string; t
 
 // Local (not a DS token): the /50 ring belongs to this bar's chips and text
 // actions, and no canonical FILTER_CHIP token exists. Written once here.
-const CHIP_FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50";
+// The global :focus-visible rule draws the ochre outline; never remove it.
+const CHIP_FOCUS_RING = "focus-visible:outline-offset-2";
 
 export default function FFCSResultsFilterBar({
   filters,

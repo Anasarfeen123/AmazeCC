@@ -70,7 +70,7 @@ function ExamQuestionBase({ question, index }: { question: QBankQuestion; index:
       </div>
 
       {/* Question Text */}
-      <div className="text-gray-800  dark:text-gray-200 text-base leading-relaxed mb-6 overflow-x-auto">
+      <div className="text-text-primary text-base leading-relaxed mb-6 overflow-x-auto">
         <MathText value={question.question_text || ""} />
       </div>
 
@@ -110,7 +110,7 @@ function ExamQuestionBase({ question, index }: { question: QBankQuestion; index:
                 <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-surface-secondary text-sm font-semibold text-text-primary mr-3">
                   {key}
                 </div>
-                <div className="flex-grow text-sm text-gray-700  dark:text-gray-300 overflow-x-auto">
+                <div className="flex-grow text-sm text-text-primary overflow-x-auto">
                   <MathText value={(value as string) || ""} />
                 </div>
                 {selectedOption && key === question.correct_answer && (
@@ -134,11 +134,9 @@ function ExamQuestionBase({ question, index }: { question: QBankQuestion; index:
               Show Answer / Hints
             </button>
           ) : (
-            <div className="p-4 bg-green-50  dark:bg-green-900/20 border border-green-200  dark:border-green-800/50 rounded-lg">
-              <h4 className="text-xs font-bold text-green-700  dark:text-green-400 uppercase tracking-wider mb-2">
-                Answer:
-              </h4>
-              <div className="text-sm text-gray-800  dark:text-white font-medium">
+            <div className="p-4 bg-success-surface border-2 border-border-ink rounded-[10px]">
+              <h4 className="font-label text-xs font-bold text-success-foreground mb-2">Answer:</h4>
+              <div className="text-sm text-text-primary font-medium">
                 <MathText value={question.correct_answer} />
               </div>
             </div>

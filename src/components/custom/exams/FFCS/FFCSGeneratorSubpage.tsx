@@ -79,7 +79,7 @@ import FacultyPriorityModal from "./components/modals/FacultyPriorityModal";
 import { loadVitfacRankingData } from "@/lib/vitfacService";
 import type { FacultyRatingLookup } from "@/lib/ffcsFacultyRanking";
 import { DAYS_OF_WEEK, type DayId } from "@/lib/slots";
-import {  ICON_WELL,  TEXT_BLOCK } from "@/lib/uiTokens";
+import { ICON_WELL, TEXT_BLOCK } from "@/lib/uiTokens";
 
 const posthogConfigured = Boolean(
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -3133,7 +3133,7 @@ export function FFCSGeneratorSubpage({
                                 type="button"
                                 onClick={() => setShowAllRankingFactors((current) => !current)}
                                 aria-expanded={showAllRankingFactors}
-                                className="mt-1.5 px-1.5 py-0.5 text-[12px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline rounded-md"
+                                className="mt-1.5 px-1.5 py-0.5 text-xs font-bold text-primary underline-offset-4 hover:underline rounded-[6px]"
                               >
                                 {showAllRankingFactors ? "Show fewer" : `Show all ${rankingFactorOrder.length} factors`}
                               </button>
@@ -3451,7 +3451,7 @@ export function FFCSGeneratorSubpage({
                       <SectionHeader icon={Users} title="Social matching" count={friends.length} className="mb-4" />
                     ) : (
                       <h3 className="text-balance font-semibold text-lg mb-4 text-text-heading flex items-center gap-2">
-                        <span className="bg-pink-500/10 text-pink-500 w-7 h-7 rounded-full flex items-center justify-center text-sm tabular-nums">
+                        <span className="border-2 border-border-ink bg-secondary text-secondary-foreground w-7 h-7 rounded-full flex items-center justify-center text-sm tabular-nums">
                           3
                         </span>
                         Social Preferences

@@ -88,7 +88,7 @@ describe("TargetCourseLockCard grade rule", () => {
 
     const chip = screen.getByText("Retake · F");
     expect(chip.getAttribute("title")).toBe("Your recorded grade is F");
-    expect(chip.className).toContain("text-blue-500");
+    expect(chip.className).toContain("text-secondary-foreground");
     // Allowed to select: the checkbox stays live.
     expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(false);
   });
@@ -104,7 +104,7 @@ describe("TargetCourseLockCard grade rule", () => {
       />,
     );
 
-    expect(screen.getByText("Grade improvement").className).toContain("border-amber-500/30");
+    expect(screen.getByText("Grade improvement").className).toContain("bg-warning-surface");
     expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(false);
   });
 
@@ -121,7 +121,7 @@ describe("TargetCourseLockCard grade rule", () => {
     );
 
     const chip = screen.getByText("Completed · S");
-    expect(chip.className).toContain("text-red-500");
+    expect(chip.className).toContain("text-danger-foreground");
     const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
     expect(checkbox.disabled).toBe(true);
     // A click on a disabled checkbox fires nothing — no selection may leak.

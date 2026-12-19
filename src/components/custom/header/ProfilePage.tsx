@@ -48,18 +48,7 @@ import {
 } from "../shared/primitives";
 // `TILE` was already dead here; `TILE_INTERACTIVE` went with the settings tile
 // grid. `LIST_ROW` is the row shell the course overview uses for the same shape.
-import {
-  FIELD_INPUT,
-  
-  
-  
-  LIST_ROW,
-  
-  
-  TEXT_BLOCK,
-  TILE_CARD,
-  TONE_ICON_TILE,
-} from "@/lib/uiTokens";
+import { FIELD_INPUT, LIST_ROW, TEXT_BLOCK, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { parentOf } from "@/lib/settingsNav";
@@ -2081,7 +2070,7 @@ export default function ProfilePage({
           })}
         </div>
         {pinNotice && (
-          <p role="status" className="text-xs font-bold text-zinc-600 dark:text-zinc-300">
+          <p role="status" className="font-mono text-xs font-bold text-text-secondary">
             {pinNotice}
           </p>
         )}
@@ -2464,20 +2453,20 @@ export default function ProfilePage({
           title="Forget logins and sign out?"
           subtitle="You will need to sign in again to sync."
           icon={<KeyRound className="w-5 h-5" />}
-          accent="bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-300"
+          accent="bg-warning-surface border-border-ink text-warning-foreground"
           closeLabel="Cancel"
         >
           <div className="space-y-4 pb-2">
-            <div className="space-y-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Removed</p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-700 dark:text-zinc-200">
+            <div className="space-y-2 rounded-[10px] border-2 border-border-ink p-4">
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">Removed</p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-text-primary">
                 <li>Saved VTOP, Moodle, library and VITOL logins on this device</li>
                 <li>The active VTOP and EventHub sessions</li>
               </ul>
             </div>
-            <div className="space-y-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Kept</p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-700 dark:text-zinc-200">
+            <div className="space-y-2 rounded-[10px] border-2 border-border-ink p-4">
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">Kept</p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-text-primary">
                 <li>Tasks, FFCS plans and friends</li>
                 <li>Settings, theme and the cached timetable</li>
               </ul>
@@ -2486,14 +2475,14 @@ export default function ProfilePage({
               <button
                 type="button"
                 onClick={() => setForgetConfirmOpen(false)}
-                className="rounded-xl border border-zinc-200 dark:border-zinc-700 px-4 py-2.5 text-sm font-bold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                className="min-h-11 cursor-pointer rounded-[10px] px-4 text-sm border-2 border-border-ink bg-surface font-mono font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirmForgetCredentials}
-                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white hover:bg-red-700 cursor-pointer"
+                className="min-h-11 cursor-pointer rounded-[10px] px-4 text-sm border-2 border-border-ink bg-coral font-mono font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm brutal-press"
               >
                 Forget logins and sign out
               </button>

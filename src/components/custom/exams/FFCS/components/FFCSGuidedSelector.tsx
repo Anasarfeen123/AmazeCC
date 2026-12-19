@@ -4258,7 +4258,7 @@ export default function FFCSGuidedSelector({
             <button
               type="button"
               onClick={() => setGuidedPhase("auto_half_days")}
-              className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 sm:px-4 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-primary font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
+              className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 sm:px-4 rounded-[10px] bg-surface hover:bg-surface-secondary border-2 border-border-ink text-primary font-bold text-xs shadow-brutal-sm brutal-press cursor-pointer font-mono uppercase tracking-[0.06em] flex items-center justify-center gap-1.5 shrink-0"
               title="Adjust Generation Settings"
             >
               <Sliders className="w-4 h-4 shrink-0" />
@@ -4269,7 +4269,7 @@ export default function FFCSGuidedSelector({
               <button
                 type="button"
                 onClick={() => setGuidedPhase("auto_timetable_view")}
-                className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
+                className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-[10px] bg-surface hover:bg-surface-secondary border-2 border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-brutal-sm brutal-press cursor-pointer font-mono uppercase tracking-[0.06em] flex items-center justify-center gap-1.5 shrink-0"
                 title="Switch to Timetable Grid View"
               >
                 <LayoutGrid className="w-4 h-4 text-primary shrink-0" />
@@ -4279,7 +4279,7 @@ export default function FFCSGuidedSelector({
               <button
                 type="button"
                 onClick={() => setGuidedPhase("auto_results")}
-                className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
+                className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-[10px] bg-surface hover:bg-surface-secondary border-2 border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-brutal-sm brutal-press cursor-pointer font-mono uppercase tracking-[0.06em] flex items-center justify-center gap-1.5 shrink-0"
                 title="Switch to Faculty List View"
               >
                 <FileSpreadsheet className="w-4 h-4 text-text-muted shrink-0" />
@@ -4290,7 +4290,7 @@ export default function FFCSGuidedSelector({
             <button
               type="button"
               onClick={() => setGuidedPhase("manual_timetable_view")}
-              className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
+              className="whitespace-nowrap py-3 sm:py-3.5 px-3.5 rounded-[10px] bg-surface hover:bg-surface-secondary border-2 border-border-ink text-text-secondary hover:text-text-heading font-bold text-xs shadow-brutal-sm brutal-press cursor-pointer font-mono uppercase tracking-[0.06em] flex items-center justify-center gap-1.5 shrink-0"
               title="Browse My Timetables"
             >
               <Calendar className="w-4 h-4 text-text-muted shrink-0" />
@@ -4440,7 +4440,7 @@ export default function FFCSGuidedSelector({
             <button
               type="button"
               onClick={handleAddAnother}
-              className="whitespace-nowrap py-3 sm:py-3.5 px-4 rounded-2xl bg-surface hover:bg-surface-secondary border border-border-ink text-primary font-bold text-xs shadow-lg transition-all cursor-pointer font-outfit flex items-center justify-center gap-1.5 shrink-0"
+              className="whitespace-nowrap py-3 sm:py-3.5 px-4 rounded-[10px] bg-surface hover:bg-surface-secondary border-2 border-border-ink text-primary font-bold text-xs shadow-brutal-sm brutal-press cursor-pointer font-mono uppercase tracking-[0.06em] flex items-center justify-center gap-1.5 shrink-0"
               title={
                 isReplacingSlot ? "Replace slot and pick another course" : "Add to timetable and pick another course"
               }

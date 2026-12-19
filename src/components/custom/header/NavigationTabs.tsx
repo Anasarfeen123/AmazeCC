@@ -1153,13 +1153,13 @@ function NavigationTabs({
         />
 
         {showDoubleTapHint && (
-          <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[360px] z-30 flex items-start gap-2 rounded-2xl border border-zinc-200 bg-white/95 px-3 py-2 text-sm font-medium text-zinc-600 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950/95 dark:text-zinc-300">
+          <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[360px] z-30 flex items-start gap-2 rounded-[14px] border-2 border-border-ink bg-surface px-3 py-2 text-sm font-medium text-text-secondary shadow-brutal-sm">
             <span className="flex-1">Tip: tap the active tab again to go to its home.</span>
             <button
               type="button"
               onClick={dismissDoubleTapHint}
               aria-label="Dismiss navigation tip"
-              className="shrink-0 rounded-md p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+              className="relative hit-expand shrink-0 rounded-[6px] p-0.5 text-text-muted hover:text-text-primary cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -1172,7 +1172,7 @@ function NavigationTabs({
           <div
             role="status"
             aria-live="polite"
-            className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] left-1/2 -translate-x-1/2 z-[70] max-w-[calc(100%-2rem)] rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-bold text-white shadow-2xl dark:border-zinc-200 dark:bg-zinc-100 dark:text-zinc-900"
+            className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] left-1/2 -translate-x-1/2 z-[70] max-w-[calc(100%-2rem)] rounded-[10px] border-2 border-border-ink bg-obsidian px-4 py-2 font-mono text-sm font-bold text-cream shadow-brutal-sm dark:bg-cream dark:text-obsidian"
           >
             {pinToast}
           </div>

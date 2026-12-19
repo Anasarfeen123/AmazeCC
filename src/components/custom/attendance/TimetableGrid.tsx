@@ -259,7 +259,7 @@ export default function TimetableVtop({
           <button
             onClick={handleDownloadImage}
             disabled={isDownloading}
-            className="cursor-pointer relative hit-expand rounded-lg bg-emerald-600 p-2.5 text-white transition-colors hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50"
+            className="cursor-pointer relative hit-expand rounded-[10px] border-2 border-border-ink bg-mint p-2.5 text-obsidian shadow-brutal-sm brutal-press disabled:opacity-50"
             title="Download JPEG"
           >
             <Download className="h-4 w-4" />
@@ -267,7 +267,7 @@ export default function TimetableVtop({
           <button
             onClick={handlePrint}
             disabled={isDownloading}
-            className="cursor-pointer relative hit-expand rounded-lg bg-indigo-600 p-2.5 text-white transition-colors hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50"
+            className="cursor-pointer relative hit-expand rounded-[10px] border-2 border-border-ink bg-primary p-2.5 text-primary-foreground shadow-brutal-sm brutal-press disabled:opacity-50"
             title="Download PDF"
           >
             <Printer className="h-4 w-4" />

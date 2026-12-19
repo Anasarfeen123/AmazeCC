@@ -255,15 +255,15 @@ export const toneForGrade = (grade: string | undefined | null): string =>
  * decision is shared — the Tailwind recipe each screen paints with stays local.
  */
 export const GRADE_BAR: Record<string, string> = {
-  S: "bg-amber-500",
-  A: "bg-emerald-500",
-  B: "bg-blue-500",
-  C: "bg-cyan-500",
-  D: "bg-violet-500",
-  E: "bg-red-500",
-  F: "bg-red-600",
-  N: "bg-zinc-400",
-  P: "bg-violet-500",
+  S: "bg-ochre",
+  A: "bg-mint",
+  B: "bg-sage",
+  C: "bg-teal dark:bg-cream",
+  D: "bg-orange",
+  E: "bg-coral",
+  F: "bg-coral",
+  N: "bg-border-muted",
+  P: "bg-mint",
 };
 
 export type DistributionRow = {

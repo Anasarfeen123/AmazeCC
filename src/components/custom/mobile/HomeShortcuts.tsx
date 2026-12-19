@@ -3,6 +3,7 @@
 import { useEffect, useState, type ElementType } from "react";
 import { Check, LayoutGrid, Pencil, Plus, Search } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
+import { moduleTone } from "@/lib/uiTokens";
 
 export interface HomeShortcut {
   key: string;
@@ -16,6 +17,34 @@ const STORE = "amazecc_home_shortcuts";
 export const DEFAULT_SHORTCUTS = ["timetable", "exams", "predictor", "grades", "rooms", "od", "classmates"];
 const MAX = 8;
 
+/** Shortcut key -> module id, so each tile wears its module's colour. */
+const SHORTCUT_MODULE: Record<string, string> = {
+  timetable: "timetable",
+  exams: "academics-schedule",
+  predictor: "attendance-predictor",
+  grades: "academics-grades",
+  marks: "tools-marks-predictor",
+  rooms: "free-class",
+  od: "tool-od-hours",
+  classmates: "friend-finder",
+  faculty: "faculty-schedule",
+  calendar: "attendance-calendar",
+  biometric: "attendance",
+  mess: "hostel-mess",
+  tasks: "tasks",
+};
+const tone = (key: string) => moduleTone(SHORTCUT_MODULE[key] ?? "tools");
+
+/** Short names for the small tiles; the full name stays the accessible name. */
+const SHORT_LABEL: Record<string, string> = {
+  predictor: "Skip planner",
+  grades: "Grades",
+  biometric: "Biometric",
+  rooms: "Free rooms",
+};
+
+const TILE_ICON = "flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border-2 border-border-ink";
+
 function readChosen(all: HomeShortcut[]): string[] {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE) || "null");
@@ -28,7 +57,11 @@ function readChosen(all: HomeShortcut[]): string[] {
 }
 
 /** Pinned shortcuts share the existing saved order across layouts. */
-export default function HomeShortcuts({ all }: { all: HomeShortcut[] }) {
+/**
+ * `bar`: phones, a row of three pins and More.
+ * `panel`: wide screens, up to six pins in two columns and "All shortcuts".
+ */
+export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortcut[]; layout?: "bar" | "panel" }) {
   const [chosen, setChosen] = useState<string[]>(DEFAULT_SHORTCUTS);
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
@@ -93,39 +126,99 @@ export default function HomeShortcuts({ all }: { all: HomeShortcut[] }) {
   return (
     <>
       <nav aria-label="Shortcuts">
-        <ul className="grid grid-cols-4 xl:grid-cols-[1.3fr_1fr_.85fr_.85fr] overflow-hidden rounded-[10px] border-2 border-border-muted bg-surface">
-          {pinned.slice(0, 3).map(({ key, label, Icon, onClick }) => (
-            <li key={key} className="min-w-0 border-r border-border-muted">
+        {layout === "panel" ? (
+          <>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">Shortcuts</h3>
               <button
                 type="button"
-                onClick={onClick}
-                aria-label={label}
-                className="flex min-h-11 w-full items-center justify-center gap-0.5 rounded-[10px] px-0 text-text-secondary hover:bg-surface-secondary motion-reduce:transition-none"
+                onClick={() => {
+                  setQuery("");
+                  setEditing(true);
+                  setOpen(true);
+                }}
+                className="min-h-8 cursor-pointer rounded-[6px] px-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted hover:text-text-primary"
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span aria-hidden className="truncate text-xs font-semibold leading-tight">
-                  {key === "predictor" ? "Skip" : label}
+                Edit pins
+              </button>
+            </div>
+            <ul className="grid grid-cols-2 gap-2">
+              {pinned.slice(0, 6).map(({ key, label, Icon, onClick }) => (
+                <li key={key} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={onClick}
+                    className="flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-2 py-1.5 text-left brutal-press"
+                  >
+                    <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
+                      <Icon className="h-4 w-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 line-clamp-2 text-sm font-semibold leading-tight text-text-primary">
+                      {label}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              <li className="col-span-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setEditing(false);
+                    setOpen(true);
+                  }}
+                  aria-haspopup="dialog"
+                  aria-expanded={open}
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-border-muted font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-secondary hover:border-border-ink hover:text-text-primary"
+                >
+                  <LayoutGrid className="h-4 w-4" aria-hidden />
+                  All shortcuts
+                </button>
+              </li>
+            </ul>
+          </>
+        ) : (
+          <ul className="grid grid-cols-4 gap-2">
+            {pinned.slice(0, 3).map(({ key, label, Icon, onClick }) => (
+              <li key={key} className="min-w-0">
+                <button
+                  type="button"
+                  onClick={onClick}
+                  aria-label={label}
+                  className="flex min-h-[80px] w-full cursor-pointer flex-col items-center justify-start gap-1.5 rounded-[12px] border-2 border-border-ink bg-surface px-1 pt-2 pb-1.5 shadow-brutal-sm brutal-press"
+                >
+                  <span className={`${TILE_ICON} ${tone(key)}`}>
+                    <Icon className="h-[18px] w-[18px]" aria-hidden />
+                  </span>
+                  <span
+                    aria-hidden
+                    className="line-clamp-2 w-full break-words text-center text-xs font-semibold leading-tight text-text-primary"
+                  >
+                    {SHORT_LABEL[key] ?? label}
+                  </span>
+                </button>
+              </li>
+            ))}
+            <li className="min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setEditing(false);
+                  setOpen(true);
+                }}
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                className="flex min-h-[80px] w-full cursor-pointer flex-col items-center justify-start gap-1.5 rounded-[12px] border-2 border-dashed border-border-muted px-1 pt-2 pb-1.5 text-text-secondary hover:border-border-ink"
+              >
+                <span className={`${TILE_ICON} border-border-muted bg-surface-secondary`}>
+                  <LayoutGrid className="h-[18px] w-[18px]" aria-hidden />
                 </span>
+                <span className="text-xs font-semibold leading-tight">More</span>
               </button>
             </li>
-          ))}
-          <li className="min-w-0">
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                setEditing(false);
-                setOpen(true);
-              }}
-              aria-haspopup="dialog"
-              aria-expanded={open}
-              className="flex min-h-11 w-full items-center justify-center gap-0.5 rounded-[10px] px-0 text-text-secondary hover:bg-surface-secondary motion-reduce:transition-none"
-            >
-              <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span className="text-xs font-semibold leading-tight">More</span>
-            </button>
-          </li>
-        </ul>
+          </ul>
+        )}
       </nav>
       {open ? (
         <BottomSheet
@@ -149,7 +242,9 @@ export default function HomeShortcuts({ all }: { all: HomeShortcut[] }) {
             </label>
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-text-muted">
-                {editing ? `Choose up to ${MAX} · ${chosen.length} selected` : "Your first three pins appear on Home."}
+                {editing
+                  ? `Choose up to ${MAX} · ${chosen.length} selected`
+                  : "Pins show on Home: three on phones, six on wide screens."}
               </p>
               {editButton}
             </div>
@@ -181,7 +276,9 @@ export default function HomeShortcuts({ all }: { all: HomeShortcut[] }) {
                             disabled={editing && !on && chosen.length >= MAX}
                             className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 text-left text-sm font-semibold text-text-primary hover:bg-surface-secondary disabled:opacity-50"
                           >
-                            <Icon className="h-5 w-5 shrink-0 text-text-muted" aria-hidden />
+                            <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
+                              <Icon className="h-4 w-4" aria-hidden />
+                            </span>
                             <span className="min-w-0 flex-1">{label}</span>
                             {editing ? (
                               on ? (

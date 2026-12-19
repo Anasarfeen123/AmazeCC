@@ -217,7 +217,7 @@ export function InsightCarousel({
               SUBLINE,
               "pointer-events-none",
               fixedFooter
-                ? "h-[3.125rem] overflow-hidden leading-snug break-words"
+                ? "h-[2lh] line-clamp-2 overflow-hidden leading-snug break-words"
                 : wrapSub
                   ? "leading-snug break-words"
                   : "truncate",
@@ -226,7 +226,7 @@ export function InsightCarousel({
             {slide.sub}
           </p>
         ) : fixedFooter ? (
-          <span className="h-[3.125rem]" />
+          <span className={cn(SUBLINE, "h-[2lh] leading-snug")} />
         ) : (
           <span />
         )}

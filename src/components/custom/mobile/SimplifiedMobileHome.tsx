@@ -5,6 +5,7 @@ import { formatSemesterName } from "@/lib/formatSemesterName";
 import { lastInstructionalDay, type ExamPaper, type SemesterDay } from "@/lib/ics";
 import { CalendarExportSheet, ShareImageSheet } from "./TimetableExportSheets";
 import HomeShortcuts from "./HomeShortcuts";
+import { isMacPlatform } from "@/lib/shortcuts";
 import { courseDisplayName } from "./courseDisplayName";
 import PullToRefresh from "../shared/PullToRefresh";
 import MessToday from "./MessToday";
@@ -636,6 +637,9 @@ export default function SimplifiedMobileHome({
   }, [handleReloadRequest]);
 
   const { isOffline, triggerSync: handleSyncClick } = useSyncTrigger(handleRefresh);
+  // "⌘K" only on Apple devices; Windows and Linux press Ctrl+K.
+  const [shortcutHint, setShortcutHint] = useState("Ctrl K");
+  useEffect(() => setShortcutHint(isMacPlatform() ? "⌘K" : "Ctrl K"), []);
 
   // A nickname the student chose wins as typed; otherwise greet by first name
   // (VTOP's full-caps legal name truncated on phones).
@@ -827,13 +831,15 @@ export default function SimplifiedMobileHome({
       // Leads the carousel (unshift) so the shortage is what shows first.
       slides.unshift({
         id: "alerts",
-        title: "Courses at Risk",
+        title: "At risk",
         headline: `${criticalCount} ${criticalCount === 1 ? "course" : "courses"}`,
         // Allow the supporting line to wrap so the course name remains readable.
         subline: worstCourse ? (
+          // One run of text over the two reserved lines: the % leads, the name
+          // fills the rest and is clamped by the footer, never the card.
           <span title={worstCourse.title} aria-label={`Lowest: ${Math.floor(worstCourse.pct)}%, ${worstCourse.title}`}>
-            <span className="block">Lowest: {Math.floor(worstCourse.pct)}%</span>
-            <span className="block line-clamp-2">{courseDisplayName(worstCourse.title)}</span>
+            <span className="font-bold">Lowest {Math.floor(worstCourse.pct)}%</span> ·{" "}
+            {courseDisplayName(worstCourse.title)}
           </span>
         ) : (
           "Attend the next classes"
@@ -1688,7 +1694,7 @@ export default function SimplifiedMobileHome({
                 <button
                   onClick={onOpenCommandPalette}
                   className={`${ICON_BUTTON} md:hidden`}
-                  title="Search (Cmd+K)"
+                  title="Search"
                   aria-label="Search"
                 >
                   <Search className="w-4 h-4" />
@@ -1705,7 +1711,7 @@ export default function SimplifiedMobileHome({
                   <Search className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="flex-1 text-left">Search anything</span>
                   <kbd className="rounded-[6px] border-2 border-border-ink bg-surface-secondary px-1.5 font-mono text-xs font-bold text-text-heading">
-                    ⌘K
+                    {shortcutHint}
                   </kbd>
                 </button>
                 {!isOffline ? (
@@ -2878,7 +2884,7 @@ export default function SimplifiedMobileHome({
 
               {/* Wide screens keep the same compact shortcuts in the side panel. */}
               <div className="hidden xl:block">
-                <HomeShortcuts all={homeShortcuts} />
+                <HomeShortcuts all={homeShortcuts} layout="panel" />
               </div>
             </div>
           </section>

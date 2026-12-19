@@ -43,9 +43,9 @@ describe("Home attendance cards", () => {
     expect(within(attendanceCard).queryByText(/target|below 75/i)).toBeNull();
     expect(meter.querySelector('[data-target-tick="75"]')).toBeTruthy();
     const risk = screen.getByRole("region", { name: "Rotating insights" });
-    expect(within(risk).getByText("Courses at Risk")).toBeTruthy();
+    expect(within(risk).getByText("At risk")).toBeTruthy();
     expect(within(risk).getByText("1 course")).toBeTruthy();
-    expect(within(risk).getByText("Lowest: 41%")).toBeTruthy();
-    expect(within(risk).getByText("Fundamentals of AI & ML")).toBeTruthy();
+    expect(within(risk).getByText("Lowest 41%")).toBeTruthy();
+    expect(within(risk).getByText(/Fundamentals of AI & ML/)).toBeTruthy();
   });
 });

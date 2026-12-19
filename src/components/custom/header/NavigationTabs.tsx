@@ -15,7 +15,7 @@ import {
 } from "react";
 import BrandLogo from "../shared/BrandLogo";
 import SidebarThemeSwitch from "../theme/SidebarThemeSwitch";
-import { TOGGLE_SIDEBAR_EVENT } from "@/lib/shortcuts";
+import { TOGGLE_SIDEBAR_EVENT, isMacPlatform } from "@/lib/shortcuts";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom, unifiedAcademicsAtom, DEFAULT_SEMESTER_ID } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
@@ -463,6 +463,9 @@ function NavigationTabs({
   }, [handleReloadRequest]);
 
   const { isOffline, triggerSync: handleSyncClick } = useSyncTrigger(handleReloadClick);
+  // "⌘K" only on Apple devices; Windows and Linux press Ctrl+K.
+  const [shortcutHint, setShortcutHint] = useState("Ctrl K");
+  useEffect(() => setShortcutHint(isMacPlatform() ? "⌘K" : "Ctrl K"), []);
 
   const selectTab = useCallback(
     (tab: string) => {
@@ -1269,11 +1272,14 @@ function NavigationTabs({
                 transition={{ duration: 0.1 }}
                 className="overflow-hidden space-y-3"
               >
-                {/* Left-aligned clean Semester Summary Card */}
-                <div className="mt-3 rounded-[10px] border-2 border-border-ink bg-surface p-2.5 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="font-label font-semibold text-text-muted text-xs">Semester</div>
-                    <div role="group" aria-label="Current semester" className="flex max-w-[9rem] shrink-0">
+                {/* Semester picker full width (user: "WINTER 2026-..." was cut
+                    off in a 9rem box), then the stat tiles on other pages. */}
+                <div className="mt-3 space-y-2.5">
+                  <div className="space-y-1">
+                    <div className="px-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">
+                      Semester
+                    </div>
+                    <div role="group" aria-label="Current semester" className="flex w-full">
                       <OptionPicker
                         value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
                         onChange={(val) => {
@@ -1284,7 +1290,7 @@ function NavigationTabs({
                           label: formatSemesterName(semId),
                         }))}
                         searchable={false}
-                        className="w-full [&>button:first-child]:h-8 [&>button:first-child]:px-2 [&>button:first-child]:gap-1 [&>button:first-child]:rounded-[8px] [&>button:first-child]:bg-surface-secondary [&>button:first-child_span]:font-mono [&>button:first-child_span]:text-xs [&>button:first-child_span]:font-semibold [&>button:first-child_span]:uppercase"
+                        className="w-full [&>button:first-child]:h-10 [&>button:first-child]:w-full [&>button:first-child]:justify-between [&>button:first-child]:px-3 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border-2 [&>button:first-child]:border-border-ink [&>button:first-child]:bg-surface [&>button:first-child]:shadow-brutal-sm [&>button:first-child_span]:text-sm [&>button:first-child_span]:font-semibold"
                       />
                     </div>
                   </div>
@@ -1389,11 +1395,9 @@ function NavigationTabs({
                   aria-label="Open command palette"
                 >
                   <Command className="h-4 w-4 shrink-0 text-sidebar-foreground transition-colors group-hover:text-sidebar-foreground" />
-                  <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground">
-                    Search anything...
-                  </span>
+                  <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground">Search</span>
                   <kbd className="rounded-[6px] border-2 border-border-ink bg-surface-secondary px-1.5 py-0.5 font-mono text-xs font-semibold text-text-primary">
-                    ⌘K
+                    {shortcutHint}
                   </kbd>
                 </button>
               </m.div>

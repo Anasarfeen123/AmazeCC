@@ -32,7 +32,15 @@ describe("home shortcuts", () => {
 
   it("keeps the predictor's full accessible name while displaying a compact label", () => {
     render(<HomeShortcuts all={entries} />);
-    expect(screen.getByRole("button", { name: "Skip predictor" }).textContent).toBe("Skip");
+    expect(screen.getByRole("button", { name: "Skip predictor" }).textContent).toBe("Skip planner");
+  });
+
+  it("shows up to six pins with full names and an All shortcuts button on wide screens", () => {
+    render(<HomeShortcuts all={entries} layout="panel" />);
+    const panel = within(screen.getByRole("navigation", { name: "Shortcuts" }));
+    expect(panel.getByRole("button", { name: "Skip predictor" })).toBeTruthy();
+    fireEvent.click(panel.getByRole("button", { name: "All shortcuts" }));
+    expect(screen.getByRole("textbox", { name: "Search shortcuts" })).toBeTruthy();
   });
 
   it("persists edits, including an empty selection", () => {

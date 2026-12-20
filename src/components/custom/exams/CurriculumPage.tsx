@@ -1,4 +1,5 @@
 "use client";
+import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 
 import { totalCreditsEarned } from "@/lib/credits";
 
@@ -538,26 +539,38 @@ export default function CurriculumPage({
     [curriculum, curricCategories, curricDetails, ongoingCreditsByCategory],
   );
 
+  // Owner (2026-12-20): "Left" badges were wrong. Three causes: a failed or
+  // not-yet-graded course counted as done, this term's courses were missed
+  // when attendance had not synced yet (registration is the fallback), and
+  // codes were compared with stray spaces/case.
+  const codeKey = (code?: string) =>
+    String(code || "")
+      .toUpperCase()
+      .replace(/\s+/g, "");
   const completedCourseCodes = useMemo(() => {
     const set = new Set<string>();
     effectiveGrades.forEach((eg) => {
-      if (eg.courseCode) set.add(eg.courseCode.toUpperCase());
-      const codeMatch = (eg.basketTitle || "").match(/([A-Z]{3,4}\d{3,4})/);
-      if (codeMatch) set.add(codeMatch[1].toUpperCase());
+      const grade = String(eg.grade || "")
+        .trim()
+        .toUpperCase();
+      if (grade === "F" || grade === "N" || grade === "W" || parseFloat(eg.creditsEarned) <= 0) return;
+      if (eg.courseCode) set.add(codeKey(eg.courseCode));
+      const codeMatch = (eg.basketTitle || "").match(/([A-Z]{3,4}\d{3,4}[A-Z]?)/);
+      if (codeMatch) set.add(codeKey(codeMatch[1]));
     });
     return set;
   }, [effectiveGrades]);
 
   const ongoingCourseCodes = useMemo(() => {
     const set = new Set<string>();
-    safeAttendance.forEach((a) => {
-      if (a.courseCode) set.add(String(a.courseCode).toUpperCase());
+    withRegisteredCourseFallback(safeAttendance).forEach((a: any) => {
+      if (a?.courseCode) set.add(codeKey(a.courseCode));
     });
     return set;
   }, [safeAttendance]);
 
   const statusOf = (code?: string): CourseStatus => {
-    const c = String(code || "").toUpperCase();
+    const c = codeKey(code);
     if (c && completedCourseCodes.has(c)) return "completed";
     if (c && ongoingCourseCodes.has(c)) return "in_progress";
     return "remaining";
@@ -591,7 +604,9 @@ export default function CurriculumPage({
   const catalogCourses = useMemo<CatalogCourse[]>(() => {
     // Inlined status lookup so the memo depends on the code sets directly
     const statusFor = (code?: string): CourseStatus => {
-      const c = String(code || "").toUpperCase();
+      const c = String(code || "")
+        .toUpperCase()
+        .replace(/\s+/g, "");
       if (c && completedCourseCodes.has(c)) return "completed";
       if (c && ongoingCourseCodes.has(c)) return "in_progress";
       return "remaining";

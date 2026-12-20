@@ -1079,13 +1079,15 @@
    text, spacing and controls together. 15px keeps h-11 controls at 41px. */
 /* Display size (Settings -> Appearance, html[data-ui-size]). Phones are a
    step smaller by default (user: "make it even smaller").
-   compact / default / large: phones 13 / 14 / 16 px, larger screens 15 / 16 / 17 px. */
+   compact / default / large: phones 12 / 14 / 16 px, larger screens 14 / 16 / 17 px.
+   Compact is a full step down (team review 2026-12-20: phones that enlarge
+   text, e.g. OnePlus, still looked big on 13px). */
 @media (max-width: 639px) {
   html {
     font-size: 14px;
   }
   html[data-ui-size="compact"] {
-    font-size: 13px;
+    font-size: 12px;
   }
   html[data-ui-size="large"] {
     font-size: 16px;
@@ -1093,7 +1095,7 @@
 }
 @media (min-width: 640px) {
   html[data-ui-size="compact"] {
-    font-size: 15px;
+    font-size: 14px;
   }
   html[data-ui-size="large"] {
     font-size: 17px;

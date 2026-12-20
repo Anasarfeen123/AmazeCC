@@ -70,8 +70,11 @@ export function StatTile({
   className = "",
   privacyCategory,
   meter,
+  meterStyle = "ring",
   wrapSub = false,
 }: {
+  /** `bar`: the number large with a thin bar under it (Home; team review: shorter cards). */
+  meterStyle?: "ring" | "bar";
   /** Attendance ring; the target is announced alongside the current value. */
   meter?: { value: number; target: number };
   /** Allow supporting text to wrap when the tile has room to grow. */
@@ -140,7 +143,35 @@ export function StatTile({
         ) : null}
       </div>
 
-      {meter ? (
+      {meter && meterStyle === "bar" ? (
+        <div className="mt-1 min-w-0 space-y-1.5">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span
+              data-private={privacyCategory ?? "all"}
+              className="font-display text-3xl font-bold leading-none tabular-nums text-highlight-foreground"
+            >
+              {value}
+            </span>
+            {sub ? <span className={`min-w-0 truncate font-mono text-xs ${subTone}`}>{sub}</span> : null}
+          </div>
+          <div
+            role="meter"
+            aria-label={`${Math.round(meter.value)}% of classes attended; the mark shows 75%`}
+            aria-valuenow={Math.max(0, Math.min(100, Math.round(meter.value)))}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            data-private={privacyCategory ?? "all"}
+            className="relative h-2 w-full rounded-full border border-border-ink/60 bg-text-primary/15"
+          >
+            <span
+              className={`absolute inset-y-0 left-0 rounded-full ${meter.value < 75 ? "bg-coral" : "bg-teal"}`}
+              style={{ width: `${Math.max(0, Math.min(100, meter.value))}%` }}
+              data-attendance-arc="true"
+            />
+            <span className="absolute -inset-y-1 left-[75%] w-0.5 bg-text-primary" data-target-tick="75" aria-hidden />
+          </div>
+        </div>
+      ) : meter ? (
         <div className="flex min-w-0 flex-1 items-center gap-1 py-1">
           <div
             role="meter"

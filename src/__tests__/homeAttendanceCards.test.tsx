@@ -37,7 +37,7 @@ describe("Home attendance cards", () => {
         } as any)}
       />,
     );
-    const meter = screen.getByRole("meter", { name: "42% of classes attended; ring marker indicates 75%" });
+    const meter = screen.getByRole("meter", { name: "42% of classes attended; the mark shows 75%" });
     const attendanceCard = meter.parentElement!.parentElement!;
     expect(within(attendanceCard).getByText("18/43")).toBeTruthy();
     expect(within(attendanceCard).queryByText(/target|below 75/i)).toBeNull();

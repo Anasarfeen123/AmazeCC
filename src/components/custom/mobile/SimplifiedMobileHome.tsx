@@ -1932,7 +1932,10 @@ export default function SimplifiedMobileHome({
                 >
                   <StatTile
                     label={tile.label}
-                    height="min-h-36 h-full"
+                    // Shorter than the old 144px ring card (team review:
+                    // classes should show without scrolling).
+                    height="h-full"
+                    meterStyle="bar"
                     wrapSub
                     // The hide goes on the number only; on the card it scribbled
                     // over the whole tile.

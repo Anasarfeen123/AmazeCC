@@ -1,9 +1,9 @@
 "use client";
 
 import ToolsHub from "./ToolsHub";
-import { useEffect } from "react";
-import { useSetAtom } from "jotai";
-import { activeTabAtom } from "@/store/uiAtoms";
+import { useEffect, useState } from "react";
+import { useAtom, useSetAtom } from "jotai";
+import { activeTabAtom, predictorStartCourseAtom } from "@/store/uiAtoms";
 import FreeClassroomsTab from "../exams/FreeClassroomsTab";
 import FFCSTimetableTab from "../exams/FFCSTimetableTab";
 import SocialTab from "../social/SocialTab";
@@ -67,6 +67,13 @@ export default function ToolsTab({
   isDayscholarWithBus,
   handleReloadRequest,
 }: ToolsTabProps) {
+  // Opened on one course (exam week's "Marks needed"): read once, then cleared
+  // so the predictor's own back button returns to its list.
+  const [predictorStartRaw, setPredictorStart] = useAtom(predictorStartCourseAtom);
+  const [predictorStart] = useState(predictorStartRaw);
+  useEffect(() => {
+    if (predictorStartRaw) setPredictorStart(null);
+  }, [predictorStartRaw, setPredictorStart]);
   return (
     <div className="w-full max-w-7xl mx-auto space-y-4 md:pb-8">
       {/* Main View Router */}
@@ -90,6 +97,8 @@ export default function ToolsTab({
         {activeToolsSubTab === "marks-predictor" && (
           <div>
             <MarksPredictorTab
+              key={predictorStart ?? "list"}
+              initialCourseCode={predictorStart ?? undefined}
               marksData={marksData}
               marksStats={marksStats}
               attendance={attendanceData?.attendance}

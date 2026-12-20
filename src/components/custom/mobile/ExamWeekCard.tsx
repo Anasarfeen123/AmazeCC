@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, ChevronRight, ListChecks } from "lucide-react";
+import { BookOpenCheck, Calculator, ChevronRight, ListChecks } from "lucide-react";
 import type { ExamWeek } from "@/lib/examPrep";
 import type { ExamRow } from "@/lib/examSchedule";
 import { PRIMARY_BUTTON } from "@/lib/uiTokens";
@@ -26,6 +26,7 @@ export default function ExamWeekCard({
   onAddTasks,
   onOpenTasks,
   onOpenSchedule,
+  onMarksNeeded,
 }: {
   week: ExamWeek;
   /** Papers that do not have a revision task yet. */
@@ -33,6 +34,8 @@ export default function ExamWeekCard({
   onAddTasks: () => void;
   onOpenTasks: () => void;
   onOpenSchedule: () => void;
+  /** FAT papers: open the grade predictor on this course (marks needed per grade). */
+  onMarksNeeded?: (courseCode: string) => void;
 }) {
   const { next, papers, done, daysToNext, series } = week;
   const later = papers.filter((p) => p !== next && p.state !== "past").slice(0, 3);
@@ -67,6 +70,19 @@ export default function ExamWeekCard({
         </span>
         <ChevronRight className="mt-1 h-5 w-5 shrink-0" aria-hidden />
       </button>
+
+      {/* FAT decides the grade: what you need in it, per grade, is one tap
+          away in the grade predictor (owner, suggestion 7). */}
+      {onMarksNeeded && /FAT/i.test(series) && next.raw?.courseCode ? (
+        <button
+          type="button"
+          onClick={() => onMarksNeeded(String(next.raw.courseCode))}
+          className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-current/40 px-3 font-mono text-xs font-bold uppercase tracking-[0.06em]"
+        >
+          <Calculator className="h-4 w-4" aria-hidden />
+          Marks needed for each grade
+        </button>
+      ) : null}
 
       {later.length ? (
         <ul className="mt-3 space-y-1 border-t-2 border-current/20 pt-2">

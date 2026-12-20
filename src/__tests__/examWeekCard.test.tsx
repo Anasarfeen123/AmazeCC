@@ -55,4 +55,38 @@ describe("exam week card", () => {
     fireEvent.click(screen.getByRole("button", { name: /revision planned/i }));
     expect(open).toHaveBeenCalledTimes(1);
   });
+
+  it("offers marks needed for FAT papers only", () => {
+    const fatRows = buildExamRows(
+      { FAT: [{ courseCode: "BCSE302L", courseTitle: "Database Systems", examDate: "04-Jan-2027" }] },
+      now,
+    );
+    const need = vi.fn();
+    render(
+      <ExamWeekCard
+        week={examWeek(fatRows, now)!}
+        plannable={0}
+        onAddTasks={vi.fn()}
+        onOpenTasks={vi.fn()}
+        onOpenSchedule={vi.fn()}
+        onMarksNeeded={need}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /marks needed/i }));
+    expect(need).toHaveBeenCalledWith("BCSE302L");
+  });
+
+  it("does not offer marks needed for a CAT", () => {
+    render(
+      <ExamWeekCard
+        week={examWeek(rows, now)!}
+        plannable={0}
+        onAddTasks={vi.fn()}
+        onOpenTasks={vi.fn()}
+        onOpenSchedule={vi.fn()}
+        onMarksNeeded={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /marks needed/i })).toBeNull();
+  });
 });

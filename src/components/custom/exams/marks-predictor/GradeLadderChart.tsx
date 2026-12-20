@@ -1,5 +1,7 @@
 "use client";
 
+import { GRADE_FILL, GRADE_WASH } from "@/lib/gradeTone";
+
 import { TONE_TEXT } from "@/lib/uiTokens";
 import { toneForGrade } from "@/lib/gradeHistory";
 
@@ -13,29 +15,9 @@ import { toneForGrade } from "@/lib/gradeHistory";
  * render the engine's ladder through this, so the two screens cannot disagree
  * about where a band starts again.
  */
-const GRADE_BAR: Record<string, string> = {
-  S: "bg-ochre",
-  A: "bg-mint",
-  B: "bg-primary",
-  C: "bg-teal",
-  D: "bg-primary",
-  E: "bg-coral",
-  F: "bg-coral",
-  N: "bg-border-muted",
-  P: "bg-primary",
-};
-
-const GRADE_TINT: Record<string, string> = {
-  S: "bg-warning-surface",
-  A: "bg-success-surface",
-  B: "bg-secondary",
-  C: "bg-secondary",
-  D: "bg-secondary",
-  E: "bg-danger-surface",
-  F: "bg-danger-surface",
-  N: "bg-surface-secondary",
-  P: "bg-secondary",
-};
+// Shared with every grade badge (lib/gradeTone).
+const GRADE_BAR = GRADE_FILL;
+const GRADE_TINT = GRADE_WASH;
 
 export interface LadderBand {
   grade: string;

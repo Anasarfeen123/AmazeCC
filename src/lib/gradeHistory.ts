@@ -230,12 +230,12 @@ export function gradePoints(grade: string | undefined | null): number | null {
 // green for good, yellow for the middle, red for failing, so warmth tracks
 // how much a grade should worry you. (S used to be yellow, above green.)
 export const GRADE_TONE: Record<string, string> = {
-  S: "blue",
-  A: "emerald",
+  S: "violet",
+  A: "blue",
   B: "emerald",
   C: "amber",
   D: "amber",
-  E: "red",
+  E: "amber",
   F: "red",
   N: "zinc",
   P: "violet",

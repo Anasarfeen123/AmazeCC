@@ -1,5 +1,7 @@
 "use client";
 
+import { GRADE_FILL } from "@/lib/gradeTone";
+
 import { useMemo, useState } from "react";
 import {
   Award,
@@ -78,17 +80,7 @@ const SCREENS = ["overview", "insights", "course"] as const;
 type Screen = (typeof SCREENS)[number];
 
 /** A bar's hue, keyed on the same grade tones the pills use. */
-const GRADE_BAR: Record<string, string> = {
-  S: "bg-mint",
-  A: "bg-mint",
-  B: "bg-ochre",
-  C: "bg-ochre",
-  D: "bg-coral",
-  E: "bg-coral",
-  F: "bg-coral",
-  N: "bg-border-muted",
-  P: "bg-secondary",
-};
+const GRADE_BAR = GRADE_FILL;
 
 /** Score bars (out of 100): mint 80+, ochre 65+, coral below. */
 function scoreBarTone(pct: number): string {

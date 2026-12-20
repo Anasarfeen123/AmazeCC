@@ -29,12 +29,14 @@ const ARC = `M ${GAUGE_CX - GAUGE_R} ${GAUGE_CY} A ${GAUGE_R} ${GAUGE_R} 0 0 1 $
  * cyan, soft red) take near-black ink, saturated dark ones take white.
  */
 const GRADE_STYLE: Record<string, { band: string; letter: string }> = {
-  S: { band: "stroke-ochre", letter: "fill-highlight-foreground" },
-  A: { band: "stroke-mint", letter: "fill-highlight-foreground" },
-  B: { band: "stroke-sage", letter: "fill-highlight-foreground" },
-  C: { band: "stroke-teal", letter: "fill-cream" },
-  D: { band: "stroke-orange", letter: "fill-highlight-foreground" },
-  E: { band: "stroke-coral", letter: "fill-highlight-foreground" },
+  // Same ladder as every grade badge (lib/gradeTone): purple, blue, green,
+  // yellow, light orange, orange, red. All light fills, so ink letters.
+  S: { band: "stroke-grade-s", letter: "fill-highlight-foreground" },
+  A: { band: "stroke-grade-a", letter: "fill-highlight-foreground" },
+  B: { band: "stroke-mint", letter: "fill-highlight-foreground" },
+  C: { band: "stroke-ochre", letter: "fill-highlight-foreground" },
+  D: { band: "stroke-grade-d", letter: "fill-highlight-foreground" },
+  E: { band: "stroke-orange", letter: "fill-highlight-foreground" },
   F: { band: "stroke-coral", letter: "fill-highlight-foreground" },
 };
 

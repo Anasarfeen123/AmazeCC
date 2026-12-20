@@ -1,5 +1,7 @@
 "use client";
 
+import { gradeTone } from "@/lib/gradeTone";
+
 import { isGameOpenAtom } from "@/store/uiAtoms";
 import { useMemo } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -287,16 +289,7 @@ export function useAppCommands(input: AppCommandInputs) {
       );
     };
     const gradeDetail = (g: any) => {
-      const gradeColors: Record<string, string> = {
-        S: "text-success-foreground bg-success-surface border-border-ink",
-        A: "text-secondary-foreground bg-secondary border-border-ink",
-        B: "text-warning-foreground bg-warning-surface border-border-ink",
-        C: "text-warning-foreground bg-warning-surface dark:bg-warning-surface border-border-muted dark:border-border-muted",
-        D: "text-danger-foreground bg-danger-surface border-border-ink",
-        F: "text-danger-foreground bg-danger-surface border-border-ink",
-        N: "text-text-primary bg-surface-secondary border-border-ink",
-      };
-      const gc = gradeColors[g.grade] || gradeColors.N;
+      const gc = `${gradeTone(g.grade)} border-border-ink`;
       return (
         <div className="space-y-3">
           <div className="flex items-center gap-3">

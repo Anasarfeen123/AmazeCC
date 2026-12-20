@@ -547,6 +547,12 @@ export default function CurriculumPage({
     String(code || "")
       .toUpperCase()
       .replace(/\s+/g, "");
+  const titleKey = (title?: string) =>
+    "T:" +
+    String(title || "")
+      .toLowerCase()
+      .replace(/&/g, "and")
+      .replace(/[^a-z0-9]+/g, "");
   const completedCourseCodes = useMemo(() => {
     const set = new Set<string>();
     effectiveGrades.forEach((eg) => {
@@ -555,6 +561,9 @@ export default function CurriculumPage({
         .toUpperCase();
       if (grade === "F" || grade === "N" || grade === "W" || parseFloat(eg.creditsEarned) <= 0) return;
       if (eg.courseCode) set.add(codeKey(eg.courseCode));
+      // VTOP's grade list carries the course title, not its code (owner:
+      // courses under Completed still said "Left"). Match titles too.
+      if (eg.basketTitle) set.add(titleKey(eg.basketTitle));
       const codeMatch = (eg.basketTitle || "").match(/([A-Z]{3,4}\d{3,4}[A-Z]?)/);
       if (codeMatch) set.add(codeKey(codeMatch[1]));
     });
@@ -565,14 +574,16 @@ export default function CurriculumPage({
     const set = new Set<string>();
     withRegisteredCourseFallback(safeAttendance).forEach((a: any) => {
       if (a?.courseCode) set.add(codeKey(a.courseCode));
+      if (a?.courseTitle) set.add(titleKey(a.courseTitle));
     });
     return set;
   }, [safeAttendance]);
 
-  const statusOf = (code?: string): CourseStatus => {
+  const statusOf = (code?: string, name?: string): CourseStatus => {
     const c = codeKey(code);
-    if (c && completedCourseCodes.has(c)) return "completed";
-    if (c && ongoingCourseCodes.has(c)) return "in_progress";
+    const t = name ? titleKey(name) : "";
+    if ((c && completedCourseCodes.has(c)) || (t && completedCourseCodes.has(t))) return "completed";
+    if ((c && ongoingCourseCodes.has(c)) || (t && ongoingCourseCodes.has(t))) return "in_progress";
     return "remaining";
   };
 
@@ -603,14 +614,6 @@ export default function CurriculumPage({
 
   const catalogCourses = useMemo<CatalogCourse[]>(() => {
     // Inlined status lookup so the memo depends on the code sets directly
-    const statusFor = (code?: string): CourseStatus => {
-      const c = String(code || "")
-        .toUpperCase()
-        .replace(/\s+/g, "");
-      if (c && completedCourseCodes.has(c)) return "completed";
-      if (c && ongoingCourseCodes.has(c)) return "in_progress";
-      return "remaining";
-    };
     const out: CatalogCourse[] = [];
     for (const cat of curricDetails || []) {
       for (const basket of cat.baskets || []) {
@@ -619,7 +622,7 @@ export default function CurriculumPage({
             code: item.code,
             name: item.name,
             credits: num(item.credits),
-            status: statusFor(item.code),
+            status: statusOf(item.code, item.name),
             category: cat.name,
             type: item.type,
           });
@@ -884,7 +887,7 @@ export default function CurriculumPage({
                                         {item.code}
                                       </span>
                                       <span className="text-xs text-text-muted truncate flex-1">{item.name}</span>
-                                      <StatusPill status={statusOf(item.code)} />
+                                      <StatusPill status={statusOf(item.code, item.name)} />
                                       <span className="text-xs font-bold text-text-muted w-8 text-right shrink-0">
                                         {num(item.credits)} cr
                                       </span>

@@ -862,8 +862,7 @@ export default function SimplifiedMobileHome({
         ) : (
           "Attend the next classes"
         ),
-        badge: "Warning",
-        badgeColor: "bg-danger-surface text-danger-foreground border-border-ink !font-label !tracking-normal",
+        // No WARNING badge: the label and the red count already say it (critique).
         onClick: () => {
           setActiveTab("academics");
           setActiveSubTab("courses-simplified");

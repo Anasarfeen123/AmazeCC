@@ -811,9 +811,9 @@ export default function FreeClassroomsTab({
                           <Building2 className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-text-heading font-display tracking-tight truncate">
+                          <h2 className="text-sm font-bold text-text-heading font-display tracking-tight truncate">
                             {block.block} Block
-                          </h3>
+                          </h2>
                           <p className="text-xs text-text-muted font-medium tabular-nums">
                             {block.free} of {block.total} free
                           </p>

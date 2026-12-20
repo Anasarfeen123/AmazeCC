@@ -5,6 +5,7 @@ import { useAtom, useAtomValue } from "jotai";
 import { ChevronDown, ChevronRight, ChevronUp, GraduationCap, Search, Users } from "lucide-react";
 import { attendanceDataAtom, marksDataAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { EmptyPanel, ListShell, ListSkeleton, PageShell, SectionHeader } from "../shared/primitives";
 import { LIST_ROW, SEARCH_FIELD } from "@/lib/uiTokens";
 import FacultyScheduleModal from "./FFCS/components/modals/FacultyScheduleModal";
@@ -427,6 +428,9 @@ export default function FacultyScheduleTab({
   const searching = query.length > 0;
   // Everyone else stays folded away until asked for (owner: keep it simple).
   const [showAll, setShowAll] = useState(false);
+  // Desktop has room for both: the full list sits open beside yours.
+  const isLg = useMediaQuery("(min-width: 1024px)");
+  const othersOpen = showAll || isLg;
   const resultCount = currentGroups.length + otherGroups.length;
 
   /** The grade-history row: avatar (vitfac image), name + courses, review pill, chevron. */
@@ -529,7 +533,7 @@ export default function FacultyScheduleTab({
           )}
         </div>
       ) : (
-        <>
+        <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
           {currentGroups.length > 0 ? (
             <div className="space-y-3">
               <SectionHeader icon={GraduationCap} title="Your course faculties" count={currentGroups.length} />
@@ -547,7 +551,7 @@ export default function FacultyScheduleTab({
             </div>
           )}
 
-          {otherGroups.length > 0 && !showAll ? (
+          {otherGroups.length > 0 && !othersOpen ? (
             <button
               type="button"
               onClick={() => setShowAll(true)}
@@ -569,6 +573,7 @@ export default function FacultyScheduleTab({
                 right={
                   <button
                     type="button"
+                    hidden={isLg}
                     onClick={() => setShowAll(false)}
                     className="inline-flex min-h-9 items-center gap-1 rounded-[8px] border border-border-muted px-2.5 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-primary cursor-pointer hover:bg-surface-hover"
                   >
@@ -589,7 +594,7 @@ export default function FacultyScheduleTab({
                 // Owner: the box's edges have to be obvious, so it has its own
                 // frame, a visible scrollbar and a note under it.
                 <div>
-                  <div className="max-h-[50vh] overflow-y-auto overscroll-contain rounded-[14px] border-2 border-border-ink bg-surface shadow-brutal-sm [scrollbar-width:thin]">
+                  <div className="max-h-[50vh] lg:max-h-[70vh] overflow-y-auto overscroll-contain rounded-[14px] border-2 border-border-ink bg-surface shadow-brutal-sm [scrollbar-width:thin]">
                     <ListShell className="!rounded-none !border-0 !shadow-none">{otherGroups.map(renderRow)}</ListShell>
                   </div>
                   <p className="mt-2 px-1 font-mono text-xs text-text-muted">
@@ -599,7 +604,7 @@ export default function FacultyScheduleTab({
               )}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );

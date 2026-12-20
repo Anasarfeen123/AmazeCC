@@ -111,11 +111,13 @@ export default function PageShell({
   const column = width === "full" ? "" : width === "wide" ? "max-w-7xl" : "max-w-4xl";
   const shell = `${SHELL_BASE} ${column} ${selectable ? "select-text" : "select-none"}`.replace(/\s+/g, " ").trim();
   const block = <TitleBlock eyebrow={eyebrow} title={title} subtitle={subtitle} wrap={wrap} />;
+  // The quiet "Last synced …" line sits under the content; failures stay up top.
+  const footer = syncedOps?.length ? <LastSynced ops={syncedOps} show="success" /> : null;
   // One element either way, so the inline layout's flex row keeps its shape.
   const titleBlock = syncedOps?.length ? (
     <div className="min-w-0 flex-1">
       {block}
-      <LastSynced ops={syncedOps} />
+      <LastSynced ops={syncedOps} show="failure" />
     </div>
   ) : (
     block
@@ -252,6 +254,7 @@ export default function PageShell({
           {hideTitle ? null : titleBlock}
         </div>
         {children}
+        {footer}
       </div>
     );
   }
@@ -265,6 +268,7 @@ export default function PageShell({
       </div>
       {moreRow ? <div className={HEADER_ROOT}>{moreRow}</div> : null}
       {children}
+      {footer}
     </div>
   );
 }

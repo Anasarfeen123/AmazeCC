@@ -24,7 +24,19 @@ const EMPTY = {};
  * (replaying the failed call's own arguments). Renders nothing until the op
  * has synced or failed at least once (demo mode records neither).
  */
-export default function LastSynced({ ops, className = "" }: { ops: readonly string[]; className?: string }) {
+export default function LastSynced({
+  ops,
+  className = "",
+  show = "all",
+}: {
+  ops: readonly string[];
+  className?: string;
+  /**
+   * "failure": only a failed refresh (for the top of a page, where Retry is
+   * useful). "success": only the quiet "Updated …" line (the page footer).
+   */
+  show?: "all" | "failure" | "success";
+}) {
   const times = useSyncExternalStore(subscribeSyncTimes, getSyncTimes, () => EMPTY);
   const fails = useSyncExternalStore(subscribeSyncTimes, getSyncFailures, () => EMPTY);
   const now = useNow();
@@ -33,6 +45,8 @@ export default function LastSynced({ ops, className = "" }: { ops: readonly stri
   const at = lastSyncedAt(ops, times);
   const failure = openFailure(ops, times, fails);
   if (at === null && !failure) return null;
+  if (show === "failure" && !failure) return null;
+  if (show === "success" && (failure || at === null)) return null;
 
   if (failure) {
     const label = getOpMeta(failure.op)?.label ?? failure.op;
@@ -75,6 +89,17 @@ export default function LastSynced({ ops, className = "" }: { ops: readonly stri
   }
 
   const stale = now.getTime() - at! > STALE_AFTER_MS;
+  if (show === "success") {
+    return (
+      <p
+        className={`mt-6 text-center font-mono text-xs ${stale ? "text-warning-foreground" : "text-text-muted"} ${className}`.trim()}
+        title={`Last synced ${new Date(at!).toLocaleString()}`}
+      >
+        Last synced {formatSyncAge(at!, now.getTime())}
+        {stale ? " · may be out of date" : ""}
+      </p>
+    );
+  }
   return (
     <p
       className={`mt-1 inline-flex items-center gap-1.5 text-xs font-medium ${

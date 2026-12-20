@@ -61,7 +61,7 @@ export default function QBankSubpage({
   username?: string;
   setActiveSubTab?: (tab: string) => void;
 }) {
-  const { courses, globalCourses, globalCoursesLoading } = useQBankCourses(allGradesData, marksData);
+  const { courses, globalCourses, globalCoursesLoading, termCodes } = useQBankCourses(allGradesData, marksData);
   const stack = useSubpageStack<Screen>({
     screens: SCREENS,
     onExit: () => setActiveSubTab?.("overview"),
@@ -116,12 +116,13 @@ export default function QBankSubpage({
   /** Class code of every course in the current semester, from the marks payload. */
   const currentCodes = useMemo(
     () =>
-      new Set(
-        (marksData?.courses || []).map(
+      new Set<string>([
+        ...termCodes,
+        ...(marksData?.courses || []).map(
           (course: any) => course?.classId?.split("_")[0] ?? course?.courseCode ?? course?.code,
         ),
-      ),
-    [marksData],
+      ]),
+    [marksData, termCodes],
   );
 
   const filteredCourses = useMemo(() => {
@@ -132,7 +133,12 @@ export default function QBankSubpage({
     // An empty search shows only the student's own courses, matching what both
     // pages did. Typing widens it to community, because that is when you are
     // looking for a course you do not have.
-    const base = q ? Array.from(new Map([...mine, ...shared].map((c) => [c.code, c])).values()) : mine;
+    // "Shared" lists every shared course without a search; with no courses
+    // of your own yet, All shows the shared ones too instead of nothing.
+    const base =
+      q || courseFilter === "global" || mine.length === 0
+        ? Array.from(new Map([...mine, ...shared].map((c) => [c.code, c])).values())
+        : mine;
 
     const matches = base.filter((c) => !q || c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q));
 

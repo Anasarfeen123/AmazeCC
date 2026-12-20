@@ -119,6 +119,7 @@ export function FacultyScheduleModal({
     typeof window !== "undefined" && window.innerWidth < 1024 ? "day" : "week",
   );
   const selected = groups.find((group) => group.key === selectedKey) ?? null;
+  const openedOnFaculty = Boolean(initialFaculty || initialErpId);
   const selectedEmpId = selected?.erpId || selected?.offerings.find((o) => o.ERP_ID)?.ERP_ID;
   const { profile: directoryProfile } = useVitfacDirectoryProfile(selectedEmpId);
   const courses = useMemo(() => (selected ? facultyGroupToAddedCourses(selected) : []), [selected]);
@@ -157,7 +158,7 @@ export function FacultyScheduleModal({
             sits at z-100 and a z-60 sheet would land behind it.
           */}
           <div className="space-y-4">
-            <div className="p-4 sm:p-5 border border-border-strong rounded-2xl flex items-center justify-between gap-3 bg-surface-secondary/40">
+            <div className="p-3.5 sm:p-5 border border-border-muted rounded-[14px] flex items-center justify-between gap-3 bg-surface-secondary">
               <div className="flex items-center gap-3 min-w-0">
                 {selected ? (
                   <FacultyAvatar
@@ -177,32 +178,31 @@ export function FacultyScheduleModal({
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-base font-bold text-text-heading truncate">
-                      {selected ? `${selected.canonical}'s Schedule` : "Faculty Schedule"}
-                    </h2>
-                    {selected && selectedEmpId && (
-                      <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-md bg-surface-secondary border border-border-strong text-text-muted shrink-0">
-                        #{selectedEmpId}
-                      </span>
-                    )}
-                    {selected && (
+                  <h2 className="truncate font-display text-base font-bold text-text-heading sm:text-lg">
+                    {selected ? selected.canonical : "Faculty Schedule"}
+                  </h2>
+                  {/* Owner: ID and review stay here (only the list drops them). */}
+                  {selected ? (
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {selectedEmpId ? (
+                        <span className="rounded-[6px] bg-surface px-1.5 py-0.5 font-mono text-xs font-bold text-text-muted">
+                          #{selectedEmpId}
+                        </span>
+                      ) : null}
                       <VitfacReviewPill
                         employeeId={selectedEmpId}
                         name={selected.canonical}
+                        showEmpty
                         onClick={(e) => {
                           e.stopPropagation();
-                          openFacultyReview({
-                            name: selected.canonical,
-                            employeeId: selected.offerings.find((o) => o.ERP_ID)?.ERP_ID,
-                          });
+                          openFacultyReview({ name: selected.canonical, employeeId: selectedEmpId });
                         }}
                       />
-                    )}
-                  </div>
+                    </div>
+                  ) : null}
                   <p className="text-xs text-muted-foreground truncate">
                     {selected
-                      ? `${selected.offerings.length} class${selected.offerings.length === 1 ? "" : "es"} · tap a slot for day, time & venue`
+                      ? `${selected.offerings.length} class${selected.offerings.length === 1 ? "" : "es"} a week`
                       : "Search every faculty, or pick one to see their week"}
                   </p>
                   {selected &&
@@ -236,10 +236,12 @@ export function FacultyScheduleModal({
 
             {selected ? (
               <div className="space-y-5">
+                {/* Opened on one faculty (the Faculty Schedule page): Back
+                    returns to that page, not to this sheet's own list (owner). */}
                 <button
                   type="button"
-                  onClick={() => setSelectedKey(null)}
-                  className="inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-text-heading transition-colors cursor-pointer"
+                  onClick={() => (openedOnFaculty ? onClose() : setSelectedKey(null))}
+                  className="inline-flex min-h-9 items-center gap-2 text-xs font-bold text-muted-foreground hover:text-text-heading transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Back to faculty list
@@ -267,6 +269,8 @@ export function FacultyScheduleModal({
                   ]}
                   value={scheduleView}
                   onChange={setScheduleView}
+                  className="w-full sm:w-auto border border-border-muted bg-surface-secondary"
+                  grow
                 />
                 {scheduleView === "day" ? (
                   <FacultyDayView courses={courses} periods={periods} />
@@ -290,74 +294,56 @@ export function FacultyScheduleModal({
                   </>
                 )}
 
-                <div className="overflow-x-auto rounded-xl border border-border-strong custom-scrollbar">
-                  <table className="w-full text-left text-sm min-w-[520px]">
-                    <thead>
-                      <tr className="border-b border-border-strong bg-surface-secondary/40">
-                        <th className="py-2.5 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                          Course
-                        </th>
-                        <th className="py-2.5 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                          Type
-                        </th>
-                        <th className="py-2.5 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                          Slot
-                        </th>
-                        <th className="py-2.5 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                          Venue
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {selected.offerings.map((offering, index) => {
-                        const slotTokens = splitSlots(offering.SLOT);
-                        const alts = sameSlotFacultyAlternatives(
-                          offering.CODE,
-                          slotTokens,
-                          { faculty: offering.FACULTY, employeeId: offering.ERP_ID },
-                          allMasterCourses,
-                        );
-                        const count = 1 + alts.length;
-                        const countTitle =
-                          count === 1
-                            ? "1 faculty teaching this slot"
-                            : `${count} faculties teaching this slot · Click to view`;
-
-                        return (
-                          <tr
-                            key={`${offering.CODE}-${offering.SLOT}-${index}`}
-                            className="hover:bg-surface-secondary/20 transition-colors"
-                          >
-                            <td className="py-2.5 px-3">
-                              <span className="font-bold text-xs text-text-heading tabular-nums">{offering.CODE}</span>
-                              <span className="block text-xs text-muted-foreground truncate max-w-[220px] tabular-nums">
-                                {offering.TITLE}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-3 text-xs text-text-heading/80">{offering.TYPE}</td>
-                            <td className="py-2.5 px-3 font-mono text-xs text-text-heading/80 tabular-nums">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span>{offering.SLOT}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedSwapOffering(offering)}
-                                  title={countTitle}
-                                  className="relative hit-expand inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md bg-surface-secondary/70 border border-border-strong/70 text-muted-foreground hover:text-warning-foreground hover:border-border-ink transition-colors shrink-0 cursor-pointer"
-                                >
-                                  <Users className="w-3.5 h-3.5 text-muted-foreground/60 hover:text-warning-foreground shrink-0" />
-                                  <span>{count}</span>
-                                </button>
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-3 text-xs text-text-heading/80">
-                              {offering.ROOM || offering.VENUE || "TBA"}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                {/* Courses taught: a stacked list instead of a wide table, so
+                    nothing scrolls sideways on a phone (owner). */}
+                <section className="space-y-2">
+                  <h3 className="px-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                    Courses taught
+                  </h3>
+                  <ul className="divide-y divide-border-muted overflow-hidden rounded-[14px] border border-border-muted bg-surface">
+                    {selected.offerings.map((offering, index) => {
+                      const slotTokens = splitSlots(offering.SLOT);
+                      const alts = sameSlotFacultyAlternatives(
+                        offering.CODE,
+                        slotTokens,
+                        { faculty: offering.FACULTY, employeeId: offering.ERP_ID },
+                        allMasterCourses,
+                      );
+                      const count = 1 + alts.length;
+                      const lab = /LA|LO|LAB|P$/i.test(String(offering.TYPE ?? ""));
+                      return (
+                        <li
+                          key={`${offering.CODE}-${offering.SLOT}-${index}`}
+                          className="flex items-center gap-3 px-3.5 py-2.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold text-text-heading">
+                              {offering.TITLE || offering.CODE}
+                            </p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
+                              <span className="font-mono font-bold text-text-primary">{offering.SLOT}</span>
+                              <span>{lab ? "Lab" : "Theory"}</span>
+                              <span>{offering.ROOM || offering.VENUE || "Room TBA"}</span>
+                              <span className="font-mono">{offering.CODE}</span>
+                            </p>
+                          </div>
+                          {count > 1 ? (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedSwapOffering(offering)}
+                              title={`${count} faculty teach this slot`}
+                              aria-label={`${count} faculty teach ${offering.CODE} in ${offering.SLOT}`}
+                              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[8px] border border-border-muted px-2 text-xs font-semibold text-text-muted hover:border-border-ink hover:text-text-heading cursor-pointer"
+                            >
+                              <Users className="h-3.5 w-3.5" />
+                              {count}
+                            </button>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
               </div>
             ) : (
               <div className="space-y-4">

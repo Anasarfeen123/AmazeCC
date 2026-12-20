@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import FacultyScheduleModal from "../components/custom/exams/FFCS/components/modals/FacultyScheduleModal";
-import {
-  buildFacultyNameGroups,
-  type FacultyOffering,
-} from "../components/custom/exams/FFCS/logic/facultyGroups";
+import { buildFacultyNameGroups, type FacultyOffering } from "../components/custom/exams/FFCS/logic/facultyGroups";
 
 /**
  * The modal is portalled to <body>, so it is queried on `document.body` rather
@@ -34,18 +31,11 @@ describe("FacultyScheduleModal", () => {
 
   it("lands on the first matching group's schedule", () => {
     const groups = buildFacultyNameGroups([offering()]);
-    render(
-      <FacultyScheduleModal
-        open
-        onClose={() => {}}
-        groups={groups}
-        initialFaculty="V PARTHIBAN"
-      />
-    );
+    render(<FacultyScheduleModal open onClose={() => {}} groups={groups} initialFaculty="V PARTHIBAN" />);
 
-    expect(document.body.textContent).toContain("Schedule");
-    // The schedule view renders the offerings reference table.
-    expect(document.body.textContent).toContain("Venue");
+    expect(document.body.textContent).toContain("PARTHIBAN");
+    // The schedule view lists the courses taught (stacked rows, no table).
+    expect(document.body.textContent).toContain("Courses taught");
   });
 
   it("renders nothing while closed", () => {
@@ -57,17 +47,10 @@ describe("FacultyScheduleModal", () => {
 
   it("opens the slot detail sheet when a cell is tapped", () => {
     const groups = buildFacultyNameGroups([offering()]);
-    render(
-      <FacultyScheduleModal
-        open
-        onClose={() => {}}
-        groups={groups}
-        initialFaculty="V PARTHIBAN"
-      />
-    );
+    render(<FacultyScheduleModal open onClose={() => {}} groups={groups} initialFaculty="V PARTHIBAN" />);
 
     const cell = Array.from(document.body.querySelectorAll("button")).find((button) =>
-      button.textContent?.includes("BCSE101")
+      button.textContent?.includes("BCSE101"),
     );
     expect(cell).toBeTruthy();
     fireEvent.click(cell!);
@@ -83,18 +66,11 @@ describe("FacultyScheduleModal", () => {
     const offering2 = offering({ FACULTY: "SURESH K", SLOT: "A1", ERP_ID: "1002" });
     const groups = buildFacultyNameGroups([offering1, offering2]);
 
-    render(
-      <FacultyScheduleModal
-        open
-        onClose={() => {}}
-        groups={groups}
-        initialFaculty="PARTHIBAN V"
-      />
-    );
+    render(<FacultyScheduleModal open onClose={() => {}} groups={groups} initialFaculty="PARTHIBAN V" />);
 
     // Should display count '2' in the badge for slot A1
     const countBadge = Array.from(document.body.querySelectorAll("button")).find((button) =>
-      button.title?.includes("2 faculties teaching this slot")
+      button.title?.includes("2 faculty teach this slot"),
     );
     expect(countBadge).toBeTruthy();
     expect(countBadge?.textContent).toContain("2");
@@ -104,13 +80,9 @@ describe("FacultyScheduleModal", () => {
 
     // The swap sheet is a lazily-loaded chunk, so await its content instead
     // of asserting synchronously.
-    expect(
-      await screen.findByText("Faculty in this Slot", {}, { timeout: 10000 })
-    ).toBeTruthy();
+    expect(await screen.findByText("Faculty in this Slot", {}, { timeout: 10000 })).toBeTruthy();
     expect(document.body.textContent).toContain("How to Pick It Out in FFCS");
-    expect(
-      await screen.findByTestId("download-faculty-jpeg-btn", {}, { timeout: 10000 })
-    ).toBeTruthy();
+    expect(await screen.findByTestId("download-faculty-jpeg-btn", {}, { timeout: 10000 })).toBeTruthy();
     expect(document.body.textContent).toContain("SURESH K");
   });
 });

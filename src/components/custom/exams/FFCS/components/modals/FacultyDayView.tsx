@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { ChevronRight, Clock, MapPin } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import type { Cell } from "@/lib/buildBands";
 import { DAYS } from "@/lib/ffcsConstants";
 import { courseAccent } from "@/lib/courseColors";
@@ -105,15 +105,20 @@ export default function FacultyDayView({ courses, periods }: FacultyScheduleProp
               role="tab"
               aria-selected={on}
               onClick={() => setDay(d.id)}
-              className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[8px] border text-xs font-semibold transition-colors ${
+              aria-label={`${d.name}: ${count ? `${count} class${count === 1 ? "" : "es"}` : "free"}`}
+              className={`flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[10px] font-mono text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${
                 on
-                  ? "border-border-ink bg-text-primary text-background"
-                  : "border-border-muted bg-surface text-text-heading hover:bg-surface-secondary"
+                  ? "border-2 border-border-ink bg-secondary text-secondary-foreground shadow-brutal-sm"
+                  : count
+                    ? "border border-border-muted bg-surface text-text-heading hover:bg-surface-secondary"
+                    : "border border-dashed border-border-muted text-text-muted hover:bg-surface-secondary"
               }`}
             >
               {d.short}
-              <span className={`text-xs font-normal ${on ? "opacity-80" : "text-text-muted"}`}>
-                {count ? `${count} class${count === 1 ? "" : "es"}` : "Free"}
+              <span
+                className={`font-display text-sm font-bold normal-case tracking-normal ${on ? "" : count ? "text-text-heading" : "text-text-muted"}`}
+              >
+                {count || "Off"}
               </span>
             </button>
           );
@@ -121,7 +126,7 @@ export default function FacultyDayView({ courses, periods }: FacultyScheduleProp
       </div>
 
       {list.length === 0 ? (
-        <p className="rounded-[12px] border-2 border-dashed border-border-muted p-4 text-center text-sm text-text-muted">
+        <p className="rounded-[12px] border border-dashed border-border-muted p-4 text-center text-sm text-text-muted">
           No classes on {dayName}.
         </p>
       ) : (
@@ -129,27 +134,25 @@ export default function FacultyDayView({ courses, periods }: FacultyScheduleProp
           {list.map((e, i) => (
             <li
               key={`${e.course.id}-${e.start}-${i}`}
-              className="flex items-center gap-2 rounded-[10px] border border-border-muted bg-surface px-2.5 py-2"
+              className="flex items-stretch gap-3 overflow-hidden rounded-[10px] border border-border-muted bg-surface"
             >
-              <div className="w-[3.75rem] shrink-0 text-xs font-bold leading-tight tabular-nums text-text-heading sm:w-[4.5rem] sm:text-xs">
-                <Clock className="mb-0.5 h-3 w-3 text-primary" aria-hidden />
-                {clock(e.start)}–{clock(e.end)}
+              {/* Course colour stripe, as on Home's timetable. */}
+              <span aria-hidden className="w-1.5 shrink-0" style={{ backgroundColor: courseAccent(e.course.code) }} />
+              <div className="w-14 shrink-0 py-2.5 font-display tabular-nums leading-tight">
+                <span className="block text-sm font-bold text-text-heading">{clock(e.start)}</span>
+                <span className="block text-xs text-text-muted">{clock(e.end)}</span>
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 py-2.5 pr-3">
                 <p className="truncate text-sm font-bold text-text-heading">{e.course.title || e.course.code}</p>
-                <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-text-muted">
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
                   <span className="font-mono font-bold text-text-primary">{e.slots.join("+")}</span>
-                  <span aria-hidden>·</span>
-                  <span>{e.course.code}</span>
                   {e.course.venue && e.course.venue !== "TBA" ? (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span className="inline-flex items-center gap-0.5">
-                        <MapPin className="h-3 w-3" aria-hidden />
-                        {e.course.venue}
-                      </span>
-                    </>
+                    <span className="inline-flex items-center gap-0.5">
+                      <MapPin className="h-3 w-3" aria-hidden />
+                      {e.course.venue}
+                    </span>
                   ) : null}
+                  <span className="font-mono">{e.course.code}</span>
                 </p>
               </div>
             </li>

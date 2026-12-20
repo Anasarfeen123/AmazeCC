@@ -1,5 +1,5 @@
 "use client";
-import { Loader2 } from "lucide-react";
+import { Loader2, UserRound } from "lucide-react";
 
 import React, { useState } from "react";
 import { ENABLE_VITFAC_INTEGRATION, useVitfacReview, useChennaiImage } from "@/lib/vitfacService";
@@ -149,7 +149,6 @@ export function FacultyAvatar({
     zinc: "bg-surface-secondary border-border-ink text-text-muted",
   }[tone];
 
-  const initials = getFacultyInitials(name, review?.avatar);
   // Spinner while the photo is being looked up or downloaded (owner: show a
   // loader, not an empty tile); initials only once we know there is none.
   const spinner = (
@@ -182,7 +181,15 @@ export function FacultyAvatar({
       ) : reviewLoading ? (
         spinner
       ) : (
-        <span className={`w-full h-full flex items-center justify-center font-bold ${toneClasses}`}>{initials}</span>
+        // No photo: a plain person icon (owner: initials like "F(" for
+        // "FACE (APT)" looked broken).
+        <span
+          role="img"
+          aria-label={alt || name || "Faculty"}
+          className={`w-full h-full flex items-center justify-center ${toneClasses}`}
+        >
+          <UserRound className="h-3/5 w-3/5 max-h-7 max-w-7" strokeWidth={2} />
+        </span>
       )}
     </div>
   );

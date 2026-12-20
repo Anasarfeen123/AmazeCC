@@ -1,18 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  ExternalLink,
-  ThumbsUp,
-  ThumbsDown,
-  Sparkles,
-  BookOpen,
-  GraduationCap,
-  AlertTriangle,
-  Smile,
-  FileText,
-  Loader2,
-} from "lucide-react";
+import { ExternalLink, ThumbsUp, ThumbsDown, Sparkles, GraduationCap, AlertTriangle, Loader2 } from "lucide-react";
 import BottomSheet from "../../../shared/BottomSheet";
 import {
   useVitfacEnabled,
@@ -120,6 +109,9 @@ export default function FacultyReviewSheet({
   const greenLore = activeStats?.lore?.green ?? prof?.lore?.green ?? [];
   const redLore = activeStats?.lore?.red ?? prof?.lore?.red ?? [];
 
+  // Courses with no reviews made a row of "(0)" chips that ran off the edge.
+  const reviewedCourses = availableCourses.filter((c) => (c.reviews ?? 0) > 0);
+
   return (
     <BottomSheet
       onClose={onClose}
@@ -130,7 +122,7 @@ export default function FacultyReviewSheet({
       contentClassName="space-y-5"
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-3 border-b border-border-strong pb-4">
+      <div className="flex items-start justify-between gap-3 border-b border-border-muted pb-4">
         {/* min-w-0 + flex-1: a long name wraps instead of running under the
             vitfac pill (owner). */}
         <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -142,7 +134,7 @@ export default function FacultyReviewSheet({
             tone="amber"
           />
           <div className="min-w-0">
-            <h3 className="font-bold text-lg text-text-heading leading-tight line-clamp-2 break-words">
+            <h3 className="font-display font-bold text-lg text-text-heading leading-tight line-clamp-2 break-words">
               {prof?.name || facultyName}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5 truncate">
@@ -187,7 +179,7 @@ export default function FacultyReviewSheet({
       ) : (
         <>
           {/* Subject Filter Bar (matching vitfac subject toggle) */}
-          {availableCourses.length > 0 && (
+          {reviewedCourses.length > 0 && (
             <div className="space-y-1.5">
               <div className="font-label flex items-center justify-between text-xs font-bold text-muted-foreground">
                 <span>Filter by Course</span>
@@ -197,27 +189,27 @@ export default function FacultyReviewSheet({
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setActiveCourseFilter("global")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`min-h-9 px-2.5 py-1 rounded-[8px] font-mono text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     activeCourseFilter === "global"
-                      ? "bg-ochre text-obsidian font-bold shadow-xs"
-                      : "bg-surface-secondary text-muted-foreground hover:text-text-heading border border-border-strong/70"
+                      ? "border-2 border-border-ink bg-secondary text-secondary-foreground font-bold shadow-brutal-sm"
+                      : "border border-border-muted bg-surface text-text-muted hover:text-text-heading"
                   }`}
                 >
                   All Courses ({bundle?.courseStats?.global?.reviews ?? reviewsCount})
                 </button>
-                {availableCourses.map((c) => (
+                {reviewedCourses.map((c) => (
                   <button
                     key={c.code}
                     type="button"
                     onClick={() => setActiveCourseFilter(c.code)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`min-h-9 px-2.5 py-1 rounded-[8px] font-mono text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       activeCourseFilter.toUpperCase() === c.code.toUpperCase()
-                        ? "bg-ochre text-obsidian font-bold shadow-xs"
-                        : "bg-surface-secondary text-muted-foreground hover:text-text-heading border border-border-strong/70"
+                        ? "border-2 border-border-ink bg-secondary text-secondary-foreground font-bold shadow-brutal-sm"
+                        : "border border-border-muted bg-surface text-text-muted hover:text-text-heading"
                     }`}
                   >
                     {c.code} ({c.reviews})
@@ -228,7 +220,7 @@ export default function FacultyReviewSheet({
           )}
 
           {/* Win / Loss Rating Hero */}
-          <div className="bg-surface rounded-2xl border border-border-strong p-4 shadow-xs space-y-3">
+          <div className="bg-surface rounded-[14px] border-2 border-border-ink p-4 shadow-brutal-sm space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-label text-xs font-bold text-muted-foreground">Community Rating</span>
               <span className="text-xs font-medium text-muted-foreground">
@@ -239,7 +231,7 @@ export default function FacultyReviewSheet({
             <div className="flex items-baseline justify-between">
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-3xl font-bold font-outfit ${
+                  className={`text-3xl font-bold font-display tabular-nums ${
                     wPct >= 70
                       ? "text-success-foreground"
                       : wPct >= 40
@@ -267,35 +259,25 @@ export default function FacultyReviewSheet({
             </div>
           </div>
 
-          {/* 3 Metric Gauges */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="bg-surface rounded-xl border border-border-strong p-3 text-center">
-              <BookOpen className="w-4 h-4 mx-auto mb-1 text-primary" />
-              <div className="text-base font-bold text-text-heading">
-                {lecture ? lecture.toFixed(1) : "—"}
-                <span className="text-xs font-normal text-muted-foreground">/5</span>
+          {/* Scores: one row inside the rating card's family, no separate
+              bordered tiles (team review: repeated cards). */}
+          <dl className="grid grid-cols-3 divide-x divide-border-muted rounded-[14px] bg-surface-secondary py-3 text-center">
+            {[
+              { label: "Lecture", v: lecture },
+              { label: "DA marks", v: da },
+              { label: "Vibe", v: vibe },
+            ].map((m) => (
+              <div key={m.label} className="px-2">
+                <dd className="font-display text-lg font-bold tabular-nums text-text-heading">
+                  {m.v ? m.v.toFixed(1) : "—"}
+                  <span className="text-xs font-normal text-text-muted">/5</span>
+                </dd>
+                <dt className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                  {m.label}
+                </dt>
               </div>
-              <div className="text-xs font-bold text-muted-foreground uppercase mt-0.5">Lecture</div>
-            </div>
-
-            <div className="bg-surface rounded-xl border border-border-strong p-3 text-center">
-              <FileText className="w-4 h-4 mx-auto mb-1 text-primary" />
-              <div className="text-base font-bold text-text-heading">
-                {da ? da.toFixed(1) : "—"}
-                <span className="text-xs font-normal text-muted-foreground">/5</span>
-              </div>
-              <div className="text-xs font-bold text-muted-foreground uppercase mt-0.5">DA Marks</div>
-            </div>
-
-            <div className="bg-surface rounded-xl border border-border-strong p-3 text-center">
-              <Smile className="w-4 h-4 mx-auto mb-1 text-warning-foreground" />
-              <div className="text-base font-bold text-text-heading">
-                {vibe ? vibe.toFixed(1) : "—"}
-                <span className="text-xs font-normal text-muted-foreground">/5</span>
-              </div>
-              <div className="text-xs font-bold text-muted-foreground uppercase mt-0.5">Vibe</div>
-            </div>
-          </div>
+            ))}
+          </dl>
 
           {/* Green Flags */}
           {greenLore.length > 0 && (
@@ -307,12 +289,10 @@ export default function FacultyReviewSheet({
                 {greenLore.map((item, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-success-surface border border-border-ink text-success-foreground text-xs font-medium"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-success-surface text-success-foreground text-xs font-medium"
                   >
                     <span>{item.text}</span>
-                    <span className="bg-success-surface text-success-foreground px-1 rounded text-xs font-bold">
-                      +{item.count}
-                    </span>
+                    <span className="text-xs font-bold opacity-80">+{item.count}</span>
                   </span>
                 ))}
               </div>
@@ -329,12 +309,10 @@ export default function FacultyReviewSheet({
                 {redLore.map((item, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-danger-surface border border-border-ink text-danger-foreground text-xs font-medium"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-danger-surface text-danger-foreground text-xs font-medium"
                   >
                     <span>{item.text}</span>
-                    <span className="bg-danger-surface text-danger-foreground px-1 rounded text-xs font-bold">
-                      +{item.count}
-                    </span>
+                    <span className="text-xs font-bold opacity-80">+{item.count}</span>
                   </span>
                 ))}
               </div>
@@ -343,22 +321,24 @@ export default function FacultyReviewSheet({
 
           {/* Courses Taught */}
           {prof.courses && prof.courses.length > 0 && (
-            <div className="space-y-1.5 pt-2 border-t border-border-strong/40">
+            <div className="space-y-1.5 pt-3 border-t border-border-muted">
               <div className="font-label text-xs font-bold text-muted-foreground">Known Courses</div>
-              <div className="flex flex-wrap gap-1">
-                {prof.courses.map((c) => (
-                  <span
-                    key={c}
-                    className={`px-2 py-0.5 rounded text-xs font-mono font-medium border ${
-                      courseCode && c.toUpperCase().includes(courseCode.toUpperCase())
-                        ? "bg-warning-surface border-border-ink text-warning-foreground font-bold"
-                        : "bg-surface-secondary/40 border-border-strong text-muted-foreground"
-                    }`}
-                  >
-                    {c}
+              <p className="font-mono text-xs leading-relaxed text-text-muted">
+                {prof.courses.map((c, i) => (
+                  <span key={c}>
+                    {i > 0 ? " · " : ""}
+                    <span
+                      className={
+                        courseCode && c.toUpperCase().includes(courseCode.toUpperCase())
+                          ? "font-bold text-text-heading"
+                          : undefined
+                      }
+                    >
+                      {c}
+                    </span>
                   </span>
                 ))}
-              </div>
+              </p>
             </div>
           )}
         </>

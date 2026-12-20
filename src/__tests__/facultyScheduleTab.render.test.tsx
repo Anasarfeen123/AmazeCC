@@ -133,6 +133,7 @@ describe("FacultyScheduleTab", () => {
     render(<FacultyScheduleTab />);
 
     expect(await screen.findByText("Your course faculties")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /browse other faculty/i }));
     const othersHeader = screen.getByText("All other faculty");
     expect(othersHeader).toBeTruthy();
 
@@ -157,6 +158,7 @@ describe("FacultyScheduleTab", () => {
     render(<FacultyScheduleTab />);
     expect(await screen.findByText("Your course faculties")).toBeTruthy();
 
+    fireEvent.click(await screen.findByRole("button", { name: /browse other faculty/i }));
     const othersHeader = screen.getByText("All other faculty");
     // Both atom-sourced faculties are hoisted...
     expect(
@@ -191,6 +193,7 @@ describe("FacultyScheduleTab", () => {
     store.clear();
     render(<FacultyScheduleTab />);
 
+    fireEvent.click(await screen.findByRole("button", { name: /browse all faculty/i }));
     expect(await screen.findByText("All faculty")).toBeTruthy();
     expect(screen.queryByText("Your course faculties")).toBeNull();
     expect(screen.getByText(/Once your timetable and marks are synced/)).toBeTruthy();
@@ -202,6 +205,7 @@ describe("FacultyScheduleTab", () => {
     store.setItem("faculty_schedule_source", "home");
     render(<FacultyScheduleTab />);
 
+    fireEvent.click(await screen.findByRole("button", { name: /browse all faculty/i }));
     expect(await screen.findByText("All faculty")).toBeTruthy();
     expect(screen.queryByText("Your course faculties")).toBeNull();
     const allHeader = screen.getByText("All faculty");
@@ -224,6 +228,7 @@ describe("FacultyScheduleTab", () => {
     render(<FacultyScheduleTab />);
     expect(await screen.findByText("Your course faculties")).toBeTruthy();
 
+    fireEvent.click(await screen.findByRole("button", { name: /browse other faculty/i }));
     const othersHeader = screen.getByText("All other faculty");
     expect(
       screen.getByText("ARJUN K").compareDocumentPosition(othersHeader) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -237,6 +242,7 @@ describe("FacultyScheduleTab", () => {
   it("clears the home launch flag on unmount so later launches keep the planner hoisting", async () => {
     store.setItem("faculty_schedule_source", "home");
     const first = render(<FacultyScheduleTab />);
+    fireEvent.click(await screen.findByRole("button", { name: /browse all faculty/i }));
     await screen.findByText("All faculty");
     first.unmount();
     expect(store.getItem("faculty_schedule_source")).toBeNull();
@@ -253,6 +259,7 @@ describe("FacultyScheduleTab", () => {
     // observable, and leave `ffcs_semester` absent to prove it stays that way.
     store.setItem("settings", JSON.stringify({ currSemesterID: "CH20262705" }));
     render(<FacultyScheduleTab />);
+    fireEvent.click(await screen.findByRole("button", { name: /browse all faculty/i }));
     await screen.findByText("All faculty");
 
     expect(screen.queryByRole("button", { name: "Fall 2026-27" })).toBeNull();

@@ -226,14 +226,14 @@ const sheet = (over: { masterCourses?: ParsedCourse[] } = {}) => {
 describe("SlotFacultySwapSheet", () => {
   it("names the current teacher and lists the same-slot faculties with venue fallbacks", () => {
     sheet();
-    expect(screen.getByText("Current:")).toBeTruthy();
+    expect(screen.getByText(/^Current/)).toBeTruthy();
     expect(screen.getByText("AARTHI D")).toBeTruthy();
     expect(screen.getByText("SHINY E")).toBeTruthy();
     expect(screen.getByText("AB1-212")).toBeTruthy();
     expect(screen.getByText("ZAHID A")).toBeTruthy();
-    expect(screen.getByText("TBA")).toBeTruthy();
-    // The current assignment's own chips sit in the block header.
-    expect(screen.getAllByText("G1").length).toBeGreaterThan(0);
+    expect(screen.getByText("Room TBA")).toBeTruthy();
+    // The current assignment's slots sit in the block header.
+    expect(screen.getByText(/^Current.*G1/)).toBeTruthy();
   });
 
   it("hands the tapped course to the chosen faculty", () => {

@@ -692,40 +692,29 @@ export default function SlotFacultySwapSheet({
               {blocks.map(({ half, matches }, i) => (
                 <div
                   key={half.id}
-                  className={`flex flex-col gap-1.5 px-2 py-2 ${i > 0 ? "border-t border-border-strong/40 mt-1" : ""}`}
+                  className={`flex flex-col gap-1.5 ${i > 0 ? "border-t border-border-muted mt-2 pt-3" : ""}`}
                 >
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {half.type && (
-                        <span className="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground border border-border-ink">
-                          {half.type}
-                        </span>
-                      )}
-                      <span className="text-xs text-muted-foreground">Current:</span>
-                      <FacultyAvatar employeeId={half.employeeId} name={half.faculty} size="xs" tone="amber" />
-                      <span className="font-semibold text-text-heading text-sm">{half.faculty}</span>
-                      <VitfacReviewPill
-                        employeeId={half.employeeId}
-                        name={half.faculty}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openFacultyReview({ name: half.faculty, employeeId: half.employeeId });
-                        }}
-                      />
+                  {/* Current faculty: one tinted card, name on its own line so
+                      it never truncates into the review pill (owner). */}
+                  <div className="flex items-center gap-3 rounded-[12px] bg-secondary/40 px-3 py-2.5">
+                    <FacultyAvatar employeeId={half.employeeId} name={half.faculty} size="sm" tone="amber" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                        Current{half.type ? ` · ${half.type}` : ""} · {half.slots.join("+")}
+                      </p>
+                      <p className="truncate text-sm font-bold text-text-heading">{half.faculty}</p>
                     </div>
-                    <span className="flex flex-wrap gap-1 justify-end">
-                      {half.slots.map((s) => (
-                        <span
-                          key={s}
-                          className="bg-accent/50 border border-border-strong text-text-heading/80 text-xs px-1.5 py-0.5 rounded-md"
-                        >
-                          {s}
-                        </span>
-                      ))}
-                    </span>
+                    <VitfacReviewPill
+                      employeeId={half.employeeId}
+                      name={half.faculty}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openFacultyReview({ name: half.faculty, employeeId: half.employeeId });
+                      }}
+                    />
                   </div>
 
-                  <div className="flex flex-col">
+                  <div className="flex flex-col divide-y divide-border-muted/60">
                     {matches.map((off) => (
                       <button
                         key={offeringId(off)}
@@ -735,23 +724,25 @@ export default function SlotFacultySwapSheet({
                             onSwap(half.id, off);
                           }
                         }}
-                        className={`w-full flex items-center justify-between gap-3 px-4 py-3 my-0.5 rounded-xl transition-colors border border-transparent ${onSwap ? "hover:bg-surface-secondary/80 cursor-pointer" : "hover:bg-surface-secondary/40 cursor-default"} text-left group`}
+                        className={`w-full flex items-center gap-3 px-2 py-2.5 rounded-[10px] transition-colors ${onSwap ? "hover:bg-surface-secondary cursor-pointer" : "hover:bg-surface-secondary/50 cursor-default"} text-left group`}
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <FacultyAvatar employeeId={off.ERP_ID} name={off.FACULTY} size="xs" tone="amber" />
-                          <span className="font-bold text-sm text-text-heading truncate">{off.FACULTY}</span>
-                          <VitfacReviewPill
-                            employeeId={off.ERP_ID}
-                            name={off.FACULTY}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openFacultyReview({ name: off.FACULTY, employeeId: off.ERP_ID });
-                            }}
-                          />
+                        <FacultyAvatar employeeId={off.ERP_ID} name={off.FACULTY} size="sm" tone="amber" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-text-heading">{off.FACULTY}</p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <VitfacReviewPill
+                              employeeId={off.ERP_ID}
+                              name={off.FACULTY}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openFacultyReview({ name: off.FACULTY, employeeId: off.ERP_ID });
+                              }}
+                            />
+                            <span className="font-mono text-xs text-text-muted">
+                              {off.ROOM || (off.ERP_ID ? `#${off.ERP_ID}` : "Room TBA")}
+                            </span>
+                          </div>
                         </div>
-                        <span className="text-xs text-muted-foreground shrink-0">
-                          {off.ROOM || (off.ERP_ID ? `ERP ${off.ERP_ID}` : "TBA")}
-                        </span>
                       </button>
                     ))}
                     {matches.length === 0 && !query && (

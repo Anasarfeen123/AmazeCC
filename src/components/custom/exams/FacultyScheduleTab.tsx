@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAtom, useAtomValue } from "jotai";
-import { ChevronRight, GraduationCap, Search, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, GraduationCap, Search, Users } from "lucide-react";
 import { attendanceDataAtom, marksDataAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
-import { EmptyPanel, ListShell, ListSkeleton, PageShell, SectionHeader, ToneBadge } from "../shared/primitives";
+import { EmptyPanel, ListShell, ListSkeleton, PageShell, SectionHeader } from "../shared/primitives";
 import { LIST_ROW, SEARCH_FIELD } from "@/lib/uiTokens";
 import FacultyScheduleModal from "./FFCS/components/modals/FacultyScheduleModal";
-import { VitfacReviewPill, FacultyAvatar } from "./FFCS/components/FacultyReviewSheet";
+import { FacultyAvatar } from "./FFCS/components/FacultyReviewSheet";
+import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
+import { courseDisplayName } from "../mobile/courseDisplayName";
 import {
   buildFacultyNameGroups,
   facultyNameMatches,
@@ -94,17 +96,13 @@ export function readCurrentCourseFaculties(): string[] {
   return names;
 }
 
-/** The courses a faculty teaches, as a one-line subtitle: `BCSE101 · CSSE202 · +1`. */
-function courseSummary(group: FacultyNameGroup): string {
-  const codes: string[] = [];
-  for (const offering of group.offerings) {
-    const code = String(offering.CODE ?? "").trim();
-    if (code && !codes.includes(code)) codes.push(code);
-  }
-  if (codes.length === 0) return "No courses on the report";
-  const shown = codes.slice(0, 3).join(" · ");
-  const rest = codes.length - 3;
-  return rest > 0 ? `${shown} · +${rest}` : shown;
+/** Matching key for a course code: "BCSE204L", "BCSE204P" and "BCSE204(L)" all give "BCSE204". */
+function courseKey(code: string | null | undefined): string {
+  return String(code ?? "")
+    .toUpperCase()
+    .replace(/\s+/g, "")
+    .replace(/\([A-Z]+\)$/, "")
+    .replace(/(ETH|ELA|EPJ|TH|LO|[LPE])$/, "");
 }
 
 /**
@@ -310,15 +308,21 @@ export default function FacultyScheduleTab({
    * Resolves which groups belong to the reader's own courses, leveraging ERP IDs
    * and class IDs to accurately match each faculty member's full schedule.
    */
-  const currentKeys = useMemo(() => {
-    const keys = new Set<string>();
+  /** Group key → your courses that matched it (by ERP ID, class, code or name). */
+  const matchedRefs = useMemo(() => {
+    const keys = new Map<string, CurrentCourseFacultyRef[]>();
+    const add = (key: string, ref: CurrentCourseFacultyRef) => {
+      const list = keys.get(key) ?? [];
+      list.push(ref);
+      keys.set(key, list);
+    };
 
     for (const ref of currentCourseRefs) {
       // 1. Direct ERP ID match
       if (ref.employeeId) {
         const match = findFirstMatchingGroup(groups, ref.name, ref.employeeId);
         if (match) {
-          keys.add(match.key);
+          add(match.key, ref);
           continue;
         }
       }
@@ -329,7 +333,7 @@ export default function FacultyScheduleTab({
           g.offerings.some((o) => o.CLASS_ID && o.CLASS_ID.toUpperCase() === ref.classId!.toUpperCase()),
         );
         if (match) {
-          keys.add(match.key);
+          add(match.key, ref);
           continue;
         }
       }
@@ -359,7 +363,7 @@ export default function FacultyScheduleTab({
           }),
         );
         if (match) {
-          keys.add(match.key);
+          add(match.key, ref);
           continue;
         }
       }
@@ -368,13 +372,33 @@ export default function FacultyScheduleTab({
       if (ref.name) {
         const match = findFirstMatchingGroup(groups, ref.name);
         if (match) {
-          keys.add(match.key);
+          add(match.key, ref);
         }
       }
     }
 
     return keys;
   }, [groups, currentCourseRefs]);
+  const currentKeys = useMemo(() => new Set(matchedRefs.keys()), [matchedRefs]);
+
+  // Same colour per course as Home and Academics.
+  useMemo(() => assignCourseAccents(currentCourseRefs.map((r) => r.courseCode)), [currentCourseRefs]);
+
+  /** Your courses this faculty teaches (owner: names, not codes). */
+  const myCoursesFor = useCallback(
+    (group: FacultyNameGroup) => {
+      const out: { key: string; code: string; name: string }[] = [];
+      for (const ref of matchedRefs.get(group.key) ?? []) {
+        const key = courseKey(ref.courseCode);
+        if (!key || out.some((c) => c.key === key)) continue;
+        const offering = group.offerings.find((o) => courseKey(o.CODE) === key);
+        const name = courseDisplayName(ref.course?.title || offering?.TITLE) || ref.courseCode || "";
+        if (name) out.push({ key, code: ref.courseCode!, name });
+      }
+      return out;
+    },
+    [matchedRefs],
+  );
 
   const query = search.trim().toLowerCase();
 
@@ -401,11 +425,14 @@ export default function FacultyScheduleTab({
   );
 
   const searching = query.length > 0;
+  // Everyone else stays folded away until asked for (owner: keep it simple).
+  const [showAll, setShowAll] = useState(false);
   const resultCount = currentGroups.length + otherGroups.length;
 
   /** The grade-history row: avatar (vitfac image), name + courses, review pill, chevron. */
   const renderRow = (group: FacultyNameGroup) => {
     const empId = group.erpId || group.offerings.find((o) => o.ERP_ID)?.ERP_ID;
+    const mine = currentKeys.has(group.key) ? myCoursesFor(group) : [];
     return (
       <div
         key={group.key}
@@ -431,28 +458,23 @@ export default function FacultyScheduleTab({
           tone={currentKeys.has(group.key) ? "indigo" : "blue"}
         />
         <span className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-bold text-text-heading truncate">{group.canonical}</span>
-            {empId && (
-              <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-surface-secondary text-text-muted shrink-0">
-                #{empId}
-              </span>
-            )}
-            <VitfacReviewPill
-              employeeId={empId}
-              name={group.canonical}
-              showEmpty
-              onClick={(e) => {
-                e.stopPropagation();
-              }}
-            />
-          </div>
-          {/* Course codes on their own line with room above (team review:
-              "the course code line needs padding"). */}
-          <span className="mt-1 block font-mono text-xs text-text-muted truncate">
-            {courseSummary(group)}
-            {group.names.length > 1 ? ` · ${group.names.length} spelling${group.names.length === 1 ? "" : "s"}` : ""}
-          </span>
+          <span className="block truncate text-sm font-bold text-text-heading">{group.canonical}</span>
+          {/* Owner: for your faculty, which of your courses (by name, in its
+              colour); nothing else for anyone, no ID, review or code list. */}
+          {mine.length > 0 ? (
+            <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+              {mine.map((c) => (
+                <span key={c.key} className="inline-flex min-w-0 items-center gap-1.5 text-xs text-text-muted">
+                  <span
+                    aria-hidden
+                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-border-ink"
+                    style={{ backgroundColor: courseAccent(c.code) }}
+                  />
+                  <span className="truncate">{c.name}</span>
+                </span>
+              ))}
+            </span>
+          ) : null}
         </span>
         <ChevronRight className="h-4 w-4 text-text-muted shrink-0" />
       </div>
@@ -478,7 +500,7 @@ export default function FacultyScheduleTab({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search all faculty by name or course…"
+          placeholder="Search any faculty by name or course"
           aria-label="Search all faculty"
           className={`${SEARCH_FIELD} pl-11`}
         />
@@ -510,12 +532,7 @@ export default function FacultyScheduleTab({
         <>
           {currentGroups.length > 0 ? (
             <div className="space-y-3">
-              <SectionHeader
-                icon={GraduationCap}
-                title="Your course faculties"
-                count={currentGroups.length}
-                right={<ToneBadge tone="indigo">Yours first</ToneBadge>}
-              />
+              <SectionHeader icon={GraduationCap} title="Your course faculties" count={currentGroups.length} />
               <ListShell>{currentGroups.map(renderRow)}</ListShell>
             </div>
           ) : (
@@ -530,22 +547,58 @@ export default function FacultyScheduleTab({
             </div>
           )}
 
-          <div className="space-y-3">
-            <SectionHeader
-              icon={Users}
-              title={currentGroups.length > 0 ? "All other faculty" : "All faculty"}
-              count={otherGroups.length}
-            />
-            {otherGroups.length === 0 ? (
-              <EmptyPanel
-                variant="dashed"
-                title="Nothing else to show"
-                description="Every faculty on the report teaches one of your courses."
+          {otherGroups.length > 0 && !showAll ? (
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[10px] border border-border-muted bg-surface-secondary px-4 text-sm font-semibold text-text-primary cursor-pointer hover:bg-surface-hover"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Users className="h-4 w-4 text-text-muted" />
+                {currentGroups.length > 0 ? "Browse other faculty" : "Browse all faculty"}
+                <span className="font-mono text-xs text-text-muted">({otherGroups.length})</span>
+              </span>
+              <ChevronDown className="h-4 w-4 text-text-muted" />
+            </button>
+          ) : (
+            <div className="space-y-3">
+              <SectionHeader
+                icon={Users}
+                title={currentGroups.length > 0 ? "All other faculty" : "All faculty"}
+                count={otherGroups.length}
+                right={
+                  <button
+                    type="button"
+                    onClick={() => setShowAll(false)}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-[8px] border border-border-muted px-2.5 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-primary cursor-pointer hover:bg-surface-hover"
+                  >
+                    Hide
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </button>
+                }
               />
-            ) : (
-              <ListShell>{otherGroups.map(renderRow)}</ListShell>
-            )}
-          </div>
+              {otherGroups.length === 0 ? (
+                <EmptyPanel
+                  variant="dashed"
+                  title="Nothing else to show"
+                  description="Every faculty on the report teaches one of your courses."
+                />
+              ) : (
+                // Owner: browsing everyone should not bury your own faculty, so the
+                // long list scrolls inside its own box instead of the page.
+                // Owner: the box's edges have to be obvious, so it has its own
+                // frame, a visible scrollbar and a note under it.
+                <div>
+                  <div className="max-h-[50vh] overflow-y-auto overscroll-contain rounded-[14px] border-2 border-border-ink bg-surface shadow-brutal-sm [scrollbar-width:thin]">
+                    <ListShell className="!rounded-none !border-0 !shadow-none">{otherGroups.map(renderRow)}</ListShell>
+                  </div>
+                  <p className="mt-2 px-1 font-mono text-xs text-text-muted">
+                    {otherGroups.length} faculty · scroll inside the box, or search above
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>
@@ -557,7 +610,7 @@ export default function FacultyScheduleTab({
         onBack={onBack}
         eyebrow="Faculty Schedule"
         title="Find a faculty's classes"
-        subtitle="Your professors first, then every faculty on the FFCS report."
+        subtitle="Your professors, or search anyone on the FFCS report."
         selectable
       >
         {content}

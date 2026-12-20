@@ -1,5 +1,6 @@
 "use client";
 
+import { takeResyncRequest } from "@/lib/storageRepair";
 import { totalCreditsEarned } from "@/lib/credits";
 
 import {
@@ -128,8 +129,40 @@ const TAB_ALIASES: Record<string, string> = {
   // Old or guessable links that have no entry of their own.
   settings: "profile",
   credentials: "profile",
-  predictor: "tools-attendance-predictor",
+  // "predictor" means grades everywhere since the rename (owner).
+  predictor: "tools-marks-predictor",
+  "grade-predictor": "tools-marks-predictor",
+  "marks-predictor": "tools-marks-predictor",
+  "skip-plan": "tools-attendance-predictor",
+  curriculum: "academics-curriculum",
+  cgpa: "academics-curriculum",
+  faculty: "faculty-schedule",
+  qbank: "tools-qbank",
+  "question-bank": "tools-qbank",
+  classmates: "friend-finder",
+  "free-classrooms": "free-class",
+  focus: "tools-tasks",
 };
+
+/**
+ * The registry entry a link names: `?tab=academics&sub=curriculum`,
+ * `?tab=academics-curriculum` or a friendly alias. Exported for tests.
+ */
+export function resolveDeepLink(tab: string | null, sub: string | null, ids: readonly string[]): string | null {
+  const has = (id: string) => ids.includes(id);
+  const pick = (raw: string) => (has(raw) ? raw : TAB_ALIASES[raw] && has(TAB_ALIASES[raw]) ? TAB_ALIASES[raw] : null);
+  if (tab && sub) {
+    const parent = TAB_ALIASES[tab] && !has(tab) ? TAB_ALIASES[tab].split("-")[0] : tab;
+    const found =
+      pick(`${parent}-${sub}`) ??
+      pick(`${tab}-${sub}`) ??
+      pick(sub) ??
+      (parent === "tools" ? pick(`tool-${sub}`) : null);
+    if (found) return found;
+  }
+  if (sub && !tab) return pick(sub);
+  return tab ? pick(tab) : null;
+}
 
 /** Pins beyond this stay reachable in the App Library, not on the narrow rail. */
 const MAX_VISIBLE_RAIL_PINS = 3;
@@ -478,6 +511,13 @@ function NavigationTabs({
   }, [handleReloadRequest]);
 
   const { isOffline, triggerSync: handleSyncClick } = useSyncTrigger(handleReloadClick);
+  // After "Reload my data from VTOP" in Settings: one full sync on start.
+  useEffect(() => {
+    if (!takeResyncRequest()) return;
+    const id = window.setTimeout(() => handleSyncClick(), 1200);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // "⌘K" only on Apple devices; Windows and Linux press Ctrl+K.
   const [shortcutHint, setShortcutHint] = useState("Ctrl K");
   useEffect(() => setShortcutHint(isMacPlatform() ? "⌘K" : "Ctrl K"), []);
@@ -711,20 +751,36 @@ function NavigationTabs({
   // Deep link /?tab=<registry id or alias>: the installed app's home-screen
   // shortcuts (manifest.json) and notifications open a screen this way.
   // Before this nothing read `tab`, so the shortcuts all opened Home.
+  // Owner (2026-12-20): links like ?tab=academics&sub=curriculum landed on
+  // the wrong page. `sub` is read too, and the link waits until the screen
+  // it names is available (signed in, registry built) instead of giving up
+  // on the first render.
   const deepLinkDone = useRef(false);
   useEffect(() => {
     if (deepLinkDone.current) return;
-    deepLinkDone.current = true;
     try {
       const url = new URL(window.location.href);
-      const raw = url.searchParams.get("tab");
-      if (!raw) return;
+      const tab = url.searchParams.get("tab");
+      const sub = url.searchParams.get("sub");
+      if (!tab && !sub) {
+        deepLinkDone.current = true;
+        return;
+      }
+      const id = resolveDeepLink(
+        tab,
+        sub,
+        registry.map((e) => e.id),
+      );
+      const entry = id ? registry.find((e) => e.id === id) : undefined;
+      if (!entry) return; // not available yet: try again when the registry changes
+      deepLinkDone.current = true;
       url.searchParams.delete("tab");
+      url.searchParams.delete("sub");
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-      const id = TAB_ALIASES[raw] ?? raw;
-      const entry = registry.find((e) => e.id === id);
-      if (entry) activateEntry(entry, navCtx);
-    } catch {}
+      activateEntry(entry, navCtx);
+    } catch {
+      deepLinkDone.current = true;
+    }
   }, [registry, navCtx]);
 
   const toNavItem = (entry: ModuleEntry): NavItem => {

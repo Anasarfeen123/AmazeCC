@@ -619,3 +619,55 @@ export function segmentBlend(segments: EmbeddedSegment[], published: GradeItem["
     labCredits,
   };
 }
+
+/** One side of a term comparison. */
+export type TermSide = {
+  id: string;
+  label: string;
+  gpa: number;
+  courses: number;
+  avgScore: number;
+  /** Letter → count, in GRADE_ORDER, letters with no courses left out. */
+  mix: { grade: GradeLetter; count: number }[];
+};
+
+export type TermComparison = {
+  a: TermSide;
+  b: TermSide;
+  /** a.gpa − b.gpa, 0 when either term has no GPA. */
+  gpaDelta: number;
+  /** a.avgScore − b.avgScore, null when either term has no scored courses. */
+  scoreDelta: number | null;
+};
+
+function toSide(row: SemesterRow): TermSide {
+  const dist = gradeDistribution(row.courses);
+  return {
+    id: row.id,
+    label: row.label,
+    gpa: row.gpa,
+    courses: row.courses.length,
+    avgScore: row.avgScore,
+    mix: dist.map((d) => ({ grade: d.grade as GradeLetter, count: d.count })),
+  };
+}
+
+/** Compare term `a` (the one being read) against term `b`. */
+export function compareTerms(a: SemesterRow, b: SemesterRow): TermComparison {
+  const sa = toSide(a);
+  const sb = toSide(b);
+  return {
+    a: sa,
+    b: sb,
+    gpaDelta: sa.gpa > 0 && sb.gpa > 0 ? Math.round((sa.gpa - sb.gpa) * 100) / 100 : 0,
+    scoreDelta: a.scored.length && b.scored.length ? Math.round((sa.avgScore - sb.avgScore) * 10) / 10 : null,
+  };
+}
+
+/** The term to compare against by default: the one before `id`, else the one after. */
+export function defaultCompareTarget(rows: readonly SemesterRow[], id: string): SemesterRow | null {
+  const graded = rows.filter((r) => r.courses.length > 0);
+  const i = graded.findIndex((r) => r.id === id);
+  if (i < 0 || graded.length < 2) return null;
+  return graded[i - 1] ?? graded[i + 1] ?? null;
+}

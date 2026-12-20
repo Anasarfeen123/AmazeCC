@@ -57,6 +57,7 @@ import {
   type SemesterRow,
 } from "@/lib/gradeHistory";
 import { resolveCgpa } from "@/lib/gradesEffective";
+import TermCompare from "./TermCompare";
 import type { GradeItem, GradeResultsMap } from "@/types/data/allgrades";
 import { TEXT_BLOCK } from "@/lib/uiTokens";
 
@@ -406,6 +407,8 @@ export default function MarksHistoryTab({
           })}
         </ListShell>
       </div>
+
+      {active ? <TermCompare rows={rows} activeId={active.id} /> : null}
 
       <button
         type="button"

@@ -1,7 +1,9 @@
 "use client";
 
 import ToolsHub from "./ToolsHub";
-import FacultyInfoTab from "../exams/FacultyInfoTab";
+import { useEffect } from "react";
+import { useSetAtom } from "jotai";
+import { activeTabAtom } from "@/store/uiAtoms";
 import FreeClassroomsTab from "../exams/FreeClassroomsTab";
 import FFCSTimetableTab from "../exams/FFCSTimetableTab";
 import SocialTab from "../social/SocialTab";
@@ -12,6 +14,15 @@ import { buildAttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import { buildMilestoneDates } from "@/lib/milestoneDates";
 import MarksPredictorTab from "../exams/MarksPredictorTab";
 import TasksTab from "../tasks/TasksTab";
+
+/** Old Faculty Explorer links open the merged Faculty page. */
+function FacultyExplorerRedirect() {
+  const setActiveTab = useSetAtom(activeTabAtom);
+  useEffect(() => {
+    setActiveTab("faculty-schedule");
+  }, [setActiveTab]);
+  return null;
+}
 
 interface ToolsTabProps {
   marksData: any;
@@ -73,11 +84,8 @@ export default function ToolsTab({
           />
         )}
 
-        {activeToolsSubTab === "faculty-info" && (
-          <div>
-            <FacultyInfoTab loginToVTOP={loginToVTOP} setActiveSubTab={setActiveToolsSubTab} />
-          </div>
-        )}
+        {/* Faculty Explorer merged into the Faculty page (owner); old links land there. */}
+        {activeToolsSubTab === "faculty-info" && <FacultyExplorerRedirect />}
 
         {activeToolsSubTab === "marks-predictor" && (
           <div>

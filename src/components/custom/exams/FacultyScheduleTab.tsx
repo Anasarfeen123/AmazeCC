@@ -6,6 +6,9 @@ import { ChevronDown, ChevronRight, ChevronUp, GraduationCap, Search, Users } fr
 import { attendanceDataAtom, marksDataAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { loadFacultyRoster, type FacultyRosterEntry } from "@/lib/vitfacService";
+import { FacultyCard, type FacultyProfile } from "./FacultyInfoTab";
+import BottomSheet from "../shared/BottomSheet";
 import { EmptyPanel, ListShell, ListSkeleton, PageShell, SectionHeader } from "../shared/primitives";
 import { LIST_ROW, SEARCH_FIELD } from "@/lib/uiTokens";
 import FacultyScheduleModal from "./FFCS/components/modals/FacultyScheduleModal";
@@ -433,10 +436,38 @@ export default function FacultyScheduleTab({
   const searching = query.length > 0;
   // Everyone else stays folded away until asked for (owner: keep it simple).
   const [showAll, setShowAll] = useState(false);
+  // Faculty Explorer merged in (owner): the staff directory covers faculty
+  // who teach nothing this semester; search reaches them too, and they open
+  // a contact card instead of a timetable.
+  const [roster, setRoster] = useState<FacultyRosterEntry[]>([]);
+  const [contact, setContact] = useState<FacultyProfile | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadFacultyRoster()
+      .then((r) => {
+        if (alive) setRoster(r);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   // Desktop has room for both: the full list sits open beside yours.
   const isLg = useMediaQuery("(min-width: 1024px)");
   const othersOpen = showAll || isLg;
-  const resultCount = currentGroups.length + otherGroups.length;
+  // Directory-only matches: in the staff directory, not in this term's report.
+  const directoryHits = useMemo(() => {
+    if (!query || query.length < 2 || roster.length === 0) return [];
+    const inReport = new Set<string>();
+    for (const g of groups) {
+      if (g.erpId) inReport.add(String(g.erpId));
+      for (const o of g.offerings) if (o.ERP_ID) inReport.add(String(o.ERP_ID));
+    }
+    return roster
+      .filter((r) => !inReport.has(String(r.employeeId)) && r.name.toLowerCase().includes(query))
+      .slice(0, 30);
+  }, [query, roster, groups]);
+  const resultCount = currentGroups.length + otherGroups.length + directoryHits.length;
 
   /** The grade-history row: avatar (vitfac image), name + courses, review pill, chevron. */
   // "In class till 11:30 · AB3-211" / "Free now" for your own faculty.
@@ -563,7 +594,52 @@ export default function FacultyScheduleTab({
               }
             />
           ) : (
-            <ListShell>{[...currentGroups, ...otherGroups].map(renderRow)}</ListShell>
+            <>
+              {currentGroups.length + otherGroups.length > 0 ? (
+                <ListShell>{[...currentGroups, ...otherGroups].map(renderRow)}</ListShell>
+              ) : null}
+              {directoryHits.length > 0 ? (
+                <div className="space-y-2 pt-2">
+                  <p className="px-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">
+                    No classes this semester
+                  </p>
+                  <ListShell>
+                    {directoryHits.map((r) => (
+                      <button
+                        key={r.employeeId}
+                        type="button"
+                        onClick={() =>
+                          setContact({
+                            id: r.employeeId,
+                            name: r.name,
+                            designation: "",
+                            imageUrl: r.imageUrl ?? "",
+                            profileUrl: r.profileUrl ?? r.wpUrl ?? "",
+                            email: "",
+                            employeeId: r.employeeId,
+                            intercom: "",
+                          })
+                        }
+                        className={`${LIST_ROW} w-full cursor-pointer text-left`}
+                      >
+                        <FacultyAvatar
+                          employeeId={r.employeeId}
+                          name={r.name}
+                          fallbackImageUrl={r.imageUrl ?? undefined}
+                          size="sm"
+                          tone="blue"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-text-heading">{r.name}</span>
+                          <span className="block truncate text-xs text-text-muted">{r.school}</span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" />
+                      </button>
+                    ))}
+                  </ListShell>
+                </div>
+              ) : null}
+            </>
           )}
         </div>
       ) : (
@@ -648,13 +724,23 @@ export default function FacultyScheduleTab({
       <PageShell
         onBack={onBack}
         eyebrow="Faculty Schedule"
-        title="Find a faculty's classes"
-        subtitle="Your professors, or search anyone on the FFCS report."
+        title="Faculty"
+        subtitle="Your professors, or search anyone: classes, where they are now, contact."
         selectable
       >
         {content}
       </PageShell>
 
+      {contact ? (
+        <BottomSheet
+          overlayId="faculty-contact"
+          onClose={() => setContact(null)}
+          title="Faculty contact"
+          maxWidth="max-w-md"
+        >
+          <FacultyCard key={contact.employeeId} profile={contact} onDetailFetched={setContact} />
+        </BottomSheet>
+      ) : null}
       <FacultyScheduleModal
         open={selected !== null}
         onClose={() => {

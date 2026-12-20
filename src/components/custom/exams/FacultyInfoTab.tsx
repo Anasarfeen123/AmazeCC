@@ -40,7 +40,7 @@ interface School {
   school_name: string;
 }
 
-interface FacultyProfile {
+export interface FacultyProfile {
   id: string;
   name: string;
   designation: string;
@@ -70,7 +70,7 @@ function parseSchoolName(fullName: string) {
  * that the public portal did not publish an email, which is information, not
  * decoration.
  */
-const FacultyCard = memo(
+export const FacultyCard = memo(
   ({
     profile,
     onDetailFetched,

@@ -5,7 +5,6 @@ import { useState } from "react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import {
   Database,
-  UserCheck,
   Users,
   Car,
   DoorOpen,
@@ -52,14 +51,6 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
       category: "academic",
       icon: Database,
       iconColor: moduleTone("qbank"),
-    },
-    {
-      id: "faculty-info",
-      title: "Faculty Explorer",
-      subtitle: "Directory, cabins & direct contact details",
-      category: "academic",
-      icon: UserCheck,
-      iconColor: moduleTone("faculty-info"),
     },
     {
       id: "marks-predictor",

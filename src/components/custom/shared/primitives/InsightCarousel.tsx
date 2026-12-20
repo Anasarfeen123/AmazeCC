@@ -132,6 +132,46 @@ export function InsightCarousel({
   // buttons and a button-inside-button is invalid HTML (and swallows the dot
   // click). The whole tile stays clickable via one absolutely positioned
   // overlay button, with the decorative body made click-transparent on top.
+  const dots =
+    slides.length > 1 ? (
+      <span className="flex items-center gap-1" aria-hidden={!interactiveDots}>
+        {slides.map((s, i) =>
+          interactiveDots ? (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => carousel.go(i)}
+              aria-label={`Show ${s.dotLabel ?? (typeof s.label === "string" ? s.label : `slide ${i + 1}`)}`}
+              className={cn(
+                "h-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-strong dark:focus-visible:ring-text-secondary",
+                compactDots
+                  ? i === carousel.index
+                    ? "w-1.5 bg-secondary"
+                    : "w-1.5 bg-border-muted"
+                  : i === carousel.index
+                    ? DOT_ACTIVE
+                    : DOT_IDLE,
+              )}
+            />
+          ) : (
+            <span
+              key={s.id}
+              className={cn(
+                "h-1.5 rounded-full",
+                compactDots
+                  ? i === carousel.index
+                    ? "w-1.5 bg-secondary"
+                    : "w-1.5 bg-border-muted"
+                  : i === carousel.index
+                    ? DOT_ACTIVE
+                    : DOT_IDLE,
+              )}
+            />
+          ),
+        )}
+      </span>
+    ) : null;
+
   return (
     <div
       role={ariaLabel ? "region" : undefined}
@@ -187,7 +227,9 @@ export function InsightCarousel({
         ) : null}
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center min-w-0 relative z-10 pointer-events-none">
+      {/* fixedFooter: the dots sit beside the value, so the caption below
+          keeps the full width (team review: "Lowest 58% · Web…" was cut). */}
+      <div className="flex min-h-0 flex-1 items-center justify-between gap-2 min-w-0 relative z-10 pointer-events-none">
         <p
           data-private={slide.privacyCategory ?? "all"}
           className={cn(
@@ -200,13 +242,16 @@ export function InsightCarousel({
         >
           {slide.value}
         </p>
+        {fixedFooter && dots ? <span className="pointer-events-auto shrink-0 self-end pb-2">{dots}</span> : null}
       </div>
 
       <div
         className={cn(
           "relative z-10",
+          // Caption and dots share the bottom row, so a short caption leaves
+          // no empty band under it (team review: uneven padding).
           fixedFooter
-            ? "flex flex-col gap-1"
+            ? "flex items-end justify-between gap-2"
             : cn("flex justify-between gap-2", wrapSub ? "items-end flex-wrap" : "items-center"),
         )}
       >
@@ -217,7 +262,7 @@ export function InsightCarousel({
               SUBLINE,
               "pointer-events-none",
               fixedFooter
-                ? "h-[2lh] line-clamp-2 overflow-hidden leading-snug break-words"
+                ? "min-w-0 flex-1 line-clamp-2 overflow-hidden leading-snug break-words"
                 : wrapSub
                   ? "leading-snug break-words"
                   : "truncate",
@@ -226,51 +271,16 @@ export function InsightCarousel({
             {slide.sub}
           </p>
         ) : fixedFooter ? (
-          <span className={cn(SUBLINE, "h-[2lh] leading-snug")} />
+          <span className="flex-1" />
         ) : (
           <span />
         )}
-        <div className={cn("flex items-center gap-2 shrink-0", fixedFooter && "justify-end")}>
-          {footerRight}
-          {slides.length > 1 ? (
-            <span className="flex items-center gap-1" aria-hidden={!interactiveDots}>
-              {slides.map((s, i) =>
-                interactiveDots ? (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => carousel.go(i)}
-                    aria-label={`Show ${s.dotLabel ?? (typeof s.label === "string" ? s.label : `slide ${i + 1}`)}`}
-                    className={cn(
-                      "h-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-strong dark:focus-visible:ring-text-secondary",
-                      compactDots
-                        ? i === carousel.index
-                          ? "w-1.5 bg-secondary"
-                          : "w-1.5 bg-border-muted"
-                        : i === carousel.index
-                          ? DOT_ACTIVE
-                          : DOT_IDLE,
-                    )}
-                  />
-                ) : (
-                  <span
-                    key={s.id}
-                    className={cn(
-                      "h-1.5 rounded-full",
-                      compactDots
-                        ? i === carousel.index
-                          ? "w-1.5 bg-secondary"
-                          : "w-1.5 bg-border-muted"
-                        : i === carousel.index
-                          ? DOT_ACTIVE
-                          : DOT_IDLE,
-                    )}
-                  />
-                ),
-              )}
-            </span>
-          ) : null}
-        </div>
+        {!fixedFooter || footerRight ? (
+          <div className="flex items-center gap-2 shrink-0">
+            {footerRight}
+            {fixedFooter ? null : dots}
+          </div>
+        ) : null}
       </div>
     </div>
   );

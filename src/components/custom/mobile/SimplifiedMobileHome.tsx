@@ -366,7 +366,7 @@ const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: 
       slides={slides}
       carousel={carousel}
       ariaLabel="Rotating insights"
-      className="min-w-0 !p-3 sm:!p-5 !shadow-brutal-sm"
+      className="min-w-0 !p-3.5 sm:!p-5 !shadow-brutal-sm"
       height="h-36"
       compactDots
       fixedFooter

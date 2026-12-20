@@ -390,7 +390,7 @@ const SIZES = process.env.ONLY_W
       : process.env.ONLY_DESKTOP
         ? [["desktop", 1440, 900, false]]
         : process.env.ONLY_PHONE
-          ? [["phone", 390, 844, true]]
+          ? [["phone", Number(process.env.PHONE_W || 390), 844, true]]
           : [
               ["phone", 390, 844, true],
               ["tablet", 820, 1180, true],
@@ -442,6 +442,11 @@ if (process.env.BATCH_DIR) {
 for (const [name, w, h, mobile] of SIZES) {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile });
   await sleep(2500);
+  // SIZE_EVAL="js": run after this size is applied (measure layout per size).
+  if (process.env.SIZE_EVAL) {
+    await sleep(800);
+    console.log("SIZE_EVAL", name, await evalJs(process.env.SIZE_EVAL));
+  }
   const full = process.env.FULL && name === "phone";
   const dims = full ? (await send("Page.getLayoutMetrics")).result.cssContentSize : null;
   const { result } = await send(

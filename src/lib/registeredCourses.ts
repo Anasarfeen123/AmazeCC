@@ -50,6 +50,9 @@ function belongsToSemester(course: AddedCourse, vtopSemesterId: string | undefin
  * is split the same way. The winter list has no venue or type column, so both
  * fall back to empty values and the type comes from the slots.
  */
+/** VIT course codes: letters then digits, optional suffix ("BCSE202L", "BMAT101"). */
+const REAL_COURSE_CODE = /^[A-Z]{2,6}\d{3,4}[A-Z]{0,2}$/i;
+
 export function registeredCoursesToAttendanceRows(
   courses: AddedCourse[],
   vtopSemesterId?: string,
@@ -63,6 +66,11 @@ export function registeredCoursesToAttendanceRows(
       .filter(Boolean);
     if (!code || slots.length === 0) continue;
     if (!belongsToSemester(course, vtopSemesterId)) continue;
+    // Owner (2026-12-20): a planner placeholder ("(T)", slot NILL, no
+    // faculty, 0 credits) showed up as a real course. A registered course
+    // has a real course code and at least one real slot.
+    if (!REAL_COURSE_CODE.test(code)) continue;
+    if (slots.every((slot) => /^NIL+$/i.test(slot))) continue;
 
     const theorySlots = slots.filter((slot) => !LAB_SLOT.test(slot));
     const labSlots = slots.filter((slot) => LAB_SLOT.test(slot));

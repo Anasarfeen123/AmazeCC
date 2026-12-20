@@ -105,3 +105,14 @@ describe("withRegisteredCourseFallback", () => {
     expect(map.TUE.map((c) => c.courseTitle)).toEqual(["Maths"]);
   });
 });
+
+describe("registered courses: planner placeholders", () => {
+  it("drops a placeholder like '(T)' with slot NILL", async () => {
+    const { registeredCoursesToAttendanceRows } = await import("../lib/registeredCourses");
+    const rows = registeredCoursesToAttendanceRows([
+      { code: "(T)", title: "(T)", slots: ["NILL"], faculty: "", credits: 0 } as any,
+      { code: "BCSE202L", title: "Data Structures", slots: ["A1"], faculty: "X", credits: 3 } as any,
+    ]);
+    expect(rows.map((r) => r.courseCode)).toEqual(["BCSE202L"]);
+  });
+});

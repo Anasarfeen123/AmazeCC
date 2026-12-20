@@ -4,7 +4,7 @@ import SelectField from "../shared/primitives/SelectField";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { haptic } from "@/lib/haptics";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { useSetAtom, useAtomValue } from "jotai";
 import { unifiedAcademicsAtom } from "@/store";
 import type { NormalizedCourse } from "@/types/course";
@@ -106,6 +106,9 @@ interface OverallAttendancePredictorProps {
  */
 const THIN_TRIGGER =
   "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-serif";
+/** Target and Count until read in the regular font (team review 2026-12-20). */
+const THIN_TRIGGER_SANS =
+  "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-sans";
 /** The "All courses" filter: same, with the value in ochre (dark ochre on light). */
 const FILTER_TRIGGER = `${THIN_TRIGGER} [&>button:first-child]:text-warning-foreground`;
 const WHAT_IF_CHIP =
@@ -190,6 +193,7 @@ export default function OverallAttendancePredictor({
   const skipCount = /^\d+$/.test(skipCountInput) ? Number(skipCountInput) : NaN;
   // Active calendar month index
   const [monthIdx, setMonthIdx] = useState<number>(0);
+  const swipeStart = useRef<number | null>(null);
   // Search and Filter
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [filterType, setFilterType] = useState<FilterType>("all");
@@ -482,6 +486,23 @@ export default function OverallAttendancePredictor({
     [milestoneOptions, mode],
   );
 
+  // The next window, when class days exist after this one's cut-off.
+  const laterWindow = useMemo(() => {
+    if (!cutoffDate) return null;
+    if (!allWorkingDays.some((d) => d?.date && d.date > cutoffDate)) return null;
+    const order: SimulationMode[] = ["CAT1", "CAT2", "LID"];
+    const next = order
+      .slice(order.indexOf(mode) + 1)
+      .map((id) => milestoneOptions.find((o) => o.id === id))
+      .find((o) => o?.available);
+    if (!next) return null;
+    return {
+      mode: next.id,
+      label: next.label.replace(/^Till /, ""),
+      after: cutoffDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+    };
+  }, [cutoffDate, allWorkingDays, mode, milestoneOptions]);
+
   const countCourse = predictions[Number(countCourseIndex)];
   const countInputError = !Number.isSafeInteger(skipCount)
     ? "Enter a whole number of zero or more."
@@ -535,38 +556,51 @@ export default function OverallAttendancePredictor({
       {/* Hidden when no working days remain (a big empty box otherwise). */}
       {totalRemainingWorkingDays > 0 && (
         <div className={`${TILE_CARD} p-5 space-y-4`}>
-          {/* Calendar Header & Month Switcher */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-border-muted dark:border-border">
-            <div>
-              <h3 className="font-label text-sm font-bold text-text-heading flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-primary" />
-                <span>Interactive day simulator{currentMonth ? ` (${currentMonth})` : ""}</span>
-              </h3>
-              <p className="text-xs text-text-muted font-medium mt-0.5">Tap a day to cycle present, absent, off.</p>
-            </div>
-
-            {/* Month Switcher Controls */}
-            {monthsAvailable.length > 1 && (
-              <div className="flex items-center gap-2">
-                <button
-                  disabled={monthIdx === 0}
-                  onClick={() => setMonthIdx((i) => Math.max(0, i - 1))}
-                  className="p-1.5 rounded-xl bg-surface-secondary text-text-primary disabled:opacity-30 disabled:cursor-not-allowed hover:bg-surface-hover transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="text-xs font-bold text-text-primary min-w-[100px] text-center font-outfit">
-                  {currentMonth}
-                </span>
-                <button
-                  disabled={monthIdx >= monthsAvailable.length - 1}
-                  onClick={() => setMonthIdx((i) => Math.min(monthsAvailable.length - 1, i + 1))}
-                  className="p-1.5 rounded-xl bg-surface-secondary text-text-primary disabled:opacity-30 disabled:cursor-not-allowed hover:bg-surface-hover transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+          {/* Header: what it is, then the month with arrows (swipe works too). */}
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="flex items-center gap-2 font-label text-sm font-bold text-text-heading">
+                  <Calendar className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  Day by day
+                </h3>
+                <p className="mt-0.5 text-xs font-medium text-text-muted">Tap a day: present, absent, off.</p>
               </div>
-            )}
+              {monthsAvailable.length > 1 ? (
+                <div className="flex shrink-0 items-center rounded-[10px] border border-border-muted">
+                  <button
+                    type="button"
+                    aria-label="Previous month"
+                    disabled={monthIdx === 0}
+                    onClick={() => setMonthIdx((i) => Math.max(0, i - 1))}
+                    className="flex h-11 w-10 cursor-pointer items-center justify-center text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="h-6 w-px bg-border-muted" aria-hidden />
+                  <button
+                    type="button"
+                    aria-label="Next month"
+                    disabled={monthIdx >= monthsAvailable.length - 1}
+                    onClick={() => setMonthIdx((i) => Math.min(monthsAvailable.length - 1, i + 1))}
+                    className="flex h-11 w-10 cursor-pointer items-center justify-center text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            {currentMonth ? (
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-secondary">
+                {currentMonth}
+                {monthsAvailable.length > 1 ? (
+                  <span className="font-normal normal-case tracking-normal text-text-muted">
+                    {" "}
+                    · {monthIdx + 1} of {monthsAvailable.length}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
           </div>
 
           {/* Working Days Grid for the selected month */}
@@ -575,7 +609,21 @@ export default function OverallAttendancePredictor({
               No working days scheduled in {currentMonth} for the selected milestone.
             </div>
           ) : (
-            <div className="grid grid-cols-4 sm:grid-cols-7 md:grid-cols-8 gap-2">
+            <div
+              className="grid grid-cols-4 gap-2 sm:grid-cols-7 md:grid-cols-8"
+              // Swipe left/right for the next/previous month (team review).
+              onTouchStart={(e) => {
+                swipeStart.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const start = swipeStart.current;
+                swipeStart.current = null;
+                const end = e.changedTouches[0]?.clientX;
+                if (start == null || end == null || Math.abs(end - start) < 50) return;
+                if (end < start) setMonthIdx((i) => Math.min(monthsAvailable.length - 1, i + 1));
+                else setMonthIdx((i) => Math.max(0, i - 1));
+              }}
+            >
               {visibleMonthDays.map((d, i) => {
                 const time = d.date.getTime();
                 const state = dateStates[time] ?? 0;
@@ -621,21 +669,45 @@ export default function OverallAttendancePredictor({
             </div>
           )}
 
-          {/* Legend Bar */}
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-xs font-bold text-text-muted">
-            <div className="flex items-center gap-1.5">
-              <div className="w-3.5 h-3.5 rounded-[4px] border-2 border-border-ink bg-surface" />
-              <span>Present / Attending</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-3.5 h-3.5 rounded-[4px] border-2 border-danger bg-danger-surface" />
-              <span>Absent / Bunked</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-3.5 h-3.5 rounded-[4px] border-2 border-dashed border-border-muted bg-surface-secondary" />
-              <span>Off / Excluded</span>
-            </div>
+          {/* Key: one quiet line, same swatches as the cells. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-[4px] border border-border-muted bg-surface" aria-hidden />
+              Present
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-[4px] border border-danger bg-danger-surface" aria-hidden />
+              Absent
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-3 w-3 rounded-[4px] border border-dashed border-border-muted bg-surface-secondary"
+                aria-hidden
+              />
+              Off
+            </span>
           </div>
+
+          {/* Days after the window: say why they are missing and offer the
+              next window (team review: "what if I want to simulate later?"). */}
+          {laterWindow && monthIdx >= monthsAvailable.length - 1 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-surface-secondary px-3 py-2">
+              <p className="min-w-0 text-xs font-medium text-text-secondary">
+                Classes after {laterWindow.after} count toward {laterWindow.label}.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode(laterWindow.mode);
+                  setMonthIdx(0);
+                }}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary"
+              >
+                Simulate till {laterWindow.label}
+                <ChevronRight className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+          ) : null}
         </div>
       )}
 
@@ -1031,7 +1103,7 @@ export default function OverallAttendancePredictor({
             Target
           </span>
           <SelectField<TargetThresholdOption>
-            triggerClassName={THIN_TRIGGER}
+            triggerClassName={THIN_TRIGGER_SANS}
             aria-label="Target attendance"
             size="md"
             searchable={false}
@@ -1049,7 +1121,7 @@ export default function OverallAttendancePredictor({
             Count until
           </span>
           <SelectField<SimulationMode>
-            triggerClassName={THIN_TRIGGER}
+            triggerClassName={THIN_TRIGGER_SANS}
             aria-label="Count until"
             size="md"
             searchable={false}

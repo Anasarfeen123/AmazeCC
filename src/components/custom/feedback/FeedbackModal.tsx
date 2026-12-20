@@ -24,6 +24,7 @@ import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
 import { getActiveDisplayName } from "@/lib/social/identity";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import buildInfo from "@/data/buildInfo.json";
+import { captureViewport, reportDetails, shareReport } from "@/lib/screenCapture";
 import {
   Bug,
   CheckCircle2,
@@ -32,8 +33,10 @@ import {
   Lightbulb,
   MessageSquare,
   Send,
+  Share2,
   Sparkles,
   Video,
+  X,
 } from "lucide-react";
 
 type FeedbackCategory = "bug" | "feature" | "experience" | "other";
@@ -113,6 +116,42 @@ export default function FeedbackModal() {
     }
   }, [contact, isOpen]);
 
+  // A screenshot of the screen the student was on, taken before the sheet
+  // shows so the sheet is not in it. It only leaves the device through
+  // "Share with screenshot" (the student's own share sheet).
+  const [shot, setShot] = useState<Blob | null>(null);
+  const [shotUrl, setShotUrl] = useState<string | null>(null);
+  const [includeShot, setIncludeShot] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isOpen) {
+      setReady(false);
+      return;
+    }
+    if (ready) return;
+    let done = false;
+    const finish = (blob: Blob | null) => {
+      if (done) return;
+      done = true;
+      setShot(blob);
+      setIncludeShot(Boolean(blob));
+      setReady(true);
+    };
+    const timer = setTimeout(() => finish(null), 3000);
+    void captureViewport().then(finish);
+    return () => clearTimeout(timer);
+  }, [isOpen, ready]);
+  useEffect(() => {
+    if (!shot) {
+      setShotUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(shot);
+    setShotUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [shot]);
+
   // When a clip was recorded, ensure recording is flagged on
   useEffect(() => {
     if (hasClip) {
@@ -120,7 +159,18 @@ export default function FeedbackModal() {
     }
   }, [hasClip]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !ready) return null;
+
+  const screenName = `${activeTab}${activeSubTab ? ` / ${activeSubTab}` : ""}`;
+  const handleShare = async () => {
+    setShareNote(null);
+    const theme =
+      typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "Dark" : "Light";
+    const text = reportDetails({ message, screen: screenName, build: buildInfo.commitHash || "latest", theme });
+    const how = await shareReport(includeShot ? shot : null, text);
+    if (how === "saved") setShareNote("Screenshot saved and details copied. Send them together.");
+    else if (how === "shared") setShareNote("Shared.");
+  };
 
   const handleClose = () => {
     // If user closes sheet while a recording was toggled on without submitting, stop recording
@@ -136,6 +186,8 @@ export default function FeedbackModal() {
       setCategory("experience");
       setRating(5);
       setTicketId(null);
+      setShot(null);
+      setShareNote(null);
     }, 250);
   };
 
@@ -379,6 +431,32 @@ export default function FeedbackModal() {
               />
             </div>
 
+            {shotUrl && includeShot ? (
+              <div className="flex items-center gap-3 rounded-[12px] border border-border-muted bg-secondary/25 p-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a local blob URL */}
+                <img
+                  src={shotUrl}
+                  alt="Screenshot of the screen you were on"
+                  className="h-20 w-auto max-w-[45%] shrink-0 rounded-[6px] border border-border-ink object-cover object-top"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-text-heading leading-tight">Screenshot of this screen</p>
+                  <p className="mt-0.5 text-xs text-text-muted leading-snug">
+                    Goes with Share. Check it shows nothing you want private.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIncludeShot(false)}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-text-muted hover:bg-surface-secondary cursor-pointer"
+                  aria-label="Remove screenshot"
+                  title="Remove screenshot"
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            ) : null}
+
             {/* Contact Info (Optional) */}
             <div>
               <label className="font-label block text-xs font-semibold text-text-muted mb-1.5">
@@ -457,9 +535,22 @@ export default function FeedbackModal() {
                 <Send className="h-4 w-4" aria-hidden />
                 <span>{isSubmitting ? "Sending…" : "Send report"}</span>
               </button>
+              <button
+                type="button"
+                onClick={handleShare}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[12px] border-2 border-border-ink bg-surface font-mono text-sm font-bold uppercase tracking-[0.04em] text-text-heading shadow-brutal-sm brutal-press cursor-pointer"
+              >
+                <Share2 className="h-4 w-4" aria-hidden />
+                <span>{shot && includeShot ? "Share with screenshot" : "Share"}</span>
+              </button>
+              {shareNote ? (
+                <p role="status" className="text-center text-xs font-medium text-success-foreground">
+                  {shareNote}
+                </p>
+              ) : null}
               <p className="text-center text-xs text-text-muted">
-                {message.trim() ? "Includes" : "Write a message to send. Includes"} app #{buildInfo.commitHash} and this
-                screen ({activeTab}).
+                Send goes to the developers as text. Share opens your share sheet (WhatsApp, Telegram…) with the
+                screenshot and app #{buildInfo.commitHash}, this screen ({activeTab}).
               </p>
             </div>
           </form>

@@ -12,7 +12,9 @@ import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { ChevronRight, ExternalLink, Home, Moon, MoonStar, Sun } from "lucide-react";
+import { Bug, ChevronRight, ExternalLink, Home, Moon, MoonStar, Sun } from "lucide-react";
+import { useSetAtom } from "jotai";
+import { feedbackModalCategoryAtom, isFeedbackModalOpenAtom } from "@/store/uiAtoms";
 import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { useOverlayBack } from "@/lib/overlayStack";
@@ -71,6 +73,14 @@ const AppLibraryPortal = memo(
     }, [open]);
 
     useOverlayBack("app-library", open, onClose);
+    const setFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
+    const setFeedbackCategory = useSetAtom(feedbackModalCategoryAtom);
+    // Close this sheet first, so the report's screenshot shows the page.
+    const reportProblem = () => {
+      onClose();
+      setFeedbackCategory("bug");
+      window.setTimeout(() => setFeedbackOpen(true), 350);
+    };
 
     const ctx = useMemo<NavContext>(
       () => ({
@@ -297,6 +307,18 @@ const AppLibraryPortal = memo(
               </div>
             ) : null}
           </div>
+        )}
+
+        {!librarySearchQuery && (
+          <button
+            type="button"
+            onClick={reportProblem}
+            className="mb-3 flex min-h-11 w-full items-center gap-3 rounded-[12px] border border-border-muted bg-surface-secondary px-4 text-left cursor-pointer hover:bg-surface-hover"
+          >
+            <Bug className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
+            <span className="flex-1 text-sm font-semibold text-text-heading">Report a problem</span>
+            <span className="text-xs text-text-muted">with a screenshot</span>
+          </button>
         )}
 
         {/* Moved up from the very bottom of the sheet (critique #25). */}

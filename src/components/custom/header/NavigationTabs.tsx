@@ -17,7 +17,8 @@ import {
 import BrandLogo from "../shared/BrandLogo";
 import SidebarThemeSwitch from "../theme/SidebarThemeSwitch";
 import { TOGGLE_SIDEBAR_EVENT, isMacPlatform } from "@/lib/shortcuts";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
+import { feedbackModalCategoryAtom, isFeedbackModalOpenAtom } from "@/store/uiAtoms";
 import { unifiedIdentityAtom, unifiedAcademicsAtom, DEFAULT_SEMESTER_ID } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import OptionPicker from "../shared/primitives/OptionPicker";
@@ -63,6 +64,7 @@ import {
   UsersRound,
   UserSearch,
   ScanLine,
+  Bug,
   type LucideIcon,
 } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
@@ -702,6 +704,13 @@ function NavigationTabs({
   const railLabel = (label: string) => ({ Academics: "Acads" })[label as "Academics"] ?? label;
   const railActiveStyles = "bg-highlight text-highlight-foreground border-2 border-border-ink shadow-brutal-sm";
 
+  const setFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
+  const setFeedbackCategory = useSetAtom(feedbackModalCategoryAtom);
+  const openReportProblem = () => {
+    setFeedbackCategory("bug");
+    setFeedbackOpen(true);
+  };
+
   const handleThemeChange = (selectedTheme: string, e?: React.MouseEvent<HTMLElement>) => {
     if (theme === selectedTheme) return;
     animateThemeCircularExpansion(e || null, selectedTheme, setTheme);
@@ -1333,6 +1342,15 @@ function NavigationTabs({
             {isOpen && (
               <div className="flex shrink-0 items-center gap-0.5">
                 <button
+                  type="button"
+                  onClick={openReportProblem}
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                  title="Report a problem (with a screenshot)"
+                  aria-label="Report a problem"
+                >
+                  <Bug className="h-4.5 w-4.5" aria-hidden />
+                </button>
+                <button
                   onClick={() => persistSidebarState(isOpen)}
                   className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
                   title="Collapse sidebar"
@@ -1543,6 +1561,15 @@ function NavigationTabs({
                   aria-label="Search anything"
                 >
                   <Command className="h-4.5 w-4.5" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={openReportProblem}
+                  className={RAIL_BTN}
+                  title="Report a problem (with a screenshot)"
+                  aria-label="Report a problem"
+                >
+                  <Bug className="h-4.5 w-4.5" aria-hidden />
                 </button>
               </m.div>
             )}

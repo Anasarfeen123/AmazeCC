@@ -982,6 +982,32 @@ export default function FriendFinderTab({
     }
   }, [canUse, run, vtopSemester]);
 
+  // Owner (2026-12-20): after add/drop the page still showed old courses and
+  // faculty, because your sections were only read from VTOP when you joined.
+  // Re-read your registered timetable once a day when the page opens.
+  const republishedRef = useRef(false);
+  useEffect(() => {
+    if (!canUse || !vtopSemester || !state?.me?.joined || republishedRef.current) return;
+    const key = `amaze_friend_finder_republished_${vtopSemester}`;
+    let last = 0;
+    try {
+      last = Number(localStorage.getItem(key)) || 0;
+    } catch {}
+    if (Date.now() - last < 24 * 60 * 60 * 1000) return;
+    republishedRef.current = true;
+    void callClassmates(vtopSemester, { op: "publish", source: "registered" })
+      .then((next) => {
+        setState(next);
+        setCachedFriendFinderState(vtopSemester, next);
+        try {
+          localStorage.setItem(key, String(Date.now()));
+        } catch {}
+      })
+      .catch(() => {
+        // Quiet: the saved sections still show; Refresh retries with an error.
+      });
+  }, [canUse, vtopSemester, state?.me?.joined]);
+
   useEffect(() => {
     const onRefresh = () => {
       if (!vtopSemester || !canUse) return;
@@ -2032,7 +2058,9 @@ export default function FriendFinderTab({
       actions={
         <div className="flex items-center gap-1.5 sm:gap-2">
           <IconButton
-            onClick={() => void run({ op: "get" }, "load")}
+            onClick={() =>
+              void run(state?.me?.joined ? { op: "publish", source: "registered" } : { op: "get" }, "load")
+            }
             title="Refresh classmates"
             aria-label="Refresh"
             disabled={busy || loading}

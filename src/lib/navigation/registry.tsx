@@ -137,7 +137,7 @@ export const moduleRegistry: ModuleEntry[] = [
   {
     // The skip predictor was only reachable from the Tools hub (critique #23).
     id: "tools-attendance-predictor",
-    label: "Skip predictor",
+    label: "Skip plan",
     description: "How many classes you can skip or must attend",
     icon: CalendarCheck,
     group: "Study",
@@ -146,7 +146,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📊",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "attendance-predictor" },
     surfaces: { appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
-    keywords: ["attendance", "predictor", "bunk", "skip", "75"],
+    keywords: ["skip predictor", "attendance", "predictor", "bunk", "skip", "75"],
   },
   {
     id: "academics",

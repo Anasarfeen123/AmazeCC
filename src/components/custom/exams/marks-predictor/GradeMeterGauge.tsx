@@ -171,6 +171,25 @@ export default function GradeMeterGauge({
         );
       })}
 
+      {/* Separators between bands, in the card's own colour so they read as
+          a gap in every theme (owner: thicken the separating borders). */}
+      {segments.map((segment, index) => {
+        if (index === segments.length - 1) return null;
+        const inner = polar(at(segment.from), GAUGE_R - GAUGE_BAND / 2 - 1);
+        const outer = polar(at(segment.from), GAUGE_R + GAUGE_BAND / 2 + 1);
+        return (
+          <line
+            key={`sep-${segment.grade}`}
+            x1={inner.x}
+            y1={inner.y}
+            x2={outer.x}
+            y2={outer.y}
+            strokeWidth={2}
+            className="pointer-events-none stroke-surface"
+          />
+        );
+      })}
+
       {/* Demarcation numbers outside the arc: where each band starts. */}
       {segments.map((segment, index) =>
         index === segments.length - 1 ? null : (

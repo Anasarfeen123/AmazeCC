@@ -64,6 +64,7 @@ import TeamModal from "./TeamModal";
 import AboutBody from "./AboutBody";
 import ProfileStatusCards from "../profile/ProfileStatusCards";
 import AcknowledgementCards from "../profile/AcknowledgementCards";
+import SyncLogCard from "../shared/SyncLogCard";
 import LocalDataBackupCard from "./LocalDataBackupCard";
 import { useIsMobile } from "../shared";
 import BottomSheet from "../shared/BottomSheet";
@@ -1868,6 +1869,7 @@ export default function ProfilePage({
   // 4. Data Sync Section
   const renderSyncContent = () => (
     <div className="space-y-6">
+      <SyncLogCard />
       <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
         <div>
           <h3 className="font-display text-base font-bold uppercase text-text-heading">When to sync</h3>
@@ -1904,7 +1906,7 @@ export default function ProfilePage({
           <span>
             <span className="block text-sm font-bold text-text-primary">Sync mode</span>
             <span className="block text-xs text-text-muted">
-              What a sync pulls: daily, weekly, monthly, quarterly or your own mode.
+              What a sync pulls: Attendance, Exams, Academic, Full or your own mode.
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-2 font-label text-xs font-bold text-text-primary">

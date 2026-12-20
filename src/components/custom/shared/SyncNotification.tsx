@@ -1,5 +1,6 @@
 "use client";
 
+import { summarizeChanges, type SyncChanges } from "@/lib/syncChanges";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import BottomSheet from "./BottomSheet";
@@ -58,6 +59,9 @@ interface SyncNotificationProps {
   attentionVersion?: number;
   onDismiss: () => void;
   outcome?: "success" | "error" | null;
+  /** What the finished run changed; drives the summary line and "What's new". */
+  changes?: SyncChanges | null;
+  onOpenWhatsNew?: () => void;
   /** Non-run reason the sheet was opened; replaces the progress UI when set. */
   notice?: SyncNotice;
   /** Login only: the opening page runs its own follow-up sync afterwards. */
@@ -149,6 +153,8 @@ export default function SyncNotification({
   onSelectMode,
   onOpenEditor,
   onChangePassword,
+  changes = null,
+  onOpenWhatsNew,
 }: SyncNotificationProps) {
   const [showBackupBtn, setShowBackupBtn] = useState(false);
   const [hasSwitched, setHasSwitched] = useState(false);
@@ -455,7 +461,9 @@ export default function SyncNotification({
   // Ping VTOP directly if all APIs failed to sync (and it's not a rejected password)
   const hasApiFailure =
     (outcome === "error" && !authFailure) ||
-    (logLines.some((l) => /AmazeCC API failed|could not answer|fallback also failed|Failed to fetch|couldn't reach AmazeCC/i.test(l)) &&
+    (logLines.some((l) =>
+      /AmazeCC API failed|could not answer|fallback also failed|Failed to fetch|couldn't reach AmazeCC/i.test(l),
+    ) &&
       !authFailure);
 
   const isPingingRef = useRef(false);
@@ -652,10 +660,21 @@ export default function SyncNotification({
                   {progress >= 100 ? "Done" : `${Math.min(100, Math.round(progress))}%`}
                 </span>
               </div>
-              <p className="text-sm text-text-primary truncate mt-1 leading-tight">{cleanedHeadline}</p>
+              <p className="text-sm text-text-primary truncate mt-1 leading-tight">
+                {outcome === "success" && changes ? summarizeChanges(changes) : cleanedHeadline}
+              </p>
             </div>
 
             <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+              {outcome === "success" && changes && changes.items.length > 0 && onOpenWhatsNew ? (
+                <button
+                  type="button"
+                  onClick={onOpenWhatsNew}
+                  className="inline-flex min-h-10 items-center rounded-[10px] border-2 border-border-ink bg-highlight px-3 font-mono text-xs font-bold uppercase tracking-[0.04em] text-highlight-foreground shadow-brutal-sm brutal-press cursor-pointer"
+                >
+                  What&apos;s new
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setIsMinimized(false)}
@@ -668,9 +687,13 @@ export default function SyncNotification({
               <button
                 type="button"
                 onClick={handleCancelSync}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-danger-foreground hover:bg-danger-surface transition-colors cursor-pointer"
-                title="Cancel sync"
-                aria-label="Cancel sync"
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors cursor-pointer ${
+                  progress >= 100
+                    ? "text-text-muted hover:bg-surface-secondary hover:text-text-primary"
+                    : "text-danger-foreground hover:bg-danger-surface"
+                }`}
+                title={progress >= 100 ? "Close" : "Cancel sync"}
+                aria-label={progress >= 100 ? "Close" : "Cancel sync"}
               >
                 <X size={16} strokeWidth={2.5} aria-hidden />
               </button>

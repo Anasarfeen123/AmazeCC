@@ -5,6 +5,8 @@ import { classifyAuthFailure } from "./errors";
 import { subscribeUniccLogEvents } from "../unicc-fallback";
 import { cancelAllRequests, resetActiveSignal } from "./request-layer";
 import { friendlyErrorWithDetail } from "./errors";
+import { diffSnapshots, takeSnapshot, type DataSnapshot, type SyncChanges } from "../syncChanges";
+import { recordSyncLog } from "../syncLog";
 
 export type SyncLineStatus = "success" | "error" | "pending" | "info" | "loading";
 
@@ -47,6 +49,8 @@ interface SyncSessionState {
   presentation: SyncPresentation;
   /** Incremented for noteworthy info/errors so the floating notification expands. */
   attentionVersion: number;
+  /** What the finished run changed (new marks, attendance…); null while running. */
+  changes: SyncChanges | null;
 }
 
 const MAX_LINES = 60;
@@ -67,7 +71,11 @@ let state: SyncSessionState = {
   loginLight: false,
   presentation: "sheet",
   attentionVersion: 0,
+  changes: null,
 };
+// The saved data when the current run started, to say what it changed.
+let runSnapshot: DataSnapshot | null = null;
+let runStartedAt = 0;
 const listeners = new Set<() => void>();
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 // Run dismissed by the user mid-flight: later events from the same run must
@@ -107,8 +115,20 @@ export function openSyncSession(title: string, notice: SyncNotice = null) {
     // mid-run must not be undone by the next `openSyncSession`.
     presentation: state.presentation,
     attentionVersion: notice ? 1 : 0,
+    changes: null,
   };
+  // A real run (not an offline/login notice): remember the data as it was.
+  runSnapshot = notice ? null : safeSnapshot();
+  runStartedAt = Date.now();
   emit();
+}
+
+function safeSnapshot(): DataSnapshot | null {
+  try {
+    return takeSnapshot();
+  } catch {
+    return null;
+  }
 }
 
 /** Switch between the floating sheet and an in-page host (see `SyncPresentation`). */
@@ -155,7 +175,9 @@ export function openLoginSyncSession(title: string = "Sign in with VTOP", option
     loginLight: options?.light === true,
     presentation: state.presentation,
     attentionVersion: 1,
+    changes: null,
   };
+  runSnapshot = null;
   emit();
 }
 
@@ -219,7 +241,27 @@ export function readLastSyncAt(): number | null {
 export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Exclude<SyncOutcome, null> = "success") {
   if (!state.open) return;
   setSyncProgress(100);
-  state = { ...state, outcome };
+  // What this run changed, and one line in the sync log.
+  let changes: SyncChanges | null = null;
+  if (runSnapshot) {
+    const after = outcome === "success" ? safeSnapshot() : null;
+    changes = after ? diffSnapshots(runSnapshot, after) : null;
+    const firstError = state.lines.find((l) => l.status === "error")?.text;
+    try {
+      recordSyncLog({
+        at: Date.now(),
+        title: state.title,
+        ok: outcome === "success",
+        ms: Date.now() - runStartedAt,
+        changes,
+        ...(outcome === "error" && firstError ? { error: friendlyErrorWithDetail(firstError) } : {}),
+      });
+    } catch {
+      /* the log is a convenience */
+    }
+    runSnapshot = null;
+  }
+  state = { ...state, outcome, changes };
   // When the data last synced, for "Synced 12 min ago" (critique #33).
   if (outcome === "success") {
     try {
@@ -245,7 +287,13 @@ export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Excl
   const runId = state.runId;
   // Keep an auto-expanded error visible long enough to read even when a caller
   // requested an immediate close for a non-actionable failure.
-  const visibleHoldMs = Math.max(holdMs, outcome === "error" && state.attentionVersion > 0 ? DEFAULT_HOLD_MS : 0);
+  // A run that changed something stays up long enough to tap "What's new".
+  const changedSomething = outcome === "success" && (changes?.items.length ?? 0) > 0;
+  const visibleHoldMs = Math.max(
+    holdMs,
+    outcome === "error" && state.attentionVersion > 0 ? DEFAULT_HOLD_MS : 0,
+    changedSomething ? 8000 : 0,
+  );
   if (closeTimer) clearTimeout(closeTimer);
   closeTimer = setTimeout(() => {
     if (state.runId === runId) {

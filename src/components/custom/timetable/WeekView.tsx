@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { FlaskConical, MapPin, User } from "lucide-react";
+import { MapPin, User, X } from "lucide-react";
 import {
   ATTENDANCE_DAYS,
   buildAttendanceDayCardsMap,
@@ -21,6 +21,7 @@ import {
   type AttendanceDay,
 } from "@/lib/attendanceTimetable";
 import { courseAccent } from "@/lib/courseColors";
+import { toMinutesInvariant } from "@/lib/social/schedule";
 import { facultyDisplayName, shortCourseName } from "@/lib/displayNames";
 
 const DAY_LABEL: Record<AttendanceDay, string> = {
@@ -113,8 +114,13 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
     const days = ATTENDANCE_DAYS.filter(
       (d) => !["SAT", "SUN"].includes(d) || all.some((b) => b.day === d),
     ) as AttendanceDay[];
-    const startMin = all.length ? Math.floor(Math.min(...all.map((b) => b.start)) / 60) * 60 : 8 * 60;
-    const endMin = all.length ? Math.ceil(Math.max(...all.map((b) => b.end)) / 60) * 60 : 17 * 60;
+    // The whole college day (owner: classes run till ~7:30 pm), so every
+    // week uses the same frame and evening slots always fit.
+    const day = toMinutesInvariant();
+    const first = Math.min(day.earliest, ...all.map((b) => b.start));
+    const last = Math.max(day.latest, ...all.map((b) => b.end));
+    const startMin = Math.floor(first / 60) * 60;
+    const endMin = Math.ceil(last / 30) * 30;
     const byCode = new Map<string, Block>();
     for (const b of all) {
       const k = b.code.replace(/\s*\(.*\)$/, "");
@@ -144,14 +150,14 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
   return (
     <div className="space-y-3">
       <p className="font-mono text-xs text-text-muted">
-        {blocks.length} classes · {Math.round((totalMin / 60) * 10) / 10} hours a week · tap a class for details
+        {blocks.length} classes · {Math.round((totalMin / 60) * 10) / 10} h a week · tap a class for details
       </p>
 
-      <div className="rounded-[14px] border-2 border-border-ink bg-surface p-2 [--wv-mix:32%] dark:[--wv-mix:46%] sm:p-3">
+      <div className="rounded-[14px] border-2 border-border-ink bg-surface p-1.5 [--wv-mix:32%] dark:[--wv-mix:46%] sm:p-3">
         {/* Day headers */}
         <div
-          className="grid gap-1 sm:gap-1.5"
-          style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0, 1fr))` }}
+          className="grid gap-0.5 [--wv-time:1.5rem] sm:gap-1.5 sm:[--wv-time:2.75rem]"
+          style={{ gridTemplateColumns: `var(--wv-time) repeat(${days.length}, minmax(0, 1fr))` }}
         >
           <span />
           {days.map((d) => {
@@ -162,9 +168,10 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
                 key={d}
                 className={`rounded-[8px] py-1 text-center ${isToday ? "bg-highlight text-highlight-foreground" : ""}`}
               >
-                <div className="font-mono text-xs font-bold uppercase tracking-[0.06em]">{DAY_LABEL[d]}</div>
+                <div className="font-mono text-xs font-bold uppercase sm:tracking-[0.06em]">{DAY_LABEL[d]}</div>
                 <div className={`text-xs ${isToday ? "" : "text-text-muted"}`}>
-                  {count === 0 ? "Off" : isToday ? "Today" : `${count} cls`}
+                  {count === 0 ? "Off" : isToday ? "Today" : count}
+                  <span className="hidden sm:inline">{count > 0 && !isToday ? " cls" : ""}</span>
                 </div>
               </div>
             );
@@ -173,11 +180,11 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
 
         {/* Time grid */}
         <div
-          className="relative mt-1 grid gap-1 sm:gap-1.5 h-[calc(var(--wv-h)*1px)] [--wv-h:var(--wv-phone)] md:[--wv-h:var(--wv-wide)]"
+          className="relative mt-1 grid gap-0.5 [--wv-time:1.5rem] h-[calc(var(--wv-h)*1px)] [--wv-h:var(--wv-phone)] sm:gap-1.5 sm:[--wv-time:2.75rem] md:[--wv-h:var(--wv-wide)]"
           style={
             {
-              gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0, 1fr))`,
-              "--wv-phone": Math.round(span * 1.0),
+              gridTemplateColumns: `var(--wv-time) repeat(${days.length}, minmax(0, 1fr))`,
+              "--wv-phone": Math.round(span * 0.9),
               "--wv-wide": Math.round(span * 1.15),
             } as React.CSSProperties
           }
@@ -187,10 +194,11 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
             {hours.map((m) => (
               <span
                 key={m}
-                className="absolute right-1 -translate-y-1/2 font-mono text-xs text-text-muted tabular-nums"
+                className="absolute right-0.5 -translate-y-1/2 font-mono text-xs text-text-muted tabular-nums sm:right-1"
                 style={{ top: pct(m) }}
               >
-                {fmt(m)}
+                <span className="sm:hidden">{fmt(m).replace(/:00$/, "")}</span>
+                <span className="hidden sm:inline">{fmt(m)}</span>
               </span>
             ))}
           </div>
@@ -221,7 +229,7 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
                         onClick={() => setSelected(on ? null : b.key)}
                         aria-pressed={on}
                         aria-label={`${b.title}, ${DAY_LABEL[d]} ${fmt(b.start)} to ${fmt(b.end)}${b.venue ? `, ${b.venue}` : ""}`}
-                        className={`absolute inset-x-0.5 flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-4 px-1 py-0.5 text-left text-text-primary transition-shadow sm:px-1.5 ${
+                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-[3px] px-0.5 py-0.5 text-left text-text-primary transition-shadow sm:inset-x-0.5 sm:border-l-4 sm:px-1.5 ${
                           on ? "ring-2 ring-border-ink" : "hover:ring-1 hover:ring-border-ink/60"
                         }`}
                         style={{
@@ -235,11 +243,15 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
                           <span className="block truncate md:hidden">{b.acronym}</span>
                           <span className="hidden md:line-clamp-2">{b.title}</span>
                         </span>
-                        {/* Sans on phones: a room like "AB3-403" fits a narrow column. */}
-                        <span className="w-full text-xs leading-tight text-text-secondary md:truncate md:font-mono">
-                          {b.lab ? <span className="md:hidden">Lab</span> : null}
-                          <span className={b.lab ? "hidden md:inline" : ""}>{b.venue || fmt(b.start)}</span>
-                        </span>
+                        {/* Owner: no room on phones, there is no space; tap shows it. */}
+                        {b.lab ? (
+                          <span className="w-full text-xs leading-tight text-text-secondary md:hidden">Lab</span>
+                        ) : null}
+                        {b.venue ? (
+                          <span className="hidden w-full truncate font-mono text-xs leading-tight text-text-secondary md:block">
+                            {b.venue}
+                          </span>
+                        ) : null}
                         {tall ? (
                           <span className="hidden w-full truncate font-mono text-xs leading-tight text-text-secondary md:block">
                             {fmt(b.start)}–{fmt(b.end)}
@@ -267,9 +279,18 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
       {/* Details of the tapped class */}
       {picked ? (
         <div
-          className="rounded-[14px] border-2 border-border-ink bg-surface p-3"
+          className="sticky bottom-2 z-20 rounded-[14px] border-2 border-border-ink bg-surface p-3 pr-12 shadow-brutal-sm"
           style={{ borderLeftWidth: 6, borderLeftColor: picked.accent }}
+          role="status"
         >
+          <button
+            type="button"
+            onClick={() => setSelected(null)}
+            aria-label="Close class details"
+            className="absolute right-1 top-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-[10px] text-text-muted hover:text-text-primary"
+          >
+            <X className="h-4 w-4" aria-hidden />
+          </button>
           <p className="text-sm font-bold text-text-primary">{picked.title}</p>
           <p className="mt-0.5 font-mono text-xs text-text-muted">
             {picked.code} · {DAY_LABEL[picked.day]} {fmt(picked.start)}–{fmt(picked.end)}
@@ -292,24 +313,34 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
         </div>
       ) : null}
 
-      {/* Key: on phones the blocks show short forms */}
-      <ul className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2" aria-label="Courses">
-        {courses.map((c) => (
-          <li key={c.code} className="flex min-w-0 items-center gap-2 text-xs">
-            <span
-              aria-hidden
-              className="h-3 w-3 shrink-0 rounded-[4px] border border-border-ink"
-              style={{ background: c.accent }}
-            />
-            <span className="w-10 shrink-0 font-mono font-bold text-text-primary md:hidden">{c.acronym}</span>
-            <span className="min-w-0 truncate text-text-primary">{c.title}</span>
-            <span className="shrink-0 font-mono text-text-muted">{c.code.replace(/\s*\(.*\)$/, "")}</span>
-            {blocks.some((b) => b.code.startsWith(c.code.replace(/\s*\(.*\)$/, "")) && b.lab) ? (
-              <FlaskConical className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-label="Has a lab" />
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {/* Key: on phones the blocks show short forms (owner: give it
+          proper margins and borders). */}
+      <div className="overflow-hidden rounded-[14px] border-2 border-border-ink bg-surface">
+        <p className="border-b-2 border-border-ink px-3 py-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+          Courses ({courses.length})
+        </p>
+        <ul className="grid divide-y divide-border-muted md:grid-cols-2 md:divide-y-0" aria-label="Courses">
+          {courses.map((c) => {
+            const base = c.code.replace(/\s*\(.*\)$/, "");
+            const hasLab = blocks.some((b) => b.lab && b.code.startsWith(base));
+            return (
+              <li
+                key={c.code}
+                className="flex min-w-0 items-center gap-2.5 px-3 py-2 text-sm md:border-b md:border-border-muted"
+              >
+                <span aria-hidden className="h-4 w-1.5 shrink-0 rounded-full" style={{ background: c.accent }} />
+                <span className="w-12 shrink-0 font-mono text-xs font-bold text-text-primary">{c.acronym}</span>
+                <span className="min-w-0 flex-1 leading-snug text-text-primary">{c.title}</span>
+                {hasLab ? (
+                  <span className="shrink-0 rounded-[6px] border border-border-ink px-1.5 font-mono text-xs font-semibold uppercase text-text-muted">
+                    Lab
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }

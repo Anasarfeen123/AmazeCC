@@ -34,10 +34,10 @@ describe("WeekView", () => {
     expect(blocks.length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText("A1")).toBeNull();
     expect(screen.getAllByText("Database Systems").length).toBeGreaterThan(0);
-    // The key lists each course once with its code.
+    // The key lists each course once by name.
     const key = screen.getByRole("list", { name: "Courses" });
-    expect(key.textContent).toContain("BCSE302L");
-    expect(key.textContent).toContain("BCSE302P");
+    expect(key.textContent).toContain("Database Systems");
+    expect(key.textContent).toContain("Database Systems Lab");
   });
 
   it("shows a class's details when tapped", () => {

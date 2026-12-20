@@ -3000,11 +3000,11 @@ export default function SimplifiedMobileHome({
                   <X className="w-4 h-4" />
                 </IconButton>
               </div>
-              <div className="flex flex-wrap gap-2 px-4 pt-3 sm:px-5">
+              <div className="grid grid-cols-2 gap-2 px-4 pt-3 sm:flex sm:px-5">
                 <button
                   type="button"
                   onClick={() => setExportSheet("calendar")}
-                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary brutal-press"
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-2 font-mono text-xs font-bold uppercase tracking-[0.04em] sm:px-3 sm:tracking-[0.06em] text-text-primary brutal-press"
                 >
                   <CalendarPlus className="h-4 w-4" aria-hidden />
                   Add to calendar
@@ -3012,10 +3012,10 @@ export default function SimplifiedMobileHome({
                 <button
                   type="button"
                   onClick={() => setExportSheet("image")}
-                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary brutal-press"
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-2 font-mono text-xs font-bold uppercase tracking-[0.04em] sm:px-3 sm:tracking-[0.06em] text-text-primary brutal-press"
                 >
                   <Share2 className="h-4 w-4" aria-hidden />
-                  Share as image
+                  Share image
                 </button>
               </div>
               <div className="p-4 sm:p-5">

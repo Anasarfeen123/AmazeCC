@@ -20,7 +20,7 @@ import {
   getTodayAttendanceDay,
   type AttendanceDay,
 } from "@/lib/attendanceTimetable";
-import { courseAccent } from "@/lib/courseColors";
+import { COURSE_ACCENTS, inkOn } from "@/lib/courseColors";
 import { toMinutesInvariant } from "@/lib/social/schedule";
 import { facultyDisplayName, shortCourseName } from "@/lib/displayNames";
 
@@ -56,6 +56,22 @@ function fmt(min: number): string {
   const m = min % 60;
   const h12 = h > 12 ? h - 12 : h;
   return `${h12}:${String(m).padStart(2, "0")}`;
+}
+
+/** Hour label with its half of the day: "8 am", "1 pm" (phones: "8a", "1p"). */
+function hourLabel(min: number, short: boolean): string {
+  const h = Math.floor(min / 60);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const half = h < 12 ? "am" : "pm";
+  return short ? `${h12}${half[0]}` : `${h12} ${half}`;
+}
+
+/** Course code without its component suffix, so a theory and its lab share a colour. */
+function baseCode(code: string): string {
+  return code
+    .trim()
+    .toUpperCase()
+    .replace(/\s*\((T|L|P|E|TH|LO|ETH|ELA|EPJ)\)$/, "");
 }
 
 function isLab(c: any): boolean {
@@ -114,7 +130,7 @@ export default function WeekView({
           venue: String(c.slotVenue || c.venue || "").trim(),
           faculty: facultyDisplayName(typeof c.faculty === "object" ? c.faculty?.name : c.faculty),
           lab: isLab(c),
-          accent: courseAccent(code),
+          accent: "",
         });
       });
     }
@@ -129,6 +145,10 @@ export default function WeekView({
     const last = Math.max(day.latest, ...all.map((b) => b.end));
     const startMin = Math.floor(first / 60) * 60;
     const endMin = Math.ceil(last / 30) * 30;
+    // Each course its own pastel, in code order (team review: courses shared
+    // colours when they came from a hash of the code).
+    const codes = Array.from(new Set(all.map((b) => baseCode(b.code)))).sort();
+    for (const b of all) b.accent = COURSE_ACCENTS[codes.indexOf(baseCode(b.code)) % COURSE_ACCENTS.length];
     const byCode = new Map<string, Block>();
     for (const b of all) {
       const k = b.code.replace(/\s*\(.*\)$/, "");
@@ -158,7 +178,8 @@ export default function WeekView({
   return (
     <div className="space-y-3">
       <p className="font-mono text-xs text-text-muted">
-        {blocks.length} classes · {Math.round((totalMin / 60) * 10) / 10} h a week · tap a class for details
+        Days across, times down · {blocks.length} classes, {Math.round((totalMin / 60) * 10) / 10} h a week · tap a
+        class for details
       </p>
 
       <div className="rounded-[14px] border-2 border-border-ink bg-surface p-1.5 [--wv-mix:32%] dark:[--wv-mix:46%] sm:p-3">
@@ -205,8 +226,8 @@ export default function WeekView({
                 className="absolute right-0.5 -translate-y-1/2 font-mono text-xs text-text-muted tabular-nums sm:right-1"
                 style={{ top: pct(m) }}
               >
-                <span className="sm:hidden">{fmt(m).replace(/:00$/, "")}</span>
-                <span className="hidden sm:inline">{fmt(m)}</span>
+                <span className="sm:hidden">{hourLabel(m, true)}</span>
+                <span className="hidden sm:inline">{hourLabel(m, false)}</span>
               </span>
             ))}
           </div>
@@ -237,14 +258,15 @@ export default function WeekView({
                         onClick={() => setSelected(on ? null : b.key)}
                         aria-pressed={on}
                         aria-label={`${b.title}, ${DAY_LABEL[d]} ${fmt(b.start)} to ${fmt(b.end)}${b.venue ? `, ${b.venue}` : ""}`}
-                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-[3px] px-0.5 py-0.5 text-left text-text-primary transition-shadow sm:inset-x-0.5 sm:border-l-4 sm:px-1.5 ${
+                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border border-obsidian/25 px-0.5 py-0.5 text-left transition-shadow sm:inset-x-0.5 sm:px-1.5 ${
                           on ? "ring-2 ring-border-ink" : "hover:ring-1 hover:ring-border-ink/60"
                         }`}
                         style={{
                           top: `calc(${pct(b.start)} + 1px)`,
                           height: `calc(${((b.end - b.start) / span) * 100}% - 2px)`,
-                          borderLeftColor: b.accent,
-                          background: `color-mix(in srgb, ${b.accent} var(--wv-mix, 32%), var(--surface))`,
+                          // Solid pastel, one per course, ink text (team review).
+                          background: b.accent,
+                          color: inkOn(b.accent),
                         }}
                       >
                         <span className="w-full text-xs font-bold leading-tight">
@@ -252,16 +274,14 @@ export default function WeekView({
                           <span className="hidden md:line-clamp-2">{b.title}</span>
                         </span>
                         {/* Owner: no room on phones, there is no space; tap shows it. */}
-                        {b.lab ? (
-                          <span className="w-full text-xs leading-tight text-text-secondary md:hidden">Lab</span>
-                        ) : null}
+                        {b.lab ? <span className="w-full text-xs leading-tight opacity-75 md:hidden">Lab</span> : null}
                         {b.venue ? (
-                          <span className="hidden w-full truncate font-mono text-xs leading-tight text-text-secondary md:block">
+                          <span className="hidden w-full truncate font-mono text-xs leading-tight opacity-75 md:block">
                             {b.venue}
                           </span>
                         ) : null}
                         {tall ? (
-                          <span className="hidden w-full truncate font-mono text-xs leading-tight text-text-secondary md:block">
+                          <span className="hidden w-full truncate font-mono text-xs leading-tight opacity-75 md:block">
                             {fmt(b.start)}–{fmt(b.end)}
                             {b.lab ? " · Lab" : ""}
                           </span>

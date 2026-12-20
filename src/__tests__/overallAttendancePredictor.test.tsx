@@ -41,9 +41,11 @@ describe("Skip predictor modes", () => {
       />,
     );
     // No mode bar: "I skip N classes" opens the count view, a link comes back.
-    const countMode = () => screen.getByRole("button", { name: /i skip n classes/i });
+    const countMode = () => screen.getByRole("button", { name: /^skip n classes$/i });
     const dateMode = () => screen.getByRole("button", { name: /back to day by day/i });
-    fireEvent.click(screen.getByRole("button", { name: /skip fridays/i }));
+    // Tap the only Friday in the window: absent that day (the Fridays preset went).
+    const friday = screen.getAllByRole("button").find((b) => /FRI/.test(b.textContent ?? "") && /11/.test(b.textContent ?? ""));
+    fireEvent.click(friday!);
     const projected = () => screen.getByText("Projected").nextElementSibling.textContent;
     expect(projected()).toBe("66.67%");
 

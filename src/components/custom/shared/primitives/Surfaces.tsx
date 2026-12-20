@@ -144,7 +144,7 @@ export function StatTile({
       </div>
 
       {meter && meterStyle === "bar" ? (
-        <div className="mt-auto min-w-0 space-y-2 pt-2">
+        <div className="mt-auto min-w-0 space-y-1.5 pt-1">
           <div className="flex min-w-0 items-baseline justify-between gap-2">
             <span
               data-private={privacyCategory ?? "all"}
@@ -163,7 +163,7 @@ export function StatTile({
             aria-valuemin={0}
             aria-valuemax={100}
             data-private={privacyCategory ?? "all"}
-            className="relative h-2 w-full rounded-full border border-border-ink/60 bg-text-primary/15"
+            className="relative h-2 w-full rounded-full border-[1.5px] border-obsidian bg-text-primary/15"
           >
             <span
               className={`absolute inset-y-0 left-0 rounded-full ${meter.value < 75 ? "bg-coral" : "bg-teal"}`}

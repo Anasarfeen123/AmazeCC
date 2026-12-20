@@ -93,10 +93,11 @@
   --color-mint: #9ed9b5;
   --color-obsidian: #001e1d;
   /* Grade ladder (team review 2026-12-20): S purple, A blue, B green,
-     C yellow, D light orange, E orange, F red. Ink text on every fill. */
+     C yellow-green, D yellow, E light orange, F red. Ink text on every fill. */
   --color-grade-s: #b9a3ec;
   --color-grade-a: #8fb8ea;
-  --color-grade-d: #f4a261;
+  --color-grade-c: #cdd36b;
+  --color-grade-e: #f4a261;
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-hero: var(--hero-number);

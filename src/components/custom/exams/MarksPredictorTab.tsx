@@ -529,7 +529,7 @@ export default function MarksPredictorTab({
             {/* In the narrow dual pane the subject on the right already shows
                 this pair; the list column is an index and keeps only rows. */}
             {isNarrowDualPane ? null : (
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 items-stretch gap-2.5 sm:gap-3">
                 {/* SGPA leads the pair. CGPA's badge already reads "Projected"
                   (or "VTOP" while the anchor stands untouched), so its label is
                   just "CGPA" — repeating the badge truncated it on a phone.
@@ -539,17 +539,21 @@ export default function MarksPredictorTab({
                   type="button"
                   onClick={() => setGpaSheet("sgpa")}
                   aria-label="Open the SGPA breakdown"
-                  className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                  className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
                 >
+                  {/* Short label and sub so the badge stays on the label's line
+                      and nothing truncates in a narrow column (owner). */}
                   <StatTile
-                    label="SGPA Projected"
+                    label="SGPA"
                     value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
-                    badge={`${gpa.optimalCredits} cr`}
+                    badge="Projected"
                     tone="indigo"
+                    height="h-full min-h-28"
+                    wrapSub
                     sub={
                       gpa.optimalCredits < gpa.semesterCredits
-                        ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
-                        : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
+                        ? `${gpa.optimalCredits} of ${gpa.semesterCredits} cr graded`
+                        : `best case ${gpa.maximisableSgpa.toFixed(2)}`
                     }
                   />
                 </button>
@@ -557,18 +561,16 @@ export default function MarksPredictorTab({
                   type="button"
                   onClick={() => setGpaSheet("cgpa")}
                   aria-label="Open the CGPA breakdown"
-                  className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                  className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
                 >
                   <StatTile
                     label="CGPA"
                     value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
                     badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
                     tone="cyan"
-                    sub={
-                      gpa.desirableCgpa == null
-                        ? "sync grades for a base figure"
-                        : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
-                    }
+                    height="h-full min-h-28"
+                    wrapSub
+                    sub={gpa.desirableCgpa == null ? "sync grades first" : `best case ${gpa.desirableCgpa.toFixed(2)}`}
                   />
                 </button>
               </div>

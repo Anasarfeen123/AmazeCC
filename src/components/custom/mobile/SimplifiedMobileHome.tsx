@@ -370,8 +370,9 @@ const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: 
       slides={slides}
       carousel={carousel}
       ariaLabel="Rotating insights"
-      className="min-w-0 !p-3.5 sm:!p-5 !shadow-brutal-sm"
-      height="h-36"
+      // Tighter than the old 144px card (team review: padding excessive).
+      className="min-w-0 !p-3 sm:!p-3.5 !shadow-brutal-sm"
+      height="h-32"
       compactDots
       fixedFooter
       wrapSub
@@ -987,8 +988,7 @@ export default function SimplifiedMobileHome({
                   beside the bar-style number (owner). */}
               <span className="font-bold tabular-nums">
                 {overallAttendance.attended}/{overallAttendance.total}
-              </span>{" "}
-              attended
+              </span>
             </>
           ) : (
             <span className="block">No attendance yet</span>
@@ -1953,7 +1953,7 @@ export default function SimplifiedMobileHome({
                     }
                     privacyCategory={tile.privacyCategory}
                     className={cn(
-                      (tile.id === "attendance" || tile.id === "alerts") && "!p-3 sm:!p-5 !shadow-brutal-sm",
+                      (tile.id === "attendance" || tile.id === "alerts") && "!p-3 sm:!p-3.5 !shadow-brutal-sm",
                       tile.onClick && "brutal-press group",
                     )}
                   />
@@ -2167,7 +2167,7 @@ export default function SimplifiedMobileHome({
                           {item.dayNumber}
                         </span>
                         {/* No per-class dots (feedback: too much info). Only days
-                            that differ get a word: Exam, Off, Half. */}
+                            that differ get a word: Exam, Half. Off days are dashed. */}
                         {examDay ? (
                           <span
                             aria-hidden
@@ -2175,15 +2175,10 @@ export default function SimplifiedMobileHome({
                           >
                             Exam
                           </span>
-                        ) : holiday || item.dayType === "semiholiday" ? (
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "font-mono text-xs font-semibold uppercase leading-none",
-                              holiday && !isSelected ? "text-success-foreground" : "",
-                            )}
-                          >
-                            {holiday ? "Off" : "Half"}
+                        ) : item.dayType === "semiholiday" && !holiday ? (
+                          // Off days need no word: the dashed outline says it (owner).
+                          <span aria-hidden className="font-mono text-xs font-semibold uppercase leading-none">
+                            Half
                           </span>
                         ) : null}
                         {/* Today: a small ochre bar along the top edge. */}

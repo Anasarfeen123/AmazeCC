@@ -544,7 +544,7 @@ function CoursePredictorPageInner({
         <div className="space-y-7 min-w-0">
           {/* One fixed stat card, one carousel stat card — the list page's
           side-by-side pair. */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4" data-tour-id="predictor-stats">
+          <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4" data-tour-id="predictor-stats">
             {/* Both cards open the same breakdown sheet. */}
             {/* The meter below already carries the predicted letter and the
                 mark, so the pair spends its two slots on reads it cannot
@@ -554,7 +554,7 @@ function CoursePredictorPageInner({
               type="button"
               onClick={openDetails}
               aria-label="Open the grade breakdown"
-              className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
             >
               <StatTile
                 label="Maximisable"
@@ -562,19 +562,23 @@ function CoursePredictorPageInner({
                 tone={maximisableGrade.tone}
                 sub={`Max ${maxPossibleScaled.toFixed(1)} / 100`}
                 badge="Ceiling"
+                height="h-full min-h-28"
+                wrapSub
               />
             </button>
             <button
               type="button"
               onClick={openDetails}
               aria-label="Open the grade breakdown"
-              className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
             >
               <StatTile
                 label="Next grade"
                 value={margin?.next ? `+${(margin.toNext ?? 0).toFixed(1)}` : margin ? "Top" : "—"}
                 tone="cyan"
-                sub={margin?.next ? `points for ${margin.next}` : margin ? "already at S" : "enter a mark to read"}
+                sub={margin?.next ? `points for ${margin.next}` : margin ? "already at S" : "enter a mark first"}
+                height="h-full min-h-28"
+                wrapSub
               />
             </button>
           </div>

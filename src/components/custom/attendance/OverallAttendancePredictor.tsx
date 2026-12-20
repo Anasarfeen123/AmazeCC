@@ -33,7 +33,7 @@ import {
   type DayStates,
   type SimulationMode,
 } from "@/lib/attendancePredictor";
-import { Calendar, ChevronLeft, ChevronRight, RotateCcw, Search, BookOpen, Snowflake, Zap } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, RotateCcw, Search, BookOpen, Snowflake } from "lucide-react";
 import { clickable } from "@/lib/a11y";
 
 /** The four attendance targets the picker offers, and their option values. */
@@ -108,11 +108,11 @@ const THIN_TRIGGER =
   "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-serif";
 /** Target and Count until read in the regular font (team review 2026-12-20). */
 const THIN_TRIGGER_SANS =
-  "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-sans";
+  "w-full [&>button:first-child]:w-full [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-sans";
 /** The "All courses" filter: same, with the value in ochre (dark ochre on light). */
 const FILTER_TRIGGER = `${THIN_TRIGGER} [&>button:first-child]:text-warning-foreground`;
 const WHAT_IF_CHIP =
-  "min-h-11 w-full rounded-[8px] border px-3 text-left font-serif text-sm font-semibold brutal-press cursor-pointer";
+  "min-h-11 rounded-[8px] border px-3.5 font-serif text-sm font-semibold brutal-press cursor-pointer";
 
 /** Some calendars already put the year in `month` ("NOVEMBER 2026"); add it only when missing. */
 function monthLabel(d: { month: string; year: string | number }): string {
@@ -325,19 +325,6 @@ export default function OverallAttendancePredictor({
   }, []);
 
   // Quick Action: Mark all upcoming Fridays as absent
-  const handleBunkFridays = useCallback(() => {
-    const newStates = { ...dateStates };
-    allWorkingDays.forEach((d) => {
-      if (d.weekday?.toUpperCase().startsWith("FRI") || d.date.getDay() === 5) {
-        if (!cutoffDate || d.date <= cutoffDate) {
-          newStates[d.date.getTime()] = 1;
-        }
-      }
-    });
-    setDateStates(newStates);
-  }, [allWorkingDays, cutoffDate, dateStates]);
-
-  // Quick Action: Attend all upcoming classes
   const handleAttendAll = useCallback(() => {
     const newStates = { ...dateStates };
     allWorkingDays.forEach((d) => {
@@ -513,43 +500,30 @@ export default function OverallAttendancePredictor({
 
   const dateSimulation = !countMode && (
     <>
-      {/* "What if" on the left, the three answers stacked under each other
-          (team review sketch). */}
-      <div className="-mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 px-1">
-        <span className="pt-2.5 font-label text-xs font-semibold text-text-muted">What if</span>
-        <div className="flex max-w-xs flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              haptic();
-              handleAttendAll();
-            }}
-            className={`${WHAT_IF_CHIP} border-success-foreground/50 bg-success-surface text-success-foreground`}
-          >
-            I attend all
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              haptic();
-              handleBunkFridays();
-            }}
-            className={`${WHAT_IF_CHIP} border-warning-foreground/50 bg-warning-surface text-warning-foreground`}
-          >
-            I skip Fridays
-          </button>
-          {/* Team review: "what if I skip n classes". That is the By count view. */}
-          <button
-            type="button"
-            onClick={() => {
-              haptic();
-              setPredictionView("count");
-            }}
-            className={`${WHAT_IF_CHIP} border-border-muted bg-surface-secondary text-text-primary`}
-          >
-            I skip N classes
-          </button>
-        </div>
+      {/* What if: two short actions on one line (owner: "Skip N classes",
+          concise; the Fridays preset went, a day tap does the same). */}
+      <div className="-mt-1 flex flex-wrap items-center gap-2 px-1">
+        <span className="font-label text-xs font-semibold text-text-muted">What if</span>
+        <button
+          type="button"
+          onClick={() => {
+            haptic();
+            handleAttendAll();
+          }}
+          className={`${WHAT_IF_CHIP} border-success-foreground/50 bg-success-surface text-success-foreground`}
+        >
+          Attend all
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            haptic();
+            setPredictionView("count");
+          }}
+          className={`${WHAT_IF_CHIP} border-warning-foreground/50 bg-warning-surface text-warning-foreground`}
+        >
+          Skip N classes
+        </button>
       </div>
 
       {/* ── INTERACTIVE CALENDAR SIMULATOR SECTION ── */}
@@ -960,45 +934,30 @@ export default function OverallAttendancePredictor({
         )}
       </div>
 
-      {/* ── SMART ATTENDANCE ADVISOR & EXAM LOCK RULES ── */}
-      <div className={`${TILE_CARD} p-5 space-y-3 border-border-ink`}>
-        <div className="flex items-center gap-2">
-          <Zap className="w-4 h-4 text-primary" />
-          <h4 className="font-label text-xs font-bold text-primary dark:text-primary">
-            Smart Attendance Insights & Exam Guidelines
-          </h4>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-primary font-medium">
-          <div className="flex items-start gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
-            <p>
-              <strong>Exam Freeze Rule:</strong> Attendance freezes three days before CAT I and CAT II, so classes from
-              that day onward are no longer counted.
-            </p>
-          </div>
-          <div className="flex items-start gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
-            <p>
-              <strong>Lab Session Weight:</strong> Each scheduled lab session accounts for 2 continuous hours, meaning 1
-              lab absence is equal to 2 missed classes.
-            </p>
-          </div>
-          <div className="flex items-start gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
-            <p>
-              <strong>Target Safety:</strong> Keeping attendance at or above {targetThreshold}% ensures full eligibility
-              for CAT and FAT examinations.
-            </p>
-          </div>
-          <div className="flex items-start gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
-            <p>
-              <strong>Real-Time Simulation:</strong> Whole-day toggles and per-subject skipped dates simulate your
-              projected percentages instantly without modifying actual portal records.
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* The rules, folded away and quiet (owner: the yellow box was loud). */}
+      <details className="group rounded-[14px] border border-border-muted bg-surface px-4 py-1 text-sm">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-label text-sm font-bold text-text-heading">
+          How this works
+          <ChevronRight className="h-4 w-4 text-text-muted transition-transform group-open:rotate-90" aria-hidden />
+        </summary>
+        <ul className="grid gap-2 pb-3 text-xs leading-relaxed text-text-secondary sm:grid-cols-2 sm:gap-x-6">
+          <li>
+            <strong className="text-text-primary">Freeze.</strong> Attendance stops counting three days before CAT I and
+            CAT II.
+          </li>
+          <li>
+            <strong className="text-text-primary">Labs count double.</strong> A lab is two hours, so missing one is two
+            missed classes.
+          </li>
+          <li>
+            <strong className="text-text-primary">Target.</strong> At or above {targetThreshold}% keeps you eligible for
+            CAT and FAT.
+          </li>
+          <li>
+            <strong className="text-text-primary">Only a simulation.</strong> Nothing here changes your VTOP records.
+          </li>
+        </ul>
+      </details>
     </>
   );
 
@@ -1009,7 +968,7 @@ export default function OverallAttendancePredictor({
       title="Skip plan"
       subtitle={
         countMode ? (
-          "What if I skip N classes?"
+          "Skip N classes"
         ) : (
           <>
             Projected <span data-private="attendance">{formatPct(overallStats.predictedPct, decimalValues)}%</span> ·
@@ -1104,6 +1063,7 @@ export default function OverallAttendancePredictor({
           </span>
           <SelectField<TargetThresholdOption>
             triggerClassName={THIN_TRIGGER_SANS}
+            className="sm:w-full"
             aria-label="Target attendance"
             size="md"
             searchable={false}
@@ -1122,6 +1082,7 @@ export default function OverallAttendancePredictor({
           </span>
           <SelectField<SimulationMode>
             triggerClassName={THIN_TRIGGER_SANS}
+            className="sm:w-full"
             aria-label="Count until"
             size="md"
             searchable={false}

@@ -125,6 +125,53 @@ function courseKey(code: string | null | undefined): string {
  * search bar sits above both and reaches every faculty on the report, so the
  * hoisting costs nothing for a name the reader is only now remembering.
  */
+/**
+ * Draw a long list a page at a time (owner: browsing all ~900 faculty
+ * lagged). The next page renders when the end comes into view.
+ */
+function ProgressiveList<T>({
+  items,
+  render,
+  pageSize = 40,
+}: {
+  items: T[];
+  render: (item: T) => React.ReactNode;
+  pageSize?: number;
+}) {
+  const [shown, setShown] = useState(pageSize);
+  const sentinel = useRef<HTMLDivElement | null>(null);
+  // A new list (a search) starts from the first page again.
+  useEffect(() => setShown(pageSize), [items, pageSize]);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || shown >= items.length || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setShown((n) => Math.min(n + pageSize, items.length));
+      },
+      { rootMargin: "400px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown, items.length, pageSize]);
+  return (
+    <>
+      {items.slice(0, shown).map(render)}
+      {shown < items.length ? (
+        <div ref={sentinel} className="px-4 py-3 text-center font-mono text-xs text-text-muted">
+          <button
+            type="button"
+            onClick={() => setShown((n) => Math.min(n + pageSize, items.length))}
+            className="min-h-11 cursor-pointer hover:underline"
+          >
+            Showing {shown} of {items.length} · load more
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export default function FacultyScheduleTab({
   onBack,
 }: {
@@ -468,6 +515,7 @@ export default function FacultyScheduleTab({
       .slice(0, 30);
   }, [query, roster, groups]);
   const resultCount = currentGroups.length + otherGroups.length + directoryHits.length;
+  const searchGroups = useMemo(() => [...currentGroups, ...otherGroups], [currentGroups, otherGroups]);
 
   /** The grade-history row: avatar (vitfac image), name + courses, review pill, chevron. */
   // "In class till 11:30 · AB3-211" / "Free now" for your own faculty.
@@ -596,7 +644,9 @@ export default function FacultyScheduleTab({
           ) : (
             <>
               {currentGroups.length + otherGroups.length > 0 ? (
-                <ListShell>{[...currentGroups, ...otherGroups].map(renderRow)}</ListShell>
+                <ListShell>
+                  <ProgressiveList items={searchGroups} render={renderRow} />
+                </ListShell>
               ) : null}
               {directoryHits.length > 0 ? (
                 <div className="space-y-2 pt-2">
@@ -705,7 +755,9 @@ export default function FacultyScheduleTab({
                 // frame, a visible scrollbar and a note under it.
                 <div>
                   <div className="max-h-[50vh] lg:max-h-[70vh] overflow-y-auto overscroll-contain rounded-[14px] border-2 border-border-ink bg-surface shadow-brutal-sm [scrollbar-width:thin]">
-                    <ListShell className="!rounded-none !border-0 !shadow-none">{otherGroups.map(renderRow)}</ListShell>
+                    <ListShell className="!rounded-none !border-0 !shadow-none">
+                      <ProgressiveList items={otherGroups} render={renderRow} />
+                    </ListShell>
                   </div>
                   <p className="mt-2 px-1 font-mono text-xs text-text-muted">
                     {otherGroups.length} faculty · scroll inside the box, or search above

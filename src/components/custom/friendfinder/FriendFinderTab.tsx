@@ -75,9 +75,6 @@ import { forgetStoredCredentials, SIGNED_OUT_EVENT } from "@/lib/forgetDevice";
 import { getActiveRegNumber } from "@/lib/social/identity";
 import ThemeToggle from "@/components/custom/ThemeToggle";
 import {
-  
-  
-  
   GHOST_BUTTON,
   LIST_ROW,
   LIST_SHELL,
@@ -85,6 +82,7 @@ import {
   TEXT_BLOCK,
   TILE_CARD,
   TONE_ICON_TILE,
+  SEARCH_FIELD,
 } from "@/lib/uiTokens";
 import {
   IconButton,
@@ -582,37 +580,38 @@ function SectionCard({
           onClick();
         }
       }}
-      className={`px-4 py-4 space-y-3 ${onClick ? "cursor-pointer hover:bg-surface-hover active:scale-[0.99] transition-all" : ""}`}
+      className={`px-4 py-3.5 space-y-2.5 ${onClick ? "cursor-pointer hover:bg-surface-hover active:scale-[0.99] transition-all" : ""}`}
     >
+      {/* Owner (2026-12-20): the card was congested. Course name, one muted
+          line of facts, the count; no icon tile. */}
       <div className="flex items-start gap-3">
-        <span
-          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${TONE_ICON_TILE[count ? "indigo" : "zinc"]}`}
-        >
-          <BookOpen className="w-4 h-4" />
-        </span>
         <div className={TEXT_BLOCK}>
-          <p className="text-sm font-bold text-text-heading leading-snug">
-            <span className="font-outfit font-bold tracking-tight">{entry.code}</span>
-            <span className="text-muted-foreground font-medium"> · </span>
+          <p className="text-sm font-bold leading-snug text-text-heading">
             {entry.title.replace(/\s+-\s*|-\s+/g, "-")}
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="w-3 h-3" /> {entry.slot}
-            </span>
-            <span className="inline-flex items-center gap-1 min-w-0">
-              <UserRound className="w-3 h-3 shrink-0" />
-              <span className="truncate">{displayName(entry.faculty)}</span>
-            </span>
-            <span className="font-label text-xs font-bold">{entry.type}</span>
+          <p className="mt-0.5 truncate font-mono text-xs text-text-muted">
+            <span>{entry.code}</span>
+            {entry.slot ? (
+              <>
+                {" "}
+                · <span>{entry.slot}</span>
+              </>
+            ) : null}
+            {entry.faculty ? <> · {displayName(entry.faculty)}</> : null}
+            {entry.type ? (
+              <>
+                {" "}
+                · <span>{entry.type}</span>
+              </>
+            ) : null}
           </p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0 self-center pl-1">
+        <div className="flex shrink-0 items-center gap-1.5 self-center pl-1">
           <span
             aria-label={`${count} ${count === 1 ? "classmate" : "classmates"}`}
             title={`${count} ${count === 1 ? "classmate" : "classmates"}`}
-            className={`text-2xl sm:text-3xl font-bold font-outfit tracking-tight leading-none ${
-              count ? "text-primary" : "text-text-muted "
+            className={`font-title text-xl font-extrabold leading-none tabular-nums ${
+              count ? "text-hero-number" : "text-text-muted"
             }`}
           >
             {count}
@@ -620,9 +619,53 @@ function SectionCard({
           {onClick && <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />}
         </div>
       </div>
-      {count ? (
-        // List rows show the first 6 (owner: "compact it"); the rest are a
-        // "+N more" chip that opens the section. The section page shows all.
+      {count && onClick ? (
+        // List: overlapping faces and two names; the section page lists everyone.
+        <div className="flex items-center gap-2.5">
+          <span className="flex -space-x-1.5" aria-hidden>
+            {entry.people.slice(0, 5).map((p) => (
+              <span key={p.handle} className="rounded-full ring-2 ring-surface">
+                <Avatar person={p} size="sm" />
+              </span>
+            ))}
+          </span>
+          <span className="min-w-0 truncate text-xs font-semibold text-text-secondary">
+            {entry.people.slice(0, 2).map((p, i) => (
+              <span key={p.handle}>
+                {i > 0 ? ", " : ""}
+                {onPersonClick ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPersonClick(p);
+                    }}
+                    className="font-semibold text-text-heading underline-offset-2 hover:underline cursor-pointer"
+                  >
+                    {displayName(p.name) || p.handle}
+                  </button>
+                ) : (
+                  displayName(p.name) || p.handle
+                )}
+              </span>
+            ))}
+            {count > 2 ? ` + ${count - 2} more` : ""}
+          </span>
+          {/* Someone here took only the theory or only the lab half. */}
+          {(["theory", "lab"] as const)
+            .filter((role) => entry.people.some((p) => p.enrollmentRole === role))
+            .map((role) => (
+              <span
+                key={role}
+                className="shrink-0 rounded-[6px] border border-border-ink bg-warning-surface px-1.5 text-xs font-bold text-warning-foreground"
+              >
+                {role === "theory" ? "ETH only" : "ELA only"}
+              </span>
+            ))}
+        </div>
+      ) : null}
+      {count && !onClick ? (
+        // The section page lists everyone as chips.
         <div className="flex flex-wrap gap-1.5 sm:pl-[52px]">
           {(onClick ? entry.people.slice(0, PREVIEW_PEOPLE) : entry.people).map((p) => {
             const isMarked = p.enrollmentRole === "theory" || p.enrollmentRole === "lab";
@@ -1984,8 +2027,8 @@ export default function FriendFinderTab({
           Amaze<span className="text-primary">CC</span>
         </span>
       }
-      title="Find your friend"
-      subtitle="See who picked the same faculty and slots as you"
+      title="Find classmates"
+      subtitle="Who is in the same sections as you"
       actions={
         <div className="flex items-center gap-1.5 sm:gap-2">
           <IconButton
@@ -2092,9 +2135,9 @@ export default function FriendFinderTab({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search friends by name, reg no, or course…"
+                    placeholder="Search by name, reg no or course"
                     aria-label="Search friends"
-                    className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-surface border border-border-strong dark:border-border text-sm text-text-heading placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-border-ink transition-all font-medium"
+                    className={`${SEARCH_FIELD} pl-10 pr-9`}
                   />
                   {searchQuery ? (
                     <button

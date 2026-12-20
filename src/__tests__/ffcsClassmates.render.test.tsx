@@ -619,7 +619,7 @@ describe("FriendFinderTab", () => {
     await renderTab();
 
     fireEvent.click(screen.getByRole("button", { name: "Friends" }));
-    const searchInput = screen.getByPlaceholderText(/Search friends by name/i);
+    const searchInput = screen.getByPlaceholderText(/Search by name/i);
 
     // Search by name
     fireEvent.change(searchInput, { target: { value: "Devansh" } });

@@ -76,7 +76,7 @@ const EXPECTED: ReadonlyArray<{
     file: "src/components/custom/qbank/QBankSubpage.tsx",
     shells: [
       // Course list
-      ["ChipTabs:control", "div:div", "cond&&", "SectionHeader:control", "ternary", "expr"],
+      ["SegmentedControl:control", "div:div", "cond&&", "SectionHeader:control", "ternary", "expr"],
       // Course detail
       ["SegmentedControl:control", "cond&&", "SubpageScreen:div", "expr"],
     ],

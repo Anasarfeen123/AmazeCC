@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { AlertCircle, BookOpen, ChevronRight, FileText, GraduationCap, RefreshCcw, UploadCloud } from "lucide-react";
 import {
-  ChipTabs,
   EmptyPanel,
   GhostButton,
   ListSkeleton,
@@ -14,7 +13,7 @@ import {
   ToneBadge,
   useSubpageStack,
 } from "../shared/primitives";
-import { SEARCH_FIELD, TILE_CARD, TILE_INTERACTIVE,  } from "@/lib/uiTokens";
+import { LIST_ROW, LIST_SHELL, SEARCH_FIELD } from "@/lib/uiTokens";
 import UploadPaperModal from "./UploadPaperModal";
 import ExamQuestion from "./ExamQuestion";
 import { getQBankPapers, getQBankQuestions } from "@/lib/qbankApi";
@@ -45,9 +44,9 @@ type DetailTab = "papers" | "questions";
 
 const COURSE_FILTERS: ReadonlyArray<{ value: CourseFilter; label: string }> = [
   { value: "all", label: "All" },
-  { value: "current", label: "Current Semester" },
-  { value: "completed", label: "Completed" },
-  { value: "global", label: "Community" },
+  { value: "current", label: "This term" },
+  { value: "completed", label: "Done" },
+  { value: "global", label: "Shared" },
 ];
 
 export default function QBankSubpage({
@@ -181,10 +180,14 @@ export default function QBankSubpage({
         onBack={setActiveSubTab ? () => setActiveSubTab("overview") : undefined}
         actions={uploadButton}
       >
-        <ChipTabs
+        {/* Owner (2026-12-20): chips ran off the phone; a short segmented
+            control fits in one row. */}
+        <SegmentedControl
+          grow
           options={COURSE_FILTERS.map((f) => ({ value: f.value, label: f.label }))}
           value={courseFilter}
           onChange={setCourseFilter}
+          className="border border-border-muted bg-surface-secondary md:max-w-lg"
         />
 
         <div className="relative">
@@ -193,7 +196,7 @@ export default function QBankSubpage({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by course code or title..."
+            placeholder="Search course name or code"
             aria-label="Search courses"
             className={`${SEARCH_FIELD} pl-10`}
           />
@@ -212,7 +215,10 @@ export default function QBankSubpage({
             action={uploadButton}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          // One framed list instead of a heavy card per course; the name
+          // leads, the code is metadata. "Papers / Questions" tags carried no
+          // information (every course has both tabs) and are gone.
+          <div className={LIST_SHELL}>
             {filteredCourses.map((c) => {
               const isCurrent = currentCodes.has(c.code);
               const hasCommunity = globalCourses.some((g) => g.code === c.code);
@@ -221,21 +227,17 @@ export default function QBankSubpage({
                   key={c.code}
                   type="button"
                   onClick={() => void handleSelectCourse(c)}
-                  className={`${TILE_INTERACTIVE} p-4`}
+                  className={`${LIST_ROW} w-full cursor-pointer text-left`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-text-heading">{c.code}</p>
-                      <p className="mt-1 line-clamp-2 text-sm font-medium text-text-muted">{c.title}</p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 shrink-0 text-text-muted" />
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    <ToneBadge tone="zinc">Papers</ToneBadge>
-                    <ToneBadge tone="zinc">Questions</ToneBadge>
-                    {isCurrent && <ToneBadge tone="indigo">Current</ToneBadge>}
-                    {hasCommunity && <ToneBadge tone="emerald">Community</ToneBadge>}
-                  </div>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold text-text-heading line-clamp-2">{c.title || c.code}</span>
+                    <span className="mt-0.5 block font-mono text-xs text-text-muted">
+                      {c.code}
+                      {isCurrent ? " · this term" : ""}
+                    </span>
+                  </span>
+                  {hasCommunity ? <ToneBadge tone="emerald">Shared</ToneBadge> : null}
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" />
                 </button>
               );
             })}
@@ -298,26 +300,25 @@ export default function QBankSubpage({
               action={uploadButton}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className={LIST_SHELL}>
               {papers.map((p) => (
                 <a
                   key={p.source_id}
                   href={p.file_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${TILE_CARD} p-4 hover:border-border-ink transition-colors`}
+                  className={`${LIST_ROW} cursor-pointer`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
-                      <FileText className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="font-bold text-sm text-text-heading truncate">{p.title}</h4>
-                      <p className="text-xs text-text-muted">
-                        {p.source_type} • {p.exam_semester} {p.exam_year}
-                      </p>
-                    </div>
-                  </div>
+                  <FileText className="h-5 w-5 shrink-0 text-text-muted" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-text-heading">{p.title}</span>
+                    <span className="block font-mono text-xs text-text-muted">
+                      {[p.source_type, `${p.exam_semester ?? ""} ${p.exam_year ?? ""}`.trim()]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" />
                 </a>
               ))}
             </div>

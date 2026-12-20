@@ -64,7 +64,7 @@ const ATT_COLORS = [
   "bg-primary",
   "bg-primary",
   "bg-mint",
-  "bg-coral",
+  "bg-sky-500",
   "bg-ochre",
   "bg-pink-500",
   "bg-primary",
@@ -72,7 +72,7 @@ const ATT_COLORS = [
   "bg-cyan-600",
   "bg-fuchsia-500",
   "bg-lime-500",
-  "bg-coral",
+  "bg-violet-600",
 ];
 
 function convertToAddedCourses(data: (NormalizedCourse | any)[]): AddedCourse[] {

@@ -19,7 +19,7 @@ const PALETTE: Record<string, CourseColour> = {
   "bg-blue-600": { cls: `bg-[#004643] ${CREAM}`, hex: "#004643" }, // brand teal
   "bg-purple-600": { cls: `bg-(--course-deep-blue) ${CREAM}`, hex: "#3465A3" }, // deep blue
   "bg-emerald-500": { cls: `bg-[#9ED9B5] ${INK}`, hex: "#9ED9B5" }, // mint
-  "bg-red-600": { cls: `bg-[#E66A2C] ${INK}`, hex: "#E66A2C" }, // orange
+  "bg-red-600": { cls: `bg-[#8FA8E0] ${INK}`, hex: "#8FA8E0" }, // periwinkle (was orange #E66A2C: read as danger)
   "bg-amber-500": { cls: `bg-[#F9BC60] ${INK}`, hex: "#F9BC60" }, // ochre
   "bg-pink-500": { cls: `bg-[#F2A7B5] ${INK}`, hex: "#F2A7B5" }, // pink
   "bg-indigo-600": { cls: `bg-[#3F8F84] ${INK}`, hex: "#3F8F84" }, // mid teal
@@ -70,7 +70,7 @@ export const COURSE_COLOR_KEYS = Object.keys(PALETTE);
 export const COURSE_ACCENTS = [
   "#F9BC60", // ochre
   "#6FB7E9", // sky
-  "#E16162", // coral
+  "#A9C46C", // olive (was coral #E16162: read as an attendance warning)
   "#7FCF9C", // mint
   "#B18CE0", // lavender
   "#42AEB7", // sea

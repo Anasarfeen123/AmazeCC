@@ -929,7 +929,7 @@ const RAIL_LABEL_FALLBACKS: Record<string, string> = {
   credentials: "Login",
   home: "Home",
   search: "Search",
-  modules: "Modules",
+  modules: "More",
 };
 
 function entryForPin(pinId: string): ModuleEntry | undefined {

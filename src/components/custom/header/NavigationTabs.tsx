@@ -293,19 +293,34 @@ function NavigationTabs({
   // A first-use hint makes the section-home gesture discoverable without
   // changing the gesture itself (and without a permanent label on every rail
   // item). Dismiss once; the preference survives reloads.
+  // Critique: the tip covered content on every screen from first launch.
+  // Now it appears once, right after the first tab switch (when the gesture
+  // means something), and hides itself after 6 seconds.
   const [showDoubleTapHint, setShowDoubleTapHint] = useState(false);
+  const hintPendingRef = useRef(false);
+  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     try {
-      setShowDoubleTapHint(localStorage.getItem("amaze_double_tap_hint_seen") !== "true");
+      hintPendingRef.current = localStorage.getItem("amaze_double_tap_hint_seen") !== "true";
     } catch {
-      setShowDoubleTapHint(true);
+      hintPendingRef.current = false;
     }
+    return () => {
+      if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+    };
   }, []);
   const dismissDoubleTapHint = useCallback(() => {
     setShowDoubleTapHint(false);
+    if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+  }, []);
+  const maybeShowDoubleTapHint = useCallback(() => {
+    if (!hintPendingRef.current) return;
+    hintPendingRef.current = false;
     try {
       localStorage.setItem("amaze_double_tap_hint_seen", "true");
     } catch {}
+    setShowDoubleTapHint(true);
+    hintTimerRef.current = setTimeout(() => setShowDoubleTapHint(false), 6000);
   }, []);
 
   // Tablets (md up to lg, 768-1023px) get the icon rail by default so the
@@ -610,7 +625,7 @@ function NavigationTabs({
     rawItems.push({
       id: "modules",
       icon: <Blocks className="h-5 w-5 stroke-[2]" />,
-      label: "Modules",
+      label: "More",
       shortLabel: getRailLabel("modules"),
       isActive: isAppLibraryOpen,
       onClick: () => {
@@ -1090,6 +1105,7 @@ function NavigationTabs({
       const outcome = navTaps.tap(item.id, { wasActive: item.isActive });
       if (outcome.kind === "single") {
         item.onClick();
+        if (!item.isActive && item.id !== "modules" && item.id !== "search") maybeShowDoubleTapHint();
         return;
       }
 
@@ -1125,6 +1141,7 @@ function NavigationTabs({
     },
     [
       navTaps,
+      maybeShowDoubleTapHint,
       selectTab,
       setIsAppLibraryOpen,
       openCommandPalette,

@@ -1505,7 +1505,7 @@ export default function SimplifiedMobileHome({
     },
     {
       key: "predictor",
-      label: "Skip predictor",
+      label: "Skip plan",
       Icon: Gauge,
       onClick: () => {
         setActiveTab("tools");

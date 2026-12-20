@@ -550,17 +550,22 @@ export default function CalendarSubpage({
       >
         <RefreshCcw className="w-4 h-4" />
       </IconButton>
-      <IconButton onClick={() => downloadCalendar(months)} title="Add to calendar" disabled={months.length === 0}>
+      {/* Critique: four bare icons failed recognition. Labelled now; the
+          header folds what does not fit into its More menu. */}
+      <GhostButton onClick={() => downloadCalendar(months)} title="Add to calendar" disabled={months.length === 0}>
         <Download className="w-4 h-4" />
-      </IconButton>
-      {!isMoodleConnected ? (
-        <IconButton onClick={() => setMoodleOpen(true)} title="Connect Moodle">
-          <BookOpen className="w-4 h-4" />
-        </IconButton>
-      ) : null}
-      <IconButton onClick={onOpenCirculars} title="Academic circulars">
+        Add to calendar
+      </GhostButton>
+      <GhostButton onClick={onOpenCirculars} title="Academic circulars">
         <FileText className="w-4 h-4" />
-      </IconButton>
+        Circulars
+      </GhostButton>
+      {!isMoodleConnected ? (
+        <GhostButton onClick={() => setMoodleOpen(true)} title="Connect Moodle">
+          <BookOpen className="w-4 h-4" />
+          Moodle
+        </GhostButton>
+      ) : null}
     </>
   );
 
@@ -637,7 +642,7 @@ export default function CalendarSubpage({
         >
           <Gauge className="h-5 w-5 shrink-0 text-success-foreground" aria-hidden />
           <span className="min-w-0">
-            <span className="block font-title text-sm font-extrabold leading-tight">Skip predictor</span>
+            <span className="block font-title text-sm font-extrabold leading-tight">Skip plan</span>
             <span className="block text-xs text-text-muted">Classes you can skip</span>
           </span>
         </button>

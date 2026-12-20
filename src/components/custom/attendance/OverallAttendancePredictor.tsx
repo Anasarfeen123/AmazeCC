@@ -930,7 +930,7 @@ export default function OverallAttendancePredictor({
     <PageShell
       syncedOps={["attendanceMarks"]}
       eyebrow="Attendance"
-      title="Skip predictor"
+      title="Skip plan"
       subtitle={
         countMode ? (
           "What if I skip N classes?"

@@ -696,7 +696,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "tools-marks-predictor",
-    label: "Marks Predictor & Simulator",
+    label: "Grade predictor",
     description: "Simulate test marks, weightage lost & FAT targets",
     icon: Sparkles,
     group: "Tools",

@@ -1870,7 +1870,7 @@ export default function CourseDetailSubpage({
       <div className={scopeAccent(badge)}>
         <Target className="w-5 h-5" />
       </div>
-      <ListRowText title={`${badge} Predictor`} subtitle={<span data-private="attendance">{d.marginSubline}</span>} />
+      <ListRowText title={`${badge} skip plan`} subtitle={<span data-private="attendance">{d.marginSubline}</span>} />
       <div className="flex items-center gap-2 shrink-0">
         <span className={`text-base font-bold font-outfit tracking-tight leading-none ${TONE_TEXT[d.marginTone]}`}>
           {d.upcomingTotal > 0 ? `${d.upcomingTotal}` : "—"}
@@ -2068,7 +2068,7 @@ export default function CourseDetailSubpage({
       <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
         {renderAttHeroes(d)}
         <div className="space-y-4">
-          <SectionHeader icon={Activity} title="Predictor" count={d.upcomingTotal} />
+          <SectionHeader icon={Activity} title="Skip plan" count={d.upcomingTotal} />
           {blocks.length === 0 ? (
             <EmptyPanel variant="dashed" title="No upcoming milestones to simulate." />
           ) : (
@@ -2314,7 +2314,7 @@ export default function CourseDetailSubpage({
                       <Sparkles className="w-5 h-5" />
                     </span>
                     <ListRowText
-                      title="Grade Predictor"
+                      title="Grade predictor"
                       subtitle="Simulate what-if scores and see what the FAT needs"
                     />
                     <span className="flex items-center gap-2 shrink-0">

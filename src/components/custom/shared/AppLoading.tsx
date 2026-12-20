@@ -42,7 +42,7 @@ export const LOADING_TIPS: string[] = [
   "The Skip predictor counts labs double. Plan those carefully.",
   "Pick a target in Skip predictor (75, 80, 85%) to see how many classes you can miss.",
   "Exam schedule shows your seat and venue once VTOP publishes them.",
-  "Marks Predictor tells you exactly what you need in the FAT.",
+  "Grade predictor tells you exactly what you need in the FAT.",
   "Grade History keeps every semester's grades in one place.",
   "Degree Curriculum shows the credits you still need, basket by basket.",
   "Faculty Schedule finds when a professor is free. Office-hours hunting, solved.",

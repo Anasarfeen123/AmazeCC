@@ -63,7 +63,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
     },
     {
       id: "marks-predictor",
-      title: "Marks Predictor",
+      title: "Grade predictor",
       subtitle: "Simulate test marks, weightage lost & FAT targets",
       category: "academic",
       icon: Sparkles,

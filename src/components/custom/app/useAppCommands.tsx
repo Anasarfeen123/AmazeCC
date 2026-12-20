@@ -370,7 +370,7 @@ export function useAppCommands(input: AppCommandInputs) {
       },
       {
         id: "tool-marks-predictor",
-        label: "Marks Predictor & Simulator",
+        label: "Grade predictor",
         description: "Simulate test marks, weightage lost & FAT targets",
         icon: "📊",
         category: "Tools",

@@ -843,7 +843,7 @@ export default function SimplifiedAcademicsPage({
             <div className="min-w-0">
               {/* Wraps instead of truncating: the NEW badge was clipped to "NEI". */}
               <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>Marks Predictor & Simulator</span>
+                <span>Grade predictor</span>
                 <span className="shrink-0 px-1.5 rounded-md bg-primary text-primary-foreground text-xs font-bold uppercase">
                   New
                 </span>
@@ -854,7 +854,7 @@ export default function SimplifiedAcademicsPage({
             </div>
           </div>
           <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
-            <span>Predictor</span>
+            <span>Open</span>
             <ChevronRight className="w-4 h-4" />
           </div>
         </button>

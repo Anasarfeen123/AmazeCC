@@ -28,6 +28,7 @@ import {
   buildWeekIndex,
   freeRoomsForPeriod,
   freeRoomsForRun,
+  freeUntil,
   positionLabel,
   parseCachedCourses,
   resolveNow,
@@ -115,9 +116,12 @@ function RoomChip({
   onCopy,
   onInspect,
   copied,
+  until,
 }: {
   code: string;
   kind: "theory" | "lab";
+  /** When it stops being free ("2:00"); null = free for the rest of the day; undefined = unknown. */
+  until?: string | null;
   onCopy: (code: string) => void;
   onInspect: (code: string) => void;
   copied: boolean;
@@ -128,13 +132,22 @@ function RoomChip({
       type="button"
       onClick={() => onInspect(code)}
       title={`Schedule for ${code}`}
-      aria-label={`View the schedule for ${code}${lab ? " (lab)" : ""}`}
+      aria-label={`View the schedule for ${code}${lab ? " (lab)" : ""}${
+        until === undefined ? "" : until === null ? ", free all day" : `, free till ${until}`
+      }`}
       // Team review: no border wall, and no colour either ("you don't have to
       // colour the room mini cards"). One plain fill; labs say "Lab".
-      className="inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-[8px] bg-surface-secondary font-display text-xs font-bold tabular-nums tracking-tight text-text-primary select-none cursor-pointer transition-colors hover:bg-secondary/40"
+      className="flex min-h-11 w-full flex-col items-center justify-center rounded-[8px] bg-surface-secondary px-1 py-1 select-none cursor-pointer transition-colors hover:bg-secondary/40"
     >
-      {roomNumber(code)}
-      {lab && <span className="font-mono text-[12px] font-semibold uppercase text-text-muted">Lab</span>}
+      <span className="inline-flex items-center gap-1 font-display text-xs font-bold tabular-nums tracking-tight text-text-primary">
+        {roomNumber(code)}
+        {lab && <span className="font-mono text-[12px] font-semibold uppercase text-text-muted">Lab</span>}
+      </span>
+      {until !== undefined && (
+        <span className="font-mono text-[12px] leading-tight tabular-nums text-text-muted">
+          {until === null ? "all day" : `till ${until}`}
+        </span>
+      )}
     </button>
   );
 }
@@ -478,6 +491,13 @@ export default function FreeClassroomsTab({
     if (!period) return freeRoomsForPeriod(index, activePeriodKey);
     return period.free;
   }, [runOnly, runFree, merged, index, activePeriodKey]);
+
+  /** Room → when it stops being free, from the selected period ("till 2:00"). */
+  const freeTill = useMemo(() => {
+    const sets = new Map<string, Set<string>>();
+    for (const [key, period] of merged.periods) sets.set(key, new Set(period.free.rooms));
+    return freeUntil(periods, activePeriodKey, free.rooms, (key, room) => sets.get(key)?.has(room) ?? true);
+  }, [merged, periods, activePeriodKey, free.rooms]);
 
   /** The blocks, from whichever answer is in play. */
   const blocks = useMemo(() => {
@@ -829,7 +849,7 @@ export default function FreeClassroomsTab({
                       />
                     </div>
 
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5 pt-0.5">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5 pt-0.5">
                       {shown.map((code) => (
                         <RoomChip
                           key={code}
@@ -838,6 +858,7 @@ export default function FreeClassroomsTab({
                           onCopy={handleCopy}
                           onInspect={setInspectedRoom}
                           copied={copied === code}
+                          until={runOnly ? undefined : freeTill.get(code)}
                         />
                       ))}
                     </div>

@@ -2029,11 +2029,13 @@ function NavigationTabs({
                             }`}
                           >
                             <item.icon
-                              className={`h-4.5 w-4.5 shrink-0 transition-all duration-300 ${item.isActive ? "text-info scale-110" : "text-sidebar-foreground group-hover:text-sidebar-foreground"}`}
+                              className={`h-4.5 w-4.5 shrink-0 transition-all duration-300 ${item.isActive ? "text-current" : "text-sidebar-foreground group-hover:text-sidebar-foreground"}`}
                             />
                             <span className="truncate transition-transform duration-300">{item.label}</span>
                             {item.isExpandable && (
-                              <ChevronRight className="h-3.5 w-3.5 ml-auto text-sidebar-foreground" />
+                              <ChevronRight
+                                className={`h-3.5 w-3.5 ml-auto ${item.isActive ? "text-current" : "text-sidebar-foreground"}`}
+                              />
                             )}
                           </button>
                         );

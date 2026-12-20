@@ -16,9 +16,14 @@ import {
   buildFacultyNameGroups,
   facultyNameMatches,
   findFirstMatchingGroup,
+  facultyGroupToAddedCourses,
+  facultySchedulePeriods,
   loadFacultyOfferings,
   type FacultyNameGroup,
 } from "./FFCS/logic/facultyGroups";
+import { entriesForDay } from "./FFCS/components/modals/FacultyDayView";
+import { facultyNowLabel, facultyNowStatus } from "@/lib/facultyNow";
+import { useNowMinute } from "@/lib/useNow";
 import type { TimetableState } from "@/lib/ffcsTypes";
 import {
   GLOBAL_SEMESTER_CHANGE_EVENT,
@@ -434,9 +439,27 @@ export default function FacultyScheduleTab({
   const resultCount = currentGroups.length + otherGroups.length;
 
   /** The grade-history row: avatar (vitfac image), name + courses, review pill, chevron. */
+  // "In class till 11:30 · AB3-211" / "Free now" for your own faculty.
+  const nowMinute = useNowMinute();
+  const schedulePeriods = useMemo(() => facultySchedulePeriods(), []);
+  const nowLineFor = (group: FacultyNameGroup): string | null => {
+    const now = new Date(nowMinute * 60_000);
+    const dayId = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][now.getDay()];
+    const entries = entriesForDay(dayId, facultyGroupToAddedCourses(group), schedulePeriods);
+    return facultyNowLabel(
+      facultyNowStatus(
+        entries.map((e) => ({ start: e.start, end: e.end, venue: e.course.venue })),
+        now.getHours() * 60 + now.getMinutes(),
+      ),
+    );
+  };
+
   const renderRow = (group: FacultyNameGroup) => {
     const empId = group.erpId || group.offerings.find((o) => o.ERP_ID)?.ERP_ID;
     const mine = currentKeys.has(group.key) ? myCoursesFor(group) : [];
+    const nowLine = mine.length > 0 ? nowLineFor(group) : null;
+    const inClass = nowLine?.startsWith("In class") ?? false;
+    const freeNow = nowLine?.startsWith("Free now") ?? false;
     return (
       <div
         key={group.key}
@@ -477,6 +500,17 @@ export default function FacultyScheduleTab({
                   <span className="truncate">{c.name}</span>
                 </span>
               ))}
+            </span>
+          ) : null}
+          {nowLine ? (
+            <span className="mt-1.5 inline-flex max-w-full items-center gap-1.5 font-mono text-xs font-semibold text-text-secondary">
+              <span
+                aria-hidden
+                className={`h-2 w-2 shrink-0 rounded-full border border-border-ink ${
+                  inClass ? "bg-highlight" : freeNow ? "bg-secondary" : "bg-surface-secondary"
+                }`}
+              />
+              <span className="truncate">{nowLine}</span>
             </span>
           ) : null}
         </span>

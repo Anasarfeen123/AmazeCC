@@ -39,9 +39,39 @@ describe("no-class reasons", () => {
     expect(reason(12)).toBe("Riviera");
   });
   it("says so when there is no reason to give", () => {
-    expect(reason(4)).toMatch(/without a reason/i);
+    expect(reason(4)).toMatch(/doesn.t say why/i);
   });
   it("leaves teaching days alone", () => {
     expect(reason(3)).toBeUndefined();
+  });
+});
+
+describe("no-class reasons: VTOP wording and unlisted days", () => {
+  const [aug] = buildEnrichedCalendars({
+    calendars: [
+      {
+        month: "August 2026",
+        year: 2026,
+        days: [
+          { date: 3, events: [{ type: "Instructional Day", text: "Instructional Day", category: "General" }] },
+          { date: 4, events: [{ type: "Instructional Day", text: "(No Instructional Day)", category: "General" }] },
+          { date: 5, events: [{ type: "Instructional Day", text: "Instructional Day", category: "General" }] },
+          { date: 10, events: [{ type: "Instructional Day", text: "Instructional Day", category: "General" }] },
+        ],
+      },
+    ],
+  });
+  const reason = (d: number) => aug.days.find((x) => x.date === d)?.noClassReason;
+  it("does not echo the bracketed day type back as a reason", () => {
+    expect(reason(4)).not.toMatch(/^\(?no instructional day\)?$/i);
+  });
+  it("calls an unlisted weekend a weekend", () => {
+    expect(reason(8)).toBe("Weekend");
+  });
+  it("says when VTOP has not published a date yet", () => {
+    expect(reason(20)).toMatch(/hasn.t published/i);
+  });
+  it("says when VTOP skips a day mid-calendar", () => {
+    expect(reason(6)).toMatch(/skips/i);
   });
 });

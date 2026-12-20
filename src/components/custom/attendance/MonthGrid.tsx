@@ -126,12 +126,19 @@ export default function MonthGrid({
             const isSelected = day.dateKey === selectedDateKey;
             const markers = dayMarkers(day, hideAttendance);
             const examDay = isExamDay(day);
-            const tint = examDay ? CALENDAR_EXAM_TINT : CALENDAR_DAY_TINT[day.dayType];
-            const edge = examDay ? CALENDAR_EXAM_EDGE : CALENDAR_DAY_EDGE[day.dayType];
-            const ink = examDay ? CALENDAR_EXAM_INK : CALENDAR_DAY_INK[day.dayType];
+            // A weekend VTOP leaves out is just a day off, not an unknown (owner).
+            const wd = day.fullDate.getDay();
+            const look = day.dayType === "other" && (wd === 0 || wd === 6) ? "nonInstructional" : day.dayType;
+            const tint = examDay ? CALENDAR_EXAM_TINT : CALENDAR_DAY_TINT[look];
+            const edge = examDay ? CALENDAR_EXAM_EDGE : CALENDAR_DAY_EDGE[look];
+            const ink = examDay ? CALENDAR_EXAM_INK : CALENDAR_DAY_INK[look];
             const notable = day.events.filter((e) => e.kind !== "class" && e.kind !== "working");
             const eventCount = notable.length;
-            const accessibleDayType = examDay ? "Exam scheduled" : DAY_TYPE_TEXT[day.dayType];
+            const accessibleDayType = examDay
+              ? "Exam scheduled"
+              : day.noClassReason
+                ? `${DAY_TYPE_TEXT[day.dayType]}: ${day.noClassReason}`
+                : DAY_TYPE_TEXT[day.dayType];
 
             return (
               <button
@@ -202,7 +209,7 @@ export default function MonthGrid({
                 ["semiholiday", "Short day"],
                 ["exam", "Exam"],
                 ["holiday", "Holiday"],
-                ["nonInstructional", "No classes (tap for why)"],
+                ["nonInstructional", "No classes / weekend"],
                 ["other", "Not in calendar"],
               ] as const
             ).map(([type, label]) => (

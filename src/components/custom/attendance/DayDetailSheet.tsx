@@ -195,9 +195,7 @@ export default function DayDetailSheet({
       return {
         kind,
         events,
-        note: day.noClassReason
-          ? `No classes: ${day.noClassReason.charAt(0).toLowerCase()}${day.noClassReason.slice(1)}. The college is open.`
-          : "No classes today. The college is open.",
+        note: day.noClassReason ? `${day.noClassReason}. The college is open.` : "The college is open.",
       };
     }
     if (kind === "holiday") {
@@ -234,8 +232,10 @@ export default function DayDetailSheet({
       : day.dayType === "holiday"
         ? "Holiday · college closed"
         : day.dayType === "nonInstructional"
-          ? `No classes · ${day.noClassReason ?? "college open"}`
-          : "No classes"
+          ? "No classes · college open"
+          : day.noClassReason
+            ? `No classes · ${day.noClassReason}`
+            : "No classes"
     : !hideAttendance && attendance.held > 0
       ? `${attendance.held} class${attendance.held === 1 ? "" : "es"} · ${attendance.present} present${
           attendance.absent ? ` · ${attendance.absent} absent` : ""

@@ -218,16 +218,23 @@ export default function PageShell({
   const moreRow =
     hiddenIdx.length > 0 && moreOpen ? (
       <div
-        className={`mb-4 grid grid-cols-4 gap-2 rounded-[14px] border-2 border-border-ink bg-surface p-3 shadow-brutal-sm ${measured ? "" : "sm:hidden"}`.trim()}
+        className={`mb-4 flex flex-wrap items-start gap-2 rounded-[14px] border-2 border-border-ink bg-surface p-3 shadow-brutal-sm ${measured ? "" : "sm:hidden"}`.trim()}
         role="group"
         aria-label="More actions"
       >
-        {hiddenIdx.map((i) => (
-          <div key={i} className="flex flex-col items-center gap-1 text-center">
-            {items[i]}
-            <span className="line-clamp-2 text-xs leading-tight text-text-muted">{actionLabel(items[i])}</span>
-          </div>
-        ))}
+        {/* Owner: a labelled button ("Circulars") overflowed the old 4-column
+            grid and got its name printed twice. Labelled buttons sit as they
+            are; only icon-only ones get a caption underneath. */}
+        {hiddenIdx.map((i) =>
+          hasVisibleText(items[i]) ? (
+            <div key={i}>{items[i]}</div>
+          ) : (
+            <div key={i} className="flex w-16 flex-col items-center gap-1 text-center">
+              {items[i]}
+              <span className="line-clamp-2 text-xs leading-tight text-text-muted">{actionLabel(items[i])}</span>
+            </div>
+          ),
+        )}
       </div>
     ) : null;
 
@@ -281,6 +288,19 @@ function actionLabel(node: ReactNode): string {
   if (props.title || props["aria-label"]) return String(props.title || props["aria-label"]);
   if (node.type === Fragment) return actionLabel(Children.toArray(props.children)[0]);
   return "";
+}
+
+/** Whether a button shows words of its own (then it needs no caption). */
+export function hasVisibleText(node: ReactNode): boolean {
+  if (typeof node === "string") return node.trim().length > 0;
+  if (typeof node === "number") return true;
+  if (Array.isArray(node)) return node.some(hasVisibleText);
+  if (isValidElement(node)) {
+    const props = node.props as { children?: ReactNode; className?: string };
+    if (typeof props.className === "string" && /\bsr-only\b/.test(props.className)) return false;
+    return hasVisibleText(props.children);
+  }
+  return false;
 }
 
 /** An action the page marked `data-pinned`: it never folds into More. */

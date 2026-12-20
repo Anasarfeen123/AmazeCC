@@ -1724,11 +1724,20 @@ export function buildEnrichedCalendars(sources: CalendarSources): CalendarMonthM
 
 /** VTOP's own words when it gives any beyond the bare day type. */
 function vtopReason(day: CalendarDayModel): string | undefined {
+  // VTOP wraps the bare day type in brackets, "(No Instructional Day)": that
+  // is the type again, not a reason (owner screenshot, 10 Dec).
+  const bare = (t?: string) =>
+    (t || "")
+      .replace(/[()[\]]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  const isTypeOnly = (t: string) => !t || /^(no )?instructional day$|^general$|^working day$/i.test(t);
   for (const e of day.events) {
     if (e.kind !== "working") continue;
-    const t = (e.title || "").trim();
-    if (t && !/^no instructional day$/i.test(t) && !/^general$/i.test(t)) return t;
-    if (e.detail && !/^no instructional day$/i.test(e.detail)) return e.detail;
+    const t = bare(e.title);
+    if (!isTypeOnly(t)) return t;
+    const d = bare(e.detail);
+    if (!isTypeOnly(d)) return d;
   }
   return undefined;
 }
@@ -1746,10 +1755,26 @@ export function withNoClassReasons(months: CalendarMonthModel[]): CalendarMonthM
     .sort();
   const first = teaching[0];
   const last = teaching[teaching.length - 1];
+  const listed = months
+    .flatMap((m) => m.days)
+    .filter((d) => d.dayType !== "other")
+    .map((d) => d.dateKey)
+    .sort();
+  const lastListed = listed[listed.length - 1];
   for (const m of months) {
     for (const d of m.days) {
-      if (d.dayType !== "nonInstructional") continue;
       const weekday = d.fullDate.getDay();
+      const weekend = weekday === 0 || weekday === 6;
+      if (d.dayType === "other") {
+        // Not in VTOP's calendar at all. Mostly weekends VTOP leaves out.
+        d.noClassReason = weekend
+          ? "Weekend"
+          : lastListed && d.dateKey > lastListed
+            ? "VTOP hasn't published this part of the calendar yet"
+            : "VTOP's calendar skips this day";
+        continue;
+      }
+      if (d.dayType !== "nonInstructional") continue;
       d.noClassReason =
         vtopReason(d) ??
         (examsOn(d).length > 0
@@ -1758,9 +1783,9 @@ export function withNoClassReasons(months: CalendarMonthModel[]): CalendarMonthM
             ? "Before classes start"
             : last && d.dateKey > last
               ? "After the last teaching day (exams and break)"
-              : weekday === 0 || weekday === 6
+              : weekend
                 ? "Weekend, no make-up classes"
-                : "VTOP lists no classes, without a reason");
+                : "VTOP marks it a no-teaching day but doesn't say why (often registration, add/drop or exam prep)");
     }
   }
   return months;

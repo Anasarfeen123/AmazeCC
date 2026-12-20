@@ -62,8 +62,9 @@ export function ladderSegments(boundaries: readonly GradedBoundary[]): GaugeSegm
  * meter or more and squeezed every real grade into the right half; it now
  * gets a set length (team review: "since you have tap the band, reduce the F
  * grade part; keep a set length") and the passing grades share the rest.
+ * Kept small (8%): F is just pass or fail, so it needs no room.
  */
-export const F_ARC_SHARE = 15;
+export const F_ARC_SHARE = 8;
 
 /** A mark (0-100) to its position along the arc (0-100), F band compressed. */
 export function arcPosition(pct: number, fTop: number): number {

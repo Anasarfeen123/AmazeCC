@@ -230,7 +230,7 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
           avoidKeyboard
         >
           <div className="space-y-4 pb-2">
-            <label className="flex min-h-11 items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-text-muted">
+            <label className="flex min-h-11 items-center gap-2 rounded-[10px] border border-border-muted bg-secondary/25 px-3 text-text-muted focus-within:border-border-ink focus-within:bg-surface">
               <Search className="h-4 w-4 shrink-0" aria-hidden />
               <span className="sr-only">Search shortcuts</span>
               <input

@@ -68,14 +68,16 @@ export const COURSE_COLOR_KEYS = Object.keys(PALETTE);
  * For subtle marks (an edge stripe), not for fills behind text.
  */
 export const COURSE_ACCENTS = [
-  "#F9BC60", // ochre
-  "#6FB7E9", // sky
-  "#A9C46C", // olive (was coral #E16162: read as an attendance warning)
-  "#7FCF9C", // mint
-  "#B18CE0", // lavender
-  "#42AEB7", // sea
-  "#F2A7B5", // pink
-  "#C49A6C", // caramel
+  // ARIZA's eight pastels (team review 2026-12-20). Grey is last, so only an
+  // eighth course gets it: grey otherwise reads as "ignore this".
+  "#66C5CC", // teal
+  "#F6CF71", // yellow
+  "#F89C74", // peach
+  "#DCB0F2", // lilac
+  "#87C55F", // green
+  "#9EB9F3", // periwinkle
+  "#FE88B1", // pink
+  "#B3B3B3", // grey
 ] as const;
 
 let assigned = new Map<string, string>();

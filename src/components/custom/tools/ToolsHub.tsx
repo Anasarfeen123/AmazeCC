@@ -128,7 +128,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search tools..."
-            className="w-full pl-9 pr-4 py-2 rounded-2xl bg-surface dark:bg-surface-secondary border-2 border-border-ink text-xs sm:text-sm font-bold text-text-heading placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-border-ink shadow-2xs"
+            className="w-full pl-9 pr-4 py-2 rounded-2xl border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface text-xs sm:text-sm font-bold text-text-heading placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-border-ink shadow-2xs"
           />
         </div>
       </div>

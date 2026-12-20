@@ -1590,7 +1590,7 @@ export default function FFCSGuidedSelector({
               value={locksSearchQuery}
               onChange={(e) => setLocksSearchQuery(e.target.value)}
               placeholder="Search mandatory course code or title..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border-ink bg-background text-base sm:text-sm font-bold text-text-heading focus:outline-none focus:ring-2 focus:ring-border-ink transition-all placeholder:text-text-muted"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface text-base sm:text-sm font-bold text-text-heading focus:outline-none focus:ring-2 focus:ring-border-ink transition-all placeholder:text-text-muted"
             />
           </div>
         )}
@@ -2455,7 +2455,7 @@ export default function FFCSGuidedSelector({
                   value={facultySearchQuery}
                   onChange={(e) => setFacultySearchQuery(e.target.value)}
                   placeholder="Search faculty name..."
-                  className="w-full bg-background border border-border-ink rounded-xl pl-9 pr-3 py-1.5 text-base sm:text-xs text-text-heading placeholder:text-text-muted focus:outline-none focus:border-border-ink transition-colors"
+                  className="w-full rounded-xl border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface pl-9 pr-3 py-1.5 text-base sm:text-xs text-text-heading placeholder:text-text-muted focus:outline-none focus:border-border-ink transition-colors"
                 />
               </div>
             )}
@@ -3529,7 +3529,7 @@ export default function FFCSGuidedSelector({
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search code (e.g. BCSE101), title, or batch..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border-ink bg-background text-base sm:text-sm font-bold text-text-heading focus:outline-none focus:ring-2 focus:ring-border-ink transition-all placeholder:text-text-muted"
+          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface text-base sm:text-sm font-bold text-text-heading focus:outline-none focus:ring-2 focus:ring-border-ink transition-all placeholder:text-text-muted"
         />
       </div>
 

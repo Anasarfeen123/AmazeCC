@@ -332,7 +332,7 @@ export function FacultyScheduleModal({
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Search faculty by name…"
                     aria-label="Search faculty"
-                    className="w-full bg-surface border border-border-strong rounded-xl pl-11 pr-4 py-2.5 text-sm text-text-heading focus:outline-none focus:border-border-ink transition-colors"
+                    className="w-full rounded-xl border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface pl-11 pr-4 py-2.5 text-sm text-text-heading focus:outline-none focus:border-border-ink transition-colors"
                   />
                 </div>
 

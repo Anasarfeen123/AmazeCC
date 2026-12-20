@@ -66,8 +66,10 @@ export const TILE_INTERACTIVE_ROW = `${TILE_SURFACE} p-3.5 sm:p-4 flex flex-row 
 export const TILE_CARD = `${TILE_SURFACE} p-4 sm:p-5 overflow-hidden`;
 
 /** The boxed search input, shared by the Libraries catalog and Social people search. */
+// Tinted, thin-edged search (team review 2026-12-20: "apply it all over").
+// Focus brings back the ink edge and the surface fill.
 export const SEARCH_FIELD =
-  "w-full px-4 py-2.5 min-h-11 rounded-[10px] bg-surface border-2 border-border-ink text-sm font-medium text-text-primary placeholder:text-text-muted placeholder:font-normal focus:shadow-brutal-sm";
+  "w-full px-4 py-2.5 min-h-11 rounded-[10px] bg-secondary/25 border border-border-muted text-sm font-medium text-text-primary placeholder:text-text-muted placeholder:font-normal focus:border-border-ink focus:bg-surface focus:shadow-none";
 
 export const LIST_SHELL =
   "overflow-hidden rounded-[14px] card-surface border-2 border-border-ink shadow-brutal-sm divide-y divide-border-muted";

@@ -105,7 +105,10 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
 
   const measure = useCallback(() => {
     if (isMobile) {
-      setMobilePopupHeight(Math.min(640, window.innerHeight * 0.85));
+      // Fit the options (team review: four choices filled the whole screen):
+      // header 62 + a 48px row each + search + list padding + safe area.
+      const content = 62 + options.length * 48 + (searchable ? 56 : 0) + 28;
+      setMobilePopupHeight(Math.min(640, content, window.innerHeight * 0.85));
       return;
     }
     const trigger = triggerRef.current;

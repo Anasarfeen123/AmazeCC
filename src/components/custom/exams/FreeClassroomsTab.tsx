@@ -129,14 +129,9 @@ function RoomChip({
       onClick={() => onInspect(code)}
       title={`Schedule for ${code}`}
       aria-label={`View the schedule for ${code}${lab ? " (lab)" : ""}`}
-      // Team review: a wall of bordered chips was "too repetitive". Tint
-      // only, one width, so the rooms line up in columns.
-      className={cn(
-        "inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-[8px] font-display text-xs font-bold tabular-nums tracking-tight select-none cursor-pointer transition-colors",
-        lab
-          ? "bg-highlight/25 text-text-primary hover:bg-highlight/40"
-          : "bg-secondary/45 text-text-primary hover:bg-secondary/70",
-      )}
+      // Team review: no border wall, and no colour either ("you don't have to
+      // colour the room mini cards"). One plain fill; labs say "Lab".
+      className="inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-[8px] bg-surface-secondary font-display text-xs font-bold tabular-nums tracking-tight text-text-primary select-none cursor-pointer transition-colors hover:bg-secondary/40"
     >
       {roomNumber(code)}
       {lab && <span className="font-mono text-[12px] font-semibold uppercase text-text-muted">Lab</span>}
@@ -664,7 +659,7 @@ export default function FreeClassroomsTab({
               onChange={setPeriodKey}
               options={periods.map((p) => ({ value: p.key, label: p.label }))}
               searchable={false}
-              className="flex-1 [&>div:first-child]:h-10 [&>div:first-child]:rounded-[10px] [&>div:first-child]:px-3.5 [&>div:first-child]:text-xs [&>div:first-child]:font-bold [&>div:first-child]:font-display"
+              className="flex-1 [&>button:first-child]:h-10 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:bg-secondary/25 [&>button:first-child]:text-xs [&>button:first-child]:font-bold [&>button:first-child]:px-3.5"
             />
 
             <IconButton
@@ -747,7 +742,7 @@ export default function FreeClassroomsTab({
                   onChange={setBlockFilter}
                   options={blockTabs.map((b) => ({ value: b.value, label: b.label }))}
                   searchable={false}
-                  className="w-[8.5rem] shrink-0 [&>div:first-child]:h-10 [&>div:first-child]:rounded-[10px] [&>div:first-child]:border [&>div:first-child]:border-border-muted [&>div:first-child]:shadow-none [&>div:first-child]:px-3 [&>div:first-child]:text-xs [&>div:first-child]:font-bold"
+                  className="w-[8.5rem] shrink-0 [&>button:first-child]:h-10 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:bg-secondary/25 [&>button:first-child]:text-xs [&>button:first-child]:font-bold [&>button:first-child]:px-3"
                 />
               )}
             </div>

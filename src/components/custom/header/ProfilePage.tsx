@@ -2575,7 +2575,7 @@ export default function ProfilePage({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search settings"
-                      className="w-full pl-9 pr-4 py-2 text-xs font-medium border-2 border-border-ink bg-surface rounded-xl text-text-heading placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-border-ink transition-all"
+                      className="w-full pl-9 pr-4 py-2 text-xs font-medium rounded-xl border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface text-text-heading placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-border-ink transition-all"
                     />
                     {searchQuery && (
                       <button

@@ -17,6 +17,7 @@ import config from "../../../../config.json";
 import { LAST_SYNC_EVENT, readLastSyncAt, useSyncSession } from "@/lib/sync-engine/sync-session";
 import { getSyncFailures, getSyncTimes, openFailure, STALE_AFTER_MS, subscribeSyncTimes } from "@/lib/syncTimes";
 import { useAppBadge } from "@/lib/useAppBadge";
+import WeekView from "../timetable/WeekView";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import React, { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
 import {
@@ -78,7 +79,6 @@ import { ICON_BUTTON, TONE_BADGE, TONE_ICON_TILE } from "@/lib/uiTokens";
 import { facultyDisplayName, facultyTitleCase, greetingName, shortCourseName } from "@/lib/displayNames";
 import { privacyCategories, type PrivacyCategory } from "@/lib/privacyMode";
 import BrandLogo from "../shared/BrandLogo";
-import TimetableGrid from "../attendance/TimetableGrid";
 import DesktopCourseDetail from "../attendance/DesktopCourseDetail";
 import BiometricLogSubpage from "./BiometricLogSubpage";
 import BottomSheet from "../shared/BottomSheet";
@@ -2986,36 +2986,25 @@ export default function SimplifiedMobileHome({
             showClose={false}
           >
             <div className="flex flex-col min-h-0">
-              <div className="p-4 sm:p-5 border-2 border-border-ink rounded-2xl flex items-center justify-between gap-3 bg-surface-secondary">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2 rounded-2xl bg-secondary text-secondary-foreground border-2 border-border-ink shrink-0">
-                    <CalendarIcon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="text-base font-bold text-text-heading font-outfit truncate">
-                      Full Weekly Timetable
-                    </h2>
-                    <p className="text-xs text-text-muted truncate">Slot matrix, timeslots & classroom venues</p>
-                  </div>
+              {/* Owner (2026-12-20): the old slot matrix showed every empty
+                  slot code and ran off the side; this is a week view. The
+                  sheet's own X is off so close sits next to the title. */}
+              <div className="flex items-start justify-between gap-3 px-4 pt-1 sm:px-5">
+                <div className="min-w-0">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                    Timetable
+                  </p>
+                  <h2 className="font-title text-2xl font-bold text-text-heading">This week</h2>
                 </div>
-                {/*
-                The sheet's own floating X is off (`showClose={false}`) so the
-                close affordance lives in this box, next to the thing it closes.
-                "Free Classrooms" and "Attendance" are reachable from the home
-                screen, and links inside a dismissible overlay that only swap the
-                surface out from under it are a trap to tap by accident.
-              */}
                 <IconButton onClick={() => setShowTimetableModal(false)} title="Close timetable">
                   <X className="w-4 h-4" />
                 </IconButton>
               </div>
-              {/* Take the week elsewhere: the phone's calendar (weekly repeating
-                  events) or a clean picture for WhatsApp (owner's feature list). */}
-              <div className="grid grid-cols-2 gap-2 px-4 pt-4 sm:px-5">
+              <div className="flex flex-wrap gap-2 px-4 pt-3 sm:px-5">
                 <button
                   type="button"
                   onClick={() => setExportSheet("calendar")}
-                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press"
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary brutal-press"
                 >
                   <CalendarPlus className="h-4 w-4" aria-hidden />
                   Add to calendar
@@ -3023,14 +3012,14 @@ export default function SimplifiedMobileHome({
                 <button
                   type="button"
                   onClick={() => setExportSheet("image")}
-                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary brutal-press"
                 >
                   <Share2 className="h-4 w-4" aria-hidden />
                   Share as image
                 </button>
               </div>
               <div className="p-4 sm:p-5">
-                <TimetableGrid attendance={attendanceList} embedded />
+                <WeekView attendance={attendanceList ?? []} />
               </div>
             </div>
           </BottomSheet>

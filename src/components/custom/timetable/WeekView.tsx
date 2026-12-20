@@ -1,0 +1,315 @@
+"use client";
+
+/**
+ * The full week, drawn like a calendar's week view (owner, 2026-12-20: the
+ * old slot matrix printed every empty slot code, ran off the side on laptops
+ * and showed "L1+L2" instead of course names on phones).
+ *
+ * Each class is placed by its real start and end time, so a two-period lab
+ * is a tall block and lunch is a visible gap. Colours are the same course
+ * accents Home's rows use. Phones get short course names with a key below;
+ * tapping a block shows the full details.
+ */
+
+import { useEffect, useMemo, useState } from "react";
+import { FlaskConical, MapPin, User } from "lucide-react";
+import {
+  ATTENDANCE_DAYS,
+  buildAttendanceDayCardsMap,
+  getAttendanceTimeRange,
+  getTodayAttendanceDay,
+  type AttendanceDay,
+} from "@/lib/attendanceTimetable";
+import { courseAccent } from "@/lib/courseColors";
+import { facultyDisplayName, shortCourseName } from "@/lib/displayNames";
+
+const DAY_LABEL: Record<AttendanceDay, string> = {
+  MON: "Mon",
+  TUE: "Tue",
+  WED: "Wed",
+  THU: "Thu",
+  FRI: "Fri",
+  SAT: "Sat",
+  SUN: "Sun",
+};
+
+const STOP = new Set(["and", "of", "for", "the", "in", "to", "with", "on", "a", "an", "&", "-", "i", "ii", "iii"]);
+
+/** "Data Structures and Algorithms" → "DSA"; "Physics" → "PHYS". */
+export function courseAcronym(title: string): string {
+  const words = title
+    .replace(/[()[\]:,]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w && !STOP.has(w.toLowerCase()));
+  if (words.length === 0) return "";
+  if (words.length === 1) return words[0].slice(0, 4).toUpperCase();
+  return words
+    .slice(0, 4)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+}
+
+function fmt(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  const h12 = h > 12 ? h - 12 : h;
+  return `${h12}:${String(m).padStart(2, "0")}`;
+}
+
+function isLab(c: any): boolean {
+  return /lab|\(L\)|ELA|LO\b/i.test(`${c?.courseType ?? ""} ${c?.courseCode ?? ""}`);
+}
+
+interface Block {
+  key: string;
+  day: AttendanceDay;
+  start: number;
+  end: number;
+  code: string;
+  title: string;
+  short: string;
+  acronym: string;
+  venue: string;
+  faculty: string;
+  lab: boolean;
+  accent: string;
+}
+
+export default function WeekView({ attendance, now = new Date() }: { attendance: any[]; now?: Date }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [clock, setClock] = useState(now);
+  useEffect(() => {
+    const id = window.setInterval(() => setClock(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const { blocks, days, startMin, endMin, courses } = useMemo(() => {
+    const map = buildAttendanceDayCardsMap(attendance ?? []);
+    const all: Block[] = [];
+    for (const day of ATTENDANCE_DAYS) {
+      map[day].forEach((c: any, i: number) => {
+        const { start, end } = getAttendanceTimeRange(c.time);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+        const title = String(c.courseTitle || c.courseCode || "").trim();
+        const code = String(c.courseCode || "").trim();
+        all.push({
+          key: `${day}-${i}`,
+          day,
+          start,
+          end,
+          code,
+          title,
+          short: shortCourseName(title, 22),
+          acronym: courseAcronym(title) || code.slice(0, 4),
+          venue: String(c.slotVenue || c.venue || "").trim(),
+          faculty: facultyDisplayName(typeof c.faculty === "object" ? c.faculty?.name : c.faculty),
+          lab: isLab(c),
+          accent: courseAccent(code),
+        });
+      });
+    }
+    // Mon–Fri always; the weekend only when something is on it.
+    const days = ATTENDANCE_DAYS.filter(
+      (d) => !["SAT", "SUN"].includes(d) || all.some((b) => b.day === d),
+    ) as AttendanceDay[];
+    const startMin = all.length ? Math.floor(Math.min(...all.map((b) => b.start)) / 60) * 60 : 8 * 60;
+    const endMin = all.length ? Math.ceil(Math.max(...all.map((b) => b.end)) / 60) * 60 : 17 * 60;
+    const byCode = new Map<string, Block>();
+    for (const b of all) {
+      const k = b.code.replace(/\s*\(.*\)$/, "");
+      if (!byCode.has(k)) byCode.set(k, b);
+    }
+    return { blocks: all, days, startMin, endMin, courses: [...byCode.values()] };
+  }, [attendance]);
+
+  if (blocks.length === 0) {
+    return (
+      <p className="rounded-[14px] border-2 border-dashed border-border-strong p-6 text-center text-sm text-text-muted">
+        No classes in your timetable yet. Sync attendance, or register courses, and they show up here.
+      </p>
+    );
+  }
+
+  const today = getTodayAttendanceDay(clock);
+  const nowMin = clock.getHours() * 60 + clock.getMinutes();
+  const hours: number[] = [];
+  for (let m = startMin; m <= endMin; m += 60) hours.push(m);
+  const span = endMin - startMin;
+  // Minutes → pixels. Phones are tighter; a 50-minute class is still 50px.
+  const pct = (m: number) => `${((m - startMin) / span) * 100}%`;
+  const picked = blocks.find((b) => b.key === selected) ?? null;
+  const totalMin = blocks.reduce((s, b) => s + (b.end - b.start), 0);
+
+  return (
+    <div className="space-y-3">
+      <p className="font-mono text-xs text-text-muted">
+        {blocks.length} classes · {Math.round((totalMin / 60) * 10) / 10} hours a week · tap a class for details
+      </p>
+
+      <div className="rounded-[14px] border-2 border-border-ink bg-surface p-2 [--wv-mix:32%] dark:[--wv-mix:46%] sm:p-3">
+        {/* Day headers */}
+        <div
+          className="grid gap-1 sm:gap-1.5"
+          style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0, 1fr))` }}
+        >
+          <span />
+          {days.map((d) => {
+            const isToday = d === today;
+            const count = blocks.filter((b) => b.day === d).length;
+            return (
+              <div
+                key={d}
+                className={`rounded-[8px] py-1 text-center ${isToday ? "bg-highlight text-highlight-foreground" : ""}`}
+              >
+                <div className="font-mono text-xs font-bold uppercase tracking-[0.06em]">{DAY_LABEL[d]}</div>
+                <div className={`text-xs ${isToday ? "" : "text-text-muted"}`}>
+                  {count === 0 ? "Off" : isToday ? "Today" : `${count} cls`}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Time grid */}
+        <div
+          className="relative mt-1 grid gap-1 sm:gap-1.5 h-[calc(var(--wv-h)*1px)] [--wv-h:var(--wv-phone)] md:[--wv-h:var(--wv-wide)]"
+          style={
+            {
+              gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0, 1fr))`,
+              "--wv-phone": Math.round(span * 1.0),
+              "--wv-wide": Math.round(span * 1.15),
+            } as React.CSSProperties
+          }
+        >
+          {/* Hour labels and lines */}
+          <div className="relative">
+            {hours.map((m) => (
+              <span
+                key={m}
+                className="absolute right-1 -translate-y-1/2 font-mono text-xs text-text-muted tabular-nums"
+                style={{ top: pct(m) }}
+              >
+                {fmt(m)}
+              </span>
+            ))}
+          </div>
+          {days.map((d) => {
+            const isToday = d === today;
+            return (
+              <div
+                key={d}
+                className={`relative rounded-[8px] ${isToday ? "bg-highlight/10" : "bg-surface-secondary/50"}`}
+              >
+                {hours.map((m) => (
+                  <span
+                    key={m}
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 border-t border-dashed border-border-strong/40"
+                    style={{ top: pct(m) }}
+                  />
+                ))}
+                {blocks
+                  .filter((b) => b.day === d)
+                  .map((b) => {
+                    const on = selected === b.key;
+                    const tall = b.end - b.start >= 80;
+                    return (
+                      <button
+                        key={b.key}
+                        type="button"
+                        onClick={() => setSelected(on ? null : b.key)}
+                        aria-pressed={on}
+                        aria-label={`${b.title}, ${DAY_LABEL[d]} ${fmt(b.start)} to ${fmt(b.end)}${b.venue ? `, ${b.venue}` : ""}`}
+                        className={`absolute inset-x-0.5 flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-4 px-1 py-0.5 text-left text-text-primary transition-shadow sm:px-1.5 ${
+                          on ? "ring-2 ring-border-ink" : "hover:ring-1 hover:ring-border-ink/60"
+                        }`}
+                        style={{
+                          top: `calc(${pct(b.start)} + 1px)`,
+                          height: `calc(${((b.end - b.start) / span) * 100}% - 2px)`,
+                          borderLeftColor: b.accent,
+                          background: `color-mix(in srgb, ${b.accent} var(--wv-mix, 32%), var(--surface))`,
+                        }}
+                      >
+                        <span className="w-full text-xs font-bold leading-tight">
+                          <span className="block truncate md:hidden">{b.acronym}</span>
+                          <span className="hidden md:line-clamp-2">{b.title}</span>
+                        </span>
+                        {/* Sans on phones: a room like "AB3-403" fits a narrow column. */}
+                        <span className="w-full text-xs leading-tight text-text-secondary md:truncate md:font-mono">
+                          {b.lab ? <span className="md:hidden">Lab</span> : null}
+                          <span className={b.lab ? "hidden md:inline" : ""}>{b.venue || fmt(b.start)}</span>
+                        </span>
+                        {tall ? (
+                          <span className="hidden w-full truncate font-mono text-xs leading-tight text-text-secondary md:block">
+                            {fmt(b.start)}–{fmt(b.end)}
+                            {b.lab ? " · Lab" : ""}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                {isToday && nowMin > startMin && nowMin < endMin ? (
+                  <span
+                    aria-label={`Now, ${fmt(nowMin)}`}
+                    className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-primary"
+                    style={{ top: pct(nowMin) }}
+                  >
+                    <span className="absolute -left-1 -top-[3px] h-2 w-2 rounded-full bg-primary" />
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Details of the tapped class */}
+      {picked ? (
+        <div
+          className="rounded-[14px] border-2 border-border-ink bg-surface p-3"
+          style={{ borderLeftWidth: 6, borderLeftColor: picked.accent }}
+        >
+          <p className="text-sm font-bold text-text-primary">{picked.title}</p>
+          <p className="mt-0.5 font-mono text-xs text-text-muted">
+            {picked.code} · {DAY_LABEL[picked.day]} {fmt(picked.start)}–{fmt(picked.end)}
+            {picked.lab ? " · Lab" : ""}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
+            {picked.venue ? (
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="h-3.5 w-3.5" aria-hidden />
+                {picked.venue}
+              </span>
+            ) : null}
+            {picked.faculty ? (
+              <span className="inline-flex items-center gap-1">
+                <User className="h-3.5 w-3.5" aria-hidden />
+                {picked.faculty}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Key: on phones the blocks show short forms */}
+      <ul className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2" aria-label="Courses">
+        {courses.map((c) => (
+          <li key={c.code} className="flex min-w-0 items-center gap-2 text-xs">
+            <span
+              aria-hidden
+              className="h-3 w-3 shrink-0 rounded-[4px] border border-border-ink"
+              style={{ background: c.accent }}
+            />
+            <span className="w-10 shrink-0 font-mono font-bold text-text-primary md:hidden">{c.acronym}</span>
+            <span className="min-w-0 truncate text-text-primary">{c.title}</span>
+            <span className="shrink-0 font-mono text-text-muted">{c.code.replace(/\s*\(.*\)$/, "")}</span>
+            {blocks.some((b) => b.code.startsWith(c.code.replace(/\s*\(.*\)$/, "")) && b.lab) ? (
+              <FlaskConical className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-label="Has a lab" />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

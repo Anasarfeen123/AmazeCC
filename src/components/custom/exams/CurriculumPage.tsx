@@ -952,7 +952,7 @@ export default function CurriculumPage({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search course code or name..."
-            className={`${SEARCH_FIELD} pl-10 pr-9 text-xs shadow-2xs focus:ring-2 focus:ring-border-ink`}
+            className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-10 pr-9 text-xs`}
           />
           {searchQuery && (
             <button

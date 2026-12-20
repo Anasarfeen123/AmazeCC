@@ -144,15 +144,17 @@ export function StatTile({
       </div>
 
       {meter && meterStyle === "bar" ? (
-        <div className="mt-1 min-w-0 space-y-1.5">
-          <div className="flex min-w-0 items-baseline gap-2">
+        <div className="mt-auto min-w-0 space-y-2 pt-2">
+          <div className="flex min-w-0 items-baseline justify-between gap-2">
             <span
               data-private={privacyCategory ?? "all"}
               className="font-display text-3xl font-bold leading-none tabular-nums text-highlight-foreground"
             >
               {value}
             </span>
-            {sub ? <span className={`min-w-0 truncate font-mono text-xs ${subTone}`}>{sub}</span> : null}
+            {sub ? (
+              <span className={`min-w-0 truncate whitespace-nowrap font-mono text-xs ${subTone}`}>{sub}</span>
+            ) : null}
           </div>
           <div
             role="meter"

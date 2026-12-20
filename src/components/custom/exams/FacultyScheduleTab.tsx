@@ -13,7 +13,7 @@ import { EmptyPanel, ListShell, ListSkeleton, PageShell, SectionHeader } from ".
 import { LIST_ROW, SEARCH_FIELD } from "@/lib/uiTokens";
 import FacultyScheduleModal from "./FFCS/components/modals/FacultyScheduleModal";
 import { FacultyAvatar } from "./FFCS/components/FacultyReviewSheet";
-import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
+import { assignCourseAccents } from "@/lib/courseColors";
 import { courseDisplayName } from "../mobile/courseDisplayName";
 import {
   buildFacultyNameGroups,
@@ -538,7 +538,6 @@ export default function FacultyScheduleTab({
     const mine = currentKeys.has(group.key) ? myCoursesFor(group) : [];
     const nowLine = mine.length > 0 ? nowLineFor(group) : null;
     const inClass = nowLine?.startsWith("In class") ?? false;
-    const freeNow = nowLine?.startsWith("Free now") ?? false;
     return (
       <div
         key={group.key}
@@ -567,29 +566,18 @@ export default function FacultyScheduleTab({
           <span className="block truncate text-sm font-bold text-text-heading">{group.canonical}</span>
           {/* Owner: for your faculty, which of your courses (by name, in its
               colour); nothing else for anyone, no ID, review or code list. */}
+          {/* No dots (team review 2026-12-20): your course names, then where
+              they are now, as plain text. */}
           {mine.length > 0 ? (
-            <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-              {mine.map((c) => (
-                <span key={c.key} className="inline-flex min-w-0 items-center gap-1.5 text-xs text-text-muted">
-                  <span
-                    aria-hidden
-                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-border-ink"
-                    style={{ backgroundColor: courseAccent(c.code) }}
-                  />
-                  <span className="truncate">{c.name}</span>
-                </span>
-              ))}
-            </span>
+            <span className="mt-0.5 block truncate text-xs text-text-muted">{mine.map((c) => c.name).join(" · ")}</span>
           ) : null}
           {nowLine ? (
-            <span className="mt-1.5 inline-flex max-w-full items-center gap-1.5 font-mono text-xs font-semibold text-text-secondary">
-              <span
-                aria-hidden
-                className={`h-2 w-2 shrink-0 rounded-full border border-border-ink ${
-                  inClass ? "bg-highlight" : freeNow ? "bg-secondary" : "bg-surface-secondary"
-                }`}
-              />
-              <span className="truncate">{nowLine}</span>
+            <span
+              className={`mt-1 block truncate font-mono text-xs font-semibold ${
+                inClass ? "text-text-primary" : "text-text-secondary"
+              }`}
+            >
+              {nowLine}
             </span>
           ) : null}
         </span>

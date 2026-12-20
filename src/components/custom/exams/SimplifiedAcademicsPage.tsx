@@ -706,7 +706,7 @@ export default function SimplifiedAcademicsPage({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search past course code or name..."
-            className={`${SEARCH_FIELD} pl-9 pr-4 text-xs sm:text-sm shadow-2xs focus:ring-2 focus:ring-border-ink`}
+            className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-9 pr-4 text-xs sm:text-sm`}
           />
         </div>
 
@@ -781,7 +781,7 @@ export default function SimplifiedAcademicsPage({
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search course code or name..."
             aria-label="Search your courses"
-            className={`${SEARCH_FIELD} pl-9 pr-4 text-xs sm:text-sm shadow-2xs focus:ring-2 focus:ring-border-ink`}
+            className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-9 pr-4 text-xs sm:text-sm`}
           />
         </div>
 

@@ -983,10 +983,12 @@ export default function SimplifiedMobileHome({
         <span data-private="attendance">
           {overallAttendance.total > 0 ? (
             <>
-              <span className="block font-bold text-sm tabular-nums">
+              {/* One line ("18/49 attended"): two lines wrapped untidily
+                  beside the bar-style number (owner). */}
+              <span className="font-bold tabular-nums">
                 {overallAttendance.attended}/{overallAttendance.total}
-              </span>
-              <span className="block">attended</span>
+              </span>{" "}
+              attended
             </>
           ) : (
             <span className="block">No attendance yet</span>

@@ -835,7 +835,8 @@
 }
 /* Page background: two faint glows at the top of the viewport (warm ochre
    and sage in light, deep teal in dark, barely there in Night) over the dot
-   grid. The glows are fixed to the viewport; the dots scroll with the page. */
+   grid. Glows and dots stay fixed while the page scrolls (team review
+   2026-12-20: the fixed background was better; it was lost on 12-08). */
 .dashboard-content,
 .page-dots {
   background-image:
@@ -851,8 +852,7 @@
     0 0,
     11px 11px;
   background-repeat: no-repeat, no-repeat, repeat;
-  /* The corner glows stay at the top; the dot grid moves with the page. */
-  background-attachment: fixed, fixed, scroll;
+  background-attachment: fixed, fixed, fixed;
 }
 .dashboard-content::before,
 .page-dots::before {

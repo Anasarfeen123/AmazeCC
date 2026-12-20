@@ -1,5 +1,6 @@
 "use client";
 
+import { resetSyncedData } from "@/lib/storageRepair";
 import { quickPinTabs } from "@/lib/navigation/registry";
 import { syncEngine } from "@/lib/sync-engine";
 import { updatePostHogPersonName } from "@/lib/posthog";
@@ -328,6 +329,13 @@ export default function ProfilePage({
     const url = customApiInput.trim();
     if (!url) return;
     applyApiChoice("custom", url);
+  };
+
+  const handleReloadMyData = () => {
+    if (confirm("Download your data from VTOP again? You stay signed in, and your tasks and plans are kept.")) {
+      resetSyncedData();
+      window.location.reload();
+    }
   };
 
   const handleResetCache = () => {
@@ -2177,6 +2185,34 @@ export default function ProfilePage({
         </div>
 
         <LocalDataBackupCard />
+
+        {/* Milder than clearing everything: re-download your data, stay signed
+            in (owner: a cut-off sync once left the app empty). */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={handleReloadMyData}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleReloadMyData();
+            }
+          }}
+          className="flex items-center justify-between border-b-2 border-border-muted p-4 hover:bg-surface-hover transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5 min-w-0 pr-4">
+            <div className="p-2.5 rounded-xl bg-secondary text-secondary-foreground shrink-0">
+              <RefreshCcw size={18} />
+            </div>
+            <div className="min-w-0">
+              <span className="font-bold text-xs text-text-primary block">Reload my data from VTOP</span>
+              <span className="text-xs text-text-muted block mt-0.5">
+                Fixes missing or wrong data. You stay signed in; tasks and plans are kept.
+              </span>
+            </div>
+          </div>
+          <ChevronRight size={16} className="text-text-muted shrink-0" />
+        </div>
 
         {/* Reset Cache */}
         <div

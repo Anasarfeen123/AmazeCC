@@ -2,6 +2,7 @@
 
 import { getAssetPath } from "@/lib/utils";
 import { rebaseDemoDates } from "@/lib/demoDates";
+import { repairSavedData } from "@/lib/storageRepair";
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useSetAtom } from "jotai";
@@ -87,6 +88,11 @@ export function useAppBootstrap() {
       setAppHydrated(true);
       return;
     }
+
+    // Drop half-written synced data before anything reads it (a cut-off sync
+    // left one teammate's app empty until storage was wiped).
+    const repaired = repairSavedData();
+    if (repaired.length) console.warn("[storage] dropped unreadable saved data:", repaired);
 
     const storedAttendance = storage.attendance.get();
     const storedMarks = storage.marks.get();

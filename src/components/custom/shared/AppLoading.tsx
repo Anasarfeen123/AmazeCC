@@ -40,7 +40,7 @@ export const LOADING_TIPS: string[] = [
   "Double-tap a bottom-bar tab to jump back to that section's home.",
   "Pin your most-used screens: Settings → Bottom bar.",
   "The Skip plan counts labs double. Plan those carefully.",
-  "Pick a target in Skip predictor (75, 80, 85%) to see how many classes you can miss.",
+  "Pick a target in Skip plan (75, 80, 85%) to see how many classes you can miss.",
   "Exam schedule shows your seat and venue once VTOP publishes them.",
   "Grade predictor tells you exactly what you need in the FAT.",
   "Grade History keeps every semester's grades in one place.",

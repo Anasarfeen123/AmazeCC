@@ -259,7 +259,11 @@ const AppLibraryPortal = memo(
               role="group"
               aria-label="Current semester"
               size="md"
-              className="w-full sm:w-full [&>button:first-child]:w-full [&>button:first-child_span]:font-bold [&>button:first-child_span]:text-text-heading"
+              className="w-full sm:w-full"
+              // Owner: a little more padding and a yellowish semester name.
+              // warning-foreground is ochre on dark and deep amber on light
+              // (ochre text on paper fails contrast).
+              triggerClassName="[&>button:first-child]:h-12 [&>button:first-child]:px-4 [&>button:first-child_span]:font-bold [&>button:first-child_span]:text-warning-foreground"
             />
             {pendingSemester ? (
               <div

@@ -60,6 +60,8 @@ import {
   Gauge,
   FileText as FileTextIcon,
   Sparkles,
+  FileQuestion,
+  ClipboardList,
   CheckSquare,
   Plus,
   ShieldCheck,
@@ -2282,7 +2284,7 @@ export default function CourseDetailSubpage({
                     <span
                       className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.amber}`}
                     >
-                      <Target className="w-5 h-5" />
+                      <ClipboardList className="w-5 h-5" />
                     </span>
                     <ListRowText
                       title="Marks"
@@ -2373,7 +2375,7 @@ export default function CourseDetailSubpage({
                 <span
                   className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.violet}`}
                 >
-                  <Sparkles className="w-5 h-5" />
+                  <FileQuestion className="w-5 h-5" />
                 </span>
                 <ListRowText title="QBank" subtitle="Papers & extracted questions" />
                 <span className="flex items-center gap-2 shrink-0">

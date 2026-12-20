@@ -335,7 +335,8 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                     size="sm"
                     role="group"
                     aria-label="Sign-in server"
-                    className="w-auto shrink-0 [&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-primary"
+                    className="w-auto shrink-0"
+                    triggerClassName="[&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-primary"
                   />
                 </div>
 

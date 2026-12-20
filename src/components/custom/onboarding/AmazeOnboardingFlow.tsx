@@ -418,7 +418,8 @@ export default function AmazeOnboardingFlow({
             searchable
             role="group"
             aria-label="Current semester"
-            className="[&>button:first-child]:border-border-ink [&>button:first-child]:bg-background [&>button:first-child]:text-white"
+            className=""
+            triggerClassName="[&>button:first-child]:border-border-ink [&>button:first-child]:bg-background [&>button:first-child]:text-white"
           />
         </div>
       </div>

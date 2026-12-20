@@ -4,7 +4,6 @@ import { moduleTone } from "@/lib/uiTokens";
 import { useState } from "react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import {
-  Database,
   Users,
   Car,
   DoorOpen,
@@ -15,6 +14,7 @@ import {
   Layers,
   Sparkles,
   CheckSquare,
+  FileQuestion,
 } from "lucide-react";
 
 interface ToolsHubProps {
@@ -49,7 +49,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
       title: "Question Bank",
       subtitle: "Previous years CAT & FAT question papers",
       category: "academic",
-      icon: Database,
+      icon: FileQuestion,
       iconColor: moduleTone("qbank"),
     },
     {

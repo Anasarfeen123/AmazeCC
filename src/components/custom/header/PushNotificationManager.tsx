@@ -303,7 +303,8 @@ export default function PushNotificationManager() {
                   size="xs"
                   role="group"
                   aria-label="Class alert lead time"
-                  className="w-auto shrink-0 [&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-xs [&>button:first-child]:text-primary dark:[&>button:first-child]:text-primary"
+                  className="w-auto shrink-0 dark:[&>button:first-child]:text-primary"
+                  triggerClassName="[&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-xs [&>button:first-child]:text-primary"
                 />
               </div>
             </div>

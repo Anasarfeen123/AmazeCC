@@ -12,7 +12,6 @@ import {
   Coffee,
   Compass,
   CreditCard,
-  Database,
   DoorOpen,
   GraduationCap,
   Home,
@@ -30,6 +29,7 @@ import {
   UsersRound,
   Wrench,
   MoreHorizontal,
+  FileQuestion,
 } from "lucide-react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 
@@ -618,7 +618,7 @@ export const moduleRegistry: ModuleEntry[] = [
     id: "tools-qbank",
     label: "Question Bank",
     description: "Previous year papers & extracted questions",
-    icon: Database,
+    icon: FileQuestion,
     group: "Tools",
     searchGroup: "Tools",
     paletteCategory: "Tools",

@@ -78,7 +78,8 @@ export interface PageShellProps {
    * `default` keeps the app's 4xl reading column. `full` drops the cap for
    * standalone routes that own the whole viewport (the grade predictor page).
    */
-  width?: "default" | "full";
+  /** `wide`: desktop two-pane pages (max 80rem) that a 56rem column cramps. */
+  width?: "default" | "wide" | "full";
   /**
    * Drop the kicker/title/subtitle block, keeping only the action row. For
    * standalone shells whose header is a logo plus controls (Friend Finder's
@@ -107,7 +108,7 @@ export default function PageShell({
   className = "",
   children,
 }: PageShellProps) {
-  const column = width === "full" ? "" : "max-w-4xl";
+  const column = width === "full" ? "" : width === "wide" ? "max-w-7xl" : "max-w-4xl";
   const shell = `${SHELL_BASE} ${column} ${selectable ? "select-text" : "select-none"}`.replace(/\s+/g, " ").trim();
   const block = <TitleBlock eyebrow={eyebrow} title={title} subtitle={subtitle} wrap={wrap} />;
   // One element either way, so the inline layout's flex row keeps its shape.

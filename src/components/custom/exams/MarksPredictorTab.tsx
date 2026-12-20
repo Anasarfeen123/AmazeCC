@@ -165,6 +165,9 @@ export default function MarksPredictorTab({
   /** The dual pane below lg: the list is an index only, so it sheds the
    *  columns that cannot fit and lets the subject pane carry the numbers. */
   const isNarrowDualPane = isDualPane && !isLgViewport;
+  /** Desktop two-pane: the default 56rem column squeezed both panes until the
+   *  subject rows and stat tiles truncated (owner), so widen the page. */
+  const isWideDualPane = isDualPane && isLgViewport;
 
   /**
    * The subject page is a back-able overlay of the list, so the system back
@@ -461,7 +464,7 @@ export default function MarksPredictorTab({
       eyebrow="Academics · Simulator"
       title={title}
       subtitle={subtitle}
-      width={fullWidth ? "full" : "default"}
+      width={fullWidth ? "full" : isWideDualPane ? "wide" : "default"}
       leading={logoHeader ? <PredictorLogoLeading /> : undefined}
       onBack={() => {
         if (viewMode === "course") {
@@ -512,11 +515,13 @@ export default function MarksPredictorTab({
       }
     >
       <div
-        className={`w-full ${fullWidth ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden`}
+        className={`w-full ${fullWidth || isWideDualPane ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden`}
       >
         <div
           className={
-            isDualPane ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-start gap-5" : ""
+            isDualPane
+              ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)] md:items-start gap-5 lg:gap-6"
+              : ""
           }
         >
           <div className={`min-w-0 space-y-3.5 ${viewMode === "course" && !isWideViewport ? "hidden" : ""}`}>
@@ -623,7 +628,7 @@ export default function MarksPredictorTab({
                             subtitle={`${course.courseCode} · ${typeLabel(course)} · ${course.credits} credits`}
                           />
                           <span className="flex items-center gap-3 shrink-0">
-                            {isNarrowDualPane || isIgnored ? null : (
+                            {isDualPane || isIgnored ? null : (
                               <span className="w-20 text-right">
                                 <span className="block text-sm font-bold font-outfit text-text-muted">
                                   {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}

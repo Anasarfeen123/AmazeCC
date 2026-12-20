@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_BUTTON } from "@/lib/uiTokens";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { activeAttendanceSubTabAtom, activeTabAtom, activeToolsSubTabAtom } from "@/store/uiAtoms";
@@ -186,7 +187,7 @@ function examIsPast(event: CalendarDayEvent, day: CalendarDayModel, now: Date): 
  */
 function dayStatsLine(day: CalendarDayModel): string | undefined {
   if (day.dayType === "holiday") return "College closed";
-  if (day.dayType === "nonInstructional") return "College open · no classes";
+  if (day.dayType === "nonInstructional") return `No classes · ${day.noClassReason ?? "college open"}`;
   return undefined;
 }
 
@@ -539,8 +540,24 @@ export default function CalendarSubpage({
 
   // ---- Chrome ------------------------------------------------------------
 
+  // Header (owner: the reload icon, bare text and More button looked like
+  // three different controls). One family now: "Add to calendar" is the
+  // labelled main action and never folds; reload, circulars and Moodle are
+  // the same bordered buttons and fold into More when the row is full.
+  const HEADER_BTN = `${ICON_BUTTON} gap-1.5 !px-3 font-mono text-xs font-semibold uppercase tracking-[0.06em] disabled:opacity-50`;
   const actions = (
     <>
+      <button
+        type="button"
+        data-pinned
+        onClick={() => downloadCalendar(months)}
+        disabled={months.length === 0}
+        title="Add to calendar"
+        className={HEADER_BTN}
+      >
+        <Download className="h-4 w-4" aria-hidden />
+        Add to calendar
+      </button>
       <IconButton
         onClick={() => {
           void requestCalendar(type);
@@ -548,23 +565,17 @@ export default function CalendarSubpage({
         disabled={reloading}
         title="Reload academic calendar"
       >
-        <RefreshCcw className="w-4 h-4" />
+        <RefreshCcw className={`h-4 w-4 ${reloading ? "animate-spin" : ""}`} />
       </IconButton>
-      {/* Critique: four bare icons failed recognition. Labelled now; the
-          header folds what does not fit into its More menu. */}
-      <GhostButton onClick={() => downloadCalendar(months)} title="Add to calendar" disabled={months.length === 0}>
-        <Download className="w-4 h-4" />
-        Add to calendar
-      </GhostButton>
-      <GhostButton onClick={onOpenCirculars} title="Academic circulars">
-        <FileText className="w-4 h-4" />
+      <button type="button" onClick={onOpenCirculars} title="Academic circulars" className={HEADER_BTN}>
+        <FileText className="h-4 w-4" aria-hidden />
         Circulars
-      </GhostButton>
+      </button>
       {!isMoodleConnected ? (
-        <GhostButton onClick={() => setMoodleOpen(true)} title="Connect Moodle">
-          <BookOpen className="w-4 h-4" />
+        <button type="button" onClick={() => setMoodleOpen(true)} title="Connect Moodle" className={HEADER_BTN}>
+          <BookOpen className="h-4 w-4" aria-hidden />
           Moodle
-        </GhostButton>
+        </button>
       ) : null}
     </>
   );

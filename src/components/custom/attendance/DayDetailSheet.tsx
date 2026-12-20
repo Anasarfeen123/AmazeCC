@@ -1,6 +1,6 @@
 "use client";
 
-import {  TEXT_BLOCK } from "@/lib/uiTokens";
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 import { useMemo } from "react";
 import {
   BookOpen,
@@ -192,7 +192,13 @@ export default function DayDetailSheet({
       return { kind, events, note: "No regular classes on an exam day." };
     }
     if (kind === "nonInstructional") {
-      return { kind, events, note: "No classes today — the college is open." };
+      return {
+        kind,
+        events,
+        note: day.noClassReason
+          ? `No classes: ${day.noClassReason.charAt(0).toLowerCase()}${day.noClassReason.slice(1)}. The college is open.`
+          : "No classes today. The college is open.",
+      };
     }
     if (kind === "holiday") {
       return { kind, events, note: "No classes — the college is closed." };
@@ -228,7 +234,7 @@ export default function DayDetailSheet({
       : day.dayType === "holiday"
         ? "Holiday · college closed"
         : day.dayType === "nonInstructional"
-          ? "No classes · college open"
+          ? `No classes · ${day.noClassReason ?? "college open"}`
           : "No classes"
     : !hideAttendance && attendance.held > 0
       ? `${attendance.held} class${attendance.held === 1 ? "" : "es"} · ${attendance.present} present${
@@ -321,9 +327,7 @@ export default function DayDetailSheet({
                           : "cursor-default"
                       }`}
                     >
-                      <span
-                        className={cn("w-1.5 h-1.5 rounded-full shrink-0", isLab ? "bg-mint" : "bg-primary")}
-                      />
+                      <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", isLab ? "bg-mint" : "bg-primary")} />
                       <div className={TEXT_BLOCK}>
                         <ListRowText
                           title={courseTitle}

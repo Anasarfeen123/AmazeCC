@@ -167,7 +167,8 @@ export const CALENDAR_DAY_EDGE: Record<DayType, string> = {
   semiholiday: "border-warning-foreground/60",
   nonInstructional: "border-border-muted",
   holiday: "border-success-foreground/60",
-  other: "border-border-muted",
+  // Outside the published calendar: dashed, so it reads as "no info", not as a day off.
+  other: "border-dashed border-border-strong",
 };
 
 /** Date number colors paired with the calendar's day fills. */
@@ -232,6 +233,13 @@ export type CalendarDayModel = {
    */
   dayOrder?: TeachingDay;
   dayType: DayType;
+  /**
+   * Why a "no classes, college open" day has no classes, in words. VTOP
+   * rarely says (its entry is just "No Instructional Day / General"), so
+   * this is inferred: weekend, exam day, before classes start, or after
+   * the last teaching day. Unset on other day types.
+   */
+  noClassReason?: string;
   events: CalendarDayEvent[];
   attendance: DayAttendance;
   /** Number of unfinished tasks due today. */
@@ -286,12 +294,10 @@ export const ABSENT_TONE = "absent";
  * the laptop cell.
  */
 export const LEGEND_ITEMS = [
-  { tone: KIND_TONE.class, label: "Class" },
-  { tone: KIND_TONE.exam, label: "Exam" },
   { tone: ABSENT_TONE, label: "Absent" },
-  { tone: KIND_TONE.assignment, label: "Assignment" },
-  { tone: KIND_TONE.od, label: "OD" },
-  { tone: KIND_TONE.holiday, label: "Holiday" },
+  { tone: KIND_TONE.assignment, label: "Assignment due" },
+  { tone: KIND_TONE.od, label: "On duty" },
+  { tone: KIND_TONE.event, label: "Event" },
 ] as const;
 
 /**
@@ -856,18 +862,19 @@ export function isExamDay(day: CalendarDayModel): boolean {
  * which has to agree with it.
  */
 export function dayMarkers(day: CalendarDayModel, hideAttendance = false): string[] {
+  // Owner (2026-12-20): the legend was confusing. The cell's colour already
+  // says class day / exam / holiday, so those get no dot; dots are only the
+  // things worth knowing on top: absent, assignment, OD, an event.
   const tones: string[] = [];
-  if (isExamDay(day)) tones.push(KIND_TONE.exam);
   if (!hideAttendance && day.attendance.absent > 0) tones.push(ABSENT_TONE);
   day.events.forEach((e) => {
     if (e.kind === "class" || e.kind === "working" || e.kind === "milestone") return;
+    if (e.kind === "exam" || e.kind === "holiday") return;
     // A holiday has no classes to be on duty from: an OD dot next to the
     // holiday green read as a contradiction. The day sheet still lists it.
     if (e.kind === "od" && day.dayType === "holiday") return;
     if (!tones.includes(e.tone)) tones.push(e.tone);
   });
-  if (hasClasses(day)) tones.push(KIND_TONE.class);
-  if (!hideAttendance && tones.length === 0 && day.attendance.present > 0) tones.push("emerald");
   return tones.slice(0, 3);
 }
 
@@ -1615,7 +1622,7 @@ export function buildEnrichedCalendars(sources: CalendarSources): CalendarMonthM
   } = sources;
   const attendanceByDate = buildAttendanceByDate(attendance);
 
-  return (
+  return withNoClassReasons(
     asCalendarArray(sources.calendars)
       .map((cal, index) => {
         const { monthIndex, year } = parseCalendarMonth(cal);
@@ -1711,8 +1718,52 @@ export function buildEnrichedCalendars(sources: CalendarSources): CalendarMonthM
       })
       // Year first: sorting by month first put Dec 2025 after Apr 2026 in a
       // Winter semester, so the calendar opened on the wrong month (critique).
-      .sort((a, b) => a.year - b.year || a.monthIndex - b.monthIndex)
+      .sort((a, b) => a.year - b.year || a.monthIndex - b.monthIndex),
   );
+}
+
+/** VTOP's own words when it gives any beyond the bare day type. */
+function vtopReason(day: CalendarDayModel): string | undefined {
+  for (const e of day.events) {
+    if (e.kind !== "working") continue;
+    const t = (e.title || "").trim();
+    if (t && !/^no instructional day$/i.test(t) && !/^general$/i.test(t)) return t;
+    if (e.detail && !/^no instructional day$/i.test(e.detail)) return e.detail;
+  }
+  return undefined;
+}
+
+/**
+ * Fill `noClassReason` on every no-class, college-open day (owner: "can we
+ * say the reason?"). Needs the whole semester to know where teaching starts
+ * and ends.
+ */
+export function withNoClassReasons(months: CalendarMonthModel[]): CalendarMonthModel[] {
+  const teaching = months
+    .flatMap((m) => m.days)
+    .filter((d) => d.dayType === "instructional" || d.dayType === "semiholiday")
+    .map((d) => d.dateKey)
+    .sort();
+  const first = teaching[0];
+  const last = teaching[teaching.length - 1];
+  for (const m of months) {
+    for (const d of m.days) {
+      if (d.dayType !== "nonInstructional") continue;
+      const weekday = d.fullDate.getDay();
+      d.noClassReason =
+        vtopReason(d) ??
+        (examsOn(d).length > 0
+          ? "Exam day"
+          : first && d.dateKey < first
+            ? "Before classes start"
+            : last && d.dateKey > last
+              ? "After the last teaching day (exams and break)"
+              : weekday === 0 || weekday === 6
+                ? "Weekend, no make-up classes"
+                : "VTOP lists no classes, without a reason");
+    }
+  }
+  return months;
 }
 
 /**

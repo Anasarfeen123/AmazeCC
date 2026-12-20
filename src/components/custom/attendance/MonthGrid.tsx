@@ -35,7 +35,7 @@ const DAY_TYPE_TEXT: Record<CalendarDayModel["dayType"], string> = {
   semiholiday: "Shortened day",
   nonInstructional: "No classes, college open",
   holiday: "Holiday",
-  other: "Not in the calendar",
+  other: "Not in the academic calendar",
 };
 
 /** Selected day: ink tile (same as Home); today: a distinct ochre ring. */
@@ -161,6 +161,12 @@ export default function MonthGrid({
                     wraps to a cluster, which is the signal that the day is
                     worth opening. */}
                 {/* Laptops: the first event in words, "+N" for the rest. */}
+                {/* Laptops: say why a college-open day has no classes. */}
+                {notable.length === 0 && day.noClassReason ? (
+                  <span className={cn("hidden lg:block w-full truncate text-xs font-medium leading-tight", ink)}>
+                    {day.noClassReason}
+                  </span>
+                ) : null}
                 {notable.length > 0 ? (
                   <span className={cn("hidden lg:block w-full truncate text-xs font-semibold leading-tight", ink)}>
                     {notable[0].title}
@@ -185,19 +191,19 @@ export default function MonthGrid({
 
       <div className="space-y-2 pt-1">
         <div className="space-y-1.5">
-          <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Day type</p>
+          <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Day colour</p>
           <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs font-semibold text-text-secondary">
             {/* Each key is a tiny day cell (tint, edge and number ink of the
                 real cells), not a square box: plain squares read as filter
                 checkboxes. */}
             {(
               [
-                ["instructional", "Teaching"],
+                ["instructional", "Classes"],
                 ["semiholiday", "Short day"],
-                ["nonInstructional", "No classes"],
-                ["other", "Not listed"],
-                ["holiday", "Holiday"],
                 ["exam", "Exam"],
+                ["holiday", "Holiday"],
+                ["nonInstructional", "No classes (tap for why)"],
+                ["other", "Not in calendar"],
               ] as const
             ).map(([type, label]) => (
               <span key={label} className="inline-flex items-center gap-1.5">
@@ -218,7 +224,7 @@ export default function MonthGrid({
           </div>
         </div>
         <div className="space-y-1.5">
-          <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Day markers</p>
+          <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Dots</p>
           <ToneLegend items={LEGEND_ITEMS} className="justify-start gap-x-3" />
         </div>
       </div>

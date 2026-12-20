@@ -45,20 +45,21 @@ describe("FacultyScheduleModal", () => {
     expect(document.body.textContent).not.toContain("Faculty Schedule");
   });
 
-  it("opens the slot detail sheet when a cell is tapped", () => {
+  it("shows the week at real times; tapping a class shows its day, time and room", () => {
     const groups = buildFacultyNameGroups([offering()]);
     render(<FacultyScheduleModal open onClose={() => {}} groups={groups} initialFaculty="V PARTHIBAN" />);
 
-    const cell = Array.from(document.body.querySelectorAll("button")).find((button) =>
-      button.textContent?.includes("BCSE101"),
-    );
-    expect(cell).toBeTruthy();
-    fireEvent.click(cell!);
+    // A1 meets on Monday: one block, named for the course and its room.
+    const block = screen
+      .getAllByRole("button")
+      .find((b) => /^Programming, Mon /.test(b.getAttribute("aria-label") ?? ""));
+    expect(block).toBeTruthy();
+    expect(block!.getAttribute("aria-label")).toContain("AB3-101");
+    fireEvent.click(block!);
 
-    // The sheet names the full day and the course's venue; the reference table
-    // below the grid shows neither the day nor the sheet's own header.
-    expect(document.body.textContent).toContain("Monday");
-    expect(document.body.textContent).toContain("AB3-101");
+    const details = screen.getByRole("status");
+    expect(details.textContent).toContain("BCSE101 · Mon");
+    expect(details.textContent).toContain("AB3-101");
   });
 
   it("renders the faculty count badge next to slot and opens SlotFacultySwapSheet with Download JPEG", async () => {

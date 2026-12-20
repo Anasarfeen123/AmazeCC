@@ -1,23 +1,20 @@
 "use client";
 
+import WeekView from "@/components/custom/timetable/WeekView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ArrowLeft, CalendarDays, ChevronRight, Search, Users, X, ExternalLink } from "lucide-react";
 
-import { VerticalTimetableGrid } from "../../../../timetable";
 import BottomSheet from "../../../../shared/BottomSheet";
-import { DAYS } from "@/lib/ffcsConstants";
 import {
   facultyGroupToAddedCourses,
-  facultySchedulePeriods,
   findFirstMatchingGroup,
   type FacultyNameGroup,
   type FacultyOffering,
 } from "../../logic/facultyGroups";
 import { sameSlotFacultyAlternatives, splitSlots } from "@/lib/ffcsGenerate";
 import type { ParsedCourse } from "@/lib/ffcsTypes";
-import { EmptyPanel, IconButton, ListSkeleton, SegmentedControl } from "../../../../shared/primitives";
-import FacultyDayView, { FacultyWeekAgenda } from "./FacultyDayView";
+import { EmptyPanel, IconButton, ListSkeleton } from "../../../../shared/primitives";
 import { VitfacReviewPill, FacultyAvatar } from "../FacultyAvatar";
 import FacultyReviewSheetHost from "../FacultyReviewSheetHost";
 import { ENABLE_VITFAC_INTEGRATION, useVitfacDirectoryProfile } from "@/lib/vitfacService";
@@ -114,15 +111,23 @@ export function FacultyScheduleModal({
     }
   }, [open, initialFaculty, initialErpId, groups, selectedKey]);
 
-  const periods = useMemo(() => facultySchedulePeriods(), []);
-  const [scheduleView, setScheduleView] = useState<"day" | "week">(() =>
-    typeof window !== "undefined" && window.innerWidth < 1024 ? "day" : "week",
-  );
   const selected = groups.find((group) => group.key === selectedKey) ?? null;
   const openedOnFaculty = Boolean(initialFaculty || initialErpId);
   const selectedEmpId = selected?.erpId || selected?.offerings.find((o) => o.ERP_ID)?.ERP_ID;
   const { profile: directoryProfile } = useVitfacDirectoryProfile(selectedEmpId);
   const courses = useMemo(() => (selected ? facultyGroupToAddedCourses(selected) : []), [selected]);
+  // The week view reads attendance-shaped rows (code, title, "+"-joined slots).
+  const weekCourses = useMemo(
+    () =>
+      courses.map((c) => ({
+        courseCode: c.code,
+        courseTitle: c.title,
+        courseType: c.type,
+        slotName: c.slots.join("+"),
+        slotVenue: c.venue,
+      })),
+    [courses],
+  );
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -261,38 +266,10 @@ export function FacultyScheduleModal({
                   </div>
                 )}
 
-                {/* Both Week layouts open the slot sheet above this modal (z-300). */}
-                <SegmentedControl
-                  options={[
-                    { value: "day", label: "Day" },
-                    { value: "week", label: "Week" },
-                  ]}
-                  value={scheduleView}
-                  onChange={setScheduleView}
-                  className="w-full sm:w-auto border border-border-muted bg-surface-secondary"
-                  grow
-                />
-                {scheduleView === "day" ? (
-                  <FacultyDayView courses={courses} periods={periods} />
-                ) : (
-                  <>
-                    <div className="lg:hidden">
-                      <FacultyWeekAgenda courses={courses} periods={periods} />
-                    </div>
-                    <div className="hidden lg:block">
-                      <VerticalTimetableGrid
-                        courses={courses}
-                        theoryPeriods={periods.theory}
-                        labPeriods={periods.lab}
-                        days={DAYS}
-                        blockedSlots={new Set()}
-                        selectedGapDetails={null}
-                        backdropZIndex={400}
-                        panelZIndex={400}
-                      />
-                    </div>
-                  </>
-                )}
+                {/* One clickable week: classes at their real times, tap for
+                    details (team review: "spatial recognition works better
+                    than a list of timings"; the Day/Week toggle was too full). */}
+                <WeekView attendance={weekCourses} emptyText="No timetabled classes for this faculty this semester." />
 
                 {/* Courses taught: a stacked list instead of a wide table, so
                     nothing scrolls sideways on a phone (owner). */}

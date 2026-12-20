@@ -77,7 +77,15 @@ interface Block {
   accent: string;
 }
 
-export default function WeekView({ attendance, now = new Date() }: { attendance: any[]; now?: Date }) {
+export default function WeekView({
+  attendance,
+  now = new Date(),
+  emptyText = "No classes in your timetable yet. Sync attendance, or register courses, and they show up here.",
+}: {
+  attendance: any[];
+  now?: Date;
+  emptyText?: string;
+}) {
   const [selected, setSelected] = useState<string | null>(null);
   const [clock, setClock] = useState(now);
   useEffect(() => {
@@ -132,7 +140,7 @@ export default function WeekView({ attendance, now = new Date() }: { attendance:
   if (blocks.length === 0) {
     return (
       <p className="rounded-[14px] border-2 border-dashed border-border-strong p-6 text-center text-sm text-text-muted">
-        No classes in your timetable yet. Sync attendance, or register courses, and they show up here.
+        {emptyText}
       </p>
     );
   }

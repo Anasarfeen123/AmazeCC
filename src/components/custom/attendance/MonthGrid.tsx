@@ -17,6 +17,7 @@ import {
   isExamDay,
   leadingBlanks,
   LEGEND_ITEMS,
+  shortNoClassReason,
   todayKey,
   WEEKDAY_SHORT,
   type CalendarDayModel,
@@ -174,7 +175,7 @@ export default function MonthGrid({
                 {/* Laptops: say why a college-open day has no classes. */}
                 {notable.length === 0 && day.noClassReason ? (
                   <span className={cn("hidden lg:block w-full truncate text-xs font-medium leading-tight", ink)}>
-                    {day.noClassReason}
+                    {shortNoClassReason(day.noClassReason)}
                   </span>
                 ) : null}
                 {notable.length > 0 ? (

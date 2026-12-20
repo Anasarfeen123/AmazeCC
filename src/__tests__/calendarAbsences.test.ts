@@ -27,3 +27,16 @@ describe("calendar absences", () => {
     expect(byDate.get("2026-12-08")?.present).toBe(1);
   });
 });
+
+describe("parseDayDate reads VTOP's numeric dates day first", () => {
+  it("07/12/2026 is 7 December, not 12 July", async () => {
+    const { parseDayDate } = await import("@/lib/calendarDay");
+    for (const raw of ["07/12/2026", "07-12-2026", "7.12.2026"]) {
+      const d = parseDayDate(raw);
+      expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 11, 7]);
+    }
+    expect(parseDayDate("2026-12-07").getDate()).toBe(7);
+    expect(parseDayDate("07-Dec-2026").getMonth()).toBe(11);
+    expect(isNaN(parseDayDate("31/13/2026").getTime())).toBe(true);
+  });
+});

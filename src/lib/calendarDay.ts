@@ -262,6 +262,19 @@ export type CalendarMonthModel = {
 
 /** An event with no meaningful text still has to render as something. */
 const GENERIC_TITLE = "Untitled event";
+/** Titles that name a type of day, not what the day is. */
+const GENERIC_DAY_TITLE = /^(holiday|general|event|untitled event|no instructional day|non instructional day)$/i;
+
+/** A two-word version of `noClassReason` for a calendar cell. */
+export function shortNoClassReason(reason: string | undefined): string | undefined {
+  if (!reason) return reason;
+  if (/hasn't published/i.test(reason)) return "Not published";
+  if (/skips this day/i.test(reason)) return "Not listed";
+  if (/^weekend/i.test(reason)) return "Weekend";
+  if (/after the last teaching day/i.test(reason)) return "Exams & break";
+  if (/no-teaching day but/i.test(reason)) return "No teaching";
+  return reason;
+}
 
 const KIND_TONE: Record<EventKind, string> = {
   // Traffic-light order (team review 2026-11-28): exam red, class yellow, holiday green.
@@ -353,6 +366,8 @@ const TYPE_WORDS = [
   "holiday",
   "working day",
   "working",
+  // VTOP's category for most holidays; not a reason (team review 2026-12-20).
+  "general",
 ];
 
 function isTypeWord(value: string): boolean {
@@ -524,6 +539,9 @@ function dayTypeTitle(e: RawCalendarEvent, fallback: string): { title: string; d
   const name = segments
     .join(" · ")
     .replace(/^instructional day order\s*[-–:]?\s*/i, "")
+    // "Pongal (Holiday" / "Eid-ul-Fitr ( Holiday" -> "Pongal" / "Eid-ul-Fitr".
+    .replace(/\s*\(\s*holiday\s*\)?\s*$/i, "")
+    .replace(/^\(+|\)+$/g, "")
     .trim();
 
   if (!name) return { title: fallback || "Event" };
@@ -916,7 +934,18 @@ export function parseDayDate(value: string | Date | undefined | null): Date {
     return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
   }
 
-  // `Aug 12, 2026` / `12 Aug 2026` — native parse, guarded.
+  // VTOP writes numeric dates day first: `07/12/2026` is 7 December. The
+  // native parser reads that month first (12 July), which put a December
+  // attendance log in Feb, Mar, Apr and Jul (owner, 2026-12-20).
+  const dmy = raw.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/);
+  if (dmy) {
+    const day = Number(dmy[1]);
+    const month = Number(dmy[2]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return new Date(NaN);
+    return new Date(Number(dmy[3]), month - 1, day);
+  }
+
+  // `Aug 12, 2026` / `12 Aug 2026` / `07-Dec-2026` — native parse, guarded.
   const parsed = new Date(raw);
   return isNaN(parsed.getTime()) ? new Date(NaN) : parsed;
 }
@@ -1675,6 +1704,18 @@ export function buildEnrichedCalendars(sources: CalendarSources): CalendarMonthM
               }),
             ).values(),
           );
+
+          // A bare "Holiday / General" entry next to a named one ("Winter
+          // Vacation"): the holiday takes the name, so the cell says why
+          // instead of "General +1" (team review 2026-12-20).
+          const generic = calendarEvents.find((e) => e.kind === "holiday" && GENERIC_DAY_TITLE.test(e.title));
+          const named = calendarEvents.find(
+            (e) => e !== generic && !GENERIC_DAY_TITLE.test(e.title) && (e.kind === "event" || e.kind === "holiday"),
+          );
+          if (generic && named) {
+            generic.title = named.title;
+            calendarEvents.splice(calendarEvents.indexOf(named), 1);
+          }
 
           const events = [
             ...examEventsFor(schedule, year, monthIndex, date),

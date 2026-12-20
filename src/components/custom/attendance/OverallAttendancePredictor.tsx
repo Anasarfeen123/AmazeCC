@@ -34,7 +34,6 @@ import {
   type SimulationMode,
 } from "@/lib/attendancePredictor";
 import { Calendar, ChevronLeft, ChevronRight, RotateCcw, Search, BookOpen, Snowflake, Zap } from "lucide-react";
-import { SegmentedControl } from "../shared/primitives/Controls";
 import { clickable } from "@/lib/a11y";
 
 /** The four attendance targets the picker offers, and their option values. */
@@ -109,7 +108,8 @@ const THIN_TRIGGER =
   "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-serif";
 /** The "All courses" filter: same, with the value in ochre (dark ochre on light). */
 const FILTER_TRIGGER = `${THIN_TRIGGER} [&>button:first-child]:text-warning-foreground`;
-const WHAT_IF_CHIP = "min-h-9 rounded-[8px] border px-2.5 font-serif text-sm font-semibold brutal-press cursor-pointer";
+const WHAT_IF_CHIP =
+  "min-h-11 w-full rounded-[8px] border px-3 text-left font-serif text-sm font-semibold brutal-press cursor-pointer";
 
 /** Some calendars already put the year in `month` ("NOVEMBER 2026"); add it only when missing. */
 function monthLabel(d: { month: string; year: string | number }): string {
@@ -492,39 +492,43 @@ export default function OverallAttendancePredictor({
 
   const dateSimulation = !countMode && (
     <>
-      <div className="-mt-1 flex flex-wrap items-center gap-2 px-1">
-        <span className="font-label text-xs font-semibold text-text-muted">What if</span>
-        <button
-          type="button"
-          onClick={() => {
-            haptic();
-            handleAttendAll();
-          }}
-          className={`${WHAT_IF_CHIP} border-success-foreground/50 bg-success-surface text-success-foreground`}
-        >
-          I attend all
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            haptic();
-            handleBunkFridays();
-          }}
-          className={`${WHAT_IF_CHIP} border-warning-foreground/50 bg-warning-surface text-warning-foreground`}
-        >
-          I skip Fridays
-        </button>
-        {/* Team review: "what if I skip n classes". That is the By count view. */}
-        <button
-          type="button"
-          onClick={() => {
-            haptic();
-            setPredictionView("count");
-          }}
-          className={`${WHAT_IF_CHIP} border-border-muted bg-surface-secondary text-text-primary`}
-        >
-          I skip N classes
-        </button>
+      {/* "What if" on the left, the three answers stacked under each other
+          (team review sketch). */}
+      <div className="-mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 px-1">
+        <span className="pt-2.5 font-label text-xs font-semibold text-text-muted">What if</span>
+        <div className="flex max-w-xs flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              haptic();
+              handleAttendAll();
+            }}
+            className={`${WHAT_IF_CHIP} border-success-foreground/50 bg-success-surface text-success-foreground`}
+          >
+            I attend all
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              haptic();
+              handleBunkFridays();
+            }}
+            className={`${WHAT_IF_CHIP} border-warning-foreground/50 bg-warning-surface text-warning-foreground`}
+          >
+            I skip Fridays
+          </button>
+          {/* Team review: "what if I skip n classes". That is the By count view. */}
+          <button
+            type="button"
+            onClick={() => {
+              haptic();
+              setPredictionView("count");
+            }}
+            className={`${WHAT_IF_CHIP} border-border-muted bg-surface-secondary text-text-primary`}
+          >
+            I skip N classes
+          </button>
+        </div>
       </div>
 
       {/* ── INTERACTIVE CALENDAR SIMULATOR SECTION ── */}
@@ -951,15 +955,18 @@ export default function OverallAttendancePredictor({
         </>
       }
     >
-      <SegmentedControl
-        grow
-        options={[
-          { value: "date", label: "By date" },
-          { value: "count", label: "By count" },
-        ]}
-        value={predictionView}
-        onChange={setPredictionView}
-      />
+      {/* No By date / By count bar (team review): "I skip N classes" opens the
+          count view, and this link comes back. */}
+      {countMode ? (
+        <button
+          type="button"
+          onClick={() => setPredictionView("date")}
+          className="-mb-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 self-start font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-secondary hover:text-text-primary"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden />
+          Back to day by day
+        </button>
+      ) : null}
       {/* One compact panel, not a tile plus a 6-slide carousel (owner: too dense). */}
       {!countMode && (
         <div className="grid grid-cols-3 divide-x-2 divide-border-ink rounded-[14px] border-2 border-border-ink bg-surface shadow-brutal-sm">

@@ -40,13 +40,14 @@ describe("Skip predictor modes", () => {
         ]}
       />,
     );
-    const dateMode = screen.getByRole("button", { name: "By date" });
-    const countMode = screen.getByRole("button", { name: "By count" });
+    // No mode bar: "I skip N classes" opens the count view, a link comes back.
+    const countMode = () => screen.getByRole("button", { name: /i skip n classes/i });
+    const dateMode = () => screen.getByRole("button", { name: /back to day by day/i });
     fireEvent.click(screen.getByRole("button", { name: /skip fridays/i }));
     const projected = () => screen.getByText("Projected").nextElementSibling.textContent;
     expect(projected()).toBe("66.67%");
 
-    fireEvent.click(countMode);
+    fireEvent.click(countMode());
     const input = screen.getByRole("textbox", { name: /upcoming classes to skip/i });
     const countProjected = () => screen.getByText("Predicted attendance").nextElementSibling.textContent;
     expect(screen.getByRole("button", { name: "Course" }).textContent).toContain("TEST101");
@@ -62,9 +63,9 @@ describe("Skip predictor modes", () => {
     fireEvent.change(input, { target: { value: "1.5" } });
     expect(screen.getByRole("alert").textContent).toMatch(/whole number/i);
     fireEvent.change(input, { target: { value: "2" } });
-    fireEvent.click(dateMode);
+    fireEvent.click(dateMode());
     expect(projected()).toBe("66.67%");
-    fireEvent.click(countMode);
+    fireEvent.click(countMode());
     expect(countProjected()).toBe("58.33%");
     await act(async () => unmount());
   });

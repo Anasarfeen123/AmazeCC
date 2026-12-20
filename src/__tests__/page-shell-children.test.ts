@@ -63,8 +63,8 @@ const EXPECTED: ReadonlyArray<{
   },
   {
     file: "src/components/custom/attendance/OverallAttendancePredictor.tsx",
-    // Mode selector, date-only summary, lock explainer, shared selectors, and active simulation.
-    shells: [["SegmentedControl:control", "cond&&", "p:div", "div:div", "ternary"]],
+    // Back link (count view only), date-only summary, lock explainer, shared selectors, and active simulation.
+    shells: [["ternary", "cond&&", "p:div", "div:div", "ternary"]],
     branches: [],
   },
   {

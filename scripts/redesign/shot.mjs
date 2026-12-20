@@ -143,7 +143,35 @@ if (!process.env.ONBOARD)
   await evalJs(
     `["has_selected_interface","introDone","hasSeenPushPrompt","push_prompt_dismissed","busPromptDismissed"].forEach(k=>localStorage.setItem(k,"true"))`,
   );
-if (process.env.LOGIN) {
+if (process.env.SNAPSHOT) {
+  // SNAPSHOT=/path/amazecc-snapshot.json (from export-snapshot.js): load a
+  // signed-in student's saved data, which has no credentials. A placeholder
+  // session marker makes the app open signed in; it can sign in to nothing,
+  // so any sync just fails and the saved data stays on screen.
+  const { data } = JSON.parse(readFileSync(process.env.SNAPSHOT, "utf8"));
+  // No request may leave for the AmazeCC API or VTOP: nothing syncs, signs in
+  // or overwrites the snapshot.
+  await send("Network.enable");
+  await send("Network.setBlockedURLs", {
+    urls: ["*amazecc*api*", "*api.amazecc*", "*vtop*", "*workers.dev*", "*supabase*", "*posthog*"],
+  });
+  await evalJs(`(() => {
+    localStorage.clear();
+    const d = ${JSON.stringify(data)};
+    for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v);
+    localStorage.setItem("vtopSession", JSON.stringify({ cookies: ["snapshot-placeholder"], fetchedAt: Date.now() }));
+    // The app opens signed in only with a username and password on file:
+    // a placeholder, never used (requests are blocked above).
+    const ids = (() => { try { return JSON.parse(d.IDs || "{}"); } catch { return {}; } })();
+    localStorage.setItem("IDs", JSON.stringify({ ...ids, VtopUsername: ids.VtopUsername || d.username || "snapshot", VtopPassword: "snapshot-placeholder" }));
+    localStorage.setItem("username", ids.VtopUsername || "snapshot");
+    localStorage.setItem("password", "snapshot-placeholder");
+    ["has_selected_interface","introDone","hasSeenPushPrompt","push_prompt_dismissed","busPromptDismissed","fresherWelcomeDismissed"].forEach(k=>localStorage.setItem(k,"true"));
+    return Object.keys(d).length;
+  })()`).then((n) => console.log("snapshot: loaded", n, "keys"));
+  await send("Page.navigate", { url: BASE + "/" });
+  await sleep(12000);
+} else if (process.env.LOGIN) {
   const { user, pass } = readVtopCredentials();
   // Open the sign-in form.
   await evalJs(

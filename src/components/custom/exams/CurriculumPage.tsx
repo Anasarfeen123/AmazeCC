@@ -20,7 +20,6 @@ import {
   ArrowUpRight,
   ListFilter,
   Award,
-  Target,
 } from "lucide-react";
 import { api } from "@/lib/sync-engine";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
@@ -33,7 +32,6 @@ import {
   PageShell,
   SectionHeader,
   SegmentedControl,
-  StatTile,
   SubpageScreen,
   ToneBadge,
   useCarousel,
@@ -89,25 +87,6 @@ const GRADE_POINTS: Record<string, number> = {
   E: 5,
   F: 0,
   N: 0,
-};
-
-/**
- * Grade -> `TONE_BADGE` tone, for the pill in the predictor's plan.
- *
- * Deliberately coarser than `gradeBadge` above: the token recipe only carries
- * six semantic hues, and the grades that collapse together (E and F) are the
- * ones a reader should read the same way anyway. `gradeBadge` still owns the
- * per-grade text in the completed list, where all eight are distinguishable.
- */
-const GRADE_TONE: Record<string, string> = {
-  S: "amber",
-  A: "emerald",
-  B: "blue",
-  C: "cyan",
-  D: "violet",
-  E: "red",
-  F: "red",
-  N: "zinc",
 };
 
 const GRADE_CHOICES = ["S", "A", "B", "C", "D", "E", "F", "N"] as const;
@@ -683,8 +662,8 @@ export default function CurriculumPage({
         id: "cgpa",
         title: "CGPA",
         headline: currentCgpa.toFixed(2),
-        subline: "Current cumulative grade",
-        badge: "Semester",
+        subline: "Cumulative so far",
+        badge: "",
         badgeClass: "bg-secondary text-secondary-foreground border-2 border-border-ink",
         tone: "",
         onClick: () => setActiveSubTab("grades"),
@@ -694,8 +673,8 @@ export default function CurriculumPage({
       id: "ongoing",
       title: "In progress",
       headline: String(inProgressCount),
-      subline: "courses being taken",
-      badge: "Ongoing",
+      subline: "courses this term",
+      badge: "",
       badgeClass: "bg-warning-surface text-warning-foreground border border-border-ink",
       tone: "text-warning-foreground",
       onClick: () => {
@@ -708,7 +687,7 @@ export default function CurriculumPage({
       title: "Cleared",
       headline: String(completedCount),
       subline: "courses completed",
-      badge: "Cleared",
+      badge: "",
       badgeClass: "bg-success-surface text-success-foreground border border-border-ink",
       tone: "text-success-foreground",
       onClick: () => setScreen("completed"),
@@ -922,9 +901,7 @@ export default function CurriculumPage({
               const pct = required > 0 ? (earned / required) * 100 : 0;
               return (
                 <div key={cat.basketTitle} className={LIST_ROW}>
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${pct >= 100 ? "bg-mint" : "bg-primary"}`}
-                  />
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${pct >= 100 ? "bg-mint" : "bg-primary"}`} />
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight">
                       {cat.basketTitle}
@@ -987,7 +964,27 @@ export default function CurriculumPage({
         />
       </div>
 
-      {catalogMatches.length === 0 ? (
+      {catalogCourses.length === 0 ? (
+        <EmptyPanel
+          variant="dashed"
+          icon={<Download className="w-7 h-7 text-text-muted mx-auto" />}
+          title="Course list not downloaded yet"
+          description="Fetch your programme's course list from VTOP once; it is saved on this device."
+          action={
+            loginToVTOP ? (
+              <button
+                type="button"
+                onClick={() => void onSync()}
+                disabled={isSyncing}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-primary px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCcw className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin" : ""}`} />
+                {isSyncing ? "Downloading" : "Download from VTOP"}
+              </button>
+            ) : undefined
+          }
+        />
+      ) : catalogMatches.length === 0 ? (
         <EmptyPanel
           variant="dashed"
           icon={<ListFilter className="w-7 h-7 text-text-muted mx-auto" />}
@@ -1256,104 +1253,98 @@ export default function CurriculumPage({
 
   const blurGrades = isCgpaBlurred ? "crayon-hide" : "";
 
+  // Owner (2026-12-20): four badge tiles repeated each other ("83.5" twice,
+  // "On track" twice) and the slider's labels sat in the wrong places. One
+  // answer card now, in words, with the numbers that matter.
+  const TICKS = [5, 6, 7, 8, 9, 10];
   const plannerList = (
     <div className="space-y-6">
-      <SectionHeader icon={Target} title="Set your target" />
-
-      {/* 1 · Target dial. A slider, not a number box: the useful move is dragging
-          it and watching the four readouts underneath move, which a typed value
-          does not invite. */}
       <div className={LIST_SHELL}>
         <div className="px-4 py-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-text-primary">Target graduation CGPA</span>
-            <span className={`text-sm font-bold text-primary font-outfit ${blurGrades}`}>{targetCgpa.toFixed(2)}</span>
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="cgpa-target" className="text-sm font-bold text-text-primary">
+              Target CGPA at graduation
+            </label>
+            <span className={`font-title text-2xl font-extrabold text-hero-number tabular-nums ${blurGrades}`}>
+              {targetCgpa.toFixed(2)}
+            </span>
           </div>
           <input
+            id="cgpa-target"
             type="range"
             min="5"
             max="10"
             step="0.05"
             value={targetCgpa}
             onChange={(e) => setTargetCgpa(parseFloat(e.target.value))}
-            aria-label="Target graduation CGPA"
             className="w-full accent-[var(--primary)] cursor-pointer"
           />
-          <div className="flex justify-between text-xs font-bold text-text-muted">
-            <span>5.00</span>
-            <span>7.50</span>
-            <span>8.50</span>
-            <span>9.50</span>
-            <span>10.00</span>
+          {/* Evenly spaced whole numbers on a linear 5-10 track sit exactly under their values. */}
+          <div className="flex justify-between font-mono text-xs font-semibold text-text-muted" aria-hidden>
+            {TICKS.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
           </div>
-        </div>
-        <div className="px-4 py-3 flex items-center justify-between">
-          <span className="text-xs font-bold text-text-muted">Credits this term</span>
-          <span className="text-sm font-bold font-outfit text-warning-foreground">{semCredits.toFixed(1)}</span>
-        </div>
-        <div className="px-4 py-3 flex items-center justify-between">
-          <span className="text-xs font-bold text-text-muted">Credits still open after it</span>
-          <span className="text-sm font-bold font-outfit text-warning-foreground">{creditsAfterTerm.toFixed(1)}</span>
         </div>
       </div>
 
-      {/* 2 · Readouts. Four tiles rather than the old 4-across stat card, so the
-          planner opens on the same hero grammar as every other page. The blur
-          toggle covers the numbers only — a blurred label tells the reader
-          nothing and makes the tile unreadable. */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <StatTile
-          label="Needed this term"
-          value={
-            <span className={blurGrades}>
-              {semCredits > 0 ? (targetReachable ? requiredSgpa.toFixed(2) : "> 10") : "—"}
-            </span>
-          }
-          badge={`Target ${targetCgpa.toFixed(2)}`}
-          tone={semCredits === 0 ? "neutral" : targetReachable ? "indigo" : "red"}
-          sub="SGPA to land on target"
-        />
-        <StatTile
-          label="Plan delivers"
-          value={<span className={blurGrades}>{semCredits > 0 ? predictedSgpa.toFixed(2) : "—"}</span>}
-          badge={verdict.badge}
-          tone={semCredits === 0 ? "neutral" : verdict.tone}
-          sub={
-            semCredits === 0
-              ? "Set a target to compare"
-              : sgpaGap >= 0
-                ? `${sgpaGap.toFixed(2)} above what is needed`
-                : `${Math.abs(sgpaGap).toFixed(2)} short of target`
-          }
-        />
-        <StatTile
-          label="Projected CGPA"
-          value={<span className={blurGrades}>{projectedCgpa.toFixed(2)}</span>}
-          badge="Cumulative"
-          tone="blue"
-          sub={
-            <>
-              from <span data-private="cgpa">{currentCgpa.toFixed(2)}</span> today
-            </>
-          }
-        />
-        <StatTile
-          label="Credits open"
-          value={creditsAfterTerm.toFixed(1)}
-          badge={expectedGraduation}
-          tone="neutral"
-          sub="after this term"
-        />
+      <div className="rounded-[14px] border-2 border-border-ink bg-surface p-4 shadow-brutal-sm space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">This term</p>
+          {semCredits > 0 ? <ToneBadge tone={verdict.tone}>{verdict.badge}</ToneBadge> : null}
+        </div>
+        {semCredits === 0 ? (
+          <p className="text-sm text-text-secondary">
+            Sync your attendance so this term&apos;s courses show up below, then pick the grade you expect in each.
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <p className="text-xs font-semibold text-text-muted">Needed for {targetCgpa.toFixed(2)}</p>
+                <p className={`font-title text-3xl font-extrabold tabular-nums text-text-heading ${blurGrades}`}>
+                  {targetReachable ? requiredSgpa.toFixed(2) : "> 10"}
+                </p>
+                <p className="text-xs text-text-muted">SGPA</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-text-muted">Your plan gives</p>
+                <p className={`font-title text-3xl font-extrabold tabular-nums text-hero-number ${blurGrades}`}>
+                  {predictedSgpa.toFixed(2)}
+                </p>
+                <p className="text-xs text-text-muted">SGPA · {semCredits.toFixed(1)} credits</p>
+              </div>
+            </div>
+            <p className="border-t border-border-muted pt-3 text-sm leading-relaxed text-text-secondary">
+              {!targetReachable ? (
+                <>A {targetCgpa.toFixed(2)} needs more than a perfect 10 this term. Try a lower target.</>
+              ) : (
+                <>
+                  CGPA goes from <strong data-private="cgpa">{currentCgpa.toFixed(2)}</strong> to{" "}
+                  <strong className={blurGrades}>{projectedCgpa.toFixed(2)}</strong>
+                  {sgpaGap >= 0
+                    ? `, ${sgpaGap.toFixed(2)} above what you need.`
+                    : `, ${Math.abs(sgpaGap).toFixed(2)} short of what you need.`}{" "}
+                  {creditsAfterTerm > 0 ? (
+                    <>
+                      After that, average <strong className={blurGrades}>{requiredRemainingAverage.toFixed(2)}</strong>{" "}
+                      over the last {creditsAfterTerm.toFixed(1)} credits (about{" "}
+                      {Math.max(1, Math.ceil(creditsAfterTerm / 24))} more{" "}
+                      {Math.ceil(creditsAfterTerm / 24) > 1 ? "semesters" : "semester"}).
+                    </>
+                  ) : (
+                    <>These are your last credits for the degree.</>
+                  )}
+                </>
+              )}
+            </p>
+          </>
+        )}
       </div>
 
       {/* 3 · The plan itself: the only editable part of the section. */}
       <div className="space-y-3">
-        <SectionHeader
-          icon={ListFilter}
-          title="Expected semester grades"
-          count={plannerCourses.length}
-          right={<ToneBadge tone={plannerCourses.length ? verdict.tone : "zinc"}>{verdict.badge}</ToneBadge>}
-        />
+        <SectionHeader icon={ListFilter} title="Expected grades this term" count={plannerCourses.length} />
         {plannerCourses.length === 0 ? (
           <EmptyPanel
             icon={<ListFilter className="h-7 w-7" />}
@@ -1365,25 +1356,22 @@ export default function CurriculumPage({
           <div className={LIST_SHELL}>
             {plannerCourses.map((c) => {
               const grade = expectedGrades[c.code] || "A";
-              const points = GRADE_POINTS[grade] ?? 0;
               return (
                 <div key={c.code} className={LIST_ROW}>
-                  <ListRowText title={c.code} subtitle={c.title} titleTooltip={c.title} />
-                  <span className="shrink-0 text-xs font-bold text-text-muted w-12 text-right">
-                    {c.credits.toFixed(1)} cr
-                  </span>
-                  <ToneBadge tone={GRADE_TONE[grade] ?? "zinc"}>{grade}</ToneBadge>
-                  <label className="w-20 shrink-0">
-                    <span className="sr-only">Expected grade for {c.code}</span>
+                  <ListRowText
+                    title={c.title || c.code}
+                    subtitle={`${c.code} · ${c.credits.toFixed(1)} credits`}
+                    titleTooltip={c.title}
+                  />
+                  {/* One grade control; its label carries the points (was a badge + a clipped select). */}
+                  <label className="w-[5.5rem] shrink-0">
+                    <span className="sr-only">Expected grade for {c.title || c.code}</span>
                     <SelectField
                       value={grade}
                       options={GRADE_CHOICES.map((g) => ({ value: g, label: `${g} · ${GRADE_POINTS[g]}` }))}
                       onChange={(g) => setExpectedGrades((prev) => ({ ...prev, [c.code]: g }))}
                     />
                   </label>
-                  <span className={`shrink-0 w-8 text-right text-xs font-bold font-outfit ${blurGrades}`}>
-                    {points}
-                  </span>
                 </div>
               );
             })}
@@ -1391,60 +1379,14 @@ export default function CurriculumPage({
         )}
       </div>
 
-      {/* 4 · Verdict. Solid, because this is the one block on the page that has
-          to be read before anything else — the tiles can be scanned, this cannot. */}
-      <div className={`p-5 rounded-[14px] ${verdict.surface} text-white relative overflow-hidden`}>
-        <p className="font-label text-xs font-bold text-white/70">
-          {targetReachable
-            ? sgpaGap >= 0
-              ? "You clear the target this term"
-              : "You fall short of the target this term"
-            : "The target is out of reach this term"}
-        </p>
-        <p className="mt-1 text-sm text-pretty font-semibold leading-relaxed text-white/90">
-          {semCredits === 0 ? (
-            <>Set an expected grade for each course above to see what this term does to your CGPA.</>
-          ) : !targetReachable ? (
-            <>
-              Hitting a <strong>{targetCgpa.toFixed(2)}</strong> CGPA needs more than a 10.0 SGPA from here &mdash;{" "}
-              {requiredSgpa.toFixed(2)} this term alone. Try a lower target.
-            </>
-          ) : (
-            <>
-              At this plan you average <strong className={blurGrades}>{predictedSgpa.toFixed(2)}</strong> this term,
-              taking your CGPA to <strong className={blurGrades}>{projectedCgpa.toFixed(2)}</strong>.{" "}
-              {sgpaGap >= 0 ? (
-                <>
-                  That is <strong className={blurGrades}>{sgpaGap.toFixed(2)}</strong> more than the{" "}
-                  {requiredSgpa.toFixed(2)} needed to stay on {targetCgpa.toFixed(2)}.
-                </>
-              ) : (
-                <>
-                  That is <strong className={blurGrades}>{Math.abs(sgpaGap).toFixed(2)}</strong> below the{" "}
-                  {requiredSgpa.toFixed(2)} needed to stay on {targetCgpa.toFixed(2)}.
-                </>
-              )}{" "}
-              {creditsAfterTerm > 0 ? (
-                <>
-                  From there you would need{" "}
-                  <strong className={blurGrades}>{requiredRemainingAverage.toFixed(2)}</strong> across your remaining{" "}
-                  {creditsAfterTerm.toFixed(1)} credits.
-                </>
-              ) : (
-                <>These are your last credits for the degree.</>
-              )}
-            </>
-          )}
-        </p>
-        <button
-          type="button"
-          onClick={() => setActiveSubTab("marks-predictor")}
-          className="mt-4 w-full py-2.5 px-4 rounded-2xl bg-surface text-text-heading font-bold text-xs hover:bg-white/90 transition-colors cursor-pointer flex items-center justify-center gap-2"
-        >
-          Open Marks Predictor
-          <ArrowUpRight className="w-4 h-4" />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => setActiveSubTab("marks-predictor")}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-primary hover:underline cursor-pointer"
+      >
+        Predict marks per course in the Grade predictor
+        <ArrowUpRight className="h-4 w-4" aria-hidden />
+      </button>
     </div>
   );
 
@@ -1454,8 +1396,20 @@ export default function CurriculumPage({
   const topBar = (inSubpage: boolean) => (
     <PageShell
       syncedOps={["curriculum"]}
-      eyebrow="Academics"
-      title="Degree Curriculum"
+      eyebrow={inSubpage ? "Degree curriculum" : "Academics"}
+      title={
+        inSubpage
+          ? screen === "overview"
+            ? "Credit baskets"
+            : screen === "catalog"
+              ? "Course catalog"
+              : screen === "completed"
+                ? "Completed courses"
+                : screen === "planner"
+                  ? "CGPA predictor"
+                  : "Degree Curriculum"
+          : "Degree Curriculum"
+      }
       onBack={() => (inSubpage ? stack.reset() : stack.back())}
       actions={
         <>
@@ -1576,7 +1530,7 @@ export default function CurriculumPage({
                   {totalOngoing.toFixed(1)} ongoing
                 </span>
                 <span className="font-mono">
-                  {totalEarned.toFixed(1)} / {totalRequired.toFixed(1)} Cr
+                  {Math.max(0, totalRequired - totalEarned - totalOngoing).toFixed(1)} left
                 </span>
               </div>
             </>
@@ -1594,7 +1548,7 @@ export default function CurriculumPage({
               v.id === "overview"
                 ? categoryRows.length
                 : v.id === "catalog"
-                  ? totalCourses
+                  ? totalCourses || "Download"
                   : v.id === "completed"
                     ? effectiveGrades.length
                     : remainingCredits.toFixed(0);

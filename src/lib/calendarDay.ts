@@ -153,17 +153,19 @@ export type CalendarDayEvent = {
 export type DayType = "instructional" | "semiholiday" | "nonInstructional" | "holiday" | "other";
 
 /** Shared day fills used by MonthGrid and Home's week strip. */
+// Team review 2026-12-20: class days are yellow (a short day is still a class
+// day, so it looks the same), and the plain cell means no classes.
 export const CALENDAR_DAY_TINT: Record<DayType, string> = {
-  instructional: "bg-surface",
+  instructional: "bg-warning-surface",
   semiholiday: "bg-warning-surface",
-  nonInstructional: "bg-surface-secondary",
+  nonInstructional: "bg-surface",
   holiday: "bg-success-surface",
   other: "bg-background",
 };
 
 /** Quiet edges keep the dense seven-column grid from looking like buttons in a row. */
 export const CALENDAR_DAY_EDGE: Record<DayType, string> = {
-  instructional: "border-border-muted",
+  instructional: "border-warning-foreground/60",
   semiholiday: "border-warning-foreground/60",
   nonInstructional: "border-border-muted",
   holiday: "border-success-foreground/60",
@@ -173,7 +175,7 @@ export const CALENDAR_DAY_EDGE: Record<DayType, string> = {
 
 /** Date number colors paired with the calendar's day fills. */
 export const CALENDAR_DAY_INK: Record<DayType, string> = {
-  instructional: "text-text-heading",
+  instructional: "text-warning-foreground",
   semiholiday: "text-warning-foreground",
   nonInstructional: "text-text-muted",
   holiday: "text-success-foreground",
@@ -270,7 +272,8 @@ const KIND_TONE: Record<EventKind, string> = {
   class: "amber",
   holiday: "emerald",
   working: "zinc",
-  event: "zinc",
+  // Orange, not grey: grey and the sage OD dot read as the same green-white.
+  event: "orange",
 };
 
 const KIND_LABEL: Record<EventKind, string> = {
@@ -284,7 +287,7 @@ const KIND_LABEL: Record<EventKind, string> = {
   event: "Event",
 };
 
-/** A missed class: a hollow coral ring, so it never reads as an exam. */
+/** A missed class: a solid red dot (a thin ring was easy to miss). */
 export const ABSENT_TONE = "absent";
 
 /**
@@ -1045,7 +1048,9 @@ function emptyAttendance(): DayAttendance {
 }
 
 function statusBucket(status: string): keyof Omit<DayAttendance, "courses"> {
-  const s = String(status || "").toLowerCase();
+  const s = String(status || "")
+    .trim()
+    .toLowerCase();
   if (s === "present") return "present";
   if (s === "absent") return "absent";
   if (s === "on duty" || s === "partial od") return "onDuty";
@@ -1057,8 +1062,17 @@ export function buildAttendanceByDate(attendance: any[] = []): Map<string, DayAt
   const byDate = new Map<string, DayAttendance>();
 
   attendance.forEach((course) => {
-    if (!Array.isArray(course?.viewLink)) return;
-    course.viewLink.forEach((entry: any) => {
+    // Raw VTOP rows carry `viewLink`; normalised courses carry the same
+    // records as `attendance.history` (the calendar falls back to those).
+    const records = Array.isArray(course?.viewLink)
+      ? course.viewLink
+      : Array.isArray(course?.attendance?.history)
+        ? course.attendance.history
+        : null;
+    if (!records) return;
+    const courseCode = course.courseCode ?? course.code;
+    const courseTitle = course.courseTitle ?? course.title;
+    records.forEach((entry: any) => {
       const d = parseDayDate(entry?.date);
       if (!isValidDay(d)) return;
       const key = dateKey(d);
@@ -1068,8 +1082,8 @@ export function buildAttendanceByDate(attendance: any[] = []): Map<string, DayAt
       bucket[field] += 1;
       bucket.held += 1;
       bucket.courses.push({
-        courseCode: course.courseCode,
-        courseTitle: course.courseTitle,
+        courseCode,
+        courseTitle,
         status: String(entry?.status ?? ""),
         date: key,
         rawDate: String(entry?.date ?? ""),

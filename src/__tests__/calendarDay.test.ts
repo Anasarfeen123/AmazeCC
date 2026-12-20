@@ -1381,7 +1381,7 @@ describe("dayHeadline", () => {
     // either, or the grid would lose the only signal that something was on.
     const markers = dayMarkers(holidayWithClub());
     // The holiday shows as the cell colour; the club event keeps its dot.
-    expect(markers).toContain("zinc");
+    expect(markers).toContain("orange");
     expect(markers).not.toContain("emerald");
   });
 

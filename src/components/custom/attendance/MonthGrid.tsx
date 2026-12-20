@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Info } from "lucide-react";
+import BottomSheet from "../shared/BottomSheet";
 import { AnimatePresence, m } from "framer-motion";
 import { cn, Skeleton } from "@amazecontinuityprojects/amazeui";
-import { ChipTabs, ToneDot, ToneLegend } from "../shared/primitives";
+import { ChipTabs, ToneDot } from "../shared/primitives";
 import {
   dayMarkers,
   CALENDAR_DAY_EDGE,
@@ -79,6 +81,7 @@ export default function MonthGrid({
   className?: string;
 }) {
   const today = todayKey();
+  const [showKey, setShowKey] = useState(false);
   const month = months[activeIndex];
   const blanks = useMemo(() => (month ? leadingBlanks(month.year, month.monthIndex) : 0), [month]);
 
@@ -196,46 +199,93 @@ export default function MonthGrid({
         </m.div>
       </AnimatePresence>
 
-      <div className="space-y-2 pt-1">
-        <div className="space-y-1.5">
-          <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Day colour</p>
-          <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs font-semibold text-text-secondary">
-            {/* Each key is a tiny day cell (tint, edge and number ink of the
-                real cells), not a square box: plain squares read as filter
-                checkboxes. */}
-            {(
-              [
-                ["instructional", "Classes"],
-                ["semiholiday", "Short day"],
-                ["exam", "Exam"],
-                ["holiday", "Holiday"],
-                ["nonInstructional", "No classes / weekend"],
-                ["other", "Not in calendar"],
-              ] as const
-            ).map(([type, label]) => (
-              <span key={label} className="inline-flex items-center gap-1.5">
-                <span
-                  className={cn(
-                    "calendar-day-swatch inline-flex h-5 w-6 items-center justify-center rounded-[5px] border font-outfit text-xs font-bold leading-none",
-                    type === "exam" ? CALENDAR_EXAM_TINT : CALENDAR_DAY_TINT[type],
-                    type === "exam" ? CALENDAR_EXAM_EDGE : CALENDAR_DAY_EDGE[type],
-                    type === "exam" ? CALENDAR_EXAM_INK : CALENDAR_DAY_INK[type],
-                  )}
-                  aria-hidden
-                >
-                  12
-                </span>
-                {label}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Dots</p>
-          <ToneLegend items={LEGEND_ITEMS} className="justify-start gap-x-3" />
-        </div>
+      {/* The key lives in a sheet (team review): five swatches and four dots
+          under every month pushed the page down. */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-text-secondary">
+          {KEY_DAYS.slice(0, 3).map(([type, label]) => (
+            <span key={label} className="inline-flex items-center gap-1.5">
+              <DaySwatch type={type} />
+              {label}
+            </span>
+          ))}
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowKey(true)}
+          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-2 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-secondary hover:text-text-primary"
+        >
+          <Info className="h-4 w-4" aria-hidden />
+          Key
+        </button>
       </div>
+      {showKey ? (
+        <BottomSheet
+          onClose={() => setShowKey(false)}
+          overlayId="calendar-key"
+          maxWidth="max-w-md"
+          title="Calendar key"
+          closeLabel="Close calendar key"
+        >
+          <div className="space-y-4 pb-2">
+            <div className="space-y-2">
+              <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Day colour</p>
+              <ul className="grid gap-2 text-sm font-semibold text-text-primary">
+                {KEY_DAYS.map(([type, label, hint]) => (
+                  <li key={label} className="flex items-center gap-2.5">
+                    <DaySwatch type={type} />
+                    <span>
+                      {label}
+                      <span className="block text-xs font-normal text-text-muted">{hint}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="space-y-2">
+              <p className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">Dots</p>
+              <ul className="grid gap-2 text-sm font-semibold text-text-primary">
+                {LEGEND_ITEMS.map((item) => (
+                  <li key={item.label} className="flex items-center gap-2.5">
+                    <span className="flex w-6 justify-center">
+                      <ToneDot tone={item.tone} size="md" />
+                    </span>
+                    {item.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </BottomSheet>
+      ) : null}
     </div>
+  );
+}
+
+type KeyType = CalendarDayModel["dayType"] | "exam";
+
+const KEY_DAYS: readonly (readonly [KeyType, string, string])[] = [
+  ["instructional", "Classes", "Classes run (short days too)"],
+  ["exam", "Exam", "A paper is scheduled"],
+  ["holiday", "Holiday", "College is shut"],
+  ["nonInstructional", "No classes", "Weekend, or college open without classes"],
+  ["other", "Not in calendar", "VTOP has not published this day"],
+];
+
+/** A tiny day cell (the real cell's tint, edge and ink), not a checkbox-like square. */
+function DaySwatch({ type }: { type: KeyType }) {
+  return (
+    <span
+      className={cn(
+        "calendar-day-swatch inline-flex h-5 w-6 shrink-0 items-center justify-center rounded-[5px] border font-outfit text-xs font-bold leading-none",
+        type === "exam" ? CALENDAR_EXAM_TINT : CALENDAR_DAY_TINT[type],
+        type === "exam" ? CALENDAR_EXAM_EDGE : CALENDAR_DAY_EDGE[type],
+        type === "exam" ? CALENDAR_EXAM_INK : CALENDAR_DAY_INK[type],
+      )}
+      aria-hidden
+    >
+      12
+    </span>
   );
 }
 

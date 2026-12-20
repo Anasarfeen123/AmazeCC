@@ -64,8 +64,9 @@ export function ToneDot({
     // Not border-primary: primary is ochre in dark mode, the class colour.
     violet: "bg-transparent border-[1.5px] border-text-primary",
     indigo: "bg-text-primary",
-    absent: "bg-transparent border-[1.5px] border-coral",
+    absent: "bg-danger-foreground",
     red: "bg-coral",
+    orange: "bg-orange",
     cyan: "bg-teal",
     zinc: "bg-text-secondary",
   };

@@ -7,6 +7,8 @@
  */
 import { getAttendanceTimeRange } from "./attendanceTimetable";
 import { shortCourseName } from "./displayNames";
+import { courseAccent } from "./courseColors";
+import { toMinutesInvariant } from "./social/schedule";
 
 // Canvas art, not UI: the brand palette as literal colours (brand.css values),
 // one set per theme so the picture matches the app the student shares from.
@@ -140,8 +142,12 @@ function lines(ctx: CanvasRenderingContext2D, text: string, width: number, max: 
   }
   if (cur) out.push(cur);
   if (out.length > max) {
+    // Fill the last line as far as it goes, then an ellipsis (it used to drop
+    // whole words and could leave just "…").
+    let last = out.slice(max - 1).join(" ");
+    while (last.length > 1 && ctx.measureText(`${last}…`).width > width) last = last.slice(0, -1);
     out.length = max;
-    out[max - 1] = out[max - 1].replace(/\s*\S*$/, "") + "…";
+    out[max - 1] = `${last.trimEnd()}…`;
   }
   return out;
 }
@@ -180,14 +186,39 @@ export async function drawTimetablePng(
   const days = opts.days?.length
     ? DAY_ORDER.filter((d) => opts.days!.includes(d))
     : DAY_ORDER.filter((d, i) => i < 5 || (map[d]?.length ?? 0) > 0);
-  const maxClasses = Math.max(1, ...days.map((d) => map[d]?.length ?? 0));
+  // Owner (2026-12-20): the picture matches the app's week view: classes
+  // at their real times in their course colours.
+  const all = days.flatMap((d) => (map[d] ?? []).map((c) => ({ d, c, ...getAttendanceTimeRange(c.time) })));
+  const dayRange = toMinutesInvariant();
+  const startMin = Math.floor(Math.min(dayRange.earliest, ...all.map((b) => b.start)) / 60) * 60;
+  const endMin = Math.ceil(Math.max(dayRange.latest, ...all.map((b) => b.end)) / 30) * 30;
+  const PX = 2.6; // pixels per minute
   const COL = 300;
-  const GAP = 22;
+  const GAP = 14;
   const PAD = 56;
-  const CARD_H = 150;
+  const AXIS = 86;
   const HEAD = 230;
-  const W = PAD * 2 + days.length * COL + (days.length - 1) * GAP;
-  const H = HEAD + 70 + maxClasses * (CARD_H + 20) + 120;
+  const GRID_TOP = HEAD + 70;
+  const GRID_H = (endMin - startMin) * PX;
+  const W = PAD * 2 + AXIS + days.length * COL + (days.length - 1) * GAP;
+  const H = GRID_TOP + GRID_H + 120;
+  const yOf = (m: number) => GRID_TOP + (m - startMin) * PX;
+  const mix = (hex: string, into: string, t: number) => {
+    const p = (h: string) =>
+      [1, 3, 5].map((k) =>
+        parseInt(
+          h
+            .replace("#", "")
+            .padEnd(6, "0")
+            .slice(k - 1, k + 1),
+          16,
+        ),
+      );
+    const a = p(hex);
+    const b = p(into);
+    return `rgb(${a.map((v, k) => Math.round(v * t + b[k] * (1 - t))).join(",")})`;
+  };
+  const fmt = (m: number) => `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")}`;
 
   const scale = 1.5;
   const canvas = document.createElement("canvas");
@@ -211,7 +242,6 @@ export async function drawTimetablePng(
   ctx.font = `500 26px ${fBody}`;
   ctx.fillStyle = SAGE;
   if (opts.subtitle) ctx.fillText(opts.subtitle, PAD + 38, 168);
-  // Brand sticker.
   ctx.font = `700 26px ${fMono}`;
   const brand = "AmazeCC";
   const bw = ctx.measureText(brand).width + 40;
@@ -225,36 +255,58 @@ export async function drawTimetablePng(
   ctx.fillStyle = LIGHT.ink;
   ctx.fillText(brand, bx + 20, 120);
 
+  // Hour lines and labels.
+  ctx.font = `600 22px ${fMono}`;
+  for (let m = startMin; m <= endMin; m += 60) {
+    const y = yOf(m);
+    ctx.fillStyle = MUTED;
+    ctx.fillText(fmt(m), PAD, y + 8);
+    ctx.strokeStyle = DOT;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(PAD + AXIS - 6, y);
+    ctx.lineTo(W - PAD, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   // Columns.
   days.forEach((day, di) => {
-    const x = PAD + di * (COL + GAP);
+    const x = PAD + AXIS + di * (COL + GAP);
     ctx.fillStyle = INK;
-    ctx.font = `800 34px ${fTitle}`;
+    ctx.font = `800 32px ${fTitle}`;
     ctx.fillText(DAY_NAME[day], x + 4, HEAD + 44);
-    const classes = [...(map[day] ?? [])].sort(
-      (a, b) => getAttendanceTimeRange(a.time).start - getAttendanceTimeRange(b.time).start,
-    );
+    const classes = all.filter((b) => b.d === day);
     if (!classes.length) {
-      ctx.font = `700 26px ${fMono}`;
-      ctx.fillStyle = MUTED;
-      ctx.fillText("Free day", x + 4, HEAD + 100);
-    }
-    classes.forEach((c, ci) => {
-      const y = HEAD + 70 + ci * (CARD_H + 20);
-      brutalCard(ctx, x, y, COL - 6, CARD_H, CARD);
-      ctx.fillStyle = TIME;
       ctx.font = `700 24px ${fMono}`;
-      ctx.fillText(c.time.replace("-", "–"), x + 20, y + 40);
+      ctx.fillStyle = MUTED;
+      ctx.fillText("Free day", x + 4, GRID_TOP + 40);
+    }
+    classes.forEach(({ c, start, end }) => {
+      const y = yOf(start) + 2;
+      const h = Math.max(40, (end - start) * PX - 4);
+      const accent = courseAccent(c.courseCode);
+      roundRect(ctx, x, y, COL, h, 12);
+      ctx.fillStyle = mix(accent, CARD, 0.32);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = accent;
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.fillRect(x, y + 6, 7, h - 12);
       ctx.fillStyle = INK;
-      ctx.font = `800 26px ${fTitle}`;
-      const name = shortCourseName(c.courseTitle || c.courseCode || "", 40);
-      lines(ctx, name, COL - 46, 2).forEach((l, li) => ctx.fillText(l, x + 20, y + 76 + li * 30));
+      ctx.font = `800 25px ${fTitle}`;
+      const name = c.courseTitle || c.courseCode || "";
+      const nameLines = lines(ctx, name, COL - 36, h >= 118 ? 2 : 1);
+      nameLines.forEach((l, li) => ctx.fillText(l, x + 20, y + 34 + li * 29));
+      let ty = y + 34 + nameLines.length * 29;
       const room = opts.rooms === false ? "" : c.slotVenue || c.venue;
-      if (room) {
-        ctx.fillStyle = MUTED;
-        ctx.font = `600 21px ${fBody}`;
-        ctx.fillText(room, x + 20, y + CARD_H - 18);
-      }
+      ctx.font = `600 21px ${fMono}`;
+      ctx.fillStyle = MUTED;
+      if (ty + 4 < y + h) ctx.fillText(`${fmt(start)}–${fmt(end)}`, x + 20, ty);
+      ty += 26;
+      if (room && ty + 4 < y + h) ctx.fillText(room, x + 20, ty);
     });
   });
 
@@ -320,6 +372,9 @@ function drawPhone(map: Record<string, ImageClass[]>, opts: TimetableImageOption
     if (!classes.length) ry += ROW + 14;
     for (const c of classes) {
       brutalCard(ctx, PAD, ry, W - PAD * 2 - 6, ROW, CARD);
+      ctx.fillStyle = courseAccent(c.courseCode);
+      roundRect(ctx, PAD + 10, ry + 14, 10, ROW - 28, 5);
+      ctx.fill();
       const { start, end } = getAttendanceTimeRange(c.time);
       const hm = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")}`;
       ctx.fillStyle = TIME;

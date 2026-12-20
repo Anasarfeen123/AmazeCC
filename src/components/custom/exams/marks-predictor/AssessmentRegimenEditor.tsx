@@ -136,6 +136,25 @@ export default function AssessmentRegimenEditor({
     );
   };
 
+  /**
+   * Re-evaluation: a published mark is a fact until the student says it
+   * changed. The VTOP mark is kept in `vtopMark` so the row can say what it
+   * was, and typing it back in clears the revision.
+   */
+  const handleReviseMark = (id: string, raw: string) => {
+    setCurrentList((prev) =>
+      prev.map((item) => {
+        if (item.id !== id || !isAssessmentPublished(item)) return item;
+        if (raw.trim() === "") return item;
+        const next = Math.max(0, Math.min(safeNumber(item.maxMark, 100), safeNumber(raw, 0)));
+        const original = item.vtopMark ?? item.scoredMark;
+        return next === original
+          ? { ...item, scoredMark: next, vtopMark: undefined }
+          : { ...item, scoredMark: next, vtopMark: original };
+      }),
+    );
+  };
+
   const handleNormalize = () => {
     // Scale only what the freeze leaves editable: frozen rows keep their share
     // and the rest refills (100 − frozenSum) proportionally.
@@ -164,7 +183,7 @@ export default function AssessmentRegimenEditor({
       overlayId={`predictor-regimen-${courseCode}`}
       maxWidth="max-w-md"
       title="Assessment Regimen Editor"
-      subtitle={`Configure weightages for ${courseCode} · apply to save, swipe down to discard`}
+      subtitle={`Weightages and marks for ${courseCode} · apply to save, swipe down to discard`}
       icon={<Sliders className="w-4 h-4" />}
       accent={TONE_ICON_TILE.indigo}
       closeLabel="Close regimen editor"
@@ -264,6 +283,12 @@ export default function AssessmentRegimenEditor({
             )}
           </div>
 
+          {anyPublished ? (
+            <p className="text-xs text-text-muted">
+              Got a re-evaluation? Change a published mark below. Reset on the course page brings back VTOP&apos;s
+              marks.
+            </p>
+          ) : null}
           {/* Flat list — no inner scroller; the sheet body scrolls everything. */}
           <div className="space-y-2 min-w-0">
             {currentList.map((item, idx) => {
@@ -298,6 +323,30 @@ export default function AssessmentRegimenEditor({
                       <Trash2 className={freeze.frozen ? "w-4 h-4" : "w-4 h-4"} />
                     </IconButton>
                   </div>
+                  {isAssessmentPublished(item) ? (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <label className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-text-muted shrink-0">Mark:</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max={item.maxMark}
+                          step="0.5"
+                          inputMode="decimal"
+                          value={item.scoredMark ?? ""}
+                          onChange={(e) => handleReviseMark(item.id, e.target.value)}
+                          aria-label={`Mark for ${item.title}, out of ${item.maxMark}`}
+                          className={`${FIELD_INPUT} w-20 text-center`}
+                        />
+                        <span className="text-xs font-bold text-text-muted shrink-0">/ {item.maxMark}</span>
+                      </label>
+                      {item.vtopMark != null ? (
+                        <span className="text-xs font-medium text-warning-foreground">
+                          Revised · VTOP posted {item.vtopMark}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="flex items-center gap-2">
                     <div className="flex-1 flex items-center gap-1.5 min-w-0">
                       <span className="text-xs font-bold text-text-muted shrink-0">Max:</span>

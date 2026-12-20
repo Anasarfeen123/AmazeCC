@@ -18,6 +18,12 @@ export interface PredictorAssessment {
   status?: string; // "Present", "Absent", "Pending", "Simulated"
   isSimulated?: boolean;
   component: "theory" | "lab" | "project";
+  /**
+   * The mark VTOP posted, kept when the student revises a published mark
+   * (re-evaluation). `scoredMark` then holds the revised mark; Reset on the
+   * predictor restores VTOP's. Absent when the mark was never revised.
+   */
+  vtopMark?: number | null;
 }
 
 export interface RegimenPreset {
@@ -135,11 +141,7 @@ export interface CoursePredictionResult {
 }
 
 export type PassIssue = {
-  code:
-    | "theory-fat-below-40"
-    | "theory-fat-pace-below-40"
-    | "component-below-50"
-    | "component-pace-below-50";
+  code: "theory-fat-below-40" | "theory-fat-pace-below-40" | "component-below-50" | "component-pace-below-50";
   component: "theory" | "lab" | "project";
   /** Whether it is already decided (a recorded mark) or a projection from pace. */
   certain: boolean;
@@ -349,6 +351,7 @@ export const computeComponentStats = (
       percentage: Math.round(percentage * 10) / 10,
       isPending,
       isSimulated,
+      ...(asm.vtopMark != null ? { vtopMark: asm.vtopMark } : {}),
     };
   });
 
@@ -414,7 +417,11 @@ const GRADE_META: Record<GradedBoundary["grade"], { tone: string; description: s
  * component) when a lab or project component ends below 50%. Worth 0 points,
  * as `gradeHistory.gradePoints` already scores it.
  */
-const N_GRADE = { letter: "N", tone: "zinc", description: "Not completed — re-register the component (0 Grade Points)" };
+const N_GRADE = {
+  letter: "N",
+  tone: "zinc",
+  description: "Not completed — re-register the component (0 Grade Points)",
+};
 const F_GRADE = { letter: "F", ...GRADE_META.F };
 
 /** "fat" / "final assessment" in a title; mirrors `isFinalExamAssessment`. */
@@ -437,7 +444,7 @@ const isFinalExamTitle = (title: string) => /fat|final assessment/i.test(String(
  */
 function passConditions(
   theory: ComponentStats | null,
-  halves: Array<ComponentStats | null>
+  halves: Array<ComponentStats | null>,
 ): { pace: "F" | "N" | null; ceiling: "F" | "N" | null; issues: PassIssue[] } {
   const issues: PassIssue[] = [];
   let pace: "F" | "N" | null = null;

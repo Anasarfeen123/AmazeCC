@@ -101,6 +101,9 @@ function AssessmentStatRow({
       : { tone: "emerald", text: `${asm.percentage.toFixed(0)}%` };
 
   const parts = [`Max ${asm.maxMark}`, `wt ${asm.weightagePercent}%`];
+  // A re-evaluated mark says so, with what VTOP posted.
+  const vtopMark = (asm as { vtopMark?: number | null }).vtopMark;
+  if (vtopMark != null) parts.unshift(`Revised (VTOP ${vtopMark})`);
   if (cohortStat) {
     parts.push(`μ ${cohortStat.mean.toFixed(1)}`, `σ ${cohortStat.sd.toFixed(1)}`);
   } else if (!asm.isPending) {

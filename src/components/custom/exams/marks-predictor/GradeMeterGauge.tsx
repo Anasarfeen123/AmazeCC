@@ -25,8 +25,8 @@ export const GAUGE_BAND = 18;
 const ARC = `M ${GAUGE_CX - GAUGE_R} ${GAUGE_CY} A ${GAUGE_R} ${GAUGE_R} 0 0 1 ${GAUGE_CX + GAUGE_R} ${GAUGE_CY}`;
 
 /**
- * Band colour and the letter colour that reads on it: light bands (amber,
- * cyan, soft red) take near-black ink, saturated dark ones take white.
+ * Band colour and the letter colour that reads on it: light bands take
+ * near-black ink, saturated dark ones take white.
  */
 const GRADE_STYLE: Record<string, { band: string; letter: string }> = {
   // Same ladder as every grade badge (lib/gradeTone): purple, blue, green,
@@ -85,6 +85,7 @@ export default function GradeMeterGauge({
   segments,
   selectedGrade = null,
   onSelectGrade,
+  compactFBand = true,
 }: {
   prediction: CoursePredictionResult;
   classStats: ClassStats | null;
@@ -92,6 +93,8 @@ export default function GradeMeterGauge({
   selectedGrade?: string | null;
   /** Omit to draw a read-only meter (no band taps). */
   onSelectGrade?: (grade: string | null) => void;
+  /** Compact the F band to 10% of the arc so S–E get the rest (default). */
+  compactFBand?: boolean;
 }) {
   // No mark entered yet → no needle and no letter: a pace cannot be read from
   // a course with nothing released (the engine's own rule, `optimalGrade`).
@@ -101,7 +104,8 @@ export default function GradeMeterGauge({
   const mean = classStats && classStats.count > 0 ? classStats.mean : null;
 
   const fTop = segments.find((s) => s.grade === "F")?.to ?? 0;
-  const at = (pct: number) => arcPosition(pct, fTop);
+  // Settings → "Compact F band" (upstream #263) turns the squeeze off.
+  const at = (pct: number) => (compactFBand ? arcPosition(pct, fTop) : Math.max(0, Math.min(100, pct)));
   const needleTip = polar(at(mark), GAUGE_R - GAUGE_BAND / 2 - 6);
   const needleTail = polar(at(mark), GAUGE_HUB_R + 2);
   const meanInner = mean === null ? null : polar(at(mean), GAUGE_R - GAUGE_BAND / 2 - 2);
@@ -192,8 +196,9 @@ export default function GradeMeterGauge({
       })}
 
       {/* Demarcation numbers outside the arc: where each band starts. */}
-      {segments.map((segment, index) =>
-        index === segments.length - 1 ? null : (
+      {segments.map((segment, index) => {
+        if (index === segments.length - 1) return null;
+        return (
           <text
             key={`edge-${segment.grade}`}
             x={polar(at(segment.from), GAUGE_R + GAUGE_BAND / 2 + 6).x}
@@ -206,8 +211,8 @@ export default function GradeMeterGauge({
           >
             {segment.from}
           </text>
-        ),
-      )}
+        );
+      })}
 
       {/* The class mean: a thick white radial tick, readable over any band. */}
       {meanInner && meanOuter ? (

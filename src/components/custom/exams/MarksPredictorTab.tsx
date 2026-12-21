@@ -3,7 +3,23 @@
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
-import { Check, ChevronRight, Edit3, Eye, EyeOff, FlaskConical, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { useAtom } from "jotai";
+import {
+  Check,
+  ChevronRight,
+  Edit3,
+  Eye,
+  EyeOff,
+  FlaskConical,
+  LogOut,
+  Plus,
+  RotateCcw,
+  Server,
+  Settings2,
+  Sparkles,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import AddCustomCourseModal from "./marks-predictor/AddCustomCourseModal";
 import BottomSheet from "../shared/BottomSheet";
 import {
@@ -13,6 +29,7 @@ import {
   ListShell,
   PageShell,
   SectionHeader,
+  SegmentedControl,
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
@@ -21,6 +38,7 @@ import { storage } from "@/lib/storage";
 import { getAssetPath } from "@/lib/utils";
 import { useOverlayBack } from "@/lib/overlayStack";
 import ThemeToggle from "../ThemeToggle";
+import { settingsAtom } from "@/store/settingsAtoms";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { predictGpa } from "@/lib/predictorGpa";
 import { manualClassStats, type ClassStats } from "@/lib/gradeBoundaries";
@@ -80,6 +98,8 @@ interface MarksPredictorTabProps {
   initialCourseCode?: string;
   /** Reports list/course transitions so the host can keep the URL in step. */
   onViewChange?: (view: { mode: "list" | "course"; courseCode: string }) => void;
+  /** Sign-out action, surfaced in the settings hub. */
+  onSignOut?: () => void;
 }
 
 /**
@@ -106,6 +126,8 @@ interface MarksPredictorTabProps {
  */
 /** Stable empty default: a fresh `{}` each render would re-run the stats remap. */
 const EMPTY_MARKS_STATS: Record<string, any> = {};
+
+const isNonGradedCourse = (courseCode: string) => /N$/i.test(String(courseCode || "").trim());
 
 const typeLabel = (course: EnrolledCourseItem) => {
   const type = course.courseType.toLowerCase();
@@ -148,6 +170,7 @@ export default function MarksPredictorTab({
   semesterNote,
   initialCourseCode,
   onViewChange,
+  onSignOut,
 }: MarksPredictorTabProps) {
   const [viewMode, setViewMode] = useState<"list" | "course">(initialCourseCode ? "course" : "list");
   const [activeCourseCode, setActiveCourseCode] = useState<string>(initialCourseCode ?? "");
@@ -168,6 +191,7 @@ export default function MarksPredictorTab({
   /** Desktop two-pane: the default 56rem column squeezed both panes until the
    *  subject rows and stat tiles truncated (owner), so widen the page. */
   const isWideDualPane = isDualPane && isLgViewport;
+  const [settings, setSettings] = useAtom(settingsAtom);
 
   /**
    * The subject page is a back-able overlay of the list, so the system back
@@ -192,6 +216,8 @@ export default function MarksPredictorTab({
   const [customCourses, setCustomCourses] = useState<CustomCourseMock[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [isAddCustomOpen, setIsAddCustomOpen] = useState(false);
+  /** The header's settings hub: sources, list actions, theme, account, reset. */
+  const [isCourseSettingsOpen, setIsCourseSettingsOpen] = useState(false);
   /** The overall-reset confirmation sheet — destructive, so it asks first. */
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   /** The custom subject's code awaiting its delete confirmation. */
@@ -338,8 +364,9 @@ export default function MarksPredictorTab({
       predictGpa(
         enrolledCourses
           // Excluded, not hidden: an ignored subject is inert for the
-          // aggregation but keeps its row and its own prediction.
-          .filter((c) => !ignoredCodes.has(c.courseCode))
+          // aggregation but keeps its row and its own prediction. Course codes
+          // ending with "N" are non-graded and do not count into CGPA.
+          .filter((c) => !ignoredCodes.has(c.courseCode) && !isNonGradedCourse(c.courseCode))
           .map((c) => ({
             credits: c.credits,
             optimal: paceGrades[c.courseCode] ?? null,
@@ -435,14 +462,6 @@ export default function MarksPredictorTab({
     );
   const logoHeader = standaloneLogo && viewMode === "list";
 
-  // The Auto reset only exists while some subject carries a manual choice.
-  const autoForAll = sources.hasManualSource ? (
-    <GhostButton onClick={sources.resetSources} title="Let every subject pick the server with the larger sample">
-      <Sparkles className="w-3.5 h-3.5" />
-      {isNarrowDualPane ? "Auto" : "Auto for all"}
-    </GhostButton>
-  ) : undefined;
-
   /** Both servers' numbers for the open subject, as pills for its header. */
   const renderSourceDetail = (course: EnrolledCourseItem) => {
     const detail = sources.sourceDetailFor(course);
@@ -488,15 +507,14 @@ export default function MarksPredictorTab({
             {headerActionsExtra}
           </div>
         ) : (
-          // The list's square controls on the back button's row. Last is the
-          // overall reset — it stays resident in the corner it always sat in,
-          // reachable with the edit mode off as much as on, and asks before
-          // doing anything. Before it, the edit toggle: on, the check icon
-          // shows and the subject rows grow their hide/delete controls; off,
-          // the pencil icon returns and the rows run full width again.
+          // Three controls on the list: sync (from the host), the settings hub
+          // and the edit toggle. Sources, theme, sign-out and the overall reset
+          // live inside the hub instead of competing for this corner.
           <>
-            {standaloneLogo ? <ThemeToggle /> : null}
             {headerActionsExtra}
+            <IconButton onClick={() => setIsCourseSettingsOpen(true)} title="Settings">
+              <Settings2 className="w-4 h-4" />
+            </IconButton>
             <IconButton
               onClick={() => setIsEditMode((on) => !on)}
               title={
@@ -506,9 +524,6 @@ export default function MarksPredictorTab({
               }
             >
               {isEditMode ? <Check className="w-4 h-4" /> : <Edit3 className="w-4 h-4" />}
-            </IconButton>
-            <IconButton onClick={() => setIsResetConfirmOpen(true)} title="Reset every course's predictor stats">
-              <RotateCcw className="w-4 h-4" />
             </IconButton>
           </>
         )
@@ -577,20 +592,7 @@ export default function MarksPredictorTab({
             )}
 
             <div className="space-y-3 mt-2">
-              <SectionHeader
-                icon={FlaskConical}
-                title="Courses"
-                count={enrolledCourses.length}
-                right={
-                  <>
-                    {autoForAll}
-                    <GhostButton onClick={() => setIsAddCustomOpen(true)} title="Add a custom subject">
-                      <Plus className="w-3.5 h-3.5" />
-                      {isNarrowDualPane ? "Add" : "Add Subject"}
-                    </GhostButton>
-                  </>
-                }
-              />
+              <SectionHeader icon={FlaskConical} title="Courses" count={enrolledCourses.length} />
               {enrolledCourses.length === 0 ? (
                 <div className="p-6 rounded-2xl border border-dashed border-border-ink text-center">
                   <p className="text-sm font-bold text-text-muted">No courses found</p>
@@ -604,25 +606,73 @@ export default function MarksPredictorTab({
                     const prediction = predictions.get(course.courseCode)!;
                     const deficit = prediction.pointsLostScaled;
                     const isIgnored = ignoredCodes.has(course.courseCode);
-                    const statsSource = sources.sourceForCourse(course);
+                    const isNonGraded = isNonGradedCourse(course.courseCode);
+                    // Every test already carries a faculty-posted mark: there
+                    // is no room left to improve, so the row reports the final
+                    // total instead of a points-lost figure that can only be 0.
+                    const assessments = [
+                      ...(prediction.theoryStats?.assessments ?? []),
+                      ...(prediction.labStats?.assessments ?? []),
+                    ];
+                    const allPosted =
+                      assessments.length > 0 && assessments.every((asm) => !asm.isPending && !asm.isSimulated);
                     return (
                       <div key={course.courseCode} className="flex items-stretch gap-2.5">
                         <button
                           type="button"
-                          onClick={() => openCourseOrGauge(course)}
+                          onClick={() =>
+                            isEditMode
+                              ? course.isCustom
+                                ? setDeleteCourseCode(course.courseCode)
+                                : handleToggleIgnored(course.courseCode, !isIgnored)
+                              : openCourseOrGauge(course)
+                          }
+                          title={
+                            isEditMode
+                              ? course.isCustom
+                                ? `Remove ${course.courseTitle}`
+                                : isIgnored
+                                  ? "Include this subject in SGPA and CGPA again"
+                                  : "Exclude this subject from SGPA and CGPA"
+                              : undefined
+                          }
                           className={`${LIST_ROW} cursor-pointer group flex-1 min-w-0 ${isIgnored ? "opacity-55" : ""}`}
                         >
-                          {/* The hub grammar: the grade is the leading tile,
-                              so the row scans as [state] [subject] [meta]. */}
+                          {/* The hub grammar: the leading tile is the row's state.
+                              In edit mode it becomes the action itself (eye to
+                              exclude, trash for a custom subject) instead of a
+                              second control on the right. */}
                           <span
                             aria-hidden="true"
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border font-bold font-outfit text-sm ${TONE_BADGE[toneForGrade(prediction.optimalGrade?.letter ?? "")] ?? TONE_BADGE.zinc}`}
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border font-black font-outfit text-sm ${
+                              isEditMode
+                                ? course.isCustom
+                                  ? TONE_BADGE.red
+                                  : isIgnored
+                                    ? TONE_BADGE.emerald
+                                    : TONE_BADGE.zinc
+                                : (TONE_BADGE[toneForGrade(prediction.optimalGrade?.letter ?? "")] ?? TONE_BADGE.zinc)
+                            }`}
                           >
-                            {isIgnored ? <EyeOff className="w-4 h-4" /> : (prediction.optimalGrade?.letter ?? "–")}
+                            {isEditMode ? (
+                              course.isCustom ? (
+                                <Trash2 className="w-4 h-4" />
+                              ) : isIgnored ? (
+                                <Eye className="w-4 h-4" />
+                              ) : (
+                                <EyeOff className="w-4 h-4" />
+                              )
+                            ) : (
+                              (prediction.optimalGrade?.letter ?? "–")
+                            )}
                           </span>
                           <span className="sr-only">
-                            {isIgnored
-                              ? "Ignored subject"
+                            {isEditMode
+                              ? course.isCustom
+                                ? "Remove subject"
+                                : isIgnored
+                                  ? "Include subject in GPA"
+                                  : "Exclude subject from GPA"
                               : `Predicted grade ${prediction.optimalGrade?.letter ?? "not available"}`}
                           </span>
                           <ListRowText
@@ -630,7 +680,11 @@ export default function MarksPredictorTab({
                             subtitle={`${course.courseCode} · ${typeLabel(course)} · ${course.credits} credits`}
                           />
                           <span className="flex items-center gap-3 shrink-0">
-                            {isDualPane || isIgnored ? null : (
+                            {isNarrowDualPane || isIgnored ? null : allPosted ? (
+                              <span className="w-20 text-right text-sm font-black font-outfit tabular-nums text-success-foreground">
+                                {prediction.currentStandingPct.toFixed(1)}%
+                              </span>
+                            ) : (
                               <span className="w-20 text-right">
                                 <span className="block text-sm font-bold font-outfit text-text-muted">
                                   {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
@@ -638,14 +692,11 @@ export default function MarksPredictorTab({
                                 <span className={`block ${MICRO_LABEL}`}>pts lost</span>
                               </span>
                             )}
-                            {statsSource ? (
-                              // Which server's statistics this subject's
-                              // prediction reads; switched on the course page.
-                              <ToneBadge tone={statsSource === "unicc" ? "violet" : "indigo"} size="sm">
-                                {statsSource === "unicc" ? "U" : "A"}
+                            {isNonGraded ? (
+                              <ToneBadge tone="zinc" size="sm">
+                                Non-graded
                               </ToneBadge>
-                            ) : null}
-                            {isIgnored ? (
+                            ) : isIgnored ? (
                               // The pair no longer counts this course; the
                               // leading tile already carries the exclusion
                               // glyph, this names it. Small, so the row keeps
@@ -657,37 +708,6 @@ export default function MarksPredictorTab({
                             <ChevronRight className="w-4 h-4 text-text-muted" />
                           </span>
                         </button>
-                        {/* The row's own control sits outside the row button —
-                            one button nested in another is invalid HTML. One
-                            square control per subject: delete for a custom
-                            subject (which is wholly ours), exclude for a real
-                            one (which is VTOP's and can only be ignored).
-                            Both only surface while the corner edit toggle is
-                            on; a row closed out of edit mode keeps its dimmed
-                            text and Ignored badge, so an exclusion is legible
-                            without the controls that made it. */}
-                        {isEditMode &&
-                          (course.isCustom ? (
-                            <IconButton
-                              className="self-center"
-                              onClick={() => setDeleteCourseCode(course.courseCode)}
-                              title={`Remove ${course.courseTitle}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </IconButton>
-                          ) : (
-                            <IconButton
-                              className="self-center"
-                              onClick={() => handleToggleIgnored(course.courseCode, !isIgnored)}
-                              title={
-                                isIgnored
-                                  ? "Include this subject in SGPA and CGPA again"
-                                  : "Exclude this subject from SGPA and CGPA"
-                              }
-                            >
-                              {isIgnored ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                            </IconButton>
-                          ))}
                       </div>
                     );
                   })}
@@ -763,6 +783,155 @@ export default function MarksPredictorTab({
             onAddCourse={handleAddCustomCourse}
           />
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isCourseSettingsOpen ? (
+          <BottomSheet
+            onClose={() => setIsCourseSettingsOpen(false)}
+            overlayId="predictor-course-settings"
+            placement="bottom-center"
+            maxWidth="max-w-md"
+            title="Settings"
+            subtitle="Sources, subjects and account"
+            icon={<Settings2 className="w-4 h-4" />}
+            accent="icon-tone icon-tone-teal"
+          >
+            <div className="space-y-4 px-1 pt-1">
+              {/* Per-subject statistics source. */}
+              <section className="space-y-2">
+                <SectionHeader
+                  icon={Server}
+                  title="Stats sources"
+                  count={enrolledCourses.filter((course) => !course.isCustom).length}
+                />
+                <ListShell>
+                  {enrolledCourses
+                    .filter((course) => !course.isCustom)
+                    .map((course) => {
+                      const detail = sources.sourceDetailFor(course);
+                      return (
+                        <div key={course.courseCode} className="flex items-center gap-3 px-4 py-2.5">
+                          <ListRowText
+                            title={course.courseTitle}
+                            subtitle={`${course.courseCode} · A ${detail?.amazecc?.count ?? 0} · U ${detail?.unicc?.count ?? 0}`}
+                          />
+                          <SegmentedControl<"auto" | "amazecc" | "unicc">
+                            options={[
+                              { value: "auto", label: "Auto", title: "Use the server with the larger sample" },
+                              { value: "amazecc", label: "AmazeCC" },
+                              { value: "unicc", label: "UniCC" },
+                            ]}
+                            value={sources.isSourceAuto(course) ? "auto" : sources.sourceForCourse(course)}
+                            onChange={(value) => sources.handleSourceChange(course, value)}
+                          />
+                        </div>
+                      );
+                    })}
+                </ListShell>
+                <p className="px-1 text-xs font-medium leading-relaxed text-text-muted">
+                  Auto reads whichever server has the larger sample (A = AmazeCC, U = UniCC). A manual pick is
+                  remembered per subject.
+                </p>
+              </section>
+
+              {/* List-level actions. */}
+              <section className="space-y-2">
+                <SectionHeader icon={FlaskConical} title="Course list" />
+                <ListShell>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCourseSettingsOpen(false);
+                      setIsAddCustomOpen(true);
+                    }}
+                    className={`${LIST_ROW} cursor-pointer group`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl icon-tone icon-tone-teal">
+                      <Plus className="w-4 h-4" />
+                    </span>
+                    <ListRowText title="Add subject" subtitle="A custom subject to simulate" />
+                    <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!sources.hasManualSource}
+                    onClick={() => {
+                      setIsCourseSettingsOpen(false);
+                      sources.resetSources();
+                    }}
+                    className={`${LIST_ROW} cursor-pointer group disabled:opacity-45 disabled:cursor-not-allowed`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl icon-tone icon-tone-mint">
+                      <Sparkles className="w-4 h-4" />
+                    </span>
+                    <ListRowText title="Auto for all" subtitle="Return every subject to the larger sample" />
+                    <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                </ListShell>
+              </section>
+
+              {/* Appearance, account and the destructive reset. */}
+              <section className="space-y-2">
+                <SectionHeader icon={UserRound} title="App & account" />
+                <ListShell>
+                  <div className="flex items-center gap-3 px-4 py-2.5">
+                    <ListRowText title="Theme" subtitle="Light or dark" />
+                    <ThemeToggle />
+                  </div>
+                  <div className="flex items-center gap-3 px-4 py-2.5">
+                    <ListRowText title="Compact F band" subtitle="Keep F small so S–E fill the meter" />
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.predictorCompactFBand ?? true}
+                      onClick={() =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          predictorCompactFBand: !(prev.predictorCompactFBand ?? true),
+                        }))
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                        (settings.predictorCompactFBand ?? true)
+                          ? "bg-primary border-border-ink"
+                          : "bg-surface-secondary border-border-strong"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-surface border border-border-ink transition-transform ${
+                          (settings.predictorCompactFBand ?? true) ? "translate-x-6" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  {onSignOut ? (
+                    <button type="button" onClick={onSignOut} className={`${LIST_ROW} cursor-pointer group`}>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl icon-tone icon-tone-neutral">
+                        <LogOut className="w-4 h-4" />
+                      </span>
+                      <ListRowText title="Sign out" subtitle="Forget this device's login" />
+                      <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCourseSettingsOpen(false);
+                      setIsResetConfirmOpen(true);
+                    }}
+                    className={`${LIST_ROW} cursor-pointer group`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl icon-tone icon-tone-coral">
+                      <RotateCcw className="w-4 h-4" />
+                    </span>
+                    <ListRowText title="Reset predictor stats" subtitle="Every subject back to VTOP marks" />
+                    <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                </ListShell>
+              </section>
+            </div>
+          </BottomSheet>
+        ) : null}
       </AnimatePresence>
 
       <AnimatePresence>

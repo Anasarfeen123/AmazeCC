@@ -10,20 +10,26 @@ import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
-  BookOpen,
   ChevronRight,
-  FlaskConical,
   Gauge,
   HelpCircle,
-  Lock,
   Plus,
   RotateCcw,
   Sliders,
   ShieldCheck,
   Zap,
 } from "lucide-react";
-import { ICON_WELL, TONE_ICON_TILE } from "@/lib/uiTokens";
+/**
+ * Pale edge tints for an assessment row: the hue identifies the half at low
+ * saturation, so a page of rows stays calm instead of turning neon.
+ */
+const ASSESSMENT_EDGE: Record<string, string> = {
+  blue: "bg-secondary",
+  emerald: "bg-mint/60",
+  violet: "bg-grade-s/60",
+};
 import { assessmentStatsKey } from "@/lib/marksSync";
+import { TONE_TEXT } from "@/lib/uiTokens";
 import {
   GhostButton,
   IconButton,
@@ -67,7 +73,6 @@ function AssessmentStatRow({
   asm,
   tone,
   component,
-  icon,
   cohortStat,
   onOpen,
 }: {
@@ -84,10 +89,8 @@ function AssessmentStatRow({
     lostWeight: number;
   };
   tone: "blue" | "emerald" | "violet";
-  /** Which half this row belongs to; also names the leading tile for AT. */
+  /** Which half this row belongs to; also names the edge line for AT. */
   component: "theory" | "lab";
-  /** Glyph in the leading tile: a book for theory, a flask for lab. */
-  icon: ReactNode;
   /** μ/σ the class synced for this assessment (null = no data yet). */
   cohortStat?: { count: number; mean: number; sd: number } | null;
   onOpen: () => void;
@@ -114,21 +117,31 @@ function AssessmentStatRow({
     <button
       type="button"
       onClick={onOpen}
-      className="w-full flex items-center gap-3.5 py-3.5 px-4 text-left cursor-pointer min-w-0 group"
+      className="relative w-full flex items-center gap-3.5 py-3.5 px-4 text-left cursor-pointer min-w-0 group"
     >
-      {/* The hub grammar: a leading tone tile identifies the row's kind at a
-          glance, the way the FFCS generator's section rows do. The tile is
-          decorative, so the kind is repeated for assistive tech. */}
-      <span aria-hidden="true" className={`${ICON_WELL} ${TONE_ICON_TILE[tone] ?? TONE_ICON_TILE.zinc}`}>
-        {icon}
+      {/* A pale edge line, not an icon: it groups the half without adding a
+          second colour story to a row that already has a state badge. A locked
+          weightage greys the line instead of stamping a padlock on the row. The
+          bar is decorative, so the kind is repeated for assistive tech. */}
+      <span
+        aria-hidden="true"
+        className={`absolute inset-y-0 left-0 w-1 ${
+          freeze.frozen ? "bg-border-muted" : (ASSESSMENT_EDGE[tone] ?? "bg-border-muted")
+        }`}
+      />
+      <span className="sr-only">
+        {component === "lab" ? "Lab assessment" : "Theory assessment"}
+        {freeze.frozen ? ", weightage locked" : ""}
       </span>
-      <span className="sr-only">{component === "lab" ? "Lab assessment" : "Theory assessment"}</span>
       <ListRowText title={asm.title} titleTooltip={asm.title} subtitle={parts.join(" · ")} />
       <span className="flex items-center gap-2.5 shrink-0">
-        {freeze.frozen ? <Lock className="w-3 h-3 text-text-muted" aria-label="Weightage frozen" /> : null}
-        <ToneBadge tone={stateBadge.tone} size="sm">
+        {/* The number is the figure itself, not a chip around it: big,
+            tabular and toned, the way the academics hub reads its stats. */}
+        <span
+          className={`text-xl font-black font-outfit tabular-nums leading-none ${TONE_TEXT[stateBadge.tone] ?? TONE_TEXT.zinc}`}
+        >
           {stateBadge.text}
-        </ToneBadge>
+        </span>
         <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
       </span>
     </button>
@@ -478,9 +491,6 @@ function CoursePredictorPageInner({
               asm={asm}
               tone={tone}
               component={component}
-              icon={
-                component === "lab" ? <FlaskConical className="w-4.5 h-4.5" /> : <BookOpen className="w-4.5 h-4.5" />
-              }
               cohortStat={
                 assessmentStats?.[assessmentStatsKey(component, asm.title)] ?? assessmentStats?.[asm.title] ?? null
               }
@@ -545,56 +555,60 @@ function CoursePredictorPageInner({
         }
       >
         <div className="space-y-7 min-w-0">
-          {/* One fixed stat card, one carousel stat card — the list page's
+          {/* The pair and the meter that explains it read as one block; the
+              sections after keep the wider rhythm. */}
+          <div className="space-y-3">
+            {/* One fixed stat card, one carousel stat card — the list page's
           side-by-side pair. */}
-          <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4" data-tour-id="predictor-stats">
-            {/* Both cards open the same breakdown sheet. */}
-            {/* The meter below already carries the predicted letter and the
+            <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4" data-tour-id="predictor-stats">
+              {/* Both cards open the same breakdown sheet. */}
+              {/* The meter below already carries the predicted letter and the
                 mark, so the pair spends its two slots on reads it cannot
                 show: the ceiling still reachable, and the climb to the next
                 letter. */}
-            <button
-              type="button"
-              onClick={openDetails}
-              aria-label="Open the grade breakdown"
-              className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
-            >
-              <StatTile
-                label="Maximisable"
-                value={maximisableGrade.letter}
-                tone={maximisableGrade.tone}
-                sub={`Max ${maxPossibleScaled.toFixed(1)} / 100`}
-                badge="Ceiling"
-                height="h-full min-h-28"
-                wrapSub
-              />
-            </button>
-            <button
-              type="button"
-              onClick={openDetails}
-              aria-label="Open the grade breakdown"
-              className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
-            >
-              <StatTile
-                label="Next grade"
-                value={margin?.next ? `+${(margin.toNext ?? 0).toFixed(1)}` : margin ? "Top" : "—"}
-                tone="cyan"
-                sub={margin?.next ? `points for ${margin.next}` : margin ? "already at S" : "enter a mark first"}
-                height="h-full min-h-28"
-                wrapSub
-              />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={openDetails}
+                aria-label="Open the grade breakdown"
+                className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              >
+                <StatTile
+                  label="Maximisable"
+                  value={maximisableGrade.letter}
+                  tone={maximisableGrade.tone}
+                  sub={`Max ${maxPossibleScaled.toFixed(1)} / 100`}
+                  badge="Ceiling"
+                  height="h-full min-h-28"
+                  wrapSub
+                />
+              </button>
+              <button
+                type="button"
+                onClick={openDetails}
+                aria-label="Open the grade breakdown"
+                className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              >
+                <StatTile
+                  label="Next grade"
+                  value={margin?.next ? `+${(margin.toNext ?? 0).toFixed(1)}` : margin ? "Top" : "—"}
+                  tone="cyan"
+                  sub={margin?.next ? `points for ${margin.next}` : margin ? "already at S" : "enter a mark first"}
+                  height="h-full min-h-28"
+                  wrapSub
+                />
+              </button>
+            </div>
 
-          {/* The meter sits on the page, not only in the phone sheet: the
+            {/* The meter sits on the page, not only in the phone sheet: the
               bands are the same engine ladder, and the button cycles which
               server's statistics they are drawn from. */}
-          <SubjectMeterCard
-            prediction={prediction}
-            classStats={classStats}
-            courseType={course.courseType}
-            sourceCycle={sourceCycle}
-          />
+            <SubjectMeterCard
+              prediction={prediction}
+              classStats={classStats}
+              courseType={course.courseType}
+              sourceCycle={sourceCycle}
+            />
+          </div>
 
           {/* Pass conditions the letter alone cannot explain (§9.4, §9.6, §9.7):
           when one applies, the F or N above comes from here, not the ladder. */}

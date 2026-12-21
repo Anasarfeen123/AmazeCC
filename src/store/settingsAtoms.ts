@@ -33,6 +33,8 @@ export type Settings = {
   blurGrades?: boolean;
   /** Blur grades, attendance, marks and fees app-wide (screen sharing, showing your phone). */
   privacyMode?: boolean;
+  /** Compact the F band on the predictor grade meter so S–E get most of the scale (default: true). */
+  predictorCompactFBand?: boolean;
   /** Individually chosen values to cover in Privacy mode. */
   privacyCategories?: string[];
   /** With CGPA hidden in Privacy Mode, drop the CGPA card from Home (default on). */
@@ -138,6 +140,7 @@ export const defaultSettings: Settings = {
   showProfilePhoto: false,
   blurGrades: false,
   privacyMode: false,
+  predictorCompactFBand: true,
   privacyCategories: [],
   privacyCoverStyle: "comic",
   swipeUpModules: true,

@@ -403,13 +403,13 @@ export const estimateComponentGrades = (stats: ComponentStats, boundaries?: Grad
 
 // Letter metadata: tone + copy per grade, read once via gradeAt.
 const GRADE_META: Record<GradedBoundary["grade"], { tone: string; description: string }> = {
-  S: { tone: "emerald", description: "Outstanding (10 Grade Points)" },
-  A: { tone: "cyan", description: "Excellent (9 Grade Points)" },
-  B: { tone: "blue", description: "Very Good (8 Grade Points)" },
-  C: { tone: "indigo", description: "Good (7 Grade Points)" },
-  D: { tone: "violet", description: "Average (6 Grade Points)" },
-  E: { tone: "amber", description: "Pass (5 Grade Points)" },
-  F: { tone: "red", description: "Fail (0 Grade Points)" },
+  S: { tone: "s", description: "Outstanding (10 Grade Points)" },
+  A: { tone: "a", description: "Excellent (9 Grade Points)" },
+  B: { tone: "b", description: "Very Good (8 Grade Points)" },
+  C: { tone: "c", description: "Good (7 Grade Points)" },
+  D: { tone: "d", description: "Average (6 Grade Points)" },
+  E: { tone: "e", description: "Pass (5 Grade Points)" },
+  F: { tone: "f", description: "Fail (0 Grade Points)" },
 };
 
 /**

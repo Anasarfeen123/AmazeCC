@@ -248,7 +248,7 @@ export default function WeekView({
                         onClick={() => setSelected(on ? null : b.key)}
                         aria-pressed={on}
                         aria-label={`${b.title}, ${DAY_LABEL[d]} ${fmt(b.start)} to ${fmt(b.end)}${b.venue ? `, ${b.venue}` : ""}`}
-                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-4 px-0.5 text-text-primary py-0.5 text-left transition-shadow sm:inset-x-0.5 sm:px-1.5 ${
+                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-4 px-1 py-1 text-left text-text-primary transition-shadow sm:inset-x-0.5 sm:px-2 sm:py-1.5 ${
                           on ? "ring-2 ring-border-ink" : "hover:ring-1 hover:ring-border-ink/60"
                         }`}
                         style={{

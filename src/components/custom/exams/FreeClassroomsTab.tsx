@@ -729,7 +729,7 @@ export default function FreeClassroomsTab({
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Room number, e.g. 208"
+                  placeholder="Room, e.g. 208"
                   aria-label="Filter rooms"
                   className={cn(
                     SEARCH_FIELD,
@@ -753,7 +753,7 @@ export default function FreeClassroomsTab({
                   onChange={setBlockFilter}
                   options={blockTabs.map((b) => ({ value: b.value, label: b.label }))}
                   searchable={false}
-                  className="w-[8.5rem] shrink-0 [&>button:first-child]:h-10 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:bg-secondary/25 [&>button:first-child]:text-xs [&>button:first-child]:font-bold [&>button:first-child]:px-3"
+                  className="w-[9.75rem] shrink-0 [&>button:first-child>span]:text-xs [&>button:first-child]:h-10 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:bg-secondary/25 [&>button:first-child]:text-xs [&>button:first-child]:font-bold [&>button:first-child]:px-3"
                 />
               )}
             </div>
@@ -862,9 +862,9 @@ export default function FreeClassroomsTab({
                           {/* Team review: one "Labs" heading, not "Lab" on every room. */}
                           {shownLabs.length > 0 && (
                             <div className="space-y-1.5">
-                              <p className="border-b border-border-muted pb-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                              <h3 className="border-b border-border-muted pb-1 pl-1.5 text-sm font-bold tracking-tight text-success-foreground">
                                 Labs
-                              </p>
+                              </h3>
                               <div className={grid}>{shownLabs.map(chip)}</div>
                             </div>
                           )}

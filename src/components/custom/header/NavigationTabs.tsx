@@ -213,7 +213,12 @@ const MobileBottomNav = memo(function MobileBottomNav({
               : "border-transparent text-cream hover:bg-surface-hover"
           }`}
         >
-          <span className="flex items-center justify-center [&_svg]:h-6 [&_svg]:w-6 [&_svg]:stroke-[2.2]" aria-hidden>
+          <span
+            className={`flex items-center justify-center [&_svg]:stroke-[2.2] ${
+              item.id === "home" || item.id === "modules" ? "[&_svg]:!h-6 [&_svg]:!w-6" : "[&_svg]:!h-7 [&_svg]:!w-7"
+            }`}
+            aria-hidden
+          >
             {item.icon}
           </span>
           {/* Team review: only Home and More are named; pinned tabs are icons

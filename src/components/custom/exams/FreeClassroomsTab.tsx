@@ -136,12 +136,12 @@ function RoomChip({
         until === undefined ? "" : until === null ? ", free all day" : `, free till ${until}`
       }`}
       // Team review: no border wall, and no colour either ("you don't have to
-      // colour the room mini cards"). One plain fill; labs say "Lab".
+      // colour the room mini cards"). One plain fill; labs sit under their
+      // own "Labs" heading instead of each saying "Lab".
       className="flex min-h-11 w-full flex-col items-center justify-center rounded-[8px] bg-surface-secondary px-1 py-1 select-none cursor-pointer transition-colors hover:bg-secondary/40"
     >
-      <span className="inline-flex items-center gap-1 font-display text-xs font-bold tabular-nums tracking-tight text-text-primary">
+      <span className="font-display text-xs font-bold tabular-nums tracking-tight text-text-primary">
         {roomNumber(code)}
-        {lab && <span className="font-mono text-[12px] font-semibold uppercase text-text-muted">Lab</span>}
       </span>
       {until !== undefined && (
         <span className="font-mono text-[12px] leading-tight tabular-nums text-text-muted">
@@ -206,15 +206,6 @@ function DayPicker({
             >
               {DAY_LABELS[d].short}
             </span>
-            {isToday && (
-              <span
-                className={cn(
-                  "rounded-full",
-                  compact ? "w-1 h-1" : "w-1.5 h-1.5",
-                  selected ? "bg-primary" : "bg-text-muted",
-                )}
-              />
-            )}
           </button>
         );
       })}
@@ -679,7 +670,7 @@ export default function FreeClassroomsTab({
               onChange={setPeriodKey}
               options={periods.map((p) => ({ value: p.key, label: p.label }))}
               searchable={false}
-              className="flex-1 [&>button:first-child]:h-10 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:bg-secondary/25 [&>button:first-child]:text-xs [&>button:first-child]:font-bold [&>button:first-child]:px-3.5"
+              className="flex-1 [&>button:first-child]:h-10 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:bg-surface [&>button:first-child]:text-xs [&>button:first-child]:font-bold [&>button:first-child]:px-3.5"
             />
 
             <IconButton
@@ -849,8 +840,8 @@ export default function FreeClassroomsTab({
                       />
                     </div>
 
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5 pt-0.5">
-                      {shown.map((code) => (
+                    {(() => {
+                      const chip = (code: string) => (
                         <RoomChip
                           key={code}
                           code={code}
@@ -860,8 +851,26 @@ export default function FreeClassroomsTab({
                           copied={copied === code}
                           until={runOnly ? undefined : freeTill.get(code)}
                         />
-                      ))}
-                    </div>
+                      );
+                      const labSet = new Set(block.lab);
+                      const shownRooms = shown.filter((c) => !labSet.has(c));
+                      const shownLabs = shown.filter((c) => labSet.has(c));
+                      const grid = "grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5";
+                      return (
+                        <>
+                          {shownRooms.length > 0 && <div className={cn(grid, "pt-0.5")}>{shownRooms.map(chip)}</div>}
+                          {/* Team review: one "Labs" heading, not "Lab" on every room. */}
+                          {shownLabs.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="border-b border-border-muted pb-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                                Labs
+                              </p>
+                              <div className={grid}>{shownLabs.map(chip)}</div>
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
 
                     {hidden > 0 && (
                       <button

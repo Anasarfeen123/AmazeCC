@@ -83,13 +83,19 @@ export const COURSE_ACCENTS = [
 let assigned = new Map<string, string>();
 let assignedKey = "";
 
-/** Course code without a component suffix, so "BACSE202(L)" shares its theory's colour. */
-function norm(code: string | null | undefined): string {
+/**
+ * Course code without its component, so a theory and its lab share a colour:
+ * "BACSE202(L)" → "BACSE202", and VIT's "BCSE202L" (theory) / "BCSE202P"
+ * (lab) → "BCSE202" (team review: labs came out a different colour).
+ */
+export function courseBaseCode(code: string | null | undefined): string {
   return String(code ?? "")
     .trim()
     .toUpperCase()
-    .replace(/\s*\((T|L|P|E|TH|LO|ETH|ELA|EPJ)\)$/, "");
+    .replace(/\s*\((T|L|P|E|TH|LO|ETH|ELA|EPJ)\)$/, "")
+    .replace(/^([A-Z]{2,6}\d{3,4})[LPEJN]$/, "$1");
 }
+const norm = courseBaseCode;
 
 /**
  * Give each of these courses its own accent, in code order. Call it with the

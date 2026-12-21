@@ -20,7 +20,7 @@ import {
   getTodayAttendanceDay,
   type AttendanceDay,
 } from "@/lib/attendanceTimetable";
-import { COURSE_ACCENTS, inkOn } from "@/lib/courseColors";
+import { COURSE_ACCENTS, courseBaseCode as baseCode } from "@/lib/courseColors";
 import { toMinutesInvariant } from "@/lib/social/schedule";
 import { facultyDisplayName, shortCourseName } from "@/lib/displayNames";
 
@@ -58,20 +58,10 @@ function fmt(min: number): string {
   return `${h12}:${String(m).padStart(2, "0")}`;
 }
 
-/** Hour label with its half of the day: "8 am", "1 pm" (phones: "8a", "1p"). */
-function hourLabel(min: number, short: boolean): string {
+/** Hour and its half of the day: [8, "am"], [1, "pm"]. */
+function hourParts(min: number): [number, string] {
   const h = Math.floor(min / 60);
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  const half = h < 12 ? "am" : "pm";
-  return short ? `${h12}${half[0]}` : `${h12} ${half}`;
-}
-
-/** Course code without its component suffix, so a theory and its lab share a colour. */
-function baseCode(code: string): string {
-  return code
-    .trim()
-    .toUpperCase()
-    .replace(/\s*\((T|L|P|E|TH|LO|ETH|ELA|EPJ)\)$/, "");
+  return [h % 12 === 0 ? 12 : h % 12, h < 12 ? "am" : "pm"];
 }
 
 function isLab(c: any): boolean {
@@ -151,8 +141,10 @@ export default function WeekView({
     for (const b of all) b.accent = COURSE_ACCENTS[codes.indexOf(baseCode(b.code)) % COURSE_ACCENTS.length];
     const byCode = new Map<string, Block>();
     for (const b of all) {
-      const k = b.code.replace(/\s*\(.*\)$/, "");
-      if (!byCode.has(k)) byCode.set(k, b);
+      // One key row per course: the theory, not its lab, when both exist.
+      const k = baseCode(b.code);
+      const had = byCode.get(k);
+      if (!had || (had.lab && !b.lab)) byCode.set(k, b);
     }
     return { blocks: all, days, startMin, endMin, courses: [...byCode.values()] };
   }, [attendance]);
@@ -182,7 +174,7 @@ export default function WeekView({
         class for details
       </p>
 
-      <div className="rounded-[14px] border-2 border-border-ink bg-surface p-1.5 [--wv-mix:32%] dark:[--wv-mix:46%] sm:p-3">
+      <div className="rounded-[14px] border-2 border-border-ink bg-surface p-1.5 [--wv-mix:30%] dark:[--wv-mix:22%] sm:p-3">
         {/* Day headers */}
         <div
           className="grid gap-0.5 [--wv-time:1.5rem] sm:gap-1.5 sm:[--wv-time:2.75rem]"
@@ -191,17 +183,14 @@ export default function WeekView({
           <span />
           {days.map((d) => {
             const isToday = d === today;
-            const count = blocks.filter((b) => b.day === d).length;
             return (
               <div
                 key={d}
-                className={`rounded-[8px] py-1 text-center ${isToday ? "bg-highlight text-highlight-foreground" : ""}`}
+                aria-current={isToday ? "date" : undefined}
+                className={`rounded-[8px] py-1.5 text-center ${isToday ? "bg-highlight text-highlight-foreground" : ""}`}
               >
+                {/* Team review: the per-day class counts were noise. */}
                 <div className="font-mono text-xs font-bold uppercase sm:tracking-[0.06em]">{DAY_LABEL[d]}</div>
-                <div className={`text-xs ${isToday ? "" : "text-text-muted"}`}>
-                  {count === 0 ? "Off" : isToday ? "Today" : count}
-                  <span className="hidden sm:inline">{count > 0 && !isToday ? " cls" : ""}</span>
-                </div>
               </div>
             );
           })}
@@ -223,11 +212,12 @@ export default function WeekView({
             {hours.map((m) => (
               <span
                 key={m}
-                className="absolute right-0.5 -translate-y-1/2 font-mono text-xs text-text-muted tabular-nums sm:right-1"
+                className="absolute left-0 flex -translate-y-1/2 flex-col items-start font-mono text-xs leading-none text-text-muted tabular-nums sm:flex-row sm:gap-1"
                 style={{ top: pct(m) }}
               >
-                <span className="sm:hidden">{hourLabel(m, true)}</span>
-                <span className="hidden sm:inline">{hourLabel(m, false)}</span>
+                {/* Phones: "8" over "am" (team review: "8a" read oddly). */}
+                <span>{hourParts(m)[0]}</span>
+                <span>{hourParts(m)[1]}</span>
               </span>
             ))}
           </div>
@@ -258,15 +248,16 @@ export default function WeekView({
                         onClick={() => setSelected(on ? null : b.key)}
                         aria-pressed={on}
                         aria-label={`${b.title}, ${DAY_LABEL[d]} ${fmt(b.start)} to ${fmt(b.end)}${b.venue ? `, ${b.venue}` : ""}`}
-                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border border-obsidian/25 px-0.5 py-0.5 text-left transition-shadow sm:inset-x-0.5 sm:px-1.5 ${
+                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-4 px-0.5 text-text-primary py-0.5 text-left transition-shadow sm:inset-x-0.5 sm:px-1.5 ${
                           on ? "ring-2 ring-border-ink" : "hover:ring-1 hover:ring-border-ink/60"
                         }`}
                         style={{
                           top: `calc(${pct(b.start)} + 1px)`,
                           height: `calc(${((b.end - b.start) / span) * 100}% - 2px)`,
-                          // Solid pastel, one per course, ink text (team review).
-                          background: b.accent,
-                          color: inkOn(b.accent),
+                          // A tint of the course's pastel with a solid edge (team
+                          // review: solid fills looked out of place).
+                          background: `color-mix(in srgb, ${b.accent} var(--wv-mix), var(--surface))`,
+                          borderLeftColor: b.accent,
                         }}
                       >
                         <span className="w-full text-xs font-bold leading-tight">
@@ -349,8 +340,8 @@ export default function WeekView({
         </p>
         <ul className="grid divide-y divide-border-muted md:grid-cols-2 md:divide-y-0" aria-label="Courses">
           {courses.map((c) => {
-            const base = c.code.replace(/\s*\(.*\)$/, "");
-            const hasLab = blocks.some((b) => b.lab && b.code.startsWith(base));
+            const base = baseCode(c.code);
+            const hasLab = blocks.some((b) => b.lab && baseCode(b.code) === base);
             return (
               <li
                 key={c.code}

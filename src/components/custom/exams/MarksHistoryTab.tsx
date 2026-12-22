@@ -1,8 +1,9 @@
 "use client";
 
-import { GRADE_FILL } from "@/lib/gradeTone";
+import { GRADE_FILL, GRADE_WASH } from "@/lib/gradeTone";
+import { shortCourseName } from "@/lib/displayNames";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Award,
   BarChart3,
@@ -14,6 +15,8 @@ import {
   GraduationCap,
   Info,
   Layers,
+  LayoutGrid,
+  List,
   RefreshCcw,
   TrendingUp,
 } from "lucide-react";
@@ -126,6 +129,20 @@ export default function MarksHistoryTab({
   const rows = useMemo(() => semesterRows(data?.grades), [data]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [openCourse, setOpenCourse] = useState<{ item: GradeItem; semesterId: string } | null>(null);
+  // Team review (ARIZA): a compact card per course, grade big and the total
+  // under it, as a switch beside the full list rather than replacing it.
+  const [courseView, setCourseView] = useState<"list" | "cards">("list");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(COURSE_VIEW_KEY) === "cards") setCourseView("cards");
+    } catch {}
+  }, []);
+  const pickCourseView = (v: "list" | "cards") => {
+    setCourseView(v);
+    try {
+      localStorage.setItem(COURSE_VIEW_KEY, v);
+    } catch {}
+  };
 
   // The newest term with courses in it, unless the reader has picked another.
   const active: SemesterRow | undefined = useMemo(
@@ -338,7 +355,12 @@ export default function MarksHistoryTab({
       {hero}
 
       <div className="space-y-3">
-        <SectionHeader icon={BookOpen} title="Courses" count={active?.courses.length} />
+        <SectionHeader
+          icon={BookOpen}
+          title="Courses"
+          count={active?.courses.length}
+          right={<CourseViewSwitch value={courseView} onChange={pickCourseView} />}
+        />
         {rows.length > 1 && (
           <ChipTabs
             size="sm"
@@ -354,6 +376,20 @@ export default function MarksHistoryTab({
             title="No courses for this term"
             description="VTOP has not published a course list for this semester yet."
           />
+        ) : courseView === "cards" ? (
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5" aria-label="Courses">
+            {sortByGrade(active.courses).map((c, i) => (
+              <li key={`${c.courseCode}-${i}`}>
+                <CourseCard
+                  course={c}
+                  onOpen={() => {
+                    setOpenCourse({ item: c, semesterId: active.id });
+                    stack.go("course");
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
         ) : (
           <ListShell>
             {sortByGrade(active.courses).map((c, i) => (
@@ -797,6 +833,75 @@ function AssessmentRow({ item }: { item: NonNullable<GradeItem["details"]>[numbe
         <span className="text-xs font-medium text-text-muted ml-0.5">/{item.maxMark ?? "-"}</span>
       </span>
     </div>
+  );
+}
+
+const COURSE_VIEW_KEY = "amazecc.gradesCourseView";
+
+/** Grade letter colour on dark; on light the letter is ink over the grade wash. */
+const GRADE_TEXT_DARK: Record<string, string> = {
+  S: "dark:text-grade-s",
+  A: "dark:text-grade-a",
+  B: "dark:text-mint",
+  C: "dark:text-grade-c",
+  D: "dark:text-ochre",
+  E: "dark:text-grade-e",
+  F: "dark:text-coral",
+  P: "dark:text-sage",
+};
+
+function CourseViewSwitch({ value, onChange }: { value: "list" | "cards"; onChange: (v: "list" | "cards") => void }) {
+  const opt = (v: "list" | "cards", label: string, Icon: typeof List) => (
+    <button
+      type="button"
+      onClick={() => onChange(v)}
+      aria-pressed={value === v}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] transition-colors",
+        value === v ? "bg-secondary text-secondary-foreground" : "text-text-muted hover:text-text-primary",
+      )}
+    >
+      <Icon className="h-4 w-4" aria-hidden />
+    </button>
+  );
+  return (
+    <div
+      className="flex items-center gap-0.5 rounded-[10px] border border-border-muted p-0.5"
+      role="group"
+      aria-label="Course view"
+    >
+      {opt("list", "Show as a list", List)}
+      {opt("cards", "Show as cards", LayoutGrid)}
+    </div>
+  );
+}
+
+/** One course as a small card: the grade big, the total under it. */
+function CourseCard({ course, onOpen }: { course: GradeItem; onOpen: () => void }) {
+  const g = (course.grade || "").trim().toUpperCase();
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      title={course.courseTitle}
+      aria-label={`${course.courseTitle || course.courseCode}, grade ${g || "not out"}, ${numOrDash(course.grandTotal)}%`}
+      className={cn(
+        "flex h-full w-full cursor-pointer flex-col items-center gap-1 rounded-[10px] border border-border-muted px-1.5 py-2.5 text-center transition-colors hover:border-border-ink",
+        GRADE_WASH[g] ?? "bg-surface-secondary",
+      )}
+    >
+      <span className="line-clamp-2 min-h-[2lh] text-xs font-medium leading-tight text-text-secondary">
+        {shortCourseName(course.courseTitle || course.courseCode, 24)}
+      </span>
+      <span className={cn("font-display text-4xl font-bold leading-none text-text-primary", GRADE_TEXT_DARK[g])}>
+        {g || "—"}
+      </span>
+      <span className="font-mono text-sm font-bold tabular-nums text-text-secondary">
+        {numOrDash(course.grandTotal)}
+      </span>
+    </button>
   );
 }
 

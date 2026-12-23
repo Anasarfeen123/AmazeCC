@@ -29,7 +29,7 @@ const PAGES = [
   ["Calendar", "/?tab=calendar", []],
   // Reminders set before Attendance was split still carry this link.
   ["Calendar (old link)", "/?tab=attendance-calendar", []],
-  ["On-duty hours", "/?tab=od", []],
+  ["On-duty hours", "/?tab=od", [/No OD hours yet/i]],
   ["Circulars", "/?tab=circulars", []],
   ["Skip predictor", "/?tab=tools-attendance-predictor", []],
   ["Payments", "/?tab=payments", []],
@@ -56,6 +56,8 @@ const BAD = [
   /\bisn.t available yet\b[^\n]{0,40}/i,
   /\bSomething went wrong\b/i,
   /\bSession expired\b/i,
+  /\b(csrf|authorizedID)\b/i,
+  /\bNo [a-z]+ match\b/i,
 ];
 
 const prof = mkdtempSync(join(tmpdir(), "demo-check-"));

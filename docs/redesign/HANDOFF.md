@@ -13,6 +13,16 @@ agent (Claude, Codex, Gemini, Cursor…) can continue without the chat history.
 
 ---
 
+## Synced with main (2026-12-24)
+
+`redesign` now contains upstream `main` up to #303: redesign's look, main's behaviour.
+
+- Calendar, OD, Circulars and Skip predictor are their own tabs (`src/lib/attendancePages.ts`). Old links still work through `TAB_ALIASES` in `NavigationTabs.tsx`.
+- `globals.css` now points `@source` at `../../node_modules/...amazeui/dist`. The old path found nothing, so the laptop sidebar had no width and covered part of Home.
+- Demo Circulars show sample data and never call VTOP.
+- `shot.mjs` with `LOGIN=1` opens the "Sign in with VTOP" button and stops if the form does not open.
+- Checked: unit tests, `check:demo` 22/22, and 12 pages signed in with a real account.
+
 ## 0. Hard rules (do not break these)
 
 **Audit correction:** the later claim that per-category privacy is complete is

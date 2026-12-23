@@ -105,14 +105,14 @@ interface OverallAttendancePredictorProps {
  * so they read apart from the course cards.
  */
 const THIN_TRIGGER =
-  "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-serif";
+  "[&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-label";
 /** Target and Count until read in the regular font (team review 2026-12-20). */
 const THIN_TRIGGER_SANS =
   "w-full [&>button:first-child]:w-full [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-sans";
 /** The "All courses" filter: same, with the value in ochre (dark ochre on light). */
 const FILTER_TRIGGER = `${THIN_TRIGGER} [&>button:first-child]:text-warning-foreground`;
 const WHAT_IF_CHIP =
-  "min-h-11 rounded-[8px] border px-3.5 font-serif text-sm font-semibold brutal-press cursor-pointer";
+  "min-h-11 rounded-[8px] border px-3.5 font-label text-sm font-semibold brutal-press cursor-pointer";
 
 /** Some calendars already put the year in `month` ("NOVEMBER 2026"); add it only when missing. */
 function monthLabel(d: { month: string; year: string | number }): string {

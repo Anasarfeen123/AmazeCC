@@ -175,7 +175,7 @@ if (process.env.SNAPSHOT) {
   const { user, pass } = readVtopCredentials();
   // Open the sign-in form.
   await evalJs(
-    `(() => { const b=[...document.querySelectorAll("button,a")].find(e=>/^\\s*get started\\s*$/i.test(e.textContent)); b&&b.click(); })()`,
+    `(() => { const b=[...document.querySelectorAll("button,a")].find(e=>/^\\s*(sign in with vtop|get started)\\s*$/i.test(e.textContent)); b&&b.click(); })()`,
   );
   for (let i = 0; i < 30; i++) {
     await sleep(2000);
@@ -183,7 +183,7 @@ if (process.env.SNAPSHOT) {
   }
   // React-controlled inputs: set through the native setter, then fire input.
   // The values travel only over the local DevTools socket; the result is not logged.
-  await evalJs(`(() => {
+  const filled = await evalJs(`(() => {
     const set = (el, v) => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v);
       el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -196,12 +196,21 @@ if (process.env.SNAPSHOT) {
     p.form?.requestSubmit ? p.form.requestSubmit() : p.form?.submit();
     return true;
   })()`);
+  if (!filled) {
+    console.error("login: the sign-in form did not open.");
+    process.exit(1);
+  }
   console.log("login: submitted (credentials not shown)");
   // First sync can take a few minutes on VTOP.
   for (let i = 0; i < 150; i++) {
     await sleep(3000);
     const t = (await evalJs("document.body.innerText")) || "";
-    if (/set up my home screen|good (morning|afternoon|evening)/i.test(t)) break;
+    // The greeting changes with the hour, so look for the bottom bar or sidebar.
+    if (
+      /set up my home screen/i.test(t) ||
+      (await evalJs(`!!document.querySelector(".mobile-bottom-nav-bar, [data-sidebar-nav]")`))
+    )
+      break;
     if (/invalid|incorrect|wrong password|locked/i.test(t) && i > 2) {
       console.error("login: VTOP rejected the sign-in (see the app's message).");
       break;

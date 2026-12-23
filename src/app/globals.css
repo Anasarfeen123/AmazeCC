@@ -1,6 +1,6 @@
 @import "@amazecontinuityprojects/amazeui/tailwind.css";
 @import "./brand.css";
-@source "../node_modules/@amazecontinuityprojects/amazeui/dist";
+@source "../../node_modules/@amazecontinuityprojects/amazeui/dist";
 
 @theme {
   --font-sans:

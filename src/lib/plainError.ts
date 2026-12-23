@@ -13,7 +13,7 @@ const TIMEOUT = /timed? ?out|timeout|aborted|aborterror/i;
 const STATUS = /\b(?:server error|status|http|returned)\D{0,12}(\d{3})\b/i;
 const UNREADABLE = /unexpected token|json|payload|invalid response|unexpected shape|did not include|parse/i;
 const TECHNICAL =
-  /\b(?:fetch|api|http|status|payload|endpoint|undefined|null|typeerror|referenceerror|syntaxerror|cannot read|is not a function|worker|chunk)\b/i;
+  /\b(?:fetch|api|http|status|payload|endpoint|csrf|authorizedid|undefined|null|typeerror|referenceerror|syntaxerror|cannot read|is not a function|worker|chunk)\b/i;
 
 export function plainErrorMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
   const raw =

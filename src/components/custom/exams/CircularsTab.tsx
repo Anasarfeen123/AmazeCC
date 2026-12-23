@@ -1,5 +1,7 @@
 "use client";
 import { plainErrorMessage } from "@/lib/plainError";
+import { useAtomValue } from "jotai";
+import { demoModeAtom } from "@/store";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { api } from "@/lib/sync-engine";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
@@ -40,6 +42,24 @@ interface CircularsTabProps {
   /** Used only as the back target when `onBack` is not supplied. */
   setActiveTab?: (tab: string) => void;
 }
+
+/** The demo has no VTOP session, so it shows samples instead of asking VTOP. */
+const DEMO_CIRCULARS = {
+  circulars: [
+    {
+      name: "Academics Office",
+      children: [
+        { id: "demo-1", title: "Course registration schedule.pdf [ 18-DEC-2026 ]" },
+        { id: "demo-2", title: "Final assessment test guidelines.pdf [ 11-DEC-2026 ]" },
+      ],
+    },
+    {
+      name: "Student Welfare",
+      children: [{ id: "demo-3", title: "Winter vacation hostel notice.pdf [ 18-DEC-2026 ]" }],
+    },
+    { name: "Library", children: [{ id: "demo-4", title: "Library timings during exams.pdf [ 04-DEC-2026 ]" }] },
+  ] as CircularItem[],
+};
 
 const LS_KEY = "uni_cc_circulars";
 const LS_SEEN_KEY = "uni_cc_circulars_seen";
@@ -145,7 +165,11 @@ function ReleaseRow({ release, creds }: { release: Release; creds: Creds | null 
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const download = useCallback(async () => {
-    if (!creds || downloading) return;
+    if (downloading) return;
+    if (!creds) {
+      setDownloadError("Sign in to VTOP to download this circular.");
+      return;
+    }
     setDownloading(true);
     setDownloadError(null);
     try {
@@ -261,6 +285,7 @@ function NewCircularsModal({ circulars, onClose }: { circulars: CircularItem[]; 
 }
 
 export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: CircularsTabProps) {
+  const demoMode = useAtomValue(demoModeAtom);
   const [creds, setCreds] = useState<Creds | null>(null);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -300,6 +325,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
   // Header reload + error retry: exactly this screen's endpoint through the
   // engine — session opens, progress hits 100, sheet closes.
   const refreshCirculars = async () => {
+    if (demoMode) return;
     setError(null);
     setLoading(true);
     try {
@@ -338,7 +364,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
         headers: { "Content-Type": "application/json" },
         body: { cookies, authorizedID, csrf },
       })) as any;
-      if (result.success === false) setError(result.error || "Failed to load");
+      if (result.success === false) setError(plainErrorMessage(result.error, "Could not load circulars. Try again."));
       else ingestCirculars(result);
     } catch (err: any) {
       setError(plainErrorMessage(err));
@@ -348,6 +374,11 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
   };
 
   useEffect(() => {
+    if (demoMode) {
+      setData(DEMO_CIRCULARS);
+      setLoading(false);
+      return;
+    }
     // The `.catch` used to only clear `loading`, which left `creds` null — and
     // the guard below is `!creds || loading`, so a failed login pinned the
     // subpage on its skeleton forever with no way out. Record the failure and let
@@ -362,7 +393,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
         setError("Could not reach VTOP to load circulars. Check your connection and try again.");
         setLoading(false);
       });
-  }, []);
+  }, [demoMode]);
 
   const leave = onBack ?? (() => setActiveTab?.("calendar"));
 
@@ -441,16 +472,23 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
 
       {error && (
         <div className="rounded-[12px] border-2 border-border-ink bg-danger-surface p-4 text-sm text-danger-foreground">
-          {error}
+          <p>{error}</p>
+          {releases.length === 0 ? (
+            <GhostButton onClick={() => void refreshCirculars()} className="mt-3">
+              Try again
+            </GhostButton>
+          ) : null}
         </div>
       )}
 
-      {releases.length === 0 && !error ? (
-        <EmptyPanel
-          icon={<FileText className="w-7 h-7" />}
-          title="No circulars yet"
-          description="Circulars published by the university will appear here once your data syncs from VTOP."
-        />
+      {releases.length === 0 ? (
+        error ? null : (
+          <EmptyPanel
+            icon={<FileText className="w-7 h-7" />}
+            title="No circulars yet"
+            description="Circulars published by the university will appear here once your data syncs from VTOP."
+          />
+        )
       ) : (
         <div className="space-y-4">
           {/* Search + source filter: the list is long, and the one thing a
@@ -494,7 +532,9 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
             <EmptyPanel
               icon={<Search className="w-7 h-7" />}
               title="No circulars match"
-              description={`Nothing matches "${query}". Try a different word.`}
+              description={
+                query ? `Nothing matches "${query}". Try a different word.` : "This office has no circulars."
+              }
             />
           ) : (
             <div className="space-y-5">

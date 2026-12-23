@@ -59,7 +59,6 @@ import {
   type PostHogConversationTicket,
   type PostHogConversationMessage,
 } from "@/lib/posthog";
-import { getActiveDisplayName, getActiveRegNumber } from "@/lib/social/identity";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { clickable } from "@/lib/a11y";
 
@@ -300,8 +299,6 @@ export default function FeedbackReportPage({
   const [isSendingReply, setIsSendingReply] = useState(false);
 
   // System identities
-  const userReg = useMemo(() => getActiveRegNumber() || "", []);
-  const userName = useMemo(() => getActiveDisplayName() || "", []);
   const [distinctId, setDistinctId] = useState<string>(() => resolveCanonicalDistinctId());
   const [isIdentityVerified, setIsIdentityVerified] = useState(false);
   const sessionId = useMemo(() => getPostHogSessionId() || "none", []);
@@ -330,7 +327,7 @@ export default function FeedbackReportPage({
     syncPostHogIdentityVerification(canonical).then((hash) => {
       if (hash) setIsIdentityVerified(true);
     });
-  }, [userReg]);
+  }, []);
 
   // Sync session recording status
   useEffect(() => {
@@ -565,7 +562,7 @@ export default function FeedbackReportPage({
         `**Concern**:\n${description.trim()}`,
         stepsToReproduce.trim() ? `**Steps to Reproduce**:\n${stepsToReproduce.trim()}` : "",
         contactEmail.trim() ? `**Contact Email**: ${contactEmail.trim()}` : "",
-        `**Author**: ${userReg || "Anonymous"} (${userName || "Student"})`,
+        `**Student code**: ${distinctId}`,
         `**App Session**: \`${sessionId}\``,
       ]
         .filter(Boolean)
@@ -575,15 +572,12 @@ export default function FeedbackReportPage({
         category,
         message: fullMessage,
         contact: contactEmail.trim() || undefined,
-        name: userName || userReg || undefined,
         includeSessionRecording: enableSessionRecording,
         metadata: {
           subject: subject.trim() || `${category.toUpperCase()} Report`,
           severity,
           has_clip: hasClip,
           clip_duration_s: clipDuration,
-          author_reg: userReg,
-          author_name: userName,
           session_id: sessionId,
           verified_hmac: isIdentityVerified,
         },
@@ -1059,7 +1053,7 @@ export default function FeedbackReportPage({
                           <span className="font-bold text-text-heading">{distinctId}</span>
                         </div>
                         <ToneBadge tone={isIdentityVerified ? "emerald" : "indigo"}>
-                          {isIdentityVerified ? "Verified account" : userReg ? "Registration number" : "Guest"}
+                          {isIdentityVerified ? "Verified account" : "Private code"}
                         </ToneBadge>
                       </div>
                     </div>
@@ -1136,7 +1130,7 @@ export default function FeedbackReportPage({
                     <div className="p-3 rounded-2xl bg-surface border border-border-ink text-center shadow-xs">
                       <div className="text-xs font-bold uppercase text-text-muted font-outfit">Identity</div>
                       <div className="text-xs font-bold text-primary mt-0.5 truncate">
-                        {isIdentityVerified ? "VERIFIED" : userReg || "ANONYMOUS"}
+                        {isIdentityVerified ? "VERIFIED" : "PRIVATE CODE"}
                       </div>
                     </div>
                   </div>
@@ -1496,7 +1490,7 @@ export default function FeedbackReportPage({
                     <div className="px-4 py-2.5 rounded-2xl bg-surface-secondary/50 border border-border-muted text-xs font-mono text-text-muted flex items-center justify-between">
                       <span className="font-bold text-text-primary">{distinctId}</span>
                       <ToneBadge tone={isIdentityVerified ? "emerald" : "indigo"}>
-                        {isIdentityVerified ? "Verified account" : userReg ? "Registration number" : "Guest"}
+                        {isIdentityVerified ? "Verified account" : "Private code"}
                       </ToneBadge>
                     </div>
                   </div>
@@ -1781,9 +1775,7 @@ export default function FeedbackReportPage({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-text-primary font-outfit">Past Support Requests</h3>
-                  <p className="text-xs text-text-muted">
-                    Support conversations from this device and your registration number
-                  </p>
+                  <p className="text-xs text-text-muted">Support conversations from this device</p>
                 </div>
                 <button
                   type="button"

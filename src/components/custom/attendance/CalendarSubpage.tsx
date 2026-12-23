@@ -3,7 +3,7 @@
 import { ICON_BUTTON } from "@/lib/uiTokens";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { activeAttendanceSubTabAtom, activeTabAtom, activeToolsSubTabAtom } from "@/store/uiAtoms";
+import { activeTabAtom, activeToolsSubTabAtom } from "@/store/uiAtoms";
 import {
   BookOpen,
   Calendar as CalendarIcon,
@@ -584,7 +584,6 @@ export default function CalendarSubpage({
   // the Tools hub, while students look for it here).
   const setActiveTab = useSetAtom(activeTabAtom);
   const setActiveToolsSubTab = useSetAtom(activeToolsSubTabAtom);
-  const setActiveAttendanceSubTab = useSetAtom(activeAttendanceSubTabAtom);
   const openPredictor = () => {
     setActiveToolsSubTab("attendance-predictor");
     setActiveTab("tools");
@@ -659,7 +658,7 @@ export default function CalendarSubpage({
         </button>
         <button
           type="button"
-          onClick={() => setActiveAttendanceSubTab("od")}
+          onClick={() => setActiveTab("od")}
           className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-[12px] border-2 border-border-ink bg-surface px-3 text-left text-text-heading shadow-brutal-sm brutal-press"
         >
           <BadgeCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden />

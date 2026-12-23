@@ -46,6 +46,8 @@ export async function runPageSync<T = any>(opts: PageSyncOptions): Promise<T | n
   openSyncSession(opts.title);
   try {
     let last: any = null;
+    const totalSteps = opts.steps.length;
+    let completedSteps = 0;
     for (let start = 0; start < opts.steps.length;) {
       const first = opts.steps[start];
       let end = start + 1;
@@ -75,6 +77,10 @@ export async function runPageSync<T = any>(opts: PageSyncOptions): Promise<T | n
         }
       }
       if (hasError) throw firstError;
+      completedSteps += end - start;
+      if (totalSteps > 0) {
+        setSyncProgress(Math.round((completedSteps / totalSteps) * 100));
+      }
       start = end;
     }
     if (opts.doneLine) appendSyncLine(opts.doneLine, "success");
@@ -83,7 +89,9 @@ export async function runPageSync<T = any>(opts: PageSyncOptions): Promise<T | n
     return last as T;
   } catch (err: any) {
     if (err?.name === "AbortError") {
+      appendSyncLine("Sync cancelled.", "info");
       setSyncProgress(0);
+      closeSyncSession(0, "error");
       return null;
     }
     appendSyncLine(friendlyErrorWithDetail(err instanceof Error ? err.message : null), "error");

@@ -8,17 +8,23 @@ import { BACKUP_API_URL, PRIMARY_API_URL, getActiveApiUrl, setActiveApiUrl, hasB
 import { UNICC_API_URL, resetUniccActivity } from "@/lib/unicc-fallback";
 import { useUniccActivity, useUniccTarget, setUniccTarget, isUniccFallbackEnabled } from "@/lib/useUniccTarget";
 import { pingVtopDirectly, VTOP_PORTAL_URL } from "@/lib/vtopHealth";
-import { appendSyncLine, closeSyncSession, setSyncNotice, setSyncProgress } from "@/lib/sync-engine/sync-session";
+import {
+  appendSyncLine,
+  closeSyncSession,
+  setSyncNotice,
+  setSyncProgress,
+  openLoginSyncSession,
+} from "@/lib/sync-engine/sync-session";
 import { cancelAllRequests } from "@/lib/sync-engine/request-layer";
 import type { SyncNotice } from "@/lib/sync-engine/sync-session";
-import { classifyAuthFailure } from "@/lib/sync-engine/errors";
+import { classifyAuthFailure, isCaptchaFailMessage, CAPTCHA_REJECTED_MESSAGE } from "@/lib/sync-engine/errors";
 import type { AuthFailureKind } from "@/lib/sync-engine/errors";
 import type { SyncMode } from "@/lib/sync-engine/sync-modes";
 import { syncEngine } from "@/lib/sync-engine";
 import { storage } from "@/lib/storage";
 import { getDefaultStore } from "jotai";
 import { credentialsAtom, isLoggedInAtom, demoModeAtom } from "@/store";
-import { syncCurrentUserPostHogIdentity, trackFeatureUsage } from "@/lib/posthog";
+import { trackFeatureUsage } from "@/lib/posthog";
 import {
   Loader2,
   RefreshCw,
@@ -324,17 +330,6 @@ export default function SyncNotification({
       store.set(demoModeAtom, false);
       store.set(isLoggedInAtom, true);
 
-      // 6. PostHog registration
-      syncCurrentUserPostHogIdentity({
-        route: "sync_engine",
-        semester: appSemester,
-        username: cleanUsername,
-        authorizedID: creds?.authorizedID,
-        extraProperties: {
-          sync_mode: isNewStudent ? "quarterly" : "daily",
-          login_source: "sync_bottom_sheet",
-        },
-      });
       trackFeatureUsage("sync_engine", "login_completed", {
         is_new_user: isNewStudent,
       });
@@ -343,7 +338,15 @@ export default function SyncNotification({
       closeSyncSession(1500, "success");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Authentication failed";
-      appendSyncLine(`Sync error: ${msg}`, "error");
+      if (isCaptchaFailMessage(msg)) {
+        // Not a password problem: our server solved the captcha wrong. Say so
+        // and let the student retry without touching their credentials.
+        appendSyncLine(CAPTCHA_REJECTED_MESSAGE, "error");
+        appendSyncLine("Tap Try Again to retry the sign-in.", "info");
+        setLoginError(CAPTCHA_REJECTED_MESSAGE);
+      } else {
+        appendSyncLine(`Sync error: ${msg}`, "error");
+      }
       closeSyncSession(0, "error");
     } finally {
       setIsLoggingIn(false);
@@ -429,6 +432,13 @@ export default function SyncNotification({
     }
     return kind;
   })();
+
+  // A rejected captcha is a server-side failure with its own wording: never
+  // present it as a password problem or send the student to VTOP.
+  const captchaFailure = logLines.some((line) => {
+    const { text, status } = parseLogLine(line, false);
+    return status === "error" && isCaptchaFailMessage(text);
+  });
 
   // Auto-expand console if an unexpected non-auth error occurs
   useEffect(() => {
@@ -528,7 +538,6 @@ export default function SyncNotification({
     if (authFailure || effectiveOutcome === "error") {
       setIsMinimized(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authFailure, effectiveOutcome]);
 
   // Server telemetry label
@@ -725,7 +734,7 @@ export default function SyncNotification({
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: "spring", damping: 20, stiffness: 240 }}
+                transition={{ type: "spring", damping: 26, stiffness: 320 }}
                 className="flex flex-col items-center text-center py-6 px-4"
               >
                 <div className="w-14 h-14 rounded-full bg-warning-surface text-warning-foreground flex items-center justify-center border border-border-ink shadow-brutal-sm">
@@ -764,7 +773,7 @@ export default function SyncNotification({
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: "spring", damping: 20, stiffness: 240 }}
+                transition={{ type: "spring", damping: 26, stiffness: 320 }}
                 className="flex flex-col py-2 px-1 w-full"
               >
                 <div className="flex flex-col items-center text-center mb-4">
@@ -903,7 +912,7 @@ export default function SyncNotification({
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ type: "spring", damping: 20, stiffness: 240 }}
+                  transition={{ type: "spring", damping: 26, stiffness: 320 }}
                   className="flex flex-col items-center text-center py-6 px-3 sm:px-4 w-full"
                 >
                   {/* Glowing Rose Halo + ServerOff Icon */}
@@ -994,11 +1003,15 @@ export default function SyncNotification({
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ type: "spring", damping: 20, stiffness: 240 }}
+                  transition={{ type: "spring", damping: 26, stiffness: 320 }}
                   className="flex flex-col items-center text-center py-6 px-4 w-full"
                 >
                   {/* ICON BADGE */}
-                  {authFailure ? (
+                  {captchaFailure ? (
+                    <div className="w-14 h-14 rounded-full bg-warning-surface text-warning-foreground flex items-center justify-center border border-border-ink shadow-brutal-sm ring-1 ring-ochre">
+                      <RefreshCw className="w-7 h-7" strokeWidth={2.2} />
+                    </div>
+                  ) : authFailure ? (
                     <div className="w-14 h-14 rounded-full bg-warning-surface text-warning-foreground flex items-center justify-center border border-border-ink shadow-brutal-sm ring-1 ring-ochre">
                       <KeyRound className="w-7 h-7" strokeWidth={2.2} />
                     </div>
@@ -1010,16 +1023,20 @@ export default function SyncNotification({
 
                   {/* HEADLINE */}
                   <h4 className="mt-3.5 text-base font-bold text-text-heading font-outfit">
-                    {authFailure === "bad-credentials"
-                      ? "Check Your Password"
-                      : authFailure
-                        ? "Sign-in Rejected"
-                        : "Sync Failed"}
+                    {captchaFailure
+                      ? "Captcha Rejected"
+                      : authFailure === "bad-credentials"
+                        ? "Check Your Password"
+                        : authFailure
+                          ? "Sign-in Rejected"
+                          : "Sync Failed"}
                   </h4>
 
                   {/* EXPLANATORY DESCRIPTION */}
                   <p className="mt-1 text-xs font-medium text-text-muted max-w-[280px] leading-relaxed">
-                    {authFailure === "bad-credentials" ? (
+                    {captchaFailure ? (
+                      "Our server misread VTOP's captcha. That's on us, not your password. Try again and we'll solve a new one."
+                    ) : authFailure === "bad-credentials" ? (
                       "VTOP rejected your saved credentials. Update your password or reset it directly on the university portal."
                     ) : authFailure ? (
                       <>
@@ -1036,7 +1053,30 @@ export default function SyncNotification({
 
                   {/* ACTION BUTTONS ROW */}
                   <div className="w-full flex flex-col gap-2 mt-5">
-                    {authFailure === "bad-credentials" ? (
+                    {captchaFailure ? (
+                      <div className="w-full flex items-center gap-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDismiss();
+                          }}
+                          className="flex-1 py-2.5 px-4 rounded-xl bg-surface-secondary hover:bg-surface-hover text-text-primary font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
+                        >
+                          Dismiss
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLoginError(null);
+                            openLoginSyncSession("Sign in with VTOP", loginLight ? { light: true } : undefined);
+                          }}
+                          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-brutal-sm border-2 border-border-ink"
+                        >
+                          <RefreshCw size={12} />
+                          <span>Try Again</span>
+                        </button>
+                      </div>
+                    ) : authFailure === "bad-credentials" ? (
                       <div className="w-full flex flex-col gap-2">
                         {onChangePassword && (
                           <button

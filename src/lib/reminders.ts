@@ -88,7 +88,7 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
         at,
         title: `${name} in ${lead} min`,
         body: [cls.time.replace("-", "–"), cls.slotVenue].filter(Boolean).join(" · "),
-        url: "/?tab=attendance-calendar",
+        url: "/?tab=calendar",
         tag: `class-${ymd(day)}-${cls.time}`,
       });
     }

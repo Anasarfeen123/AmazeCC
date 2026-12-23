@@ -3,6 +3,23 @@ import { createLocalBackup, parseLocalBackup, restoreLocalBackup } from "../lib/
 import { memoryScanStore } from "../lib/scanner/store";
 import type { ScanRecord } from "../lib/scanner/types";
 
+// jsdom hands vitest an opaque origin, so `localStorage` is absent here.
+function installLocalStorage() {
+  const map = new Map<string, string>();
+  const stub: Storage = {
+    get length() {
+      return map.size;
+    },
+    key: (i: number) => Array.from(map.keys())[i] ?? null,
+    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
+    setItem: (k: string, v: string) => void map.set(k, String(v)),
+    removeItem: (k: string) => void map.delete(k),
+    clear: () => map.clear(),
+  };
+  Object.defineProperty(globalThis, "localStorage", { value: stub, configurable: true, writable: true });
+}
+installLocalStorage();
+
 function scan(id: string, text = `pdf-${id}`): ScanRecord {
   return {
     meta: {

@@ -146,14 +146,13 @@ describe("week strip", () => {
   it("marks today with aria-current and a small ochre bar", () => {
     renderHome();
     const today = within(strip()).getByTitle("Tue 29 Sept · Exam day");
-    // An exam day, so the amber tint wins the fill and the ink; the ring is
-    // the only thing left that can say "today", which is exactly why it is
-    // drawn on a tint rather than replacing it.
+    // An exam day, so the red tint wins the fill and the ink; the little top
+    // bar is the only thing left that can say "today".
     expect(today.getAttribute("aria-current")).toBe("date");
     expect(within(strip()).getByTitle("Wed 30 Sept · No classes").hasAttribute("aria-current")).toBe(false);
   });
 
-  it("shows the selection ring on the day that is selected, not on today", () => {
+  it("fills the selected day solid, not today", () => {
     renderHome();
     // Land on the page and today is selected, so select something else and
     // today's emerald ring has to appear in its place.

@@ -52,8 +52,17 @@ export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+/**
+ * Adds up to `share` extra, chosen at random. When the server has been down,
+ * every open app fails at the same moment; without this they would all come
+ * back at the same moment too.
+ */
+export function spread(ms: number, share = 0.5): number {
+  return Math.round(ms * (1 + Math.random() * share));
+}
+
 export function backoff(baseMs: number, attempt: number): number {
-  return Math.min(baseMs * 2 ** attempt, 8000);
+  return spread(Math.min(baseMs * 2 ** attempt, 8000));
 }
 
 const AUTH_FAIL_HINTS = [
@@ -88,6 +97,24 @@ export function isAuthFailMessage(msg?: string): boolean {
  * sign-in failure at all.
  */
 export type AuthFailureKind = "bad-credentials" | "unknown";
+
+/**
+ * VTOP rejected the captcha our API server solved on the student's behalf.
+ *
+ * This is a server-side failure, not a wrong password: the fix is to retry,
+ * never to send the student to VTOP to change credentials. Matched narrowly
+ * (captcha word + a rejection word) so a plain "Captcha required" stays a
+ * generic sign-in failure.
+ */
+export function isCaptchaFailMessage(msg?: string): boolean {
+  if (!msg) return false;
+  if (!/captcha/i.test(msg)) return false;
+  return /(invalid|incorrect|wrong|failed|failure|mismatch|expired|rejected|not\s+match|does\s+not\s+match)/i.test(msg);
+}
+
+/** Wording shown in the sync sheet when the captcha solve was rejected. */
+export const CAPTCHA_REJECTED_MESSAGE =
+  "Our server sent VTOP a wrong captcha. That's on us, not your password - please try again.";
 
 /**
  * Phrasing that names the username or password as the wrong one. These are

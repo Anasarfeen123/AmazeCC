@@ -36,7 +36,7 @@ describe("rebaseDemoDates", () => {
         "NOVEMBER",
         "DECEMBER",
       ];
-      for (const m of out_.calender.calendars) {
+      for (const m of out_.calendar.calendars) {
         const [name, year] = m.month.split(" ");
         for (const d of m.days)
           if (d.events.some((e: any) => re.test(`${e.category} ${e.text}`)))
@@ -67,16 +67,16 @@ describe("rebaseDemoDates", () => {
   });
 
   it("regroups the calendar into the shifted months, with upcoming days", () => {
-    const months = out.calender.calendars.map((m: any) => m.month);
+    const months = out.calendar.calendars.map((m: any) => m.month);
     expect(months[0]).toMatch(/^[A-Z]+ 20\d\d$/);
     expect(new Set(months).size).toBe(months.length);
     const total = (cal: any[]) => cal.reduce((n, m) => n + m.days.length, 0);
-    expect(total(out.calender.calendars)).toBe(total(demo.calender.calendars));
+    expect(total(out.calendar.calendars)).toBe(total(demo.calendar.calendars));
   });
 
   it("makes the coming weeks teaching days, not a vacation", () => {
     const upcoming: number[] = [];
-    for (const m of out.calender.calendars) {
+    for (const m of out.calendar.calendars) {
       const [name, year] = m.month.split(" ");
       const mi = [
         "JANUARY",

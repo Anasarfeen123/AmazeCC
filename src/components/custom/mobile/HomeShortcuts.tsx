@@ -28,7 +28,7 @@ const SHORTCUT_MODULE: Record<string, string> = {
   od: "tool-od-hours",
   classmates: "friend-finder",
   faculty: "faculty-schedule",
-  calendar: "attendance-calendar",
+  calendar: "calendar",
   biometric: "attendance",
   mess: "hostel-mess",
   tasks: "tasks",

@@ -21,14 +21,13 @@ export function useGlobalShortcuts({
   setCommandPaletteOpen,
   setIsShortcutsHelpOpen,
 }: any) {
-  const { setActiveTab, setActiveSubTab, setActiveAttendanceSubTab, setActiveProfileSubTab } = useDashboardNavigator();
+  const { setActiveTab, setActiveSubTab, setActiveProfileSubTab } = useDashboardNavigator();
   const sequence = useRef(createSequenceTracker());
 
   useEffect(() => {
     const go = (target: NavTarget) => {
       setActiveTab(target.tab);
       if ("academicsSub" in target) setActiveSubTab(target.academicsSub);
-      if ("attendanceSub" in target) setActiveAttendanceSubTab(target.attendanceSub);
       if ("profileSub" in target) setActiveProfileSubTab(target.profileSub);
     };
 
@@ -102,7 +101,6 @@ export function useGlobalShortcuts({
     setIsShortcutsHelpOpen,
     setActiveTab,
     setActiveSubTab,
-    setActiveAttendanceSubTab,
     setActiveProfileSubTab,
   ]);
 }

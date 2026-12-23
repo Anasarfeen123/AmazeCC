@@ -1,3 +1,4 @@
+import { isAmazeIdOperation } from "./amaze-id";
 import type { ApiDefinition } from "./types";
 
 /**
@@ -11,14 +12,16 @@ export const legacyDefinition: ApiDefinition = {
   id: "legacy",
   title: "AmazeCC (traditional API)",
   baseUrl: (process.env.NEXT_PUBLIC_API_URL || "https://api.amazecc.com").replace(/\/+$/, ""),
-  auth: ["vtop", "eventhub", "none"],
+  auth: ["vtop", "eventhub", "amazeId", "none"],
   routeFor(op) {
+    if (op === "status" || op === "health") return { method: "GET", path: `/api/${op}`, auth: "none" };
     // Hono-only services: legacy has no /api/enroll (it lives at
     // /api/services/enroll on the Worker) and no curves route at all.
     if (op === "curves" || op === "enroll") return null;
     if (op === "faculty/schools") return { method: "GET", path: "/api/faculty/schools" };
     // Cohort stats are public on this host too (no VTOP credentials needed).
     if (op === "marks/stats") return { method: "POST", path: "/api/marks/stats", auth: "none" };
-    return { method: "POST", path: `/api/${op}` };
+    if (isAmazeIdOperation(op)) return { path: `/api/${op}`, auth: "amazeId" };
+    return { path: `/api/${op}` };
   },
 };

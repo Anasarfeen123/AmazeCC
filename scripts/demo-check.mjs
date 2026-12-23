@@ -26,7 +26,11 @@ const PAGES = [
   ["Grade History", "/?tab=academics-grades", []],
   ["Degree Curriculum", "/?tab=academics-curriculum", []],
   ["Exam Schedule", "/?tab=academics-schedule", []],
-  ["Calendar", "/?tab=attendance-calendar", []],
+  ["Calendar", "/?tab=calendar", []],
+  // Reminders set before Attendance was split still carry this link.
+  ["Calendar (old link)", "/?tab=attendance-calendar", []],
+  ["On-duty hours", "/?tab=od", []],
+  ["Circulars", "/?tab=circulars", []],
   ["Skip predictor", "/?tab=tools-attendance-predictor", []],
   ["Payments", "/?tab=payments", []],
   ["Libraries", "/?tab=libraries", []],

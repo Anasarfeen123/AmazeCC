@@ -32,7 +32,7 @@ export default function NotFoundPage() {
         </>
       }
       links={[
-        { href: "/?tab=attendance-calendar", label: "Attendance", hint: "Your 75% line and how many you can skip" },
+        { href: "/?tab=calendar", label: "Attendance", hint: "Your 75% line and how many you can skip" },
         { href: "/?tab=academics-grades", label: "Marks and grades", hint: "Every assessment with the class average" },
         { href: "/?tab=academics-schedule", label: "Exam schedule", hint: "Seats, venues and reporting times" },
         { href: "/ffcs/", label: "FFCS planner", hint: "Plan next semester, no sign-in needed" },

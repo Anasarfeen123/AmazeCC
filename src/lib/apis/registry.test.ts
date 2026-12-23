@@ -6,7 +6,7 @@ describe("API registry", () => {
     const chain = resolveOperation("attendance", "vtop");
     expect(chain.map((r) => r.mount.id)).toEqual(["legacy", "hono", "unicc"]);
     expect(chain[0].url).toBe("https://api.amazecc.com/api/attendance");
-    expect(chain[1].url).toBe("https://hono.amazecc.com/api/attendance");
+    expect(chain[1].url).toBe("https://backup.amazecc.com/api/attendance");
   });
 
   it("can switch to Hono centrally while retaining supported fallback endpoints", () => {
@@ -49,21 +49,31 @@ describe("API registry", () => {
     expect(chain[0].mount.id).toBe("cache");
   });
 
+  it.each(["status", "health"])("resolves %s as a public GET on both API mounts", (operation) => {
+    expect(
+      resolveOperation(operation, "none").map(({ mount, method, url, route }) => ({
+        mount: mount.id,
+        method,
+        url,
+        auth: route.auth,
+      })),
+    ).toEqual([
+      { mount: "legacy", method: "GET", url: `https://api.amazecc.com/api/${operation}`, auth: "none" },
+      { mount: "hono", method: "GET", url: `https://backup.amazecc.com/api/${operation}`, auth: "none" },
+    ]);
+  });
+
   it("routes login to the primary legacy mount (forwards creds from caller)", () => {
     const chain = resolveOperation("login", "none");
     expect(chain[0].mount.id).toBe("legacy");
   });
 
-  it("routes first-party Hono cab share and social endpoints under /api/* with Amaze ID auth", () => {
-    const cabshare = resolveOperation("cabshare/auth", "amazeId");
-    expect(cabshare[0].mount.id).toBe("hono");
-    expect(cabshare[0].route.path).toBe("/api/cabshare/auth");
-    expect(cabshare[0].route.auth).toBe("amazeId");
-
-    const social = resolveOperation("social/people", "amazeId");
-    expect(social[0].mount.id).toBe("hono");
-    expect(social[0].route.path).toBe("/api/social/people");
-    expect(social[0].route.auth).toBe("amazeId");
+  it.each(["cabshare/auth", "social/people", "profile/phone"])("signs %s with Amaze ID on both AmazeCC hosts", (op) => {
+    const chain = resolveOperation(op, "amazeId");
+    expect(chain.map((r) => [r.mount.id, r.route.path, r.route.auth])).toEqual([
+      ["legacy", `/api/${op}`, "amazeId"],
+      ["hono", `/api/${op}`, "amazeId"],
+    ]);
   });
 
   it("never puts UniCC in front of an AmazeCC host; allowlist only", () => {

@@ -90,7 +90,7 @@ const faqs = [
   },
   {
     q: "Does it store passwords?",
-    a: "It keeps them on your device, encrypted. To fetch your data, your user ID and password are sent to the AmazeCC server to sign you in to VTOP, and the records it fetches are saved on your device.",
+    a: "They are kept on your device, encrypted. To fetch your data, your user ID and password pass through the AmazeCC server, which signs in to VTOP for you and does not save them. If our servers are down, the app can load your data through UniCC, a separate project, if you allow it. Your VTOP password is never sent to it.",
   },
   {
     q: "Can alumni use it?",

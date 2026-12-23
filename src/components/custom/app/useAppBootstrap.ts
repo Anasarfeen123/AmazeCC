@@ -123,7 +123,7 @@ export function useAppBootstrap() {
           if (demo.allGrades) setAllGradesData(demo.allGrades);
           if (demo.schedule) setScheduleData(demo.schedule);
           if (demo.hostel) setHostelData(demo.hostel);
-          if (demo.calender) setCalendarData(demo.calender);
+          if (demo.calendar) setCalendarData(demo.calendar);
           if (demo.registeredEvents) setRegisteredEvents(demo.registeredEvents);
         })
         .catch(() => {});

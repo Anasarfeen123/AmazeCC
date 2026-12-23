@@ -12,10 +12,7 @@
  * those letters collided with actions; navigation is now "g" only.
  */
 export type NavTarget =
-  | { tab: string }
-  | { tab: "academics"; academicsSub: string }
-  | { tab: "attendance"; attendanceSub: string }
-  | { tab: "profile"; profileSub: string };
+  { tab: string } | { tab: "academics"; academicsSub: string } | { tab: "profile"; profileSub: string };
 
 export interface NavShortcut {
   key: string;
@@ -25,10 +22,10 @@ export interface NavShortcut {
 
 export const NAV_SHORTCUTS: readonly NavShortcut[] = [
   { key: "h", desc: "Home", target: { tab: "home" } },
-  { key: "a", desc: "Attendance & timetable", target: { tab: "attendance" } },
+  { key: "a", desc: "Calendar & timetable", target: { tab: "calendar" } },
   { key: "c", desc: "Academics (courses & marks)", target: { tab: "academics" } },
   { key: "g", desc: "Grades", target: { tab: "academics", academicsSub: "grades" } },
-  { key: "o", desc: "On-duty (OD) hours", target: { tab: "attendance", attendanceSub: "od" } },
+  { key: "o", desc: "On-duty (OD) hours", target: { tab: "od" } },
   { key: "e", desc: "Event Hub", target: { tab: "events" } },
   { key: "l", desc: "Library", target: { tab: "libraries" } },
   { key: "p", desc: "Payments", target: { tab: "payments" } },

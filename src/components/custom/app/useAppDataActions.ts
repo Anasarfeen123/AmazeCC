@@ -36,7 +36,7 @@ interface AppDataActionOptions {
   setAllGradesData: any;
   setScheduleData: any;
   sethostelData: any;
-  setCalender: any;
+  setCalendar: any;
   setRegisteredEvents: any;
   setEventHubEvents: any;
   setMoodleData: any;
@@ -59,7 +59,7 @@ export function useAppDataActions({
   setAllGradesData,
   setScheduleData,
   sethostelData,
-  setCalender,
+  setCalendar,
   setRegisteredEvents,
   setEventHubEvents,
   setMoodleData,
@@ -108,7 +108,7 @@ export function useAppDataActions({
         setAllGradesData(demoData.allGrades);
         setScheduleData(demoData.schedule);
         sethostelData(demoData.hostel);
-        setCalender(demoData.calender);
+        setCalendar(demoData.calendar);
         if ((demoData as any).registeredEvents) {
           setRegisteredEvents((demoData as any).registeredEvents);
           setTypedStorageItem("registeredEvents", (demoData as any).registeredEvents);
@@ -177,7 +177,7 @@ export function useAppDataActions({
         setAllGradesData(coreData.allGradesRes);
         setScheduleData(coreData.scheduleRes);
         sethostelData(coreData.hostelRes);
-        setCalender(coreData.calendarRes);
+        setCalendar(coreData.calendarRes);
 
         appendSyncLine("Core data loaded successfully", "success");
         setIsLoggedIn(true);
@@ -353,7 +353,7 @@ export function useAppDataActions({
         setAllGradesData(demoData.allGrades);
         setScheduleData(demoData.schedule);
         sethostelData(demoData.hostel);
-        setCalender(demoData.calender);
+        setCalendar(demoData.calendar);
         if ((demoData as any).registeredEvents) {
           setRegisteredEvents((demoData as any).registeredEvents);
           setTypedStorageItem("registeredEvents", (demoData as any).registeredEvents);

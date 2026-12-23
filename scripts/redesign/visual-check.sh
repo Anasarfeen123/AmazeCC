@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 SHOT="$(pwd)/scripts/redesign/shot.mjs"
 ROOT="$(pwd)/../.scratch/visual"
-SCREENS=${SCREENS:-"home attendance-calendar academics-courses academics-grades academics-schedule payments libraries transport free-class hostel-overview tools-overview tools-tasks"}
+SCREENS=${SCREENS:-"home calendar academics-courses academics-grades academics-schedule payments libraries transport free-class hostel-overview tools-overview tools-tasks"}
 THEMES=${THEMES:-"light dark night"}
 WIDTHS=${WIDTHS:-"390 1440"}
 THRESHOLD=${THRESHOLD:-0.5}

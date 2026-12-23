@@ -32,3 +32,17 @@ describe("posthogClient stand-in", () => {
     expect((posthog as any).__loaded).toBe(true);
   });
 });
+
+describe("whenPostHogReady", () => {
+  it("waits for the library, in its turn, instead of being skipped", async () => {
+    vi.resetModules();
+    const { default: posthog, loadPostHog, whenPostHogReady } = await import("../lib/posthogClient");
+    const seen: unknown[] = [];
+    whenPostHogReady(() => seen.push(posthog.get_distinct_id()));
+    expect(seen).toEqual([]);
+    await loadPostHog();
+    expect(seen).toEqual(["abc"]);
+    whenPostHogReady(() => seen.push("now"));
+    expect(seen).toEqual(["abc", "now"]);
+  });
+});

@@ -4,7 +4,7 @@ import { getAssetPath } from "@/lib/utils";
 import { demoTasks, rebaseDemoDates } from "@/lib/demoDates";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
-import { useAtom, useSetAtom, useAtomValue } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import {
   credentialsAtom,
   messageAtom,
@@ -31,7 +31,7 @@ import {
   tasksAtom,
   LATEST_SEMESTER_ID,
 } from "@/store";
-import { activeRegNumberAtom, pendingInviteHandleAtom } from "@/store/socialAtoms";
+import { pendingInviteHandleAtom } from "@/store/socialAtoms";
 import { activeToolsSubTabAtom } from "@/store/uiAtoms";
 import { INVITE_PARAM, handleFromInvite, isValidHandle } from "@/lib/social/handle";
 import IntroSong from "@/lib/introSong/IntroSong";
@@ -63,11 +63,14 @@ import AuthenticatedWorkspace from "./app/AuthenticatedWorkspace";
 import SyncSessionHost from "./app/SyncSessionHost";
 import { useSyncSessionBridge } from "./app/useSyncSessionBridge";
 import posthog from "@/lib/posthogClient";
-import { trackScreenView, getPostHogUserIdentifiers, aliasPostHogUser } from "@/lib/posthog";
+import { isPostHogConfigured, trackScreenView } from "@/lib/posthog";
+import { forgetStudent, identifyStudent, studentGroup } from "@/lib/posthogPrivacy";
 import buildInfo from "@/data/buildInfo.json";
+import { getActiveRegNumber } from "@/lib/social/identity";
 import { useRouter } from "next/navigation";
 import { clearSignInReturn, peekSignInReturn, VTOP_LOGIN_EVENT } from "@/lib/signInReturn";
 import { credentialManager } from "@/lib/sync-engine/credential-manager";
+import { spread } from "@/lib/sync-engine/errors";
 import { hasStoredVtopCredentials } from "./app/readBootstrapSnapshot";
 import GameSheet from "@/components/custom/games/GameSheet";
 import ConnectionBanner from "./shared/ConnectionBanner";
@@ -101,12 +104,11 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   const setAllGradesData = useSetAtom(allGradesDataAtom);
   const setScheduleData = useSetAtom(scheduleDataAtom);
   const sethostelData = useSetAtom(hostelDataAtom);
-  const setCalender = useSetAtom(calendarDataAtom);
+  const setCalendar = useSetAtom(calendarDataAtom);
   const [isReloading, setIsReloading] = useAtom(isReloadingAtom);
   const setOfficialOdData = useSetAtom(officialOdDataAtom);
   const [isLoggedIn, setIsLoggedIn] = useAtom(isLoggedInAtom);
   const [authorizedID, setAuthorizedID] = useAtom(authorizedIDAtom);
-  const activeRegNumber = useAtomValue(activeRegNumberAtom);
   const setMoodleData = useSetAtom(moodleDataAtom);
   const [demoMode, setDemoMode] = useAtom(demoModeAtom);
   const [settings, setSettings] = useAtom(settingsAtom);
@@ -118,9 +120,6 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   useAppNetworkStatus(isLoggedIn, demoMode);
   const { appHydrated, setAttendanceAndOD } = useAppBootstrap();
   const didStartInitialIntent = useRef(false);
-  const identifiedDistinctId = useRef<string | null>(null);
-  /** The name last sent, so a profile that lands after identify re-runs it. */
-  const identifiedName = useRef<string | null>(null);
 
   const {
     activeTab,
@@ -132,6 +131,39 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     activeProfileSubTab,
     hostelActiveSubTab,
   } = useDashboardNavigator();
+
+  useEffect(() => {
+    void import("@/lib/apiHealth").then(({ probeApiHealth }) => probeApiHealth()).catch(() => {});
+  }, []);
+
+  // One-time predictor cache reset after the embedded-course credit fix, then
+  // a silent re-pull when a VTOP session already exists (never a captcha at
+  // boot; the predictor page prompts when there is no session).
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { resetGradePredictorKeys } = await import("@/lib/storageRepair");
+        if (!resetGradePredictorKeys()) return;
+        const { storage } = await import("@/lib/storage");
+        const { VTOP_SESSION_MAX_AGE_MS } = await import("@/lib/sync-engine/credential-manager");
+        const session = storage.vtopSession.get();
+        // Only with a session that is still fresh: a stale one would make the
+        // engine log in (captcha) at boot, which must never happen silently.
+        if (
+          !session?.cookies?.length ||
+          !session.fetchedAt ||
+          Date.now() - session.fetchedAt >= VTOP_SESSION_MAX_AGE_MS
+        ) {
+          return;
+        }
+        const { syncEngine } = await import("@/lib/sync-engine");
+        const { PREDICTOR_PUBLIC_SEMESTER } = await import("@/lib/predictorSemester");
+        await syncEngine.sync("predictor", { semesterId: PREDICTOR_PUBLIC_SEMESTER.vtopId }, { silent: true });
+      } catch {
+        /* offline / not signed in: the predictor page re-syncs when opened */
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     if (!appHydrated) return;
@@ -260,7 +292,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     setAllGradesData,
     setScheduleData,
     sethostelData,
-    setCalender,
+    setCalendar,
     setRegisteredEvents,
     setEventHubEvents,
     setMoodleData,
@@ -307,12 +339,14 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     const auto = settings.autoSyncInterval;
     if (auto === "manual" || auto === "off" || auto === undefined || auto === null) return;
     const delay = auto === "15m" ? 15 * 60_000 : auto === "30m" ? 30 * 60_000 : 60 * 60_000;
-    const id = window.setInterval(() => {
-      if (isReloading) return;
-      void handleReloadRequest();
-    }, delay);
+    const id = window.setInterval(
+      () => {
+        if (isReloading) return;
+        void handleReloadRequest();
+      },
+      spread(delay, 0.2),
+    );
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.autoSyncInterval, handleReloadRequest, isReloading]);
   // Switching modes persists the preference AND re-runs the reload with it,
   // so the sheet switcher is one tap, not two.
@@ -406,7 +440,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     setAllGradesData(demoData.allGrades);
     setScheduleData(demoData.schedule);
     sethostelData(demoData.hostel);
-    setCalender(demoData.calender);
+    setCalendar(demoData.calendar);
     if ((demoData as any).registeredEvents) {
       setRegisteredEvents((demoData as any).registeredEvents);
       setTypedStorageItem("registeredEvents", (demoData as any).registeredEvents);
@@ -435,78 +469,32 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     }
   }, [handleDemoClick, initialIntent, onSignedOut]);
 
-  // Identify user in PostHog, prioritizing their real VIT registration number (e.g. 25BLC1081)
-  // over purely numeric enrollment / application numbers (e.g. 20626703).
+  // Usage analytics know the student only by a code, see `posthogPrivacy`.
   useEffect(() => {
+    if (!appHydrated || !isPostHogConfigured()) return;
     if (!isLoggedIn || demoMode) {
-      identifiedDistinctId.current = null;
-      identifiedName.current = null;
+      forgetStudent();
       return;
     }
-
-    if (!appHydrated || !process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN || !process.env.NEXT_PUBLIC_POSTHOG_HOST) {
-      return;
-    }
-
-    const identity = getPostHogUserIdentifiers({
-      authorizedID,
-      username: IDs?.VtopUsername,
-      activeReg: activeRegNumber,
-    });
-
-    if (!identity || !identity.distinctId) return;
-    // A profile segment that lands *after* the first identify changes nothing
-    // here but the name — re-run anyway, since sending it is the whole point
-    // of this pass. The aliasing below is a no-op when the id is unchanged.
-    if (identifiedDistinctId.current === identity.distinctId && identifiedName.current === (identity.name ?? "")) {
-      return;
-    }
-
-    const previousId = identifiedDistinctId.current;
-    if (previousId && previousId !== identity.distinctId) {
-      aliasPostHogUser(identity.distinctId, previousId);
-    } else {
-      // If PostHog previously stored a numeric enrollment number, alias it to the registration number
-      const currentPhId = (posthog as unknown as { get_distinct_id?: () => string }).get_distinct_id?.();
-      if (currentPhId && currentPhId !== identity.distinctId && /^\d{6,12}$/.test(currentPhId)) {
-        aliasPostHogUser(identity.distinctId, currentPhId);
-      }
-    }
-
-    const regNumber = identity.registrationNumber || identity.distinctId;
-    const studentName = identity.name;
-    posthog.identify(identity.distinctId, {
-      // PostHog's person page reads `name`, which is what makes a person
-      // readable as the student rather than as a bare registration number.
-      ...(studentName ? { name: studentName } : {}),
-      registration_number: regNumber,
-      reg_number: regNumber,
-      enrollment_number: identity.enrollmentNumber,
-      application_number: identity.enrollmentNumber,
-      semester: settings.currSemesterID,
-      residential_status: settings.residentialStatus,
-      theme: theme,
-      default_sync_mode: settings.defaultSyncMode,
-      demo_mode: demoMode,
-      app_version: buildInfo.commitHash,
-    });
-    posthog.register({
-      registration_number: regNumber,
-      // …and as a super property, so every event after identify carries it too.
-      ...(studentName ? { name: studentName } : {}),
-    });
-    identifiedDistinctId.current = identity.distinctId;
-    identifiedName.current = studentName ?? "";
+    const context = { theme, default_sync_mode: settings.defaultSyncMode, app_version: buildInfo.commitHash };
+    posthog.register(context);
+    const identify = () =>
+      identifyStudent({
+        ...context,
+        ...studentGroup(getActiveRegNumber()),
+        semester: settings.currSemesterID,
+        residential_status: settings.residentialStatus,
+      });
+    identify();
+    window.addEventListener(VTOP_LOGIN_EVENT, identify);
+    return () => window.removeEventListener(VTOP_LOGIN_EVENT, identify);
   }, [
-    activeRegNumber,
     appHydrated,
-    authorizedID,
     demoMode,
-    IDs?.VtopUsername,
     isLoggedIn,
     settings.currSemesterID,
-    settings.residentialStatus,
     settings.defaultSyncMode,
+    settings.residentialStatus,
     theme,
   ]);
 

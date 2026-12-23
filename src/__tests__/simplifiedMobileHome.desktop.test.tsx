@@ -186,7 +186,7 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     expect(screen.getByText("9.15")).toBeDefined();
   });
 
-  it("navigates to friend-finder tab and sets friend_finder_source on clicking Find Classmates", () => {
+  it("navigates to friend-finder tab and sets friend_finder_source on clicking Find Classmates", async () => {
     const setActiveTab = vi.fn();
     render(<SimplifiedMobileHome {...defaultProps({ setActiveTab })} />);
 

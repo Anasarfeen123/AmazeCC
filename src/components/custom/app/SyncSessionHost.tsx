@@ -2,6 +2,7 @@
 
 import { AnimatePresence } from "framer-motion";
 import SyncNotification from "@/components/custom/shared/SyncNotification";
+import UniccPermissionSheet from "@/components/custom/shared/UniccPermissionSheet";
 import { dismissSyncSession, formatSessionMessage, useSyncSession } from "@/lib/sync-engine/sync-session";
 import { cancelAllRequests } from "@/lib/sync-engine";
 import { isReloadingAtom } from "@/store";
@@ -36,6 +37,7 @@ export default function SyncSessionHost({
 
   return (
     <>
+      <UniccPermissionSheet />
       <AnimatePresence>
         {session.open && session.presentation === "sheet" && (
           <SyncNotification

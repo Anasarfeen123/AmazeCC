@@ -3,8 +3,9 @@
 import { resetSyncedData } from "@/lib/storageRepair";
 import { quickPinTabs } from "@/lib/navigation/registry";
 import { syncEngine } from "@/lib/sync-engine";
-import { updatePostHogPersonName } from "@/lib/posthog";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
+import { isUniccAllowed, subscribeUniccPermission, withdrawUniccPermission } from "@/lib/uniccPermission";
+import { getMountOrder, listMounts, preferMount, resetMountOrder, setMountOrder } from "@/lib/apis/registry";
 import {
   X,
   Save,
@@ -25,7 +26,7 @@ import {
   Copy,
   KeyRound,
 } from "lucide-react";
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
@@ -204,6 +205,9 @@ export default function ProfilePage({
     return "";
   });
 
+  const uniccAllowed = useSyncExternalStore(subscribeUniccPermission, isUniccAllowed, () => false);
+  const [, setMountOrderState] = useState<string[]>(() => getMountOrder());
+
   const [profileData, setProfileData] = useState<any>(null);
   const [profileImages, setProfileImages] = useState<any>(null);
   const [hostelInfo, setHostelInfo] = useState<any>(null);
@@ -324,6 +328,15 @@ export default function ProfilePage({
   const applyApiChoice = (choice: ApiHostChoice, url?: string) => {
     switchApiHost(choice, url);
     setApiChoice(choice);
+    // Keep the server order in step with the older single-host switch.
+    if (choice === "default") {
+      preferMount("legacy");
+      setMountOrderState(getMountOrder());
+    }
+    if (choice === "backup") {
+      preferMount("hono");
+      setMountOrderState(getMountOrder());
+    }
   };
 
   const saveCustomApiUrl = () => {
@@ -618,7 +631,6 @@ export default function ProfilePage({
           };
           setProfileData(profile as any);
           localStorage.setItem("profile", JSON.stringify(profile));
-          updatePostHogPersonName();
         }
       } catch (e) {
         console.error("Failed to fetch profile", e);
@@ -2135,55 +2147,138 @@ export default function ProfilePage({
               <Link2 size={18} />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="font-bold text-xs text-text-heading block">Server</span>
+              <span className="font-bold text-xs text-text-heading block">Server order</span>
               <span className="text-xs text-text-muted block mt-0.5">
-                Main server or the backup one, if the main one is down
+                Which server is tried first. The next one is used only if that one is down
               </span>
             </div>
           </div>
 
-          <SegmentedControl
-            value={apiChoice}
-            onChange={(choice) => {
-              if (choice === "custom") {
-                // Reveal the field first; applying an empty URL would just
-                // drop the app back to primary and read as a no-op.
-                setApiChoice("custom");
-                return;
-              }
-              applyApiChoice(choice);
-            }}
-            options={[
-              { value: "default", label: "Main" },
-              ...(hasBackupApi() ? [{ value: "backup" as ApiHostChoice, label: "Backup" }] : []),
-              { value: "custom", label: "Custom" },
-            ]}
-          />
+          <div className="space-y-2">
+            {listMounts().map((m, idx) => {
+              const order = getMountOrder();
+              return (
+                <div
+                  key={m.id}
+                  className="flex flex-wrap items-center gap-2 rounded-[12px] border-2 border-border-ink bg-surface px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1 basis-40">
+                    <div className="truncate text-sm font-bold text-text-heading">
+                      {idx + 1}. {m.name}
+                    </div>
+                    <div className="truncate font-mono text-xs text-text-muted">{m.baseUrl}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
+                    onClick={() => {
+                      preferMount(m.id);
+                      setMountOrderState(getMountOrder());
+                      if (m.id === "legacy") applyApiChoice("default");
+                      else if (m.id === "hono") applyApiChoice("backup");
+                    }}
+                  >
+                    Use first
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
+                    disabled={idx === 0}
+                    onClick={() => {
+                      const next = [...order];
+                      if (idx <= 0) return;
+                      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                      setMountOrder(next);
+                      setMountOrderState(getMountOrder());
+                    }}
+                  >
+                    Up
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
+                    disabled={idx === order.length - 1}
+                    onClick={() => {
+                      const next = [...order];
+                      if (idx >= next.length - 1) return;
+                      [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                      setMountOrder(next);
+                      setMountOrderState(getMountOrder());
+                    }}
+                  >
+                    Down
+                  </button>
+                </div>
+              );
+            })}
+          </div>
 
-          {apiChoice === "custom" && (
-            <div className="flex gap-2">
-              <input
-                type="url"
-                placeholder="https://api.amazecc.com"
-                value={customApiInput}
-                onChange={(e) => setCustomApiInput(e.target.value)}
-                className={`${FIELD_INPUT} flex-1`}
-              />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
+              onClick={() => {
+                resetMountOrder();
+                setMountOrderState(getMountOrder());
+                applyApiChoice("default");
+              }}
+            >
+              Reset order
+            </button>
+            {uniccAllowed && (
               <button
                 type="button"
-                onClick={saveCustomApiUrl}
-                disabled={!customApiInput.trim()}
-                className="px-4 py-2 text-xs font-bold text-primary-foreground bg-primary hover:brightness-110 rounded-xl transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
+                onClick={withdrawUniccPermission}
               >
-                Save
+                Stop allowing UniCC
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
-          <p className="text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
-            Active: <span className="font-mono">{getActiveApiUrl()}</span>
-            {" · "}New requests use it immediately.
-          </p>
+          <details className="text-xs">
+            <summary className="cursor-pointer py-2 font-bold text-text-primary">Advanced: custom legacy host</summary>
+            <div className="mt-2 space-y-2">
+              <SegmentedControl
+                value={apiChoice}
+                onChange={(choice) => {
+                  if (choice === "custom") {
+                    setApiChoice("custom");
+                    return;
+                  }
+                  applyApiChoice(choice);
+                }}
+                options={[
+                  { value: "default", label: "Default" },
+                  ...(hasBackupApi() ? [{ value: "backup" as ApiHostChoice, label: "Mirror" }] : []),
+                  { value: "custom", label: "Custom" },
+                ]}
+              />
+              {apiChoice === "custom" && (
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    placeholder="https://api.amazecc.com"
+                    value={customApiInput}
+                    onChange={(e) => setCustomApiInput(e.target.value)}
+                    className={`${FIELD_INPUT} flex-1`}
+                  />
+                  <button
+                    type="button"
+                    onClick={saveCustomApiUrl}
+                    disabled={!customApiInput.trim()}
+                    className="px-4 py-2 text-sm font-bold text-primary-foreground bg-primary hover:brightness-110 rounded-xl border-2 border-border-ink transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    Save
+                  </button>
+                </div>
+              )}
+              <p className="text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
+                Legacy active host: <span className="font-mono">{getActiveApiUrl()}</span> (used by old fallback paths
+                only).
+              </p>
+            </div>
+          </details>
         </div>
 
         <LocalDataBackupCard />

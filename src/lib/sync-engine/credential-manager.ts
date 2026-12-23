@@ -1,6 +1,7 @@
-import { request, setAuthProvider, cancelAllRequests, type AuthCreds } from "./request-layer";
-import { AuthError, backoff } from "./errors";
+import { request, setAuthProvider, type AuthCreds } from "./request-layer";
+import { AuthError, backoff, isCaptchaFailMessage, CAPTCHA_REJECTED_MESSAGE } from "./errors";
 import { storage } from "../storage";
+import { saveAnalyticsCode } from "../posthogPrivacy";
 import { pingVtopDirectly } from "../vtopHealth";
 import type { AuthDomain, Ids, VtopCreds } from "./types";
 import { VTOP_LOGIN_EVENT } from "../signInReturn";
@@ -26,7 +27,28 @@ export const VTOP_SESSION_MAX_AGE_MS = 10 * 60 * 1000;
  * Single owner of all sessions (VTOP + EventHub) and the give-up/backoff logic.
  * Supersedes the duplicated logic in auth.ts and event-hub.ts.
  */
+/**
+ * Credential/session boundary:
+ * - owns VTOP + EventHub session credentials and stored IDs (unified)
+ * - AmazeID/OAuth2/DPoP stays separate (different token model) in oauth2.ts
+ */
 class CredentialManager {
+  private ids: Ids | null = null;
+
+  getIds(): Ids {
+    if (this.ids) return this.ids;
+    const stored = storage.ids.get();
+    if (!stored?.VtopUsername) throw new Error("SyncEngine: not logged in (missing credentials)");
+    this.ids = stored;
+    return this.ids;
+  }
+  setIds(ids: Ids) {
+    this.ids = ids;
+  }
+  clearIds() {
+    this.ids = null;
+  }
+
   private vtop: VtopCreds | null = null;
   private eventHub: string | null = null;
   /**
@@ -244,10 +266,20 @@ class CredentialManager {
     if (this.vtop && !opts.forceNew) return this.vtop;
 
     if (typeof window !== "undefined" && !opts.demoMode && ids.VtopUsername !== "demo") {
-      const isUp = await pingVtopDirectly(4000);
-      if (!isUp) {
-        cancelAllRequests("VTOP is down");
-        throw new AuthError("VTOP portal unreachable (vtopcc.vit.ac.in is down)", "vtop");
+      // Startup/quick health hint only. Do not block API access when vtopcc is
+      // unreachable from the browser/network but AmazeCC APIs are still online.
+      try {
+        const { getLastApiHealth, probeApiHealth } = await import("../apiHealth");
+        const health = getLastApiHealth() ?? (await probeApiHealth({ timeoutMs: 2500 }));
+        const anyApiOk = Object.values(health?.mounts ?? {}).some((m) => m.ok);
+        const vtopOk = health?.vtop?.ok ?? (await pingVtopDirectly(2500));
+        if (!vtopOk && !anyApiOk) {
+          throw new AuthError("VTOP portal unreachable and no AmazeCC API is reachable right now.", "vtop");
+        }
+        // If vtop is down but an API is online, continue: the API may still serve/login.
+      } catch (e) {
+        if (e instanceof AuthError) throw e;
+        // Health probe failed unexpectedly; do not block login.
       }
     }
 
@@ -262,11 +294,17 @@ class CredentialManager {
         { auth: "none", authFailDomain: "vtop", retry: { max: 1 }, timeoutMs: 120000 },
       );
     } catch (e) {
-      if (e instanceof AuthError) this.markFailed("vtop", ids);
+      if (e instanceof AuthError) {
+        // A rejected captcha is our server's fault, not the student's
+        // credentials - don't enter the credential backoff, just let them retry.
+        if (isCaptchaFailMessage(e.message)) throw new AuthError(CAPTCHA_REJECTED_MESSAGE, "vtop");
+        this.markFailed("vtop", ids);
+      }
       throw e;
     }
 
     if (!res || res.success === false || !res.authorizedID || !res.cookies) {
+      if (isCaptchaFailMessage(res?.message)) throw new AuthError(CAPTCHA_REJECTED_MESSAGE, "vtop");
       this.markFailed("vtop", ids);
       throw new AuthError(res?.message || "Login failed", "vtop");
     }
@@ -279,6 +317,7 @@ class CredentialManager {
       fetchedAt: Date.now(),
     };
     storage.vtopSession.set(this.vtop);
+    saveAnalyticsCode(res.analyticsId);
     this.failedVtop = null;
     // Announce it: pages waiting on a fresh sign-in (see `signInReturn`) listen.
     if (typeof window !== "undefined") window.dispatchEvent(new Event(VTOP_LOGIN_EVENT));
@@ -347,6 +386,7 @@ class CredentialManager {
   }
 
   clearCache(): void {
+    this.clearIds();
     this.vtop = null;
     storage.vtopSession.remove();
     this.eventHub = null;

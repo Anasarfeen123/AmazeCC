@@ -152,6 +152,8 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
 
   // Escape dismisses on both variants. amazeui only had it on the mobile modal
   // (via `onRequestClose`); the desktop portal had no key handling at all.
+  // Captured and stopped so a host sheet's own Escape handler does not close
+  // both layers at once.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

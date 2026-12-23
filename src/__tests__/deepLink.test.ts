@@ -11,7 +11,7 @@ const IDS = [
   "tools-attendance-predictor",
   "tools-qbank",
   "faculty-schedule",
-  "attendance-calendar",
+  "calendar",
   "tool-od-hours",
 ];
 
@@ -26,7 +26,11 @@ describe("deep links", () => {
     expect(resolveDeepLink("grade-predictor", null, IDS)).toBe("tools-marks-predictor");
     expect(resolveDeepLink("predictor", null, IDS)).toBe("tools-marks-predictor");
     expect(resolveDeepLink("skip-plan", null, IDS)).toBe("tools-attendance-predictor");
-    expect(resolveDeepLink("calendar", null, IDS)).toBe("attendance-calendar");
+    expect(resolveDeepLink("calendar", null, IDS)).toBe("calendar");
+    // Links saved before Attendance was split into its own pages.
+    expect(resolveDeepLink("attendance-calendar", null, IDS)).toBe("calendar");
+    expect(resolveDeepLink("attendance", "calendar", IDS)).toBe("calendar");
+    expect(resolveDeepLink("attendance", "od", IDS)).toBe("tool-od-hours");
     expect(resolveDeepLink("faculty", null, IDS)).toBe("faculty-schedule");
   });
   it("falls back to the parent page when the sub-page is unknown", () => {

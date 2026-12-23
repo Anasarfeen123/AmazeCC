@@ -4,15 +4,15 @@ import Link from "next/link";
 import LegalLayout, { type LegalSection } from "@/components/custom/legal/LegalLayout";
 
 /*
- * Every statement here was checked against the code on 2026-11-20
+ * Every statement here was checked against the code on 2026-12-23
  * (frontend + amazecc-api). If you change how data flows, update this page in
  * the same change. Sources:
  *   - credentials vault: src/lib/credentialVault.ts (AES-GCM, this browser)
  *   - VTOP sign-in relay: api/src/app/api/login/route.ts (password passed to
  *     VTOP, not stored)
  *   - class statistics: api/src/lib/marksStats.ts (running averages only)
- *   - analytics: src/lib/posthog.ts (identify by registration number, name,
- *     application number, semester;
+ *   - analytics: src/lib/posthog.ts (a private code made by our server,
+ *     never a name or registration number;
  *     autocapture off, session recording off unless you start a bug
  *     recording), Google Analytics in src/app/layout.tsx
  *   - server tables: social_*, cabshare_*, push_subscriptions,
@@ -75,7 +75,7 @@ const sections: LegalSection[] = [
             the <Link href="/friend-finder/disclaimer">Friend Finder disclaimer</Link>.
           </li>
           <li>
-            <strong>Cab Share:</strong> the trips you post or join and what you choose to show on them.
+            <strong>Cab Share:</strong> your name, registration number, phone number and trips.
           </li>
           <li>
             <strong>Push notifications:</strong> your browser&rsquo;s push subscription, if you turn notifications on.
@@ -95,14 +95,31 @@ const sections: LegalSection[] = [
     ),
   },
   {
-    id: "statistics",
-    title: "Class statistics for grade prediction",
+    id: "unicc",
+    title: "UniCC, only with your permission",
     body: (
-      <p>
-        To show class averages in the grade predictor, your marks are sent to the server, which updates running averages
-        for each course (a mean and spread) and then discards your individual marks. Your marks are not stored or linked
-        to you.
-      </p>
+      <>
+        <p>
+          <strong>UniCC</strong> is a separate project that we trust but do not run. If our servers do not answer, the
+          app asks whether to load your data through it, and remembers if you agree. UniCC then receives your VTOP
+          session, which gives access to your VTOP account until the session ends, and your Moodle login if you saved
+          one. Your VTOP password is not sent. You can withdraw permission in Profile, under Server order.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "statistics",
+    title: "Class statistics",
+    body: (
+      <>
+        <p>
+          To show class averages, the server uses your marks to update class totals. Our database keeps those totals,
+          the list of classes you are in, and a scrambled code for each mark so that it is not counted twice. These are
+          filed under a scrambled ID made from your registration number, not your name. The marks themselves are not
+          saved.
+        </p>
+      </>
     ),
   },
   {
@@ -111,16 +128,36 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>Google Analytics</strong> collects anonymous, aggregate usage: pages visited, device type and similar.
+          We use <strong>PostHog</strong> and <strong>Google Analytics</strong> to see which features are used and to
+          find errors. They receive the pages and features you open, your device and browser type, and error reports. We
+          do not send your name, registration number, passwords, marks or attendance with usage analytics.
         </p>
         <p>
-          <strong>PostHog</strong> (through shoot.amazecc.com) is used to find and fix errors and to understand which
-          features are used. When you are signed in it is linked to your{" "}
-          <strong>registration number, name, application number and current semester</strong>, so we can trace a bug to
-          the account it happened on. It does not record your screen: session recording is off unless you start a bug
-          recording yourself from the feedback screen, and it does not capture what you type.
+          PostHog files your usage under a <strong>code</strong>, with your admission year, branch, semester, whether
+          you are a hosteller or day scholar, and some app settings. Our server makes the code from your VTOP ID using a
+          secret key, so it stays the same on all your devices but does not show who you are. Someone with that key
+          could work out which code belongs to a student. We keep the key on our server and do not use it for this.
+          Google Analytics uses a random ID instead.
         </p>
-        <p>We do not sell your data, show ads, or share analytics with anyone else.</p>
+        <p>
+          Earlier versions of the app did send your name, registration number and application number to PostHog. This
+          version stops that and clears them from analytics on your device.
+        </p>
+        <p>We do not sell your data.</p>
+      </>
+    ),
+  },
+  {
+    id: "feedback",
+    title: "Feedback",
+    body: (
+      <>
+        <p>
+          Feedback is sent with your code, not your name or registration number. If you enter an email address, it goes
+          with the feedback so that we can reply, and we will then know the feedback and that code are yours. If you
+          choose to add a screen recording, it shows what was on your screen. Passwords are hidden. Feedback is handled
+          through PostHog.
+        </p>
       </>
     ),
   },
@@ -178,12 +215,12 @@ export default function PrivacyPolicyPage() {
       active="privacy"
       eyebrow="Privacy"
       title="Privacy policy"
-      updated="20 Nov 2026"
+      updated="23 Dec 2026"
       summary={[
         "Your VTOP password is saved encrypted in your browser, and your academic data stays on your device.",
         "To sign in, the AmazeCC server relays your ID and password to VTOP over HTTPS. It does not save your password.",
         "The server only keeps what you choose to share: Friend Finder, Cab Share, uploads, feedback, notifications.",
-        "Error tracking (PostHog) is linked to your registration number, name and semester. No ads, nothing sold.",
+        "Usage analytics are filed under a private code, never your name or registration number. No ads, nothing sold.",
         "Sign out to clear your device; email us to delete anything on the server.",
       ]}
       sections={sections}

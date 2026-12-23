@@ -7,10 +7,12 @@ import {
   useEffect,
   useMemo,
   useState,
+  useTransition,
   type ReactNode,
   type SetStateAction,
 } from "react";
 import { useAtom } from "jotai";
+import { ATTENDANCE_PAGE_TABS } from "@/lib/attendancePages";
 import {
   activeAttendanceSubTabAtom,
   activeDayscholarSubTabAtom,
@@ -55,16 +57,22 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
   const [activePageResetKey, setActivePageResetKey] = useState(0);
   const [activeTab, setActiveTab] = useAtom(activeTabAtom);
   const [activeSubTab, setActiveSubTab] = useAtom(activeSubTabAtom);
-  const [activeAttendanceSubTab, setActiveAttendanceSubTab] = useAtom(activeAttendanceSubTabAtom);
+  const [activeAttendanceSubTab, setActiveAttendanceSubTabAtom] = useAtom(activeAttendanceSubTabAtom);
   const [activeToolsSubTab, setActiveToolsSubTab] = useAtom(activeToolsSubTabAtom);
   const [activeDayscholarSubTab, setActiveDayscholarSubTab] = useAtom(activeDayscholarSubTabAtom);
   const [activeMoreSubTab, setActiveMoreSubTab] = useAtom(activeMoreSubTabAtom);
   const [activeProfileSubTab, setActiveProfileSubTab] = useAtom(activeProfileSubTabAtom);
   const [hostelActiveSubTab, setHostelActiveSubTab] = useAtom(hostelActiveSubTabAtom);
+  // Tab content mounts a whole screen synchronously; as a transition React
+  // keeps the tapped control responsive and can interrupt the render, which is
+  // what removes the input hitch on slower phones.
+  const [, startTransition] = useTransition();
   const selectTab = useCallback(
     (tab: string) => {
-      if (tab === activeTab) setActivePageResetKey((key) => key + 1);
-      setActiveTab(tab);
+      startTransition(() => {
+        if (tab === activeTab) setActivePageResetKey((key) => key + 1);
+        setActiveTab(tab);
+      });
     },
     [activeTab, setActiveTab],
   );
@@ -73,6 +81,25 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
   // registry (ids and aliases). This used to also set the raw value as the
   // tab, so an unknown one ("?tab=settings") left an empty page instead of
   // Home.
+
+  /**
+   * The attendance pages are top-level tabs now (`calendar`, `od`,
+   * `circulars`, `predictor`). The old setter is kept as a mapping so every
+   * existing caller navigates to the page instead of flipping a subtab that no
+   * longer drives the route; the atom mirrors the route for readers that still
+   * show the current attendance sub-page.
+   */
+  const setActiveAttendanceSubTab = useCallback(
+    (sub: string) => {
+      selectTab(sub);
+    },
+    [selectTab],
+  );
+  useEffect(() => {
+    if (ATTENDANCE_PAGE_TABS.includes(activeTab as (typeof ATTENDANCE_PAGE_TABS)[number])) {
+      setActiveAttendanceSubTabAtom(activeTab as (typeof ATTENDANCE_PAGE_TABS)[number]);
+    }
+  }, [activeTab, setActiveAttendanceSubTabAtom]);
 
   useEffect(() => {
     const academicsHome = "courses-simplified";

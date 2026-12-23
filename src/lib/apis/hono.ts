@@ -1,7 +1,8 @@
+import { isAmazeIdOperation } from "./amaze-id";
 import type { ApiDefinition } from "./types";
 
 /**
- * amazecc-api-hono (https://hono.amazecc.com) - the Cloudflare Worker that is
+ * amazecc-api-hono (https://backup.amazecc.com) - the Cloudflare Worker that is
  * the backup API host (api.amazecc.com is primary; see spec.json).
  *
  * Native shape - NOT compatible with the legacy host for a few operations:
@@ -23,9 +24,10 @@ import type { ApiDefinition } from "./types";
 export const honoDefinition: ApiDefinition = {
   id: "hono",
   title: "AmazeCC (Cloudflare Workers)",
-  baseUrl: (process.env.NEXT_PUBLIC_HONO_API_URL || "https://hono.amazecc.com").replace(/\/+$/, ""),
+  baseUrl: (process.env.NEXT_PUBLIC_HONO_API_URL || "https://backup.amazecc.com").replace(/\/+$/, ""),
   auth: ["vtop", "eventhub", "amazeId", "none"],
   routeFor(op) {
+    if (op === "status" || op === "health") return { method: "GET", path: `/api/${op}`, auth: "none" };
     // Services live under /api/services/* on hono (legacy has them at /api/<op>).
     if (op === "faculty/schools") return { method: "GET", path: "/api/services/faculty/schools" };
     const services = new Set(["curves", "marks/tokens", "enroll", "faculty/scrape"]);
@@ -40,32 +42,9 @@ export const honoDefinition: ApiDefinition = {
 
     // New first-party routes are mounted directly under /api/* and carry the
     // DPoP/AmazeID auth contract rather than the older VTOP credential flow.
-    const amazeIdRoutes = new Set([
-      "cabshare/auth",
-      "cabshare/trips",
-      "cabshare/trips/me",
-      "cabshare/hubs",
-      "cabshare/match",
-      "cabshare/waitlist",
-      "cabshare/stats",
-      "cabshare/ratings",
-      "cabshare/notifications",
-      "cabshare/blocks",
-      "social/identity/sync",
-      "social/people",
-      "social/timetable",
-      "social/pair/claim",
-      "social/grant/revoke",
-      "social/grant/visibility",
-      "social/semester",
-      "social/ffcs-match",
-      "profile/phone",
-    ]);
-    if (amazeIdRoutes.has(op) || op.startsWith("cabshare/") || op.startsWith("profile/") || op.startsWith("social/")) {
-      return { method: "POST", path: `/api/${op}`, auth: "amazeId" };
-    }
+    if (isAmazeIdOperation(op)) return { path: `/api/${op}`, auth: "amazeId" };
 
     // Every remote scraper is also aliased at /api/<op> and behaves like legacy.
-    return { method: "POST", path: `/api/${op}` };
+    return { path: `/api/${op}` };
   },
 };

@@ -191,10 +191,10 @@ export function rebaseDemoDates<T extends Record<string, any>>(data: T, now: Dat
 
   // Calendar (and hostel leaves, which follow its vacations): the busiest
   // three weeks of teaching start this week.
-  const busiest = busiestTeachingDay(data.calender?.calendars ?? []);
+  const busiest = busiestTeachingDay(data.calendar?.calendars ?? []);
   if (busiest !== null) {
     const shift = Math.round((t - busiest) / 7) * 7;
-    out.calender = { ...data.calender, calendars: shiftCalendar(data.calender.calendars, shift) };
+    out.calendar = { ...data.calendar, calendars: shiftCalendar(data.calendar.calendars, shift) };
     if (data.hostel) out.hostel = shiftTree(data.hostel, shift);
   }
 
@@ -205,7 +205,7 @@ export function rebaseDemoDates<T extends Record<string, any>>(data: T, now: Dat
   // starts 7-13 days from today and the CATs move with it.
   const sched = data.schedule?.Schedule;
   if (sched) {
-    const cal = out.calender?.calendars as CalendarMonth[] | undefined;
+    const cal = out.calendar?.calendars as CalendarMonth[] | undefined;
     const anchors = cal ? examAnchors(cal) : null;
     const moved: Record<string, unknown> = {};
     for (const [series, list] of Object.entries(sched as Record<string, any[]>)) {

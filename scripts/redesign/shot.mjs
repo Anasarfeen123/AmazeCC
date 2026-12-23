@@ -438,7 +438,7 @@ if (process.env.KEY_WALK) {
   }
   console.log("KEY_WALK\n" + stops.join("\n"));
 }
-// BATCH_DIR=/dir BATCH_ROUTES="home=/,calendar=/?tab=attendance-calendar"
+// BATCH_DIR=/dir BATCH_ROUTES="home=/,calendar=/?tab=calendar"
 // BATCH_SIZES="mobile-1:360:780:1,pc-1:1280:800:0": after the one-time setup
 // (demo + theme), capture every route at every size into
 // <dir>/<size label>/<route name>.png, then exit. One browser for the lot.

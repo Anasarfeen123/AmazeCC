@@ -36,7 +36,8 @@ import { isLoggedInAtom } from "@/store";
 import { useSyncSession, type SyncLogLine } from "@/lib/sync-engine/sync-session";
 import { classifyAuthFailure, type AuthFailureKind } from "@/lib/sync-engine/errors";
 import { getActiveApiUrl, setActiveApiUrl, PRIMARY_API_URL, BACKUP_API_URL } from "@/lib/fetch-utils";
-import { listMounts, mountServes, getPreferredMount, setPreferredMount } from "@/lib/apis/registry";
+import { listMounts, mountServes, getPreferredMount, preferMount } from "@/lib/apis/registry";
+import { UNICC_HOST, answerUnicc } from "@/lib/uniccPermission";
 import { useUniccTarget, setUniccTarget } from "@/lib/useUniccTarget";
 import SelectField from "../shared/primitives/SelectField";
 
@@ -98,7 +99,7 @@ const ctaClass =
 
 /** Mount ids are internal; students see plain names plus any consequence. */
 function serverLabel(id: string, name: string): string {
-  if (id === "unicc") return "UniCC — sends your VTOP password to api.uni-cc.site";
+  if (id === "unicc") return `UniCC — sends your VTOP session to ${UNICC_HOST}`;
   if (id === "legacy") return "AmazeCC (recommended)";
   if (id === "hono") return "AmazeCC (backup)";
   return name || "AmazeCC";
@@ -136,12 +137,10 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
   }, []);
 
   const handleApiChange = (mountId: string) => {
-    // The picker selects the preferred mount for every op it serves; other ops
-    // fall through the ordered chain as usual. UniCC additionally flips the
-    // legacy failover order (its allowlisted nine first).
+    // Move selected mount to top of priority order for normal + failover.
     const chosen = listMounts().find((m) => m.id === mountId);
     if (!chosen) return;
-    setPreferredMount(mountId);
+    preferMount(mountId);
     if (mountId === "unicc") {
       setUniccTarget("unicc");
       setActiveApi(PRIMARY_API_URL);
@@ -149,8 +148,15 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
       return;
     }
     setUniccTarget("amazecc");
-    setActiveApiUrl(chosen.baseUrl);
-    setActiveApi(chosen.baseUrl);
+    // Keep legacy global host in sync for old code paths/fallbacks.
+    const legacyBase =
+      mountId === "hono"
+        ? BACKUP_API_URL || chosen.baseUrl
+        : mountId === "legacy"
+          ? PRIMARY_API_URL || chosen.baseUrl
+          : chosen.baseUrl;
+    setActiveApiUrl(legacyBase);
+    setActiveApi(legacyBase);
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -164,6 +170,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
       setLocalError("Confirm the third-party password handoff to sign in with UniCC.");
       return;
     }
+    if (usingUnicc) answerUnicc(true);
     setLocalError(null);
     setSubmitting(true);
     syncStartedAt.current = Date.now();
@@ -350,8 +357,8 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                       className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
                     />
                     <span className="text-xs leading-relaxed text-warning-foreground">
-                      I understand that choosing UniCC sends my VTOP password to <strong>api.uni-cc.site</strong>, a
-                      third-party service, to sign me in. Everything else still comes from AmazeCC.
+                      I understand that UniCC (<strong>{UNICC_HOST}</strong>), a separate project, will use my VTOP
+                      session and any Moodle login I save to load my data. My VTOP password isn&apos;t sent to it.
                     </span>
                   </label>
                 )}

@@ -57,7 +57,7 @@ export function useAppCommands(input: AppCommandInputs) {
   const registeredEvents = useAtomValue(registeredEventsAtom);
   const eventHubEvents = useAtomValue(eventHubEventsAtom);
   const ScheduleData = useAtomValue(scheduleDataAtom);
-  const Calender = useAtomValue(calendarDataAtom);
+  const Calendar = useAtomValue(calendarDataAtom);
   const hostelData = useAtomValue(hostelDataAtom);
   const moodleData = useAtomValue(moodleDataAtom);
   const settings = useAtomValue(settingsAtom) as Settings;
@@ -349,8 +349,7 @@ export function useAppCommands(input: AppCommandInputs) {
         icon: "⏰",
         category: "Tools",
         onSelect: () => {
-          setActiveTab("attendance");
-          setActiveAttendanceSubTab("od");
+          setActiveTab("od");
         },
       },
       {
@@ -702,8 +701,7 @@ export function useAppCommands(input: AppCommandInputs) {
           ),
           detail: attDetail(course),
           onSelect: () => {
-            setActiveTab("attendance");
-            setActiveAttendanceSubTab("calendar");
+            setActiveTab("calendar");
           },
         });
 
@@ -728,8 +726,7 @@ export function useAppCommands(input: AppCommandInputs) {
               </span>
             ),
             onSelect: () => {
-              setActiveTab("attendance");
-              setActiveAttendanceSubTab("calendar");
+              setActiveTab("calendar");
             },
           });
         }
@@ -749,8 +746,7 @@ export function useAppCommands(input: AppCommandInputs) {
               </span>
             ),
             onSelect: () => {
-              setActiveTab("attendance");
-              setActiveAttendanceSubTab("calendar");
+              setActiveTab("calendar");
             },
           });
         }
@@ -785,8 +781,7 @@ export function useAppCommands(input: AppCommandInputs) {
           </span>
         ),
         onSelect: () => {
-          setActiveTab("attendance");
-          setActiveAttendanceSubTab("calendar");
+          setActiveTab("calendar");
         },
       });
       below75.forEach((c, i) => {
@@ -805,8 +800,7 @@ export function useAppCommands(input: AppCommandInputs) {
             </span>
           ),
           onSelect: () => {
-            setActiveTab("attendance");
-            setActiveAttendanceSubTab("calendar");
+            setActiveTab("calendar");
           },
         });
       });
@@ -1029,7 +1023,7 @@ export function useAppCommands(input: AppCommandInputs) {
     }
 
     // ── Calendar Events ──
-    const calData = Calender as any;
+    const calData = Calendar as any;
     if (calData?.results && Array.isArray(calData.results)) {
       calData.results.forEach((month: any) => {
         if (!month?.days) return;
@@ -1099,8 +1093,7 @@ export function useAppCommands(input: AppCommandInputs) {
                 </div>
               ),
               onSelect: () => {
-                setActiveTab("attendance");
-                setActiveAttendanceSubTab("calendar");
+                setActiveTab("calendar");
               },
             });
           });
@@ -1806,7 +1799,7 @@ export function useAppCommands(input: AppCommandInputs) {
     registeredEvents,
     eventHubEvents,
     ScheduleData,
-    Calender,
+    Calendar,
     hostelData,
     moodleData,
     settings,

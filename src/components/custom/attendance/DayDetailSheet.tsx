@@ -232,10 +232,10 @@ export default function DayDetailSheet({
       : day.dayType === "holiday"
         ? "Holiday · college closed"
         : day.dayType === "nonInstructional"
-          ? "No classes · college open"
-          : day.noClassReason
+          ? day.noClassReason
             ? `No classes · ${day.noClassReason}`
-            : "No classes"
+            : "No classes · college open"
+          : "No classes"
     : !hideAttendance && attendance.held > 0
       ? `${attendance.held} class${attendance.held === 1 ? "" : "es"} · ${attendance.present} present${
           attendance.absent ? ` · ${attendance.absent} absent` : ""

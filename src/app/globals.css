@@ -969,3 +969,10 @@ html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]:focus-
   color: #f9bc60 !important;
   -webkit-text-fill-color: #f9bc60 !important;
 }
+
+/* OEM browsers enlarge text on top of the root size brand.css pins for phones,
+   so the same build fits one phone and breaks on another. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}

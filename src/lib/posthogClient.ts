@@ -25,7 +25,7 @@ type Path = (string | symbol)[];
 
 let real: PostHog | null = null;
 let loading: Promise<PostHog> | null = null;
-const queue: { path: Path; args: unknown[] }[] = [];
+const queue: ({ path: Path; args: unknown[] } | { run: () => void })[] = [];
 
 function resolve(path: Path): { owner: any; value: any } {
   let owner: any = null;
@@ -39,8 +39,13 @@ function resolve(path: Path): { owner: any; value: any } {
 
 function flush() {
   while (queue.length) {
-    const { path, args } = queue.shift()!;
+    const next = queue.shift()!;
     try {
+      if ("run" in next) {
+        next.run();
+        continue;
+      }
+      const { path, args } = next;
       const { owner, value } = resolve(path);
       if (typeof value === "function") value.apply(owner, args);
     } catch (err) {
@@ -59,6 +64,16 @@ export function loadPostHog(): Promise<PostHog> {
     });
   }
   return loading;
+}
+
+/**
+ * Run `fn` once the real library is there: now if it is, otherwise in its turn
+ * in the queue. For code that reads from PostHog (who is this device filed
+ * under?) and must not be skipped because the library had not loaded yet.
+ */
+export function whenPostHogReady(fn: () => void): void {
+  if (real) fn();
+  else queue.push({ run: fn });
 }
 
 /** A callable proxy for `posthog.<path>`: forwards once loaded, queues before. */

@@ -393,7 +393,6 @@ export default function SimplifiedMobileHome({
   IDs,
   setActiveTab,
   setActiveSubTab,
-  setActiveAttendanceSubTab,
   setActiveProfileSubTab,
   setActiveToolsSubTab,
   setHostelActiveSubTab,
@@ -435,18 +434,19 @@ export default function SimplifiedMobileHome({
     [settings?.currSemesterID],
   );
 
-  const [reportCourses, setReportCourses] = useState<FreeRoomCourse[]>(() => {
-    try {
-      const cached =
-        getTypedStorageItem(`ffcs_raw_courses_${activeSemesterId}` as any) || getTypedStorageItem("ffcs_raw_courses");
-      return parseCachedCourses(cached as any);
-    } catch {
-      return [];
-    }
-  });
+  // Paint first: the cached FFCS catalogue can be hundreds of KB of JSON, so
+  // parsing it in a useState initializer blocked the home screen's first frame.
+  const [reportCourses, setReportCourses] = useState<FreeRoomCourse[]>([]);
 
   useEffect(() => {
     let cancelled = false;
+    try {
+      const cached =
+        getTypedStorageItem(`ffcs_raw_courses_${activeSemesterId}` as any) || getTypedStorageItem("ffcs_raw_courses");
+      setReportCourses(parseCachedCourses(cached as any));
+    } catch {
+      /* unreadable cache: the catalog below still loads */
+    }
     (async () => {
       try {
         const parsed = await loadCourseCatalog(activeSemesterId);
@@ -884,8 +884,7 @@ export default function SimplifiedMobileHome({
         subline: "Approved so far",
         badge: "OD",
         onClick: () => {
-          setActiveTab("attendance");
-          setActiveAttendanceSubTab("od");
+          setActiveTab("od");
         },
       });
     }
@@ -909,8 +908,7 @@ export default function SimplifiedMobileHome({
         badge: nextUpcomingExam.examType || "Exam",
         badgeColor: "bg-success-surface text-success-foreground border-border-ink",
         onClick: () => {
-          setActiveTab("attendance");
-          setActiveAttendanceSubTab("calendar");
+          setActiveTab("calendar");
         },
       });
     }
@@ -943,7 +941,6 @@ export default function SimplifiedMobileHome({
     nextMoodleDeadline,
     setActiveTab,
     setActiveSubTab,
-    setActiveAttendanceSubTab,
     setGradesDisplayIsOpen,
   ]);
 
@@ -1007,11 +1004,10 @@ export default function SimplifiedMobileHome({
       tone: overallAttendance.status === "Safe" ? "emerald" : overallAttendance.status === "Warning" ? "amber" : "red",
       blur: undefined as string | undefined,
       onClick: () => {
-        setActiveTab("attendance");
-        setActiveAttendanceSubTab("predictor");
+        setActiveTab("predictor");
       },
     }),
-    [overallAttendance, settings?.decimalValues, setActiveTab, setActiveAttendanceSubTab, targetAttendancePct],
+    [overallAttendance, settings?.decimalValues, setActiveTab, targetAttendancePct],
   );
 
   const secondaryTiles = useMemo(
@@ -1558,8 +1554,7 @@ export default function SimplifiedMobileHome({
       label: "On-duty",
       Icon: BadgeCheck,
       onClick: () => {
-        setActiveTab("attendance");
-        setActiveAttendanceSubTab("od");
+        setActiveTab("od");
       },
     },
     { key: "faculty", label: "Faculty", Icon: UserSearch, onClick: () => handleOpenFacultySchedule() },
@@ -1577,8 +1572,7 @@ export default function SimplifiedMobileHome({
       label: "Calendar",
       Icon: CalendarIcon,
       onClick: () => {
-        setActiveTab("attendance");
-        setActiveAttendanceSubTab("calendar");
+        setActiveTab("calendar");
       },
     },
     {
@@ -1875,8 +1869,7 @@ export default function SimplifiedMobileHome({
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveTab("attendance");
-                    setActiveAttendanceSubTab("calendar");
+                    setActiveTab("calendar");
                   }}
                   aria-label={`${nowNextCard.live ? "Now" : "Next"}: ${nowNextCard.title}, ${nowNextCard.rel}, ${nowNextCard.detail}. Open the calendar`}
                   className="relative flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-[14px] border-2 border-border-ink bg-mint px-4 py-3 text-left text-obsidian shadow-brutal-sm brutal-press cursor-pointer"
@@ -2387,8 +2380,7 @@ export default function SimplifiedMobileHome({
                   <div className="pt-1">
                     <button
                       onClick={() => {
-                        setActiveTab("attendance");
-                        setActiveAttendanceSubTab("calendar");
+                        setActiveTab("calendar");
                       }}
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-secondary-foreground bg-secondary border-2 border-border-ink px-4 py-2 rounded-xl transition-all cursor-pointer"
                     >

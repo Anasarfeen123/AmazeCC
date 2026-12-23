@@ -110,7 +110,7 @@ export const moduleRegistry: ModuleEntry[] = [
     railLabel: "Home",
   },
   {
-    id: "attendance-calendar",
+    id: "calendar",
     // One name for one place (critique #22): the bottom bar, the page and
     // Modules all say "Calendar" (was Calendar / Super Calendar / Timetable
     // Calendar).
@@ -121,7 +121,7 @@ export const moduleRegistry: ModuleEntry[] = [
     searchGroup: "Study",
     paletteCategory: "Attendance",
     paletteIcon: "📅",
-    target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "calendar" },
+    target: { kind: "tab", tab: "calendar" },
     surfaces: {
       sidebar: true,
       sidebarGroup: "study",
@@ -132,6 +132,7 @@ export const moduleRegistry: ModuleEntry[] = [
     pinnable: true,
     pinId: "attendance",
     pinLabel: "Calendar",
+    railLabel: "Calendar",
     keywords: ["calendar", "timetable", "attendance", "timetable calendar", "super calendar"],
   },
   {
@@ -700,7 +701,7 @@ export const moduleRegistry: ModuleEntry[] = [
     group: "Tools",
     paletteCategory: "Tools",
     paletteIcon: "⏰",
-    target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "od" },
+    target: { kind: "tab", tab: "od" },
     surfaces: { commandPalette: true },
   },
   {
@@ -711,7 +712,7 @@ export const moduleRegistry: ModuleEntry[] = [
     group: "Attendance",
     paletteCategory: "Attendance",
     paletteIcon: "📢",
-    target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "circulars" },
+    target: { kind: "tab", tab: "circulars" },
     surfaces: { commandPalette: true },
     keywords: ["academic circulars", "attendance circulars"],
   },
@@ -723,7 +724,7 @@ export const moduleRegistry: ModuleEntry[] = [
     group: "Academics",
     paletteCategory: "Academics",
     paletteIcon: "📢",
-    target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "circulars" },
+    target: { kind: "tab", tab: "circulars" },
     surfaces: { commandPalette: false },
   },
   {

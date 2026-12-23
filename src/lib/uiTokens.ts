@@ -155,7 +155,7 @@ export function toneClass(tone: ToneName): string {
 export const MODULE_TONE: Record<string, ToneName> = {
   home: "ochre",
   attendance: "mint",
-  "attendance-calendar": "ochre",
+  calendar: "ochre",
   timetable: "ochre",
   academics: "teal",
   "academics-courses": "teal",

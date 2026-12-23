@@ -120,9 +120,13 @@ type MobileNavItem = {
 
 /** Short names for /?tab= deep links (manifest shortcuts use these). */
 const TAB_ALIASES: Record<string, string> = {
-  timetable: "attendance-calendar",
-  calendar: "attendance-calendar",
-  attendance: "attendance-calendar",
+  timetable: "calendar",
+  attendance: "calendar",
+  // The Calendar page's id before Attendance was split into its own pages;
+  // reminders already set on a phone still open it.
+  "attendance-calendar": "calendar",
+  od: "tool-od-hours",
+  circulars: "attendance-circulars",
   courses: "academics-courses",
   marks: "academics-courses",
   grades: "academics-grades",
@@ -931,9 +935,10 @@ function NavigationTabs({
       attendance: {
         label: "Calendar",
         icon: Calendar,
-        isActive: activeTab === "attendance",
+        isActive:
+          activeTab === "calendar" || activeTab === "od" || activeTab === "circulars" || activeTab === "predictor",
         onSelect: () => {
-          selectTab("attendance");
+          selectTab("calendar");
         },
       },
       academics: {
@@ -1435,8 +1440,7 @@ function NavigationTabs({
 
                     <button
                       onClick={() => {
-                        selectTab("attendance");
-                        setActiveAttendanceSubTab("predictor");
+                        selectTab("predictor");
                       }}
                       className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
                       title="Open attendance predictor"
@@ -1481,8 +1485,7 @@ function NavigationTabs({
 
                     <button
                       onClick={() => {
-                        selectTab("attendance");
-                        setActiveAttendanceSubTab("od");
+                        selectTab("od");
                       }}
                       className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
                       title="Click to view OD tracker details"
@@ -1828,7 +1831,7 @@ function NavigationTabs({
                 const GroupIcon = group.icon;
                 const isActive =
                   group.id === "study"
-                    ? activeTab === "attendance" || activeTab === "academics" // Home has its own rail button
+                    ? ["calendar", "od", "circulars", "predictor"].includes(activeTab) || activeTab === "academics" // Home has its own rail button
                     : group.id === "campus"
                       ? [
                           "payments",

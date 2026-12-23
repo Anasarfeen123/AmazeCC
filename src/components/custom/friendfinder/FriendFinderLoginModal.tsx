@@ -21,7 +21,7 @@ import { credentialsAtom, isLoggedInAtom, demoModeAtom } from "@/store";
 import { storage } from "@/lib/storage";
 import { syncEngine } from "@/lib/sync-engine";
 import { pingVtopDirectly } from "@/lib/vtopHealth";
-import { syncCurrentUserPostHogIdentity, trackFeatureUsage } from "@/lib/posthog";
+import { trackFeatureUsage } from "@/lib/posthog";
 import {
   useSyncSession,
   openSyncSession,
@@ -172,21 +172,7 @@ export default function FriendFinderLoginModal({
       setDemoMode(false);
       setIsLoggedIn(true);
 
-      // Register verified student identity with PostHog immediately on login
-      syncCurrentUserPostHogIdentity({
-        route: "friend_finder",
-        semester: semesterId,
-        username: cleanUsername,
-        authorizedID: creds?.authorizedID,
-        extraProperties: {
-          login_source: "friend_finder_modal",
-          sync_mode: "vtop",
-        },
-      });
-
-      trackFeatureUsage("friend_finder", "login_completed", {
-        registration_number: cleanUsername,
-      });
+      trackFeatureUsage("friend_finder", "login_completed");
 
       closeSyncSession(1200, "success");
 
@@ -248,11 +234,7 @@ export default function FriendFinderLoginModal({
               <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2 py-0.5 rounded-[6px] bg-surface-tertiary text-text-muted">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    isSubmitting
-                      ? "bg-ochre animate-pulse"
-                      : session.outcome === "success"
-                        ? "bg-mint"
-                        : "bg-primary"
+                    isSubmitting ? "bg-ochre animate-pulse" : session.outcome === "success" ? "bg-mint" : "bg-primary"
                   }`}
                 />
                 {isSubmitting ? "Synchronizing…" : session.outcome === "success" ? "Connected" : "Ready"}

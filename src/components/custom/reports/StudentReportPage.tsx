@@ -93,7 +93,7 @@ function collectReportData(): ReportData {
     grades: read("grades"),
     allGrades: read("allGrades"),
     schedule: read("schedule"),
-    calendar: read("calender"),
+    calendar: read("calendar"),
     curriculum: read("curriculum"),
     officialOd,
     payments: read("payments_dues") || read("cache_payments"),

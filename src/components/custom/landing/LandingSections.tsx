@@ -642,7 +642,7 @@ export default function LandingSections() {
               href="/privacy/"
               className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
             >
-              Still unsure? Read the privacy policy
+              Read how we handle your data
             </a>
           </div>
           <Reveal className={`${CARD} divide-y-[3px] divide-obsidian overflow-hidden bg-cream mr-2`}>

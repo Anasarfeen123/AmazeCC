@@ -155,5 +155,6 @@ export const SECTIONS: SectionConfig[] = [
  * a raw id is not a label a human can read at a glance.
  */
 export function semesterLabel(id?: string): string {
-  return id ? formatSemesterName(id) : "—";
+  // "Winter 26-27": the full year did not fit beside the row on phones.
+  return id ? formatSemesterName(id).replace(/ 20(\d\d-)/, " $1") : "—";
 }

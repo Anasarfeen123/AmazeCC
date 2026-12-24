@@ -1,6 +1,7 @@
 "use client";
 
 import { resetSyncedData } from "@/lib/storageRepair";
+import { confirmItsYou } from "@/lib/appLock";
 import { clearStorageKeepingPrivateSignIn } from "@/lib/privateSignIn/preference";
 import { quickPinTabs } from "@/lib/navigation/registry";
 import { syncEngine } from "@/lib/sync-engine";
@@ -70,6 +71,7 @@ import SyncLogCard from "../shared/SyncLogCard";
 import LocalDataBackupCard from "./LocalDataBackupCard";
 import { useIsMobile } from "../shared";
 import BottomSheet from "../shared/BottomSheet";
+import AppLockOption from "../shared/AppLockOption";
 import PrivateSignInOption, { usePrivateSignIn } from "../shared/PrivateSignInOption";
 import { effectiveCellDensity } from "../timetable/useTimetableViewMode";
 import { SyncModeEditorContent } from "../shared/SyncModeEditor";
@@ -396,7 +398,13 @@ export default function ProfilePage({
     }, 1000);
   };
 
-  const toggleShow = (idx: number) => setShowPasswords((p) => ({ ...p, [idx]: !p[idx] }));
+  // With App lock on, showing or copying a password asks for the device's check first.
+  const toggleShow = async (idx: number) => {
+    if (showPasswords[idx] || (await confirmItsYou())) setShowPasswords((p) => ({ ...p, [idx]: !p[idx] }));
+  };
+  const copyPassword = async (text: string) => {
+    if (await confirmItsYou()) await copyToClipboard(text);
+  };
 
   const copyToClipboard = async (text: string) => {
     try {
@@ -1078,6 +1086,7 @@ export default function ProfilePage({
             : "Saved encrypted on this device so you stay signed in. When you sign in or sync, they are sent to VTOP through the AmazeCC server, which does not keep them."}
         </p>
         <PrivateSignInOption />
+        <AppLockOption />
         <div className={TILE_CARD}>
           <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">VTOP portal</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1102,7 +1111,9 @@ export default function ProfilePage({
                 />
                 <button
                   type="button"
-                  onClick={() => setShowAppPassword(!showAppPassword)}
+                  onClick={async () => {
+                    if (showAppPassword || (await confirmItsYou())) setShowAppPassword(!showAppPassword);
+                  }}
                   title={showAppPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-muted p-1 cursor-pointer"
                 >
@@ -1152,7 +1163,9 @@ export default function ProfilePage({
                 />
                 <button
                   type="button"
-                  onClick={() => setShowLmsPassword(!showLmsPassword)}
+                  onClick={async () => {
+                    if (showLmsPassword || (await confirmItsYou())) setShowLmsPassword(!showLmsPassword);
+                  }}
                   title={showLmsPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-muted p-1 cursor-pointer"
                 >
@@ -1289,11 +1302,11 @@ export default function ProfilePage({
                         <div className="flex flex-col gap-2 shrink-0">
                           <IconButton
                             title={showPasswords[idx] ? "Hide password" : "Show password"}
-                            onClick={() => toggleShow(idx)}
+                            onClick={() => void toggleShow(idx)}
                           >
                             {showPasswords[idx] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                           </IconButton>
-                          <IconButton title="Copy password" onClick={() => copyToClipboard(pass)}>
+                          <IconButton title="Copy password" onClick={() => void copyPassword(pass)}>
                             <Copy className="w-3.5 h-3.5" />
                           </IconButton>
                         </div>

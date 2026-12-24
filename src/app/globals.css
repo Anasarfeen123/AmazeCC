@@ -680,6 +680,11 @@ html.has-stored-session .opening-screen-fallback {
   display: flex !important;
 }
 
+/* App lock: nothing but the lock screen until it is open. */
+html.app-locked body > :not(.app-lock-screen) {
+  display: none !important;
+}
+
 /*
  * Hidden values: the text goes transparent and is covered instead of
  * blurred (user: a blurred CGPA could still be read). Default cover is a

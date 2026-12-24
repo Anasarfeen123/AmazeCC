@@ -2,6 +2,7 @@
 
 import { plainErrorMessage } from "@/lib/plainError";
 import { useState } from "react";
+import { confirmItsYou } from "@/lib/appLock";
 import { syncEngine } from "@/lib/sync-engine";
 import { storage } from "@/lib/storage";
 import BottomSheet from "./shared/BottomSheet";
@@ -80,7 +81,9 @@ export default function CredentialEditorModal({ open, onClose, onSaved }: Props)
                 />
                 <button
                   type="button"
-                  onClick={() => setShow((s) => !s)}
+                  onClick={async () => {
+                    if (show || (await confirmItsYou())) setShow(!show);
+                  }}
                   style={btnStyle}
                   className={`${FOCUS_RING} focus-visible:ring-offset-2`}
                 >

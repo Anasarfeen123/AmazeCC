@@ -581,10 +581,7 @@ export default function LandingSections() {
       </section>
 
       {/* FAQ */}
-      <section
-        id="sec-faq"
-        className="scroll-mt-10 bg-mint px-4 py-12 text-obsidian sm:px-8 sm:py-20"
-      >
+      <section id="sec-faq" className="scroll-mt-10 bg-mint px-4 py-12 text-obsidian sm:px-8 sm:py-20">
         <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 lg:grid-cols-[1fr_1.4fr]">
           <div className="space-y-5 self-start lg:sticky lg:top-24">
             <Heading label="FAQ" title="Questions students ask" />

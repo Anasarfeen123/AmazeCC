@@ -463,6 +463,27 @@ export default function ProfilePage({
     setChangedUsername(username);
     setChangedPassword(Array.isArray(password) ? password[0] : password || "");
 
+    const applyWhoami = (w: any) => {
+      if (w?.credentials || w?.ranks) {
+        setCredData({ credentials: w.credentials || [], ranks: w.ranks || [] });
+      }
+    };
+
+    const showSaved = () => {
+      try {
+        const copy = JSON.parse(
+          localStorage.getItem("cache_whoami") || localStorage.getItem("cache_credentials") || "null",
+        );
+        if (!copy?.credentials && !copy?.ranks) return false;
+        applyWhoami(copy);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    // The copy on this device first, so the page isn't empty while VTOP answers or when it can't.
+    const saved = showSaved();
+
     if (!creds || !creds.cookies) {
       setCredLoading(false);
       return;
@@ -494,28 +515,9 @@ export default function ProfilePage({
       return;
     }
 
-    const applyWhoami = (w: any) => {
-      if (w?.credentials || w?.ranks) {
-        setCredData({ credentials: w.credentials || [], ranks: w.ranks || [] });
-      }
-    };
-
-    const showSaved = () => {
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem("cache_whoami") || localStorage.getItem("cache_credentials") || "null",
-        );
-        if (!saved?.credentials && !saved?.ranks) return false;
-        applyWhoami(saved);
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    // The copy on this device first, so the page isn't empty while VTOP answers or when it can't.
-    if (showSaved()) {
+    if (saved && refreshKey === 0) {
       setCredLoading(false);
-      if (refreshKey === 0) return;
+      return;
     }
 
     (async () => {

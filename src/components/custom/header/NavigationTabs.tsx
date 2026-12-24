@@ -1118,9 +1118,10 @@ function NavigationTabs({
   useEffect(() => {
     if (!isOpen) return;
     const t = window.setTimeout(() => {
-      sidebarRef.current
-        ?.querySelector<HTMLElement>('[data-sidebar-nav="true"][data-active="true"]')
-        ?.scrollIntoView?.({ block: "nearest" });
+      const row = sidebarRef.current?.querySelector<HTMLElement>('[data-sidebar-nav="true"][data-active="true"]');
+      // The whole section first, so its other pages show too.
+      row?.closest<HTMLElement>("[data-section]")?.scrollIntoView?.({ block: "nearest" });
+      row?.scrollIntoView?.({ block: "nearest" });
     }, 350);
     return () => window.clearTimeout(t);
   }, [isOpen, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab]);
@@ -1534,6 +1535,7 @@ function NavigationTabs({
                   }`}
                   title={group.label}
                   aria-label={`Open ${group.label} menu`}
+                  aria-current={isCurrent ? "true" : undefined}
                   aria-expanded={activeRailGroup === group.id}
                 >
                   <group.icon className="h-5 w-5 stroke-[2.2]" aria-hidden />

@@ -110,7 +110,7 @@ export default function SidebarRows({
         // closed (or with no row for that page), the section itself does.
         const childHere = here && row.children.some((c) => c.id === current?.child);
         return (
-          <li key={row.id}>
+          <li key={row.id} data-section={row.id}>
             <SidebarRowButton
               row={row}
               current={here && !(open && childHere)}

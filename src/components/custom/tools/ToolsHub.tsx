@@ -10,7 +10,7 @@ import {
   Compass,
   ChevronRight,
   Search,
-  CalendarCheck,
+  Gauge,
   Layers,
   Sparkles,
   CheckSquare,
@@ -29,7 +29,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
   const tools = [
     {
       id: "tasks",
-      title: "Tasks & Study Schedule",
+      title: "Tasks & Schedule",
       subtitle: "Homework, tests, week scheduling, pomodoro & LMS sync",
       category: "academic",
       icon: CheckSquare,
@@ -37,11 +37,11 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
     },
     {
       id: "attendance-predictor",
-      title: "Attendance Predictor",
+      title: "Skip plan",
 
       subtitle: "Simulate attendance percentages and safe bunk margins",
       category: "academic",
-      icon: CalendarCheck,
+      icon: Gauge,
       iconColor: moduleTone("attendance-predictor"),
     },
     {
@@ -62,7 +62,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
     },
     {
       id: "social",
-      title: "Social Timetable",
+      title: "Social",
       subtitle: "Share schedules & find common free slots",
       category: "social",
       icon: Users,

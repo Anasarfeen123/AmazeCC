@@ -248,7 +248,7 @@ export default function WeekView({
                         onClick={() => setSelected(on ? null : b.key)}
                         aria-pressed={on}
                         aria-label={`${b.title}, ${DAY_LABEL[d]} ${fmt(b.start)} to ${fmt(b.end)}${b.venue ? `, ${b.venue}` : ""}`}
-                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-4 px-1 py-1 md:flex-wrap md:content-start md:gap-x-4 text-left text-text-primary transition-shadow sm:inset-x-0.5 sm:px-2 sm:py-1.5 ${
+                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-4 px-1 py-1 md:flex-wrap md:content-start md:gap-x-4 md:!pl-1.5 md:!pr-0.5 text-left text-text-primary transition-shadow sm:inset-x-0.5 sm:px-2 sm:py-1.5 ${
                           on ? "ring-2 ring-border-ink" : "hover:ring-1 hover:ring-border-ink/60"
                         }`}
                         style={{
@@ -264,7 +264,10 @@ export default function WeekView({
                             (flex-wrap) instead of being sliced in half. */}
                         <span className="w-full text-xs font-bold leading-tight">
                           <span className="block truncate md:hidden">{b.acronym}</span>
-                          <span className="hidden md:line-clamp-2">{b.title}</span>
+                          {/* A short class has two lines: its name and its room. */}
+                          <span className={`hidden ${tall || !b.venue ? "md:line-clamp-2" : "md:line-clamp-1"}`}>
+                            {b.title}
+                          </span>
                         </span>
                         {/* Owner: no room on phones, there is no space; tap shows it. */}
                         {b.lab ? <span className="w-full text-xs leading-tight opacity-75 md:hidden">Lab</span> : null}

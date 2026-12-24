@@ -12,7 +12,7 @@ import { CycleWord } from "../landing/LandingMotion";
 
 /**
  * The below-the-fold landing (feature grid, predictor sandbox, showcase,
- * timeline, roadmap, FAQ) moved here from `LoginForm`. It stays behind a
+ * timeline, FAQ) moved here from `LoginForm`. It stays behind a
  * dynamic import so a guest paints the hero above the fold first.
  */
 const loadLandingSections = () => import("../landing/LandingSections");
@@ -27,7 +27,6 @@ const SECTIONS = [
   { id: "sec-features", label: "Modules" },
   { id: "sec-privacy", label: "Privacy" },
   { id: "sec-timeline", label: "A day" },
-  { id: "sec-roadmap", label: "Roadmap" },
   { id: "sec-faq", label: "FAQ" },
 ];
 

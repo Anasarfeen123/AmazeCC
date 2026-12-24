@@ -32,25 +32,6 @@ const PRIVACY_FACTS = [
   { title: "Open code", desc: "It's all on GitHub, so anyone can check it." },
 ];
 
-const roadmap = [
-  {
-    status: "In Progress",
-    title: "AI Assistant",
-    desc: "Ask questions about your slots and exams in plain words.",
-  },
-  {
-    status: "Planned",
-    title: "Placement Tracker",
-    desc: "Log active job listings and requirements inside the profile.",
-  },
-  {
-    status: "Planned",
-    title: "Reminders",
-    desc: "Reminders for class timings and pending library checkouts.",
-  },
-  { status: "Backlog", title: "Expense Manager", desc: "Log pocket money and food purchases inside hostel tabs." },
-];
-
 const faqs = [
   {
     q: "Is this official?",
@@ -599,41 +580,10 @@ export default function LandingSections() {
         </div>
       </section>
 
-      {/* Roadmap */}
-      <section id="sec-roadmap" className="scroll-mt-10 px-4 py-12 sm:px-8 sm:py-20">
-        <div className="mx-auto max-w-7xl space-y-8 sm:space-y-12">
-          <Heading label="Roadmap" title="What is coming next" />
-          <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pr-2 lg:grid-cols-4">
-            {roadmap.map((r, i) => (
-              <Reveal
-                as="li"
-                key={r.title}
-                delay={i * 80}
-                className={`${CARD} w-[78%] shrink-0 snap-start bg-surface p-5 sm:w-auto sm:p-6`}
-              >
-                <span
-                  className={`${BADGE} ${
-                    r.status === "In Progress"
-                      ? `bg-ochre ${INK}`
-                      : r.status === "Planned"
-                        ? `bg-mint ${INK}`
-                        : "bg-surface-secondary text-text-muted"
-                  }`}
-                >
-                  {r.status}
-                </span>
-                <h3 className="mt-3 font-title text-xl font-extrabold leading-tight text-text-heading">{r.title}</h3>
-                <p className="mt-2 text-sm text-text-muted">{r.desc}</p>
-              </Reveal>
-            ))}
-          </ul>
-        </div>
-      </section>
-
       {/* FAQ */}
       <section
         id="sec-faq"
-        className="scroll-mt-10 border-t-[3px] border-border-ink bg-mint px-4 py-12 text-obsidian sm:px-8 sm:py-20"
+        className="scroll-mt-10 bg-mint px-4 py-12 text-obsidian sm:px-8 sm:py-20"
       >
         <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 lg:grid-cols-[1fr_1.4fr]">
           <div className="space-y-5 self-start lg:sticky lg:top-24">

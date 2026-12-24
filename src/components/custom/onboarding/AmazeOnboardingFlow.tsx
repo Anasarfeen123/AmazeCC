@@ -38,6 +38,7 @@ import { usePwaInstall } from "@/lib/pwaInstall";
 import config from "../../../../config.json";
 import SimplifiedMobileHome from "../mobile/SimplifiedMobileHome";
 import AppLockOption from "../shared/AppLockOption";
+import { useOverlayBack } from "@/lib/overlayStack";
 import { getRailLabel } from "@/lib/navigation/registry";
 import SelectField from "../shared/primitives/SelectField";
 import Switch from "../shared/primitives/Switch";
@@ -308,6 +309,14 @@ export default function AmazeOnboardingFlow({
     if (!hasMultipleInterfaces && step === 2) setStep(0);
     else if (step > 0) setStep(step - 1);
   };
+
+  // The phone's Back button goes one step back; `true` keeps it armed while
+  // there are earlier steps left.
+  const firstBackStep = hasMultipleInterfaces ? 1 : 2;
+  useOverlayBack("setup-step", introDone && !isStandaloneInterfacePicker && step > 0, () => {
+    prevStep();
+    return step > firstBackStep;
+  });
 
   const finish = useCallback(() => {
     const finalSettings = {
@@ -952,7 +961,7 @@ export default function AmazeOnboardingFlow({
   if (shouldAutoSelectInterface) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-background text-text-primary flex flex-col justify-between overflow-hidden select-none px-5 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+1.5rem)] sm:pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] animate-in fade-in duration-300">
+    <div className="entry-touch fixed inset-0 z-50 bg-background text-text-primary flex flex-col justify-between overflow-hidden select-none px-5 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+1.5rem)] sm:pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] animate-in fade-in duration-300">
       {/* Brand backdrop: dot grid, flat shapes that shift per step, campus art. */}
       <OnboardingBackdrop step={visibleStep + 1} campus={!isHorizontal} />
 
@@ -979,7 +988,7 @@ export default function AmazeOnboardingFlow({
                 <button
                   type="button"
                   onClick={prevStep}
-                  className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
+                  className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Back</span>
@@ -1171,7 +1180,7 @@ export default function AmazeOnboardingFlow({
               <button
                 type="button"
                 onClick={prevStep}
-                className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
+                className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Back</span>
@@ -1213,7 +1222,7 @@ export default function AmazeOnboardingFlow({
               of being centred — centred overflow leaves the top unreachable. */}
           <main
             ref={stepScrollRef}
-            className="relative z-20 mx-auto my-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center overflow-y-auto overflow-x-hidden pb-2 pt-4 sm:max-w-lg"
+            className="relative z-20 mx-auto my-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center overflow-y-auto overflow-x-hidden pb-2 pt-6 sm:max-w-lg"
           >
             <AnimatePresence mode="wait">
               {/* ──── STEP 1: CHOOSE YOUR INTERFACE (ISLAND CAROUSEL WITH DYNAMIC ASPECT RATIO) ──── */}
@@ -1268,7 +1277,7 @@ export default function AmazeOnboardingFlow({
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -16 * direction }}
                   transition={{ duration: 0.16 }}
-                  className="my-auto w-full shrink-0 space-y-4 pr-1 text-left"
+                  className="w-full shrink-0 space-y-4 pr-1 text-left sm:my-auto"
                 >
                   <div className="space-y-1.5">
                     <h1 className="font-title text-[28px] font-extrabold leading-[1.05] text-text-heading">

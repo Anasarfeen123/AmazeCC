@@ -89,7 +89,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
     "rounded-[8px] px-2 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-heading";
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-x-clip bg-background text-text-heading selection:bg-secondary">
+    <main className="entry-touch relative flex min-h-screen flex-col overflow-x-clip bg-background text-text-heading selection:bg-secondary">
       <header
         className={`sticky top-0 z-50 flex h-16 shrink-0 items-center justify-between gap-3 px-4 transition-colors duration-200 sm:px-8 ${
           isScrolled ? "border-b-2 border-border-ink bg-background" : "border-b-2 border-transparent bg-background"
@@ -145,7 +145,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           <button
             type="button"
             onClick={onGetStarted}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-highlight px-3.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-sm brutal-press"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-highlight px-3.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-sm brutal-press"
           >
             Sign in
             <ArrowRight size={14} aria-hidden />
@@ -156,7 +156,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             aria-controls="landing-menu"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface text-text-primary shadow-brutal-sm brutal-press lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface text-text-primary shadow-brutal-sm brutal-press lg:hidden"
           >
             {menuOpen ? <X size={18} aria-hidden /> : <MenuIcon size={18} aria-hidden />}
           </button>
@@ -234,7 +234,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                         onClick={() => setTheme(t)}
                         aria-pressed={on}
                         aria-label={`${t[0].toUpperCase()}${t.slice(1)} theme`}
-                        className={`inline-flex h-9 w-9 items-center justify-center rounded-[7px] border-2 ${
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-[7px] border-2 ${
                           on
                             ? "border-border-ink bg-secondary text-secondary-foreground"
                             : "border-transparent text-text-muted"
@@ -275,6 +275,8 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
         ) : null}
       </header>
 
+      {/* Pictures are all lazy: only the ones for this theme and screen size are
+          downloaded (eager ones load even while hidden, 4x the data on phones). */}
       {/* Hero: words on the left, the real product (with live-looking stickers) on the right. */}
       <section
         onMouseMove={(e) => {
@@ -300,7 +302,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           aria-hidden="true"
           width={1672}
           height={941}
-          loading="eager"
+          loading="lazy"
           decoding="async"
           className="absolute inset-x-0 bottom-0 -z-20 h-auto w-full scale-105 blur-[10px] max-md:hidden lg:inset-0 lg:h-full lg:object-cover lg:object-[50%_70%] dark:hidden"
         />
@@ -310,7 +312,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           aria-hidden="true"
           width={1671}
           height={941}
-          loading="eager"
+          loading="lazy"
           decoding="async"
           className="absolute inset-x-0 bottom-0 -z-20 hidden h-auto w-full scale-105 blur-[10px] md:dark:block lg:inset-0 lg:h-full lg:object-cover lg:object-[50%_70%]"
         />
@@ -389,7 +391,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                 alt=""
                 width={1672}
                 height={941}
-                loading="eager"
+                loading="lazy"
                 decoding="async"
                 className="h-full w-full object-cover object-[28%_60%] dark:hidden"
               />
@@ -398,7 +400,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                 alt=""
                 width={1671}
                 height={941}
-                loading="eager"
+                loading="lazy"
                 decoding="async"
                 className="hidden h-full w-full object-cover object-[28%_60%] dark:block"
               />
@@ -409,7 +411,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                 alt=""
                 width={390}
                 height={800}
-                loading="eager"
+                loading="lazy"
                 decoding="async"
                 className="block h-auto w-full dark:hidden"
               />
@@ -418,7 +420,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                 alt=""
                 width={390}
                 height={800}
-                loading="eager"
+                loading="lazy"
                 decoding="async"
                 className="hidden h-auto w-full dark:block"
               />
@@ -459,7 +461,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                 alt=""
                 width={1200}
                 height={717}
-                loading="eager"
+                loading="lazy"
                 decoding="async"
                 className="block h-auto w-full dark:hidden"
               />
@@ -468,7 +470,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                 alt=""
                 width={1200}
                 height={717}
-                loading="eager"
+                loading="lazy"
                 decoding="async"
                 className="hidden h-auto w-full dark:block"
               />
@@ -481,7 +483,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                   alt=""
                   width={390}
                   height={800}
-                  loading="eager"
+                  loading="lazy"
                   decoding="async"
                   className="block h-auto w-full dark:hidden"
                 />
@@ -490,7 +492,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                   alt=""
                   width={390}
                   height={800}
-                  loading="eager"
+                  loading="lazy"
                   decoding="async"
                   className="hidden h-auto w-full dark:block"
                 />
@@ -535,7 +537,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
       <LandingSections />
 
       {/* Closing call to action */}
-      <section className="relative overflow-hidden border-t-[3px] border-border-ink bg-ochre px-4 py-20 text-obsidian sm:px-8 sm:py-28">
+      <section className="relative overflow-hidden border-t-[3px] border-border-ink bg-ochre px-4 py-14 text-obsidian sm:px-8 sm:py-28">
         <img
           src={getAssetPath("/brand/glyph.svg")}
           alt=""
@@ -572,7 +574,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
       <footer className="brand-sidebar border-t-2 border-border-ink px-4 py-10 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <BrandLogo size="lg" tagline wordClassName="text-cream" />
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 font-label text-xs font-semibold">
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 font-label text-sm font-semibold">
             {[
               ["FFCS planner", "/ffcs/"],
               ["Privacy", "/privacy/"],
@@ -583,7 +585,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                 key={label}
                 href={href}
                 {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                className="text-cream underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center text-cream underline-offset-4 hover:underline"
               >
                 {label}
               </a>

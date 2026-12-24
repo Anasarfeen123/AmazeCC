@@ -40,6 +40,7 @@ import { getActiveApiUrl, setActiveApiUrl, PRIMARY_API_URL, BACKUP_API_URL } fro
 import { listMounts, mountServes, getPreferredMount, preferMount } from "@/lib/apis/registry";
 import { UNICC_HOST, answerUnicc } from "@/lib/uniccPermission";
 import { useUniccTarget, setUniccTarget } from "@/lib/useUniccTarget";
+import { useOverlayBack } from "@/lib/overlayStack";
 import PasswordPath from "../shared/PasswordPath";
 import SelectField from "../shared/primitives/SelectField";
 import PrivateSignInOption, { usePrivateSignIn } from "../shared/PrivateSignInOption";
@@ -82,7 +83,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     // Brand page background (dot grid + glows, brand.css) and the campus art
     // along the bottom edge, faded (user: "no background in sign in?").
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-background px-4 text-text-primary select-none animate-in fade-in duration-200 sm:px-8">
+    <div className="entry-touch fixed inset-0 z-50 flex flex-col overflow-hidden bg-background px-4 text-text-primary select-none animate-in fade-in duration-200 sm:px-8">
       <OnboardingBackdrop />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+1.75rem)] sm:pb-[calc(env(safe-area-inset-bottom,0px)+1.75rem)]">
         {children}
@@ -155,6 +156,9 @@ export default function OnboardingIntro({
   const privateSignIn = usePrivateSignIn();
   const usingUnicc = uniccTarget === "unicc" || targetValue === "unicc";
   const [amazeIdUser, setAmazeIdUser] = useState<StoredUser | null>(null);
+
+  // The phone's Back button returns to the front page instead of leaving the site.
+  useOverlayBack("sign-in", phase === "login" && Boolean(onBack), () => onBack?.());
 
   const isLoggedIn = useAtomValue(isLoggedInAtom);
   const session = useSyncSession();
@@ -298,7 +302,7 @@ export default function OnboardingIntro({
               <form onSubmit={submit} className="space-y-4 text-left">
                 <div className="space-y-1">
                   <h1 className="font-title text-2xl font-extrabold text-text-heading">Sign in with VTOP</h1>
-                  <p className="text-sm text-text-muted">Use the same user ID and password you use on VTOP.</p>
+                  <p className="text-sm text-text-muted">The same user ID and password as VTOP.</p>
                 </div>
 
                 <div className="space-y-1.5">
@@ -311,6 +315,8 @@ export default function OnboardingIntro({
                     placeholder="e.g. VITUSER12345"
                     autoComplete="username"
                     autoCapitalize="characters"
+                    autoCorrect="off"
+                    enterKeyHint="next"
                     spellCheck={false}
                     disabled={submitting}
                     required
@@ -331,6 +337,7 @@ export default function OnboardingIntro({
                       onChange={(e) => login.setPassword(e.target.value)}
                       placeholder="••••••••"
                       autoComplete="current-password"
+                      enterKeyHint="go"
                       disabled={submitting}
                       required
                     />
@@ -368,7 +375,7 @@ export default function OnboardingIntro({
                     role="group"
                     aria-label="Sign-in server"
                     className="w-auto shrink-0"
-                    triggerClassName="[&>button:first-child]:border-none [&>button:first-child]:shadow-none [&>button:first-child]:justify-end [&>button:first-child]:gap-2 [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-primary"
+                    triggerClassName="[&>button:first-child]:border-none [&>button:first-child]:shadow-none server-pick [&>button:first-child]:min-h-11 [&>button:first-child]:justify-end [&>button:first-child]:gap-2 [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-primary"
                   />
                 </div>
 

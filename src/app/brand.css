@@ -1099,6 +1099,18 @@
     font-size: 16px;
   }
 }
+/* Landing, sign-in and setup: the smaller phone scale made 44px controls 39px.
+   Text keeps the small scale; only what you tap goes back to 44px. */
+@media (max-width: 639px) {
+  .entry-touch :is(.min-h-10, .min-h-11, .min-h-12),
+  .entry-touch .server-pick > button:first-child {
+    min-height: 44px;
+  }
+  .entry-touch .h-11.w-11 {
+    height: 44px;
+    width: 44px;
+  }
+}
 @media (min-width: 640px) {
   html[data-ui-size="compact"] {
     font-size: 14px;

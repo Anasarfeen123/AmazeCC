@@ -387,14 +387,14 @@ export default function LandingSections() {
       </div>
 
       {/* Why: the portals students juggle today */}
-      <section id="sec-problem" className="scroll-mt-10 bg-coral px-4 py-16 text-obsidian sm:px-8 sm:py-20">
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
+      <section id="sec-problem" className="scroll-mt-10 bg-coral px-4 py-12 text-obsidian sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 lg:grid-cols-2 lg:items-center">
           <Heading
             label="Why AmazeCC"
             title="Five portals for one day of college"
             sub="VTOP for attendance, another site for the mess menu, a PDF for the bus, Koha for books, a group chat for events. AmazeCC puts them on one screen."
           />
-          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <ul className="grid grid-cols-2 gap-3 sm:gap-5">
             {[
               ["VTOP", "Session expired. Log in again.", "bg-cream", "-rotate-2"],
               ["Mess", "Menu is page 4 of a PDF.", "bg-ochre", "rotate-2"],
@@ -402,9 +402,11 @@ export default function LandingSections() {
               ["Library", "Catalogue search failed.", "bg-sage", "-rotate-1"],
             ].map(([where, pain, bg, rot], i) => (
               <Reveal as="li" key={where} delay={i * 90}>
-                <div className={`${CARD} ${bg} ${rot} p-5 transition-transform duration-200 hover:rotate-0`}>
+                <div
+                  className={`${CARD} ${bg} ${rot} h-full p-3 transition-transform sm:p-5 duration-200 hover:rotate-0`}
+                >
                   <span className={`${BADGE} bg-obsidian text-cream`}>{where}</span>
-                  <p className="mt-3 font-hand text-2xl font-bold leading-tight">{pain}</p>
+                  <p className="mt-2 font-hand text-xl font-bold leading-tight sm:mt-3 sm:text-2xl">{pain}</p>
                 </div>
               </Reveal>
             ))}
@@ -413,7 +415,10 @@ export default function LandingSections() {
       </section>
 
       {/* Modules bento */}
-      <section id="sec-features" className="scroll-mt-10 mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
+      <section
+        id="sec-features"
+        className="scroll-mt-10 mx-auto max-w-7xl space-y-8 sm:space-y-12 px-4 py-12 sm:px-8 sm:py-20"
+      >
         <Heading
           label="Modules"
           title={
@@ -435,7 +440,7 @@ export default function LandingSections() {
               style={{ top: `calc(5rem + env(safe-area-inset-top, 0px) + ${i * 14}px)` }}
             >
               <article
-                className={`${CARD} ${card.bg} grid min-h-[380px] gap-6 p-6 sm:p-8 lg:min-h-[400px] lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-12 lg:p-12`}
+                className={`${CARD} ${card.bg} grid gap-5 p-5 sm:min-h-[380px] sm:gap-6 sm:p-8 lg:min-h-[400px] lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-12 lg:p-12`}
               >
                 <div>
                   <span className={`${BADGE} ${card.badge}`}>{card.label}</span>
@@ -476,8 +481,8 @@ export default function LandingSections() {
       </section>
 
       {/* Live simulator */}
-      <section className="border-y-[3px] border-border-ink bg-sage px-4 py-16 text-obsidian sm:px-8 sm:py-20">
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
+      <section className="border-y-[3px] border-border-ink bg-sage px-4 py-12 text-obsidian sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 lg:grid-cols-2 lg:items-center">
           <Heading
             label="Try it"
             title="Tap. Watch the line."
@@ -538,7 +543,10 @@ export default function LandingSections() {
       </section>
 
       {/* Privacy: the question students ask most, answered in full. */}
-      <section id="sec-privacy" className="scroll-mt-10 mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
+      <section
+        id="sec-privacy"
+        className="scroll-mt-10 mx-auto max-w-7xl space-y-8 sm:space-y-12 px-4 py-12 sm:px-8 sm:py-20"
+      >
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-12">
           <div className="space-y-6">
             <Heading
@@ -564,13 +572,13 @@ export default function LandingSections() {
           </div>
           <PasswordCard privateOffered={privateOffered} />
         </div>
-        <ul className="grid grid-cols-1 gap-4 pb-2 pr-2 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-3 pb-2 pr-2 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {PRIVACY_FACTS.map((f, i) => (
             <Reveal
               as="li"
               key={f.title}
               delay={i * 80}
-              className={`${CARD} p-5 ${["bg-mint text-obsidian", "bg-teal text-cream", "bg-ochre text-obsidian", "bg-sage text-obsidian"][i]}`}
+              className={`${CARD} p-4 sm:p-5 ${["bg-mint text-obsidian", "bg-teal text-cream", "bg-ochre text-obsidian", "bg-sage text-obsidian"][i]}`}
             >
               <h3 className="font-title text-lg font-extrabold leading-tight">{f.title}</h3>
               <p className="mt-2 text-sm">{f.desc}</p>
@@ -603,9 +611,9 @@ export default function LandingSections() {
       {/* A day */}
       <section
         id="sec-timeline"
-        className="scroll-mt-10 border-y-[3px] border-border-ink bg-surface-secondary px-4 py-16 sm:px-8 sm:py-20"
+        className="scroll-mt-10 border-y-[3px] border-border-ink bg-surface-secondary px-4 py-12 sm:px-8 sm:py-20"
       >
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.3fr]">
+        <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 lg:grid-cols-[1fr_1.3fr]">
           <Heading label="A day" title="One app from 8 am to 9 pm" />
           {/* Phones: a sideways timeline (owner: the stacked cards wasted the
               screen); cards snap, the next one peeks in. lg+: the list. */}
@@ -632,7 +640,10 @@ export default function LandingSections() {
       </section>
 
       {/* Roadmap */}
-      <section id="sec-roadmap" className="scroll-mt-10 mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
+      <section
+        id="sec-roadmap"
+        className="scroll-mt-10 mx-auto max-w-7xl space-y-8 sm:space-y-12 px-4 py-12 sm:px-8 sm:py-20"
+      >
         <Heading label="Roadmap" title="What is coming next" />
         <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pr-2 lg:grid-cols-4">
           {roadmap.map((r, i) => (
@@ -663,9 +674,9 @@ export default function LandingSections() {
       {/* FAQ */}
       <section
         id="sec-faq"
-        className="scroll-mt-10 border-t-[3px] border-border-ink bg-mint px-4 py-16 text-obsidian sm:px-8 sm:py-20"
+        className="scroll-mt-10 border-t-[3px] border-border-ink bg-mint px-4 py-12 text-obsidian sm:px-8 sm:py-20"
       >
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.4fr]">
+        <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 lg:grid-cols-[1fr_1.4fr]">
           <Heading label="FAQ" title="Questions students ask" />
           <Reveal className={`${CARD} divide-y-[3px] divide-obsidian overflow-hidden bg-cream mr-2`}>
             {faqs.map((f, i) => {

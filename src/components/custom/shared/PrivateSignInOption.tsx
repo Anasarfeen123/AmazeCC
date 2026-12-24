@@ -38,8 +38,8 @@ export default function PrivateSignInOption({
       title="Private sign-in"
       description={
         on
-          ? "On. Our server can't read your password. Signing in takes a few seconds longer."
-          : "Our server won't be able to read your password. Signing in takes a few seconds longer."
+          ? "On. Our server can't read your password. Takes a few seconds longer."
+          : "Stops our server from reading your password. Takes a few seconds longer."
       }
       checked={on}
       onChange={change}

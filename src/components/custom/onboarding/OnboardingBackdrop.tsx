@@ -62,11 +62,13 @@ export default function OnboardingBackdrop({ step = 0, campus = true }: { step?:
           <img
             src={getAssetPath("/landing/campus-day.webp")}
             alt=""
+            loading="lazy"
             className="onb-campus absolute inset-x-0 bottom-0 h-auto w-full opacity-25 dark:hidden"
           />
           <img
             src={getAssetPath("/landing/campus-night.webp")}
             alt=""
+            loading="lazy"
             className="onb-campus absolute inset-x-0 bottom-0 hidden h-auto w-full opacity-30 dark:block"
           />
         </>

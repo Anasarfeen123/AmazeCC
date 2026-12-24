@@ -1780,7 +1780,7 @@ export default function SimplifiedMobileHome({
                 <button
                   type="button"
                   onClick={onOpenCommandPalette}
-                  className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-sm text-text-muted shadow-brutal-sm brutal-press md:inline-flex lg:min-w-[240px]"
+                  className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-sm text-text-muted shadow-brutal-sm brutal-press md:inline-flex xl:min-w-[240px]"
                   aria-label="Search"
                 >
                   <Search className="h-4 w-4 shrink-0" aria-hidden />
@@ -1803,13 +1803,13 @@ export default function SimplifiedMobileHome({
                   </button>
                 ) : null}
 
-                {/* Bug Report Top-Right Button */}
+                {/* Phones only: from md up the sidebar has it. */}
                 <button
                   onClick={() => {
                     setFeedbackCategory("bug");
                     setIsFeedbackOpen(true);
                   }}
-                  className={ICON_BUTTON}
+                  className={`${ICON_BUTTON} md:hidden`}
                   title="Report a Bug / Glitch"
                   aria-label="Report a Bug / Glitch"
                 >

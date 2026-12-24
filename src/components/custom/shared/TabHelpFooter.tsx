@@ -126,6 +126,28 @@ export const TAB_GUIDES: Record<string, TabGuideData> = {
       },
     ],
   },
+  "attendance-od": {
+    tabName: "On-Duty hours",
+    subtitle: "Where the numbers come from and what each label means",
+    items: [
+      {
+        icon: <Calendar className="w-4 h-4 text-primary" />,
+        name: "Your on-duty hours",
+        description: "Every class VTOP marked as On-Duty this semester, grouped by day.",
+        steps: [
+          "Step 1: Sync, so the latest attendance is loaded from VTOP.",
+          "Step 2: Tap a day in History to see which classes it covers.",
+          "Step 3: Tap a card at the top to show only valid or only wasted hours.",
+        ],
+      },
+      {
+        icon: <RefreshCcw className="w-4 h-4 text-primary" />,
+        name: "What 'Wasted' means",
+        description: "You were already marked present in that class, so the On-Duty did not add any attendance.",
+        steps: [],
+      },
+    ],
+  },
   academics: {
     tabName: "Academics, Grades & Exam Venues",
     subtitle: "Step-by-step instructions for credit audits, CAT/FAT exam venues, and GPA simulators",
@@ -358,7 +380,9 @@ export default function TabHelpFooter({ tabId }: { tabId: string }) {
 
   // Guide registers itself for system back via BottomSheet.
 
-  const guide = TAB_GUIDES[tabId] || TAB_GUIDES.home;
+  const guide = TAB_GUIDES[tabId];
+  // No guide for this page: showing another page's would be wrong.
+  if (!guide) return null;
 
   return (
     <div className="flex justify-center pt-4 pb-2">

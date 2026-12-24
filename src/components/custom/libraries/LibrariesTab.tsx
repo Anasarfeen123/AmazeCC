@@ -44,8 +44,6 @@ import {
   type PatronPages,
 } from "@/lib/libraries/koha";
 import {
-  
-  
   CHIP,
   EMPTY_STATE,
   FIELD_INPUT,
@@ -53,12 +51,8 @@ import {
   ICON_WELL,
   LIST_ROW,
   LIST_SHELL,
-  
   SECTION_CHIP,
-  
-  
   TEXT_BLOCK,
-  
   TILE,
   TONE_BADGE,
   TONE_ICON_TILE,
@@ -196,9 +190,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                           return (
                             <div key={ri} className={LIST_ROW}>
                               <span
-                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                  isFine ? "bg-coral" : "bg-mint"
-                                }`}
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${isFine ? "bg-coral" : "bg-mint"}`}
                               />
                               <div className={TEXT_BLOCK}>
                                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -437,7 +429,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
       title: "Library account",
       headline: accountConnected ? "Linked" : "Not linked",
       subline: accountConnected
-        ? `${chargeCount} charges · ${checkoutCount} checkouts`
+        ? `${chargeCount} ${chargeCount === 1 ? "charge" : "charges"} · ${checkoutCount} ${checkoutCount === 1 ? "checkout" : "checkouts"}`
         : "Sign in to sync charges and history",
       badge: accountConnected ? "Synced" : "Sign in",
       tone: accountConnected ? "emerald" : "zinc",

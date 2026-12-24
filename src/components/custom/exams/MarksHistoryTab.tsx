@@ -240,7 +240,7 @@ export default function MarksHistoryTab({
         id: "term",
         label: "This term",
         value: active.gpa > 0 ? active.gpa.toFixed(2) : "—",
-        sub: `${active.label} · ${active.courses.length} courses`,
+        sub: `${active.label} · ${active.courses.length} ${active.courses.length === 1 ? "course" : "courses"}`,
         badge: "GPA",
         privacyCategory: "cgpa",
         tone: active.gpa >= 9 ? "emerald" : active.gpa >= 8 ? "indigo" : "amber",

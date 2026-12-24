@@ -23,6 +23,8 @@ import { unifiedIdentityAtom, unifiedAcademicsAtom, DEFAULT_SEMESTER_ID } from "
 import type { UnifiedUserIdentity } from "@/types";
 import OptionPicker from "../shared/primitives/OptionPicker";
 import AppLibraryPortal from "./AppLibraryPortal";
+import SidebarRows, { SidebarRowButton, type SidebarRow } from "./SidebarRows";
+import { currentRow } from "@/lib/navigation/currentRow";
 
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
@@ -33,26 +35,24 @@ import { useOverlayBack } from "@/lib/overlayStack";
 import { animateThemeCircularExpansion } from "../ThemeToggle";
 import {
   BookOpen,
-  ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCcw,
   Building,
-  ChevronRight,
-  Command,
   CreditCard,
   GraduationCap,
   Home,
   Library,
-  LayoutGrid,
+  Flag,
+  Hotel,
   Settings,
   User,
   Wrench,
   Calendar,
   Key,
-  ArrowLeft,
   Bus,
   Search,
+  Ticket,
   LogOut,
   Blocks,
   X,
@@ -74,9 +74,6 @@ import {
   SidebarHeader,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarItem,
   SidebarProfile,
 } from "@amazecontinuityprojects/amazeui";
 import { useSyncTrigger } from "../shared/useSyncTrigger";
@@ -90,22 +87,11 @@ import {
   type ModuleEntry,
 } from "@/lib/navigation/registry";
 
-type NavItem = {
-  id: string;
-  label: string;
-  icon: LucideIcon;
-  isActive: boolean;
-  onSelect: () => void;
-  isExpandable?: boolean;
-  /** Opens a separate page in a new tab (e.g. the FFCS planner). */
-  isExternal?: boolean;
-};
-
 type Group = {
   id: string;
   label: string;
   icon: LucideIcon;
-  items: NavItem[];
+  items: SidebarRow[];
 };
 
 type MobileNavItem = {
@@ -239,15 +225,6 @@ const MobileBottomNav = memo(function MobileBottomNav({
   );
 });
 
-const navButtonBase = "";
-
-/** Brand overrides for AmazeUI's SidebarItem / SidebarGroupLabel (twMerge wins). */
-// Shorter rows on laptop-height screens, so more pages show without scrolling.
-const SIDEBAR_ITEM_BRAND =
-  "min-h-11 [@media(max-height:860px)]:min-h-9 [@media(max-height:860px)]:py-1 rounded-[10px] text-text-primary [&>div:first-child]:text-text-muted [&[data-active=true]>div:first-child]:text-highlight-foreground [&>div:first-child:empty]:hidden data-[active=true]:border-2 data-[active=true]:border-border-ink data-[active=true]:bg-highlight data-[active=true]:text-highlight-foreground data-[active=true]:shadow-brutal-sm [&[data-active=true]_svg]:text-highlight-foreground hover:bg-surface-hover";
-const SIDEBAR_GROUP_LABEL_BRAND =
-  "[@media(max-height:860px)]:mt-1 [@media(max-height:860px)]:mb-0 font-mono text-xs font-semibold tracking-[0.06em] text-text-muted";
-
 function NavigationTabs({
   activeTab,
   setActiveTab,
@@ -303,17 +280,29 @@ function NavigationTabs({
   const sidebarRef = useRef<HTMLDivElement>(null);
   const flyoutRef = useRef<HTMLDivElement | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
-  const [isThemeExpanded, setIsThemeExpanded] = useState(false);
   const [currentIcon, setCurrentIcon] = useState(getAssetPath("/logo.png"));
   const [profileData, setProfileData] = useState<any>(null);
 
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
 
-  // Progressive disclosure
-  const [showAcademicsPanel, setShowAcademicsPanel] = useState(activeTab === "academics");
-  const [showToolsPanel, setShowToolsPanel] = useState(activeTab === "tools");
-  const [showHostelPanel, setShowHostelPanel] = useState(activeTab === "hostel");
+  // The one row that says "you are here".
+  const here = useMemo(
+    () =>
+      currentRow({
+        tab: activeTab,
+        academicsSub: activeSubTab,
+        toolsSub: activeToolsSubTab,
+        hostelSub: HostelActiveSubTab,
+      }),
+    [activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab],
+  );
+  // The section (Academics, Hostel, Tools) opened in the list. It follows the
+  // page you are on; tapping the section again folds it.
+  const [openSection, setOpenSection] = useState<string | null>(here.child ? here.row : null);
+  useEffect(() => setOpenSection(here.child ? here.row : null), [here.row, here.child]);
+  // The same, for the collapsed rail's pop-up menus.
+  const [flyoutSection, setFlyoutSection] = useState<string | null>(null);
   const [activeRailGroup, setActiveRailGroup] = useState<string | null>(null);
   const [isAppLibraryOpen, setIsAppLibraryOpen] = useState(false);
 
@@ -417,27 +406,6 @@ function NavigationTabs({
     };
   }, []);
 
-  // Keep the matching drill-in panel open for section-level destinations.
-  useEffect(() => {
-    if (activeTab === "academics") {
-      setShowAcademicsPanel(true);
-      setShowToolsPanel(false);
-      setShowHostelPanel(false);
-    } else if (activeTab === "tools") {
-      setShowToolsPanel(true);
-      setShowAcademicsPanel(false);
-      setShowHostelPanel(false);
-    } else if (activeTab === "hostel") {
-      setShowHostelPanel(true);
-      setShowToolsPanel(false);
-      setShowAcademicsPanel(false);
-    } else {
-      setShowAcademicsPanel(false);
-      setShowToolsPanel(false);
-      setShowHostelPanel(false);
-    }
-  }, [activeTab]);
-
   // Handle clicking outside the rail popover in compact mode
   useEffect(() => {
     if (!activeRailGroup) return;
@@ -448,9 +416,40 @@ function NavigationTabs({
       setActiveRailGroup(null);
     };
 
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setActiveRailGroup(null);
+      sidebarRef.current?.querySelector<HTMLElement>(`[data-rail-group="${activeRailGroup}"]`)?.focus();
+    };
+
     document.addEventListener("pointerdown", closeOnOutsidePointer);
-    return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [activeRailGroup]);
+
+  // On a tablet the open sidebar covers the page: a tap outside or Escape
+  // closes it, like any other overlay.
+  useEffect(() => {
+    if (!tabletExpanded) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Element;
+      // The semester picker's list is drawn outside the sidebar.
+      if (sidebarRef.current?.contains(target) || !document.getElementById("main-content")?.contains(target)) return;
+      setTabletExpanded(false);
+    };
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setTabletExpanded(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [tabletExpanded]);
 
   // Close rail popover if expanded state changes
   useEffect(() => {
@@ -492,6 +491,13 @@ function NavigationTabs({
   const shouldDisplayGpa = shouldShowGpa(settings);
   const shouldDisplayProfilePhoto = shouldShowProfilePhoto(settings);
   const hideIdentity = privacyCategories(settings).includes("identity");
+  const avatarUrl: string | undefined =
+    !hideIdentity && shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image || undefined : undefined;
+  // "B.Tech. Computer Science and Engineering" did not fit: the branch is the
+  // part that tells people apart.
+  const degree = String(
+    unifiedIdentity.programme || profileData?.program || profileData?.branch || profileData?.batch || "",
+  ).replace(/^B\.?\s?Tech\.?\s*(in\s+|[-–]\s*)?/i, "");
   const initials = String(profileName)
     .split(" ")
     .map((part) => part[0])
@@ -551,20 +557,24 @@ function NavigationTabs({
   // sit at a fixed top-12, far from buttons lower in the rail; user report),
   // and is pulled up if it would run past the bottom of the window.
   const [railPopoverTop, setRailPopoverTop] = useState(48);
-  const toggleRailPopover = useCallback((groupId: string, anchor?: HTMLElement | null) => {
-    if (anchor) {
-      const sidebarTop = sidebarRef.current?.getBoundingClientRect().top ?? 0;
-      setRailPopoverTop(Math.max(8, anchor.getBoundingClientRect().top - sidebarTop - 8));
-    }
-    setActiveRailGroup((current) => (current === groupId ? null : groupId));
-  }, []);
+  const toggleRailPopover = useCallback(
+    (groupId: string, anchor?: HTMLElement | null) => {
+      if (anchor) {
+        const sidebarTop = sidebarRef.current?.getBoundingClientRect().top ?? 0;
+        setRailPopoverTop(Math.max(8, anchor.getBoundingClientRect().top - sidebarTop - 8));
+      }
+      setFlyoutSection(here.child ? here.row : null);
+      setActiveRailGroup((current) => (current === groupId ? null : groupId));
+    },
+    [here],
+  );
   useLayoutEffect(() => {
     const el = flyoutRef.current;
     if (!activeRailGroup || !el) return;
     const sidebarTop = sidebarRef.current?.getBoundingClientRect().top ?? 0;
     const maxTop = window.innerHeight - sidebarTop - el.offsetHeight - 12;
     if (railPopoverTop > maxTop) setRailPopoverTop(Math.max(8, maxTop));
-  }, [activeRailGroup, railPopoverTop]);
+  }, [activeRailGroup, railPopoverTop, flyoutSection]);
 
   // Removed old layout items as they are now fully isolated inside AppLibraryPortal
 
@@ -577,8 +587,8 @@ function NavigationTabs({
       tools: { icon: <Layers className="h-5 w-5 stroke-[2]" />, label: "Tools" },
       payments: { icon: <CreditCard className="h-5 w-5 stroke-[2]" />, label: "Payments" },
       libraries: { icon: <Library className="h-5 w-5 stroke-[2]" />, label: "Libraries" },
-      events: { icon: <Calendar className="h-5 w-5 stroke-[2]" />, label: "Event Hub" },
-      clubs: { icon: <LayoutGrid className="h-5 w-5 stroke-[2]" />, label: "Club Hub" },
+      events: { icon: <Ticket className="h-5 w-5 stroke-[2]" />, label: "Event Hub" },
+      clubs: { icon: <Flag className="h-5 w-5 stroke-[2]" />, label: "Club Hub" },
       community: { icon: <Rss className="h-5 w-5 stroke-[2]" />, label: "Announcements" },
       "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: "Free Classrooms" },
       "paper-scanner": { icon: <ScanLine className="h-5 w-5 stroke-[2]" />, label: "Paper Scanner" },
@@ -589,7 +599,7 @@ function NavigationTabs({
       more: { icon: <MoreHorizontal className="h-5 w-5 stroke-[2]" />, label: "More" },
       profile: { icon: <User className="h-5 w-5 stroke-[2]" />, label: "Profile" },
       credentials: { icon: <Key className="h-5 w-5 stroke-[2]" />, label: "Credentials" },
-      hostel: { icon: <Home className="h-5 w-5 stroke-[2]" />, label: "Hostel Hub" },
+      hostel: { icon: <Hotel className="h-5 w-5 stroke-[2]" />, label: "Hostel Hub" },
     }),
     [activeAttendanceSubTab],
   );
@@ -704,20 +714,21 @@ function NavigationTabs({
     setActiveProfileSubTab,
   ]);
 
-  const sidebarActiveStyles =
-    "bg-highlight text-highlight-foreground border-2 border-border-ink font-semibold shadow-brutal-sm";
   // Rail header buttons (collapsed sidebar): one size and look.
   const RAIL_BTN =
-    "inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-sidebar-accent hover:text-text-primary cursor-pointer";
+    "inline-flex h-10 w-10 [@media(max-height:860px)]:h-9 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-sidebar-accent hover:text-text-primary cursor-pointer";
   // Rail nav buttons: icon over a short label, like the phone bottom bar, so
   // the collapsed sidebar is not a column of unlabelled icons.
   const RAIL_NAV =
-    "flex w-14 min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-0 py-1.5 transition-colors duration-150";
+    "flex w-14 min-h-[52px] [@media(max-height:860px)]:min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[10px] border-2 px-0 py-1.5 [@media(max-height:860px)]:py-1 cursor-pointer transition-colors duration-150";
   const RAIL_LABEL = "max-w-full truncate text-[12px] font-semibold leading-tight tracking-tight";
   // The rail is 72px (AmazeUI), about 56px of text: long names get the short
   // form students already use.
   const railLabel = (label: string) => ({ Academics: "Acads" })[label as "Academics"] ?? label;
-  const railActiveStyles = "bg-highlight text-highlight-foreground border-2 border-border-ink shadow-brutal-sm";
+  const GROUP_LABEL =
+    "mb-1 px-3 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted [@media(max-height:860px)]:mb-0.5";
+  const RAIL_ON = "border-border-ink bg-highlight text-highlight-foreground shadow-brutal-sm";
+  const RAIL_OFF = "border-transparent text-cream hover:bg-sidebar-accent";
 
   const setFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
   const setFeedbackCategory = useSetAtom(feedbackModalCategoryAtom);
@@ -815,130 +826,48 @@ function NavigationTabs({
     }
   }, [registry, navCtx]);
 
-  const toNavItem = (entry: ModuleEntry): NavItem => {
-    let isActive = false;
-    const t = entry.target;
-    if (t.kind === "tab") isActive = activeTab === t.tab;
-    else if (t.kind === "tabSub") {
-      isActive = activeTab === t.tab;
-      if (isActive) {
-        if (t.subtabKey === "academics") isActive = activeTab === "academics";
-        if (t.subtabKey === "tools")
-          isActive = activeTab === "tools" && (!activeToolsSubTab || activeToolsSubTab === "overview");
-        if (t.subtabKey === "hostel") isActive = activeTab === "hostel";
-        if (t.subtabKey === "attendance") isActive = activeTab === "attendance";
-        if (t.subtabKey === "profile") isActive = activeTab === "profile";
-      }
-    } else if (t.kind === "external") {
-      isActive = false;
-    }
-    // On the collapsed rail a page can appear twice (as a pin and in its
-    // group): highlight only the pin. The open sidebar lists it once.
-    const pinKey = entry.pinId ?? entry.id;
-    if (!isOpen && isActive && entry.pinnable && (settings?.pinnedNavTabs ?? []).includes(pinKey)) isActive = false;
-    return {
+  const { homeItem, groups } = useMemo(() => {
+    const toRow = (entry: ModuleEntry): SidebarRow => ({
       id: entry.id,
       label: entry.label,
-      icon: entry.icon as any,
-      isActive,
-      isExpandable: entry.isExpandable,
+      icon: entry.icon as LucideIcon,
       isExternal: entry.target.kind === "external",
       onSelect: () => {
-        if (entry.id === "academics") {
-          selectTab("academics");
-          if (!activeSubTab || activeSubTab === "overview") setActiveSubTab("courses-simplified");
-          setShowAcademicsPanel(true);
-          return;
-        }
-        if (entry.id === "tools") {
-          selectTab("tools");
-          setActiveToolsSubTab?.("overview");
-          setShowToolsPanel(true);
-          return;
-        }
-        if (entry.id === "hostel") {
-          selectTab("hostel");
-          if (!HostelActiveSubTab) setHostelActiveSubTab("overview");
-          setShowHostelPanel(true);
-          return;
-        }
-        if (entry.id === "profile") {
-          selectTab("profile");
-          setActiveProfileSubTab("settings");
-          return;
-        }
+        // Sections open on their first page; Settings on its main list.
         activateEntry(entry, navCtx);
       },
-    };
-  };
-
-  // Home is its own item at the top (like the phone bottom bar), not one
-  // entry inside "Study".
-  const homeItem = useMemo<NavItem | null>(() => {
-    const e = registry.find((x) => x.id === "home" && x.surfaces.sidebar === true);
-    return e ? toNavItem(e) : null;
-  }, [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen]);
-
-  const studyItems = useMemo<NavItem[]>(
-    () =>
+    });
+    // The pages inside each section, listed under its row.
+    const inside: Record<string, string> = { academics: "Academics", hostel: "Hostel", tools: "Tools" };
+    const rowsIn = (group: string): SidebarRow[] =>
       registry
-        .filter((e) => e.id !== "home" && e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "study")
-        .map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
-  );
-
-  const campusItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "campus").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
-  );
-
-  const toolsItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "tools").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
-  );
-
-  const accountItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "account").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
-  );
-
-  const groups = useMemo<Group[]>(
-    () => [
-      { id: "study", label: "Study", icon: BookOpen, items: studyItems },
-      { id: "campus", label: "Campus", icon: Building, items: campusItems },
-      { id: "tools", label: "Tools", icon: Wrench, items: toolsItems },
-      { id: "account", label: "Account", icon: Settings, items: accountItems },
-    ],
-    [studyItems, campusItems, toolsItems, accountItems],
-  );
-
-  // TRIAL (user, 2026-11-19): a core-only sidebar. Most students use the
-  // timetable, grades and attendance ~99% of the time, so the sidebar keeps
-  // Home, Pinned, Study and Account; Campus and Tools live in the Modules
-  // sheet ("All modules"). Set to false to bring the full sidebar back.
-  const SIDEBAR_CORE_ONLY = false; // user (2026-11-20): reverted, "redundant and weird"
-  const visibleGroups = SIDEBAR_CORE_ONLY
-    ? groups
-        .filter((g) => g.id === "study" || g.id === "account")
-        // A page already under Pinned is not listed again in its group.
-        .map((g) => ({
-          ...g,
-          items: g.items.filter((it) => {
-            const entry = registry.find((e) => e.id === it.id);
-            return !(entry?.pinnable && (settings?.pinnedNavTabs ?? []).includes(entry.pinId ?? entry.id));
-          }),
-        }))
-        .filter((g) => g.items.length > 0)
-    : groups;
+        .filter((e) => e.id !== "home" && e.surfaces.sidebar === true && e.surfaces.sidebarGroup === group)
+        .map((e) => ({
+          ...toRow(e),
+          children: inside[e.id]
+            ? registry.filter((c) => c.surfaces.sidebar === "drill-in" && c.group === inside[e.id]).map(toRow)
+            : undefined,
+        }));
+    const home = registry.find((e) => e.id === "home" && e.surfaces.sidebar === true);
+    return {
+      // Home is its own item at the top (like the phone bottom bar), not one
+      // entry inside "Study".
+      homeItem: home ? toRow(home) : null,
+      groups: [
+        { id: "study", label: "Study", icon: BookOpen, items: rowsIn("study") },
+        { id: "campus", label: "Campus", icon: Building, items: rowsIn("campus") },
+        { id: "tools", label: "Tools", icon: Wrench, items: rowsIn("tools") },
+        { id: "account", label: "Account", icon: Settings, items: rowsIn("account") },
+      ] as Group[],
+    };
+  }, [registry, navCtx]);
 
   const pinnedItems = useMemo(() => {
     const pinnedTabs = settings?.pinnedNavTabs ?? [];
-    const tabData: Record<string, { label: string; icon: any; onSelect: () => void; isActive: boolean }> = {
+    const tabData: Record<string, { label: string; icon: any; onSelect: () => void }> = {
       attendance: {
         label: "Calendar",
         icon: Calendar,
-        isActive:
-          activeTab === "calendar" || activeTab === "od" || activeTab === "circulars" || activeTab === "predictor",
         onSelect: () => {
           selectTab("calendar");
         },
@@ -946,7 +875,6 @@ function NavigationTabs({
       academics: {
         label: "Academics",
         icon: GraduationCap,
-        isActive: activeTab === "academics",
         onSelect: () => {
           selectTab("academics");
         },
@@ -954,7 +882,6 @@ function NavigationTabs({
       tools: {
         label: "Tools",
         icon: Layers,
-        isActive: activeTab === "tools",
         onSelect: () => {
           selectTab("tools");
         },
@@ -962,7 +889,6 @@ function NavigationTabs({
       payments: {
         label: "Payments",
         icon: CreditCard,
-        isActive: activeTab === "payments",
         onSelect: () => {
           selectTab("payments");
         },
@@ -970,23 +896,20 @@ function NavigationTabs({
       libraries: {
         label: "Libraries",
         icon: Library,
-        isActive: activeTab === "libraries",
         onSelect: () => {
           selectTab("libraries");
         },
       },
       events: {
         label: "Event Hub",
-        icon: Calendar,
-        isActive: activeTab === "events",
+        icon: Ticket,
         onSelect: () => {
           selectTab("events");
         },
       },
       clubs: {
         label: "Club Hub",
-        icon: LayoutGrid,
-        isActive: activeTab === "clubs",
+        icon: Flag,
         onSelect: () => {
           selectTab("clubs");
         },
@@ -994,7 +917,6 @@ function NavigationTabs({
       community: {
         label: "Announcements",
         icon: Rss,
-        isActive: activeTab === "community",
         onSelect: () => {
           selectTab("community");
         },
@@ -1002,7 +924,6 @@ function NavigationTabs({
       "free-class": {
         label: "Free Classrooms",
         icon: DoorOpen,
-        isActive: activeTab === "free-class" || (activeTab === "tools" && activeToolsSubTab === "free-class"),
         onSelect: () => {
           selectTab("free-class");
         },
@@ -1010,7 +931,6 @@ function NavigationTabs({
       "faculty-schedule": {
         label: "Faculty Schedule",
         icon: UserSearch,
-        isActive: activeTab === "faculty-schedule",
         onSelect: () => {
           selectTab("faculty-schedule");
         },
@@ -1018,7 +938,6 @@ function NavigationTabs({
       "friend-finder": {
         label: "Find Classmates",
         icon: UsersRound,
-        isActive: activeTab === "friend-finder",
         onSelect: () => {
           selectTab("friend-finder");
         },
@@ -1026,7 +945,6 @@ function NavigationTabs({
       "paper-scanner": {
         label: "Paper Scanner",
         icon: ScanLine,
-        isActive: activeTab === "paper-scanner",
         onSelect: () => {
           selectTab("paper-scanner");
         },
@@ -1034,7 +952,6 @@ function NavigationTabs({
       cabshare: {
         label: "Cab Share",
         icon: CarTaxiFront,
-        isActive: activeTab === "cabshare",
         onSelect: () => {
           selectTab("cabshare");
         },
@@ -1042,7 +959,6 @@ function NavigationTabs({
       transport: {
         label: "Transport",
         icon: Bus,
-        isActive: activeTab === "transport",
         onSelect: () => {
           selectTab("transport");
         },
@@ -1050,7 +966,6 @@ function NavigationTabs({
       more: {
         label: "More",
         icon: MoreHorizontal,
-        isActive: activeTab === "more",
         onSelect: () => {
           selectTab("more");
         },
@@ -1058,7 +973,6 @@ function NavigationTabs({
       profile: {
         label: "Profile",
         icon: User,
-        isActive: activeTab === "profile" && activeProfileSubTab !== "credentials",
         onSelect: () => {
           selectTab("profile");
         },
@@ -1066,7 +980,6 @@ function NavigationTabs({
       credentials: {
         label: "Credentials",
         icon: Key,
-        isActive: activeTab === "profile" && activeProfileSubTab === "credentials",
         onSelect: () => {
           selectTab("profile");
           setActiveProfileSubTab("credentials");
@@ -1074,8 +987,7 @@ function NavigationTabs({
       },
       hostel: {
         label: "Hostel Hub",
-        icon: Home,
-        isActive: activeTab === "hostel",
+        icon: Hotel,
         onSelect: () => {
           selectTab("hostel");
           setHostelActiveSubTab("overview");
@@ -1084,12 +996,21 @@ function NavigationTabs({
     };
     // One name per destination, read from the registry rather than retyped in
     // each nav surface (sidebar, rail, app library, pin chips).
+    const isActive = (id: string) => {
+      if (id === "credentials") return activeTab === "profile" && activeProfileSubTab === "credentials";
+      if (id === "profile") return activeTab === "profile" && activeProfileSubTab !== "credentials";
+      if (id === "attendance") return here.row === "calendar";
+      if (id === "cabshare") return here.child === "tools-cabshare";
+      if (id === "more") return activeTab === "more";
+      return here.row === id;
+    };
     return pinnedTabs
       .filter((id: string) => Boolean(tabData[id]))
-      .map((id: string) => ({ ...tabData[id], id, label: getPinLabel(id) }));
+      .map((id: string) => ({ ...tabData[id], id, label: getPinLabel(id), isActive: isActive(id) }));
   }, [
     settings?.pinnedNavTabs,
     activeTab,
+    here,
     activeProfileSubTab,
     selectTab,
     setActiveProfileSubTab,
@@ -1100,97 +1021,31 @@ function NavigationTabs({
   // of them would show twice ("Academics" under Pinned and under Study).
   // Pinned there only carries pins that are not listed below.
   const listedPinIds = new Set(
-    visibleGroups.flatMap((g) =>
+    groups.flatMap((g) =>
       g.items.map((it) => {
         const entry = registry.find((e) => e.id === it.id);
-        return entry?.pinId ?? entry?.id ?? it.id;
+        return entry?.pinId ?? it.id;
       }),
     ),
   );
   const expandedPinnedItems = pinnedItems.filter((item: { id: string }) => !listedPinIds.has(item.id));
+  // One highlight at a time: a pin showing this page has it, its group does not.
+  const listCurrent = expandedPinnedItems.some((item: { isActive: boolean }) => item.isActive) ? null : here;
+  const pinHasCurrent = pinnedItems.some((item: { isActive: boolean }) => item.isActive);
 
-  const academicsItems = useMemo(
-    () =>
-      registry
-        .filter((e) => e.surfaces.sidebar === "drill-in" && e.group === "Academics")
-        .map((e) => {
-          const item = toNavItem(e);
-          const t = e.target as any;
-          let isActive = activeTab === "academics";
-          if (isActive && t.kind === "tabSub") {
-            if (t.subtab === "courses-simplified") {
-              isActive = ["courses-simplified", "simplified-academics", "overview", "course-dashboard"].includes(
-                activeSubTab,
-              );
-            } else isActive = activeSubTab === t.subtab;
-          }
-          return {
-            ...item,
-            isActive,
-            onSelect: () => {
-              activateEntry(e, navCtx);
-              if (t.kind === "tabSub") {
-                selectTab("academics");
-                setActiveSubTab(t.subtab);
-              }
-            },
-          };
-        }),
-    [registry, activeTab, activeSubTab, navCtx, selectTab, setActiveSubTab],
-  );
-
-  const toolsSubItems = useMemo(
-    () =>
-      registry
-        .filter((e) => e.surfaces.sidebar === "drill-in" && (e.group === "Tools" || e.id.startsWith("tools-")))
-        .map((e) => {
-          const item = toNavItem(e);
-          const t = e.target as any;
-          let isActive = activeTab === "tools";
-          if (isActive && t.kind === "tabSub" && t.subtabKey === "tools") {
-            if (t.subtab === "overview") isActive = activeToolsSubTab === "overview" || !activeToolsSubTab;
-            else isActive = activeToolsSubTab === t.subtab;
-          }
-          if (e.id === "tools-cabshare")
-            isActive = activeTab === "cabshare" || (activeTab === "tools" && activeToolsSubTab === "cabshare");
-          return {
-            ...item,
-            isActive,
-            onSelect: () => {
-              activateEntry(e, navCtx);
-              if (t.kind === "tabSub" && t.subtabKey === "tools") {
-                selectTab("tools");
-                setActiveToolsSubTab?.(t.subtab);
-              }
-            },
-          };
-        }),
-    [registry, activeTab, activeToolsSubTab, navCtx, selectTab, setActiveToolsSubTab],
-  );
-
-  const hostelSubItems = useMemo(
-    () =>
-      registry
-        .filter((e) => e.surfaces.sidebar === "drill-in" && e.group === "Hostel")
-        .map((e) => {
-          const item = toNavItem(e);
-          const t = e.target as any;
-          let isActive = activeTab === "hostel";
-          if (isActive && t.kind === "tabSub" && t.subtabKey === "hostel") isActive = HostelActiveSubTab === t.subtab;
-          return {
-            ...item,
-            isActive,
-            onSelect: () => {
-              activateEntry(e, navCtx);
-              if (t.kind === "tabSub" && t.subtabKey === "hostel") {
-                selectTab("hostel");
-                setHostelActiveSubTab(t.subtab);
-              }
-            },
-          };
-        }),
-    [registry, activeTab, HostelActiveSubTab, navCtx, selectTab, setHostelActiveSubTab],
-  );
+  const closeAfterNavigate = useCallback(() => {
+    setActiveRailGroup(null);
+    setTabletExpanded(false);
+  }, []);
+  /** Opens a section on its first page; inside it already, folds or unfolds. */
+  const handleSectionClick = (row: SidebarRow) => {
+    if (here.row === row.id) {
+      setOpenSection((open) => (open === row.id ? null : row.id));
+      return;
+    }
+    row.onSelect();
+    setOpenSection(row.id);
+  };
 
   /**
    * Single tap does the tab's normal thing; a second tap on the same icon inside
@@ -1534,10 +1389,10 @@ function NavigationTabs({
                     data-sidebar-nav="true"
                     onClick={openCommandPalette}
                     onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
-                    className={`group flex min-w-0 flex-1 min-h-10 items-center gap-2 rounded-[10px] border border-border-muted bg-secondary/25 px-3 py-1.5 text-left text-sm text-text-muted transition-colors hover:bg-surface-secondary ${navButtonBase}`}
-                    aria-label="Open command palette"
+                    className={`group flex min-w-0 flex-1 min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface-secondary px-3 py-1 text-left text-sm text-text-muted transition-colors hover:bg-surface-hover`}
+                    aria-label="Search anything"
                   >
-                    <Command className="h-4 w-4 shrink-0 text-sidebar-foreground transition-colors group-hover:text-sidebar-foreground" />
+                    <Search className="h-4 w-4 shrink-0" aria-hidden />
                     <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground">
                       Search
                     </span>
@@ -1554,7 +1409,7 @@ function NavigationTabs({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.1 }}
-                className="mt-3 flex flex-col items-center gap-1 w-full"
+                className="mt-2 flex w-full flex-col items-center gap-0.5"
               >
                 {/* Same order as the open sidebar: toggle at the top (it used to
                     jump to the very bottom on the rail), then sync, then search.
@@ -1584,16 +1439,7 @@ function NavigationTabs({
                   title="Search anything (Ctrl+K)"
                   aria-label="Search anything"
                 >
-                  <Command className="h-4.5 w-4.5" aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={openReportProblem}
-                  className={RAIL_BTN}
-                  title="Report a problem (with a screenshot)"
-                  aria-label="Report a problem"
-                >
-                  <Bug className="h-4.5 w-4.5" aria-hidden />
+                  <Search className="h-4.5 w-4.5" aria-hidden />
                 </button>
               </m.div>
             )}
@@ -1602,325 +1448,148 @@ function NavigationTabs({
 
         {/* Navigation Content (Expanded Mode vs Compact Rail) */}
         {isOpen ? (
-          <SidebarContent className="[@media(max-height:860px)]:py-2">
-            <AnimatePresence mode="wait" initial={false}>
-              <m.div
-                key={
-                  showAcademicsPanel ? "academics" : showToolsPanel ? "tools" : showHostelPanel ? "hostel" : "primary"
-                }
-                initial={{ opacity: 0, x: 6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -4 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-              >
-                {!showAcademicsPanel && !showToolsPanel && !showHostelPanel ? (
-                  <div className="space-y-3">
-                    {homeItem && (
-                      <SidebarItem
-                        icon={<homeItem.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                        label={homeItem.label}
-                        isActive={homeItem.isActive}
-                        aria-current={homeItem.isActive ? "page" : undefined}
-                        data-sidebar-nav="true"
-                        className={SIDEBAR_ITEM_BRAND}
-                        onClick={homeItem.onSelect}
-                        onKeyDown={(event) => handleNavKeyDown(event, homeItem.onSelect)}
+          <SidebarContent className="[scrollbar-width:thin] [@media(max-height:860px)]:py-2">
+            <nav aria-label="Pages" className="space-y-3 pb-1 pr-1">
+              {homeItem && (
+                <SidebarRows
+                  rows={[homeItem]}
+                  current={listCurrent}
+                  openSection={null}
+                  onSectionClick={handleSectionClick}
+                  onNavigate={closeAfterNavigate}
+                  onKeyDown={handleNavKeyDown}
+                />
+              )}
+              {expandedPinnedItems.length > 0 && (
+                <div>
+                  <h2 className={GROUP_LABEL}>Pinned</h2>
+                  <div className="space-y-0.5">
+                    {expandedPinnedItems.map((item) => (
+                      <SidebarRowButton
+                        key={item.id}
+                        row={item}
+                        current={item.isActive}
+                        onClick={() => {
+                          item.onSelect();
+                          closeAfterNavigate();
+                        }}
+                        onKeyDown={handleNavKeyDown}
                       />
-                    )}
-                    {expandedPinnedItems.length > 0 && (
-                      <SidebarGroup>
-                        <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Pinned</SidebarGroupLabel>
-                        <div className="space-y-0.5">
-                          {expandedPinnedItems.map((item) => (
-                            <SidebarItem
-                              key={item.id}
-                              icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                              label={item.label}
-                              isActive={item.isActive}
-                              aria-current={item.isActive ? "page" : undefined}
-                              data-sidebar-nav="true"
-                              className={SIDEBAR_ITEM_BRAND}
-                              onClick={item.onSelect}
-                              onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                            />
-                          ))}
-                        </div>
-                      </SidebarGroup>
-                    )}
-
-                    {visibleGroups.map((group) => (
-                      <SidebarGroup key={group.id}>
-                        <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>{group.label}</SidebarGroupLabel>
-                        <div className="space-y-0.5">
-                          {group.items.map((item) => (
-                            <SidebarItem
-                              key={item.id}
-                              icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                              label={item.label}
-                              isActive={item.isActive}
-                              aria-current={item.isActive ? "page" : undefined}
-                              data-sidebar-nav="true"
-                              className={SIDEBAR_ITEM_BRAND}
-                              rightElement={
-                                item.isExpandable ? (
-                                  <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                                ) : item.isExternal ? (
-                                  <span className="inline-flex items-center gap-1 rounded-[6px] border-2 border-current px-1 font-mono text-[12px] font-semibold uppercase leading-4 opacity-80">
-                                    New tab
-                                    <ExternalLink className="h-3 w-3" aria-hidden />
-                                  </span>
-                                ) : undefined
-                              }
-                              aria-label={item.isExternal ? `${item.label} (opens in a new tab)` : undefined}
-                              onClick={item.onSelect}
-                              onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                            />
-                          ))}
-                        </div>
-                      </SidebarGroup>
                     ))}
-                    {SIDEBAR_CORE_ONLY && (
-                      <SidebarItem
-                        icon={<LayoutGrid className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                        label="All modules"
-                        isActive={isAppLibraryOpen}
-                        data-sidebar-nav="true"
-                        className={SIDEBAR_ITEM_BRAND}
-                        onClick={() => setIsAppLibraryOpen(true)}
-                        onKeyDown={(event) => handleNavKeyDown(event, () => setIsAppLibraryOpen(true))}
-                      />
-                    )}
                   </div>
-                ) : showAcademicsPanel ? (
-                  <div className="space-y-4">
-                    <button
-                      onClick={() => setShowAcademicsPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-
-                    <SidebarGroup>
-                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Academics</SidebarGroupLabel>
-                      <div className="space-y-0.5">
-                        {academicsItems.map((item) => (
-                          <SidebarItem
-                            key={item.id}
-                            icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                            label={item.label}
-                            isActive={item.isActive}
-                            aria-current={item.isActive ? "page" : undefined}
-                            data-sidebar-nav="true"
-                            className={SIDEBAR_ITEM_BRAND}
-                            onClick={item.onSelect}
-                            onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                          />
-                        ))}
-                      </div>
-                    </SidebarGroup>
-                  </div>
-                ) : showToolsPanel ? (
-                  <div className="space-y-4">
-                    <button
-                      onClick={() => setShowToolsPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-
-                    <SidebarGroup>
-                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Tools & Utilities</SidebarGroupLabel>
-                      <div className="space-y-0.5">
-                        {toolsSubItems.map((item) => (
-                          <SidebarItem
-                            key={item.id}
-                            icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                            label={item.label}
-                            isActive={item.isActive}
-                            aria-current={item.isActive ? "page" : undefined}
-                            data-sidebar-nav="true"
-                            className={SIDEBAR_ITEM_BRAND}
-                            onClick={item.onSelect}
-                            onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                          />
-                        ))}
-                      </div>
-                    </SidebarGroup>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <button
-                      onClick={() => setShowHostelPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-sidebar-foreground hover:text-sidebar-foreground transition-colors"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-
-                    <SidebarGroup>
-                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Hostel Hub</SidebarGroupLabel>
-                      <div className="space-y-0.5">
-                        {hostelSubItems.map((item) => (
-                          <SidebarItem
-                            key={item.id}
-                            icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                            label={item.label}
-                            isActive={item.isActive}
-                            aria-current={item.isActive ? "page" : undefined}
-                            data-sidebar-nav="true"
-                            className={SIDEBAR_ITEM_BRAND}
-                            onClick={item.onSelect}
-                            onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                          />
-                        ))}
-                      </div>
-                    </SidebarGroup>
-                  </div>
-                )}
-              </m.div>
-            </AnimatePresence>
+                </div>
+              )}
+              {groups.map((group) => (
+                <div key={group.id}>
+                  <h2 className={GROUP_LABEL}>{group.label}</h2>
+                  <SidebarRows
+                    rows={group.items}
+                    current={listCurrent}
+                    openSection={openSection}
+                    onSectionClick={handleSectionClick}
+                    onNavigate={closeAfterNavigate}
+                    onKeyDown={handleNavKeyDown}
+                  />
+                </div>
+              ))}
+            </nav>
           </SidebarContent>
         ) : (
           /* Compact Mode Rail Content */
-          <div className="flex flex-1 min-h-0 flex-col items-center justify-start w-full mt-3">
-            {/* Divider */}
-            <div className="w-8 border-t border-sidebar-border mb-3" />
-
+          <nav
+            aria-label="Pages"
+            onScroll={() => setActiveRailGroup(null)}
+            className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden py-3 [scrollbar-width:none] [@media(max-height:860px)]:gap-0.5 [@media(max-height:860px)]:py-2"
+          >
             {/* Home first, on its own (same as the open sidebar and the bottom bar). */}
-            {homeItem && (
-              <div className="relative flex justify-center group/rail mb-3">
+            {[...(homeItem ? [{ ...homeItem, isActive: here.row === "home" }] : []), ...pinnedItems].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={item.onSelect}
+                aria-current={item.isActive ? "page" : undefined}
+                className={`${RAIL_NAV} shrink-0 ${item.isActive ? RAIL_ON : RAIL_OFF}`}
+                title={item.label}
+                aria-label={`Open ${item.label}`}
+              >
+                <item.icon className="h-5 w-5 stroke-[2.2]" aria-hidden />
+                <span className={RAIL_LABEL}>{railLabel(item.label)}</span>
+              </button>
+            ))}
+            <div className="my-1 w-8 shrink-0 border-t-2 border-border-muted" aria-hidden />
+            {groups.map((group) => {
+              const isCurrent = !pinHasCurrent && group.items.some((it) => it.id === here.row);
+              return (
                 <button
-                  onClick={homeItem.onSelect}
-                  aria-current={homeItem.isActive ? "page" : undefined}
-                  className={`${RAIL_NAV} ${
-                    homeItem.isActive
-                      ? railActiveStyles
-                      : "text-cream hover:bg-sidebar-accent border-2 border-transparent"
-                  } ${navButtonBase}`}
-                  title={homeItem.label}
-                  aria-label={`Open ${homeItem.label}`}
+                  key={group.id}
+                  type="button"
+                  data-rail-group={group.id}
+                  onClick={(e) => toggleRailPopover(group.id, e.currentTarget)}
+                  className={`${RAIL_NAV} shrink-0 ${
+                    isCurrent
+                      ? RAIL_ON
+                      : activeRailGroup === group.id
+                        ? "border-border-ink bg-surface text-cream"
+                        : RAIL_OFF
+                  }`}
+                  title={group.label}
+                  aria-label={`Open ${group.label} menu`}
+                  aria-expanded={activeRailGroup === group.id}
                 >
-                  <homeItem.icon className="h-5 w-5 stroke-[2.2]" aria-hidden />
-                  <span className={RAIL_LABEL}>{railLabel(homeItem.label)}</span>
+                  <group.icon className="h-5 w-5 stroke-[2.2]" aria-hidden />
+                  <span className={RAIL_LABEL}>{railLabel(group.label)}</span>
                 </button>
-              </div>
-            )}
-
-            {pinnedItems.length > 0 && (
-              <>
-                <nav className="flex flex-col items-center gap-1 w-full mb-3" aria-label="Pinned rail shortcuts">
-                  {pinnedItems.map((item) => {
-                    const ItemIcon = item.icon;
-                    return (
-                      <div key={item.id} className="relative flex justify-center group/rail">
-                        <button
-                          onClick={item.onSelect}
-                          className={`${RAIL_NAV} ${
-                            item.isActive
-                              ? railActiveStyles
-                              : "text-cream hover:bg-sidebar-accent border-2 border-transparent"
-                          } ${navButtonBase}`}
-                          title={item.label}
-                          aria-label={`Open ${item.label}`}
-                        >
-                          <ItemIcon className="h-5 w-5 stroke-[2.2]" aria-hidden />
-                          <span className={RAIL_LABEL}>{railLabel(item.label)}</span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </nav>
-                {/* Secondary Divider */}
-                <div className="w-8 border-t border-sidebar-border mb-3" />
-              </>
-            )}
-
-            {/* Navigation Rail Buttons */}
-            <nav className="flex flex-col items-center gap-1 w-full" aria-label="Navigation rail">
-              {visibleGroups.map((group) => {
-                const GroupIcon = group.icon;
-                const isActive =
-                  group.id === "study"
-                    ? ["calendar", "od", "circulars", "predictor"].includes(activeTab) || activeTab === "academics" // Home has its own rail button
-                    : group.id === "campus"
-                      ? [
-                          "payments",
-                          "libraries",
-                          "events",
-                          "clubs",
-                          "community",
-                          "free-class",
-                          "faculty-schedule",
-                          "friend-finder",
-                          "hostel",
-                          "transport",
-                        ].includes(activeTab)
-                      : group.id === "tools"
-                        ? activeTab === "tools" ||
-                          activeTab === "more" ||
-                          activeTab === "cabshare" ||
-                          activeTab === "paper-scanner"
-                        : activeTab === "profile" || activeTab === "about";
-
-                return (
-                  <div key={group.id} className="relative flex justify-center group/rail">
-                    <button
-                      onClick={(e) => toggleRailPopover(group.id, e.currentTarget)}
-                      className={`${RAIL_NAV} ${
-                        isActive ? railActiveStyles : "text-cream hover:bg-sidebar-accent border-2 border-transparent"
-                      } ${navButtonBase}`}
-                      title={group.label}
-                      aria-label={`Open ${group.label} menu`}
-                      aria-expanded={activeRailGroup === group.id}
-                    >
-                      <GroupIcon className="h-5 w-5 stroke-[2.2]" aria-hidden />
-                      <span className={RAIL_LABEL}>{railLabel(group.label)}</span>
-                    </button>
-                  </div>
-                );
-              })}
-              {SIDEBAR_CORE_ONLY && (
-                <div className="relative flex justify-center group/rail">
-                  <button
-                    onClick={() => setIsAppLibraryOpen(true)}
-                    className={`flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors duration-150 ${
-                      isAppLibraryOpen
-                        ? railActiveStyles
-                        : "text-cream hover:bg-sidebar-accent border-2 border-transparent"
-                    } ${navButtonBase}`}
-                    title="All modules"
-                    aria-label="All modules"
-                  >
-                    <LayoutGrid className="h-5 w-5 stroke-[2.2]" />
-                  </button>
-                </div>
-              )}
-            </nav>
-          </div>
+              );
+            })}
+          </nav>
         )}
 
         {/* Profile, Theme, and Logout Footer */}
         <SidebarFooter className="bg-sidebar border-t-2 border-border-ink [@media(max-height:860px)]:py-2.5">
           {isOpen ? (
             <div className="shrink-0 space-y-2.5 [@media(max-height:860px)]:space-y-1.5">
-              <div>
-                <SidebarProfile
-                  name={hideIdentity ? "Private" : profileName}
-                  degree={(
-                    unifiedIdentity.programme ||
-                    profileData?.program ||
-                    profileData?.branch ||
-                    profileData?.batch ||
-                    ""
-                  ).replace("B.Tech ", "")}
-                  avatarUrl={
-                    !hideIdentity && shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined
-                  }
-                  initials={hideIdentity ? "--" : initials || "ST"}
-                  onLogout={handleLogOutRequest}
-                />
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectTab("profile");
+                    closeAfterNavigate();
+                  }}
+                  title="Settings & Profile"
+                  className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-[10px] px-1 text-left transition-colors hover:bg-surface-hover"
+                >
+                  {avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={avatarUrl}
+                      alt=""
+                      className="h-8 w-8 shrink-0 rounded-full border-2 border-border-ink object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-bold text-text-primary">
+                      {hideIdentity ? "--" : initials || "ST"}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold leading-tight text-text-primary">
+                      {hideIdentity ? "Private" : profileName}
+                    </span>
+                    {degree ? (
+                      <span className="block truncate text-xs leading-tight text-text-muted" title={degree}>
+                        {degree}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogOutRequest}
+                  title="Log out"
+                  aria-label="Log out"
+                  className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+                >
+                  <LogOut className="h-4.5 w-4.5" aria-hidden />
+                </button>
               </div>
 
               <div className="h-px bg-sidebar-accent" />
@@ -1932,9 +1601,7 @@ function NavigationTabs({
               {/* Same order as the open footer: profile, then theme. */}
               <div>
                 <SidebarProfile
-                  avatarUrl={
-                    !hideIdentity && shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined
-                  }
+                  avatarUrl={avatarUrl}
                   initials={hideIdentity ? "--" : initials || "ST"}
                   onProfileClick={() => selectTab("profile")}
                 />
@@ -1954,236 +1621,42 @@ function NavigationTabs({
               exit={{ opacity: 0, scale: 0.95, x: -10 }}
               transition={{ duration: 0.15, ease: "easeOut" }}
               style={{ top: railPopoverTop }}
-              className="absolute left-[76px] z-50 w-56 rounded-2xl border border-sidebar-border bg-popover p-2 text-popover-foreground shadow-2xl"
+              className="absolute left-[78px] z-50 max-h-[calc(100dvh-24px)] w-64 overflow-y-auto rounded-[14px] border-2 border-border-ink bg-sidebar p-2.5 shadow-brutal-md [scrollbar-width:thin]"
             >
-              {activeRailGroup === "account" ? (
-                <div>
-                  <div className="px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-sidebar-foreground border-b border-sidebar-border pb-1.5 mb-1.5">
-                    Account
-                  </div>
-                  <div className="space-y-1">
-                    {/* My Info */}
-                    {groups
-                      .find((g) => g.id === "account")
-                      ?.items.map((item) => (
-                        <button
-                          key={item.id}
-                          onClick={() => {
-                            item.onSelect();
-                            setActiveRailGroup(null);
-                          }}
-                          className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
-                            item.isActive
-                              ? sidebarActiveStyles
-                              : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                          }`}
-                        >
-                          <item.icon
-                            className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground"}`}
-                          />
-                          <span className="truncate">{item.label}</span>
-                        </button>
-                      ))}
-
-                    {/* Theme */}
-                    <div className="space-y-0.5">
-                      <button
-                        onClick={() => setIsThemeExpanded(!isThemeExpanded)}
-                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground`}
-                      >
-                        <Wrench className="h-4 w-4 shrink-0 text-sidebar-foreground group-hover:text-sidebar-foreground" />
-                        <span className="truncate flex-1 text-left">Theme</span>
-                        <m.div animate={{ rotate: isThemeExpanded ? 90 : 0 }} transition={{ duration: 0.18 }}>
-                          <ChevronRight className="h-3 w-3 text-sidebar-foreground" />
-                        </m.div>
-                      </button>
-                      <m.div
-                        initial={false}
-                        animate={{ height: isThemeExpanded ? "auto" : 0, opacity: isThemeExpanded ? 1 : 0 }}
-                        transition={{ duration: 0.18, ease: "easeInOut" }}
-                        className="overflow-hidden"
-                      >
-                        <div className="pl-6 space-y-1 py-1">
-                          {(
-                            [
-                              ["light", "Light"],
-                              ["dark", "Dark"],
-                              ["night", "Night"],
-                            ] as const
-                          ).map(([value, label]) => (
-                            <button
-                              key={value}
-                              onClick={(e) => handleThemeChange(value, e)}
-                              aria-pressed={theme === value}
-                              className="flex items-center gap-2 w-full text-left text-xs text-sidebar-foreground hover:text-sidebar-foreground py-0.5 transition-colors"
-                            >
-                              <span
-                                className={`flex h-3 w-3 items-center justify-center rounded-full border transition-colors ${theme === value ? "border-info text-info bg-info-surface" : "border-sidebar-border"}`}
-                              >
-                                {theme === value && <span className="h-1 w-1 rounded-full bg-info" />}
-                              </span>
-                              <span className={theme === value ? "text-info font-medium" : ""}>{label}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </m.div>
-                    </div>
-
-                    {/* Log out */}
-                    <button
-                      onClick={() => {
-                        handleLogOutRequest();
-                        setActiveRailGroup(null);
-                      }}
-                      className="group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground mt-1.5 border-t border-sidebar-border pt-1.5"
-                    >
-                      <LogOut className="h-4 w-4 shrink-0 text-sidebar-foreground" />
-                      <span className="truncate">Log out</span>
-                    </button>
-                  </div>
-                </div>
-              ) : activeRailGroup === "academics" ? (
-                <div>
-                  <button
-                    onClick={() => setActiveRailGroup("study")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-sidebar-foreground hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    <span>Back to Study</span>
-                  </button>
-                  <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
-                    {academicsItems.map((item, index) => {
-                      const showDivider = index === 6;
-                      return (
-                        <div key={item.id}>
-                          {showDivider && <div className="my-1.5 border-t border-sidebar-border" />}
-                          <button
+              {groups
+                .filter((g) => g.id === activeRailGroup)
+                .map((group) => (
+                  <nav key={group.id} aria-label={group.label}>
+                    <h2 className={GROUP_LABEL}>{group.label}</h2>
+                    <SidebarRows
+                      rows={group.items}
+                      current={here}
+                      openSection={flyoutSection}
+                      onSectionClick={(row) => setFlyoutSection((open) => (open === row.id ? null : row.id))}
+                      onNavigate={closeAfterNavigate}
+                      onKeyDown={handleNavKeyDown}
+                    />
+                    {group.id === "account" ? (
+                      <div className="mt-1.5 space-y-0.5 border-t-2 border-border-muted pt-1.5">
+                        {[
+                          { id: "report", label: "Report a problem", icon: Bug, run: openReportProblem },
+                          { id: "logout", label: "Log out", icon: LogOut, run: handleLogOutRequest },
+                        ].map(({ run, ...row }) => (
+                          <SidebarRowButton
+                            key={row.id}
+                            row={row}
+                            current={false}
                             onClick={() => {
-                              item.onSelect();
+                              run();
                               setActiveRailGroup(null);
                             }}
-                            className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
-                              item.isActive
-                                ? sidebarActiveStyles
-                                : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                            }`}
-                          >
-                            <item.icon
-                              className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground/70"}`}
-                            />
-                            <span className="truncate">{item.label}</span>
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : activeRailGroup === "hostel-sub" ? (
-                <div>
-                  <button
-                    onClick={() => setActiveRailGroup("campus")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-sidebar-foreground hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    <span>Back to Campus</span>
-                  </button>
-                  <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
-                    {hostelSubItems.map((item) => (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          item.onSelect();
-                          setActiveRailGroup(null);
-                        }}
-                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
-                          item.isActive
-                            ? sidebarActiveStyles
-                            : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                        }`}
-                      >
-                        <item.icon
-                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground/70"}`}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : activeRailGroup === "tools-sub" ? (
-                <div>
-                  <button
-                    onClick={() => setActiveRailGroup("tools")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-sidebar-foreground hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    <span>Back to Tools</span>
-                  </button>
-                  <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
-                    {toolsSubItems.map((item) => (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          item.onSelect();
-                          setActiveRailGroup(null);
-                        }}
-                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${item.isActive ? sidebarActiveStyles : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"}`}
-                      >
-                        <item.icon
-                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground/70"}`}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <div className="px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-sidebar-foreground border-b border-sidebar-border pb-1.5 mb-1.5">
-                    {activeRailGroup === "study" && "Study"}
-                    {activeRailGroup === "campus" && "Campus"}
-                    {activeRailGroup === "tools" && "Tools"}
-                  </div>
-                  <div className="space-y-1">
-                    {groups
-                      .find((g) => g.id === activeRailGroup)
-                      ?.items.map((item) => {
-                        const activeStyles = railActiveStyles;
-                        const inactiveStyles =
-                          "border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-1";
-                        return (
-                          <button
-                            key={item.id}
-                            onClick={() => {
-                              if (item.id === "academics") {
-                                setActiveRailGroup("academics");
-                              } else if (item.id === "hostel") {
-                                setActiveRailGroup("hostel-sub");
-                              } else if (item.id === "tools") {
-                                setActiveRailGroup("tools-sub");
-                              } else {
-                                item.onSelect();
-                                setActiveRailGroup(null);
-                              }
-                            }}
-                            className={`group relative flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-xs font-medium transition-all duration-200 ${navButtonBase} ${
-                              item.isActive ? activeStyles : inactiveStyles
-                            }`}
-                          >
-                            <item.icon
-                              className={`h-4.5 w-4.5 shrink-0 transition-all duration-300 ${item.isActive ? "text-current" : "text-sidebar-foreground group-hover:text-sidebar-foreground"}`}
-                            />
-                            <span className="truncate transition-transform duration-300">{item.label}</span>
-                            {item.isExpandable && (
-                              <ChevronRight
-                                className={`h-3.5 w-3.5 ml-auto ${item.isActive ? "text-current" : "text-sidebar-foreground"}`}
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
+                            onKeyDown={handleNavKeyDown}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                  </nav>
+                ))}
             </m.div>
           )}
         </AnimatePresence>

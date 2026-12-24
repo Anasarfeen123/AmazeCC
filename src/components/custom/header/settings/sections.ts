@@ -4,6 +4,7 @@
  * ProfilePage re-exports SECTIONS / SectionId / SectionConfig for older
  * imports.
  */
+import { formatSemesterName } from "@/lib/formatSemesterName";
 import { EyeOff, GraduationCap, Grid, Info, Key, Palette, RefreshCcw, Shield, Sliders, User } from "lucide-react";
 
 export type SectionId =
@@ -154,13 +155,5 @@ export const SECTIONS: SectionConfig[] = [
  * a raw id is not a label a human can read at a glance.
  */
 export function semesterLabel(id?: string): string {
-  if (!id) return "—";
-  const term = id.endsWith("01")
-    ? "FALLSEM"
-    : id.endsWith("05")
-      ? "WINTERSEM"
-      : id.endsWith("07")
-        ? "SUMMERSEM"
-        : "TERM";
-  return `${term} ${id.slice(4, -4)}-${id.slice(6, -2)}`;
+  return id ? formatSemesterName(id) : "—";
 }

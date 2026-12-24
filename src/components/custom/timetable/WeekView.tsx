@@ -248,7 +248,7 @@ export default function WeekView({
                         onClick={() => setSelected(on ? null : b.key)}
                         aria-pressed={on}
                         aria-label={`${b.title}, ${DAY_LABEL[d]} ${fmt(b.start)} to ${fmt(b.end)}${b.venue ? `, ${b.venue}` : ""}`}
-                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-4 px-1 py-1 text-left text-text-primary transition-shadow sm:inset-x-0.5 sm:px-2 sm:py-1.5 ${
+                        className={`absolute inset-x-px flex cursor-pointer flex-col items-start overflow-hidden rounded-[6px] border-l-4 px-1 py-1 md:flex-wrap md:content-start md:gap-x-4 text-left text-text-primary transition-shadow sm:inset-x-0.5 sm:px-2 sm:py-1.5 ${
                           on ? "ring-2 ring-border-ink" : "hover:ring-1 hover:ring-border-ink/60"
                         }`}
                         style={{
@@ -260,6 +260,8 @@ export default function WeekView({
                           borderLeftColor: b.accent,
                         }}
                       >
+                        {/* From md up a line that does not fit wraps out of sight
+                            (flex-wrap) instead of being sliced in half. */}
                         <span className="w-full text-xs font-bold leading-tight">
                           <span className="block truncate md:hidden">{b.acronym}</span>
                           <span className="hidden md:line-clamp-2">{b.title}</span>
@@ -274,8 +276,10 @@ export default function WeekView({
                         {tall ? (
                           <span className="hidden w-full truncate font-mono text-xs leading-tight opacity-75 md:block">
                             {fmt(b.start)}–{fmt(b.end)}
-                            {b.lab ? " · Lab" : ""}
                           </span>
+                        ) : null}
+                        {b.lab && tall ? (
+                          <span className="hidden w-full font-mono text-xs leading-tight opacity-75 md:block">Lab</span>
                         ) : null}
                       </button>
                     );

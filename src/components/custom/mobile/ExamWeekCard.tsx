@@ -47,7 +47,9 @@ export default function ExamWeekCard({
       className="rounded-[14px] border-2 border-border-ink bg-teal p-4 text-cream shadow-brutal-md dark:bg-surface-tertiary dark:text-text-primary"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-xs font-bold uppercase tracking-[0.08em] opacity-80">{series} // exam week</p>
+        <p className="font-mono text-xs font-bold uppercase tracking-[0.08em] opacity-80">
+          {series} {"// exam week"}
+        </p>
         <p className="font-mono text-xs font-semibold opacity-80">
           {done} of {papers.length} done
         </p>

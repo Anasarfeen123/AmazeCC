@@ -500,18 +500,22 @@ export default function ProfilePage({
       }
     };
 
-    if (refreshKey === 0) {
+    const showSaved = () => {
       try {
-        const cached = localStorage.getItem("cache_whoami") || localStorage.getItem("cache_credentials");
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed?.credentials || parsed?.ranks) {
-            applyWhoami(parsed);
-            setCredLoading(false);
-            return;
-          }
-        }
-      } catch {}
+        const saved = JSON.parse(
+          localStorage.getItem("cache_whoami") || localStorage.getItem("cache_credentials") || "null",
+        );
+        if (!saved?.credentials && !saved?.ranks) return false;
+        applyWhoami(saved);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    // The copy on this device first, so the page isn't empty while VTOP answers or when it can't.
+    if (showSaved()) {
+      setCredLoading(false);
+      if (refreshKey === 0) return;
     }
 
     (async () => {

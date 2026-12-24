@@ -17,55 +17,19 @@ import PasswordPath from "../shared/PasswordPath";
 import { isPrivateSignInOffered, subscribePrivateSignIn } from "@/lib/privateSignIn/preference";
 
 const companionTimeline = [
-  {
-    time: "08:00 AM",
-    title: "Timetable Check",
-    desc: "AmazeCC wakes up with a clean view of today's schedule, locations, and attendance.",
-  },
-  {
-    time: "11:00 AM",
-    title: "Can I skip?",
-    desc: "Want to skip a slot? Check the simulator to see if you stay above the 75% limit.",
-  },
-  {
-    time: "01:30 PM",
-    title: "Mess Menu",
-    desc: "Check what food is scheduled for lunch directly on the hostel panel.",
-  },
-  {
-    time: "04:30 PM",
-    title: "Library Check",
-    desc: "Search OPAC catalogs for reference books and verify return dates.",
-  },
-  {
-    time: "06:00 PM",
-    title: "Event Listing",
-    desc: "Discover upcoming club hackathons, workshops, and register passes.",
-  },
-  {
-    time: "09:00 PM",
-    title: "Wishlist Drafting",
-    desc: "Plan course slot selections for the upcoming semester's FFCS.",
-  },
+  { time: "08:00 AM", title: "Where is my class?", desc: "Today's rooms and timings, first thing on Home." },
+  { time: "11:00 AM", title: "Can I skip this one?", desc: "See what one more miss does to your 75%." },
+  { time: "01:30 PM", title: "What's for lunch?", desc: "Your mess menu, without the PDF." },
+  { time: "04:30 PM", title: "Is that book in?", desc: "Search the library and check your due dates." },
+  { time: "06:00 PM", title: "What's on tonight?", desc: "Club events and hackathons in one list." },
+  { time: "09:00 PM", title: "Which slots next?", desc: "Plan next semester's FFCS before the rush." },
 ];
 
 const PRIVACY_FACTS = [
-  {
-    title: "Saved on your device",
-    desc: "Your attendance, marks and timetable are kept in your browser, so they open offline. Signing out removes them.",
-  },
-  {
-    title: "Not saved on our server",
-    desc: "Your records pass through our server on the way to you. It doesn't keep your password, marks or attendance.",
-  },
-  {
-    title: "Lock it with your fingerprint",
-    desc: "Turn on App lock and AmazeCC asks for your fingerprint, face or PIN before it opens.",
-  },
-  {
-    title: "Open code",
-    desc: "AmazeCC is made by students and the code is on GitHub, so anyone can check what it does.",
-  },
+  { title: "Saved on your device", desc: "Your records open offline. Signing out removes them." },
+  { title: "Not kept by us", desc: "Our server doesn't save your password, marks or attendance." },
+  { title: "App lock", desc: "Open AmazeCC with your fingerprint, face or PIN." },
+  { title: "Open code", desc: "It's all on GitHub, so anyone can check it." },
 ];
 
 const roadmap = [
@@ -415,68 +379,67 @@ export default function LandingSections() {
       </section>
 
       {/* Modules bento */}
-      <section
-        id="sec-features"
-        className="scroll-mt-10 mx-auto max-w-7xl space-y-8 sm:space-y-12 px-4 py-12 sm:px-8 sm:py-20"
-      >
-        <Heading
-          label="Modules"
-          title={
-            <>
-              Everything you open <span className="text-hero">VTOP</span> for
-            </>
-          }
-          sub="And a few things VTOP never had. All of it works offline once synced."
-        />
-        {/* Stacked cards: each sticks under the header while the next one
+      <section id="sec-features" className="scroll-mt-10 px-4 py-12 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-7xl space-y-8 sm:space-y-12">
+          <Heading
+            label="Modules"
+            title={
+              <>
+                Everything you open <span className="text-hero">VTOP</span> for
+              </>
+            }
+            sub="And a few things VTOP never had. All of it works offline once synced."
+          />
+          {/* Stacked cards: each sticks under the header while the next one
             slides up over it (user: "like the overlapping cards" on
             clay.com). Plain CSS position:sticky, a little lower per card so
             the edges of the earlier ones stay visible. */}
-        <ol className="relative space-y-6 pb-8">
-          {STACK.map((card, i) => (
-            <li
-              key={card.label}
-              className="sticky"
-              style={{ top: `calc(5rem + env(safe-area-inset-top, 0px) + ${i * 14}px)` }}
-            >
-              <article
-                className={`${CARD} ${card.bg} grid gap-5 p-5 sm:min-h-[380px] sm:gap-6 sm:p-8 lg:min-h-[400px] lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-12 lg:p-12`}
+          <ol className="relative space-y-6 pb-8">
+            {STACK.map((card, i) => (
+              <li
+                key={card.label}
+                className="sticky"
+                style={{ top: `calc(5rem + env(safe-area-inset-top, 0px) + ${i * 14}px)` }}
               >
-                <div>
-                  <span className={`${BADGE} ${card.badge}`}>{card.label}</span>
-                  <h3 className="mt-4 font-title text-[26px] font-extrabold leading-[1.05] sm:text-[34px] lg:text-[40px]">
-                    {card.title}
-                  </h3>
-                  <p className="mt-3 max-w-md text-base opacity-90">{card.desc}</p>
-                </div>
-                <div className={`rounded-[12px] border-[3px] p-4 sm:p-5 ${card.panel}`}>{card.visual}</div>
-              </article>
-            </li>
-          ))}
-        </ol>
-
-        <div className="space-y-4">
-          <p className={`${BADGE} bg-surface text-text-primary`}>And the rest</p>
-          <ul className="grid grid-cols-2 gap-3 pr-1 lg:grid-cols-3">
-            {[
-              ["Exams", "Seat, venue and reporting time for every CAT and FAT."],
-              ["Faculty finder", "Where a teacher is right now, and their free slots."],
-              ["Free classrooms", "Empty rooms by block and hour."],
-              ["Payments", "Dues, receipts and wallet without digging in VTOP."],
-              ["Libraries", "Search the catalogue, see what is due back."],
-              ["Events", "Club events and hackathons, registrations in one place."],
-            ].map(([t, d], idx) => (
-              <Reveal
-                as="li"
-                key={t}
-                delay={(idx % 3) * 70}
-                className="rounded-[12px] border-[3px] border-border-ink bg-surface p-3 shadow-brutal-sm sm:p-4"
-              >
-                <h4 className="font-title text-lg font-extrabold leading-tight text-text-heading">{t}</h4>
-                <p className="mt-1 text-sm text-text-muted">{d}</p>
-              </Reveal>
+                <article
+                  className={`${CARD} ${card.bg} grid gap-5 p-5 sm:min-h-[300px] sm:gap-6 sm:p-8 lg:min-h-[320px] lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-12 lg:px-12 lg:py-9`}
+                >
+                  <div>
+                    <span className={`${BADGE} ${card.badge}`}>{card.label}</span>
+                    <h3 className="mt-4 font-title text-[26px] font-extrabold leading-[1.05] sm:text-[34px] lg:text-[40px]">
+                      {card.title}
+                    </h3>
+                    <p className="mt-3 max-w-md text-base opacity-90">{card.desc}</p>
+                  </div>
+                  <div className={`rounded-[12px] border-[3px] p-4 sm:p-5 ${card.panel}`}>{card.visual}</div>
+                </article>
+              </li>
             ))}
-          </ul>
+          </ol>
+
+          <div className="space-y-4">
+            <p className={`${BADGE} bg-surface text-text-primary`}>And the rest</p>
+            <ul className="grid grid-cols-2 gap-3 pr-1 lg:grid-cols-3">
+              {[
+                ["Exams", "Seat, venue and reporting time for every CAT and FAT."],
+                ["Faculty finder", "Where a teacher is right now, and their free slots."],
+                ["Free classrooms", "Empty rooms by block and hour."],
+                ["Payments", "Dues, receipts and wallet without digging in VTOP."],
+                ["Libraries", "Search the catalogue, see what is due back."],
+                ["Events", "Club events and hackathons, registrations in one place."],
+              ].map(([t, d], idx) => (
+                <Reveal
+                  as="li"
+                  key={t}
+                  delay={(idx % 3) * 70}
+                  className="rounded-[12px] border-[3px] border-border-ink bg-surface p-3 shadow-brutal-sm sm:p-4"
+                >
+                  <h4 className="font-title text-lg font-extrabold leading-tight text-text-heading">{t}</h4>
+                  <p className="mt-1 text-sm text-text-muted">{d}</p>
+                </Reveal>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -543,48 +506,47 @@ export default function LandingSections() {
       </section>
 
       {/* Privacy: the question students ask most, answered in full. */}
-      <section
-        id="sec-privacy"
-        className="scroll-mt-10 mx-auto max-w-7xl space-y-8 sm:space-y-12 px-4 py-12 sm:px-8 sm:py-20"
-      >
-        <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-12">
-          <div className="space-y-6">
-            <Heading
-              label="Privacy"
-              title="You should know where your password goes"
-              sub="You are trusting us with your VTOP login, so here is every stop it makes."
-            />
-            <div className="flex flex-wrap gap-x-6">
-              {[
-                ["Read the privacy policy", "/privacy/"],
-                ["See the code", "https://github.com/AmazeContinuityProjects/AmazeCC"],
-              ].map(([label, href]) => (
-                <a
-                  key={label}
-                  href={href}
-                  {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline underline-offset-4"
-                >
-                  {label}
-                </a>
-              ))}
+      <section id="sec-privacy" className="scroll-mt-10 px-4 py-12 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-7xl space-y-8 sm:space-y-12">
+          <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-12">
+            <div className="space-y-6">
+              <Heading
+                label="Privacy"
+                title="You should know where your password goes"
+                sub="You are trusting us with your VTOP login, so here is every stop it makes."
+              />
+              <div className="flex flex-wrap gap-x-6">
+                {[
+                  ["Read the privacy policy", "/privacy/"],
+                  ["See the code", "https://github.com/AmazeContinuityProjects/AmazeCC"],
+                ].map(([label, href]) => (
+                  <a
+                    key={label}
+                    href={href}
+                    {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline underline-offset-4"
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
             </div>
+            <PasswordCard privateOffered={privateOffered} />
           </div>
-          <PasswordCard privateOffered={privateOffered} />
+          <ul className="grid grid-cols-2 gap-3 pb-2 pr-2 sm:gap-4 lg:grid-cols-4">
+            {PRIVACY_FACTS.map((f, i) => (
+              <Reveal
+                as="li"
+                key={f.title}
+                delay={i * 80}
+                className={`${CARD} p-3.5 sm:p-5 ${["bg-mint text-obsidian", "bg-teal text-cream", "bg-ochre text-obsidian", "bg-sage text-obsidian"][i]}`}
+              >
+                <h3 className="font-title text-base font-extrabold leading-tight sm:text-lg">{f.title}</h3>
+                <p className="mt-2 text-sm">{f.desc}</p>
+              </Reveal>
+            ))}
+          </ul>
         </div>
-        <ul className="grid grid-cols-1 gap-3 pb-2 pr-2 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-          {PRIVACY_FACTS.map((f, i) => (
-            <Reveal
-              as="li"
-              key={f.title}
-              delay={i * 80}
-              className={`${CARD} p-4 sm:p-5 ${["bg-mint text-obsidian", "bg-teal text-cream", "bg-ochre text-obsidian", "bg-sage text-obsidian"][i]}`}
-            >
-              <h3 className="font-title text-lg font-extrabold leading-tight">{f.title}</h3>
-              <p className="mt-2 text-sm">{f.desc}</p>
-            </Reveal>
-          ))}
-        </ul>
       </section>
 
       {/* Facts band. The sign-in time is what we measured (2.3 s and 3.4 s on
@@ -613,18 +575,16 @@ export default function LandingSections() {
         id="sec-timeline"
         className="scroll-mt-10 border-y-[3px] border-border-ink bg-surface-secondary px-4 py-12 sm:px-8 sm:py-20"
       >
-        <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 lg:grid-cols-[1fr_1.3fr]">
+        <div className="mx-auto max-w-7xl space-y-8 sm:space-y-10">
           <Heading label="A day" title="One app from 8 am to 9 pm" />
           {/* Phones: a sideways timeline (owner: the stacked cards wasted the
               screen); cards snap, the next one peeks in. lg+: the list. */}
-          <ol className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 pr-6 [scrollbar-width:none] lg:mx-0 lg:block lg:space-y-3 lg:overflow-visible lg:px-0 lg:pb-0 lg:pr-2">
+          <ol className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 pr-6 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-2 lg:pr-2">
             {companionTimeline.map((t, i) => (
               <Reveal as="li" key={t.time} delay={i * 70} className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-auto">
-                <div
-                  className={`${CARD} flex h-full flex-col gap-3 bg-surface p-4 lg:grid lg:grid-cols-[auto_1fr] lg:items-center lg:gap-4`}
-                >
+                <div className={`${CARD} flex h-full flex-col gap-3 bg-surface p-4 lg:p-5`}>
                   <span
-                    className={`self-start rounded-[8px] border-[3px] border-border-ink px-2 py-1 font-mono text-sm font-bold lg:self-auto ${dayColours[i % dayColours.length]} ${i % dayColours.length === 5 ? "" : INK}`}
+                    className={`self-start rounded-[8px] border-[3px] border-border-ink px-2 py-1 font-mono text-sm font-bold ${dayColours[i % dayColours.length]} ${i % dayColours.length === 5 ? "" : INK}`}
                   >
                     {t.time}
                   </span>
@@ -640,35 +600,34 @@ export default function LandingSections() {
       </section>
 
       {/* Roadmap */}
-      <section
-        id="sec-roadmap"
-        className="scroll-mt-10 mx-auto max-w-7xl space-y-8 sm:space-y-12 px-4 py-12 sm:px-8 sm:py-20"
-      >
-        <Heading label="Roadmap" title="What is coming next" />
-        <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pr-2 lg:grid-cols-4">
-          {roadmap.map((r, i) => (
-            <Reveal
-              as="li"
-              key={r.title}
-              delay={i * 80}
-              className={`${CARD} w-[78%] shrink-0 snap-start bg-surface p-5 sm:w-auto sm:p-6`}
-            >
-              <span
-                className={`${BADGE} ${
-                  r.status === "In Progress"
-                    ? `bg-ochre ${INK}`
-                    : r.status === "Planned"
-                      ? `bg-mint ${INK}`
-                      : "bg-surface-secondary text-text-muted"
-                }`}
+      <section id="sec-roadmap" className="scroll-mt-10 px-4 py-12 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-7xl space-y-8 sm:space-y-12">
+          <Heading label="Roadmap" title="What is coming next" />
+          <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pr-2 lg:grid-cols-4">
+            {roadmap.map((r, i) => (
+              <Reveal
+                as="li"
+                key={r.title}
+                delay={i * 80}
+                className={`${CARD} w-[78%] shrink-0 snap-start bg-surface p-5 sm:w-auto sm:p-6`}
               >
-                {r.status}
-              </span>
-              <h3 className="mt-3 font-title text-xl font-extrabold leading-tight text-text-heading">{r.title}</h3>
-              <p className="mt-2 text-sm text-text-muted">{r.desc}</p>
-            </Reveal>
-          ))}
-        </ul>
+                <span
+                  className={`${BADGE} ${
+                    r.status === "In Progress"
+                      ? `bg-ochre ${INK}`
+                      : r.status === "Planned"
+                        ? `bg-mint ${INK}`
+                        : "bg-surface-secondary text-text-muted"
+                  }`}
+                >
+                  {r.status}
+                </span>
+                <h3 className="mt-3 font-title text-xl font-extrabold leading-tight text-text-heading">{r.title}</h3>
+                <p className="mt-2 text-sm text-text-muted">{r.desc}</p>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
       </section>
 
       {/* FAQ */}
@@ -677,7 +636,15 @@ export default function LandingSections() {
         className="scroll-mt-10 border-t-[3px] border-border-ink bg-mint px-4 py-12 text-obsidian sm:px-8 sm:py-20"
       >
         <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 lg:grid-cols-[1fr_1.4fr]">
-          <Heading label="FAQ" title="Questions students ask" />
+          <div className="space-y-5 self-start lg:sticky lg:top-24">
+            <Heading label="FAQ" title="Questions students ask" />
+            <a
+              href="/privacy/"
+              className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+            >
+              Still unsure? Read the privacy policy
+            </a>
+          </div>
           <Reveal className={`${CARD} divide-y-[3px] divide-obsidian overflow-hidden bg-cream mr-2`}>
             {faqs.map((f, i) => {
               const open = openFaq === i;

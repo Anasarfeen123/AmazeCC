@@ -44,6 +44,7 @@ import SelectField from "../shared/primitives/SelectField";
 import Switch from "../shared/primitives/Switch";
 import OnboardingIntro, { type IntroPhase } from "./OnboardingIntro";
 import OnboardingBackdrop from "./OnboardingBackdrop";
+import BrandLogo from "../shared/BrandLogo";
 import { useTheme } from "next-themes";
 import { animateThemeCircularExpansion } from "../ThemeToggle";
 import {
@@ -428,9 +429,12 @@ export default function AmazeOnboardingFlow({
     STEP_TEXT[5].label,
   ];
 
+  // On PC the choices sit inside the setup window, so they need no frame of their own.
+  const cardFrame = isHorizontal ? "" : "rounded-[16px] border-[3px] border-border-ink bg-surface p-5 shadow-brutal-md";
+
   // Render Helpers for shared cards across vertical & horizontal dual-pane layouts
   const renderProfileCard = () => (
-    <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-4 text-left">
+    <div className={`${cardFrame} space-y-4 text-left`}>
       {/* Friendly Name */}
       <div className="space-y-1.5">
         <label htmlFor="friendly-name" className="font-label text-sm font-bold text-text-heading">
@@ -592,7 +596,7 @@ export default function AmazeOnboardingFlow({
   );
 
   const renderDisplayCard = () => (
-    <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-4 text-left">
+    <div className={`${cardFrame} space-y-4 text-left`}>
       {/* Dashboard Avatar Option */}
       <div className="space-y-1.5">
         <p className="font-label text-sm font-bold text-text-heading">Picture on Home</p>
@@ -714,7 +718,7 @@ export default function AmazeOnboardingFlow({
   const pinned: string[] = temp.pinnedNavTabs || [];
 
   const renderBottomNavCard = () => (
-    <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-3.5 text-left">
+    <div className={`${cardFrame} space-y-3.5 text-left`}>
       {/* Live Dock Preview */}
       <div
         role="img"
@@ -782,7 +786,7 @@ export default function AmazeOnboardingFlow({
   );
 
   const renderNotificationsCard = () => (
-    <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-3 text-left">
+    <div className={`${cardFrame} space-y-3 text-left`}>
       {[
         // Reminders are not live yet (they need a server change); say so
         // instead of promising them (owner review, 2026-11-28).
@@ -848,7 +852,7 @@ export default function AmazeOnboardingFlow({
   const renderInstallCard = () => {
     const showManualSteps = !canInstall && !isInstalled && isIosSafari();
     return (
-      <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-3 text-left">
+      <div className={`${cardFrame} space-y-3 text-left`}>
         {[
           { title: "Full screen", desc: "Opens like an app, no browser bars", icon: Smartphone, soon: false },
           {
@@ -963,7 +967,7 @@ export default function AmazeOnboardingFlow({
   return (
     <div className="entry-touch fixed inset-0 z-50 bg-background text-text-primary flex flex-col justify-between overflow-hidden select-none px-5 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+1.5rem)] sm:pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] animate-in fade-in duration-300">
       {/* Brand backdrop: dot grid, flat shapes that shift per step, campus art. */}
-      <OnboardingBackdrop step={visibleStep + 1} campus={!isHorizontal} />
+      <OnboardingBackdrop step={visibleStep + 1} />
 
       {/* First-login sync still sweeping? Keep the percentage visible in the
           hero instead of opening the sheet it was deliberately suppressed for. */}
@@ -978,7 +982,93 @@ export default function AmazeOnboardingFlow({
       )}
 
       {/* ── RESPONSIVE DUAL PANE LAYOUT (WHEN VIEWPORT IS HORIZONTAL > VERTICAL) ── */}
-      {isHorizontal ? (
+      {isHorizontal && step !== 1 && !isStandaloneInterfacePicker ? (
+        <div className="relative z-20 mx-auto flex min-h-0 w-full max-w-4xl flex-1 items-center justify-center pb-1.5 pr-1.5">
+          <div className="grid h-full max-h-[620px] w-full overflow-hidden rounded-[20px] border-[3px] border-border-ink bg-surface shadow-brutal-lg lg:grid-cols-[270px_1fr]">
+            <aside className="brand-sidebar hidden flex-col gap-8 border-r-[3px] border-border-ink p-6 lg:flex">
+              <BrandLogo size="md" wordClassName="text-cream" />
+              <ol className="space-y-1" aria-label="Setup steps">
+                {stepLabels.map((label, i) => {
+                  const done = i < visibleStep;
+                  const now = i === visibleStep;
+                  return (
+                    <li key={label} aria-current={now ? "step" : undefined}>
+                      <button
+                        type="button"
+                        disabled={!done}
+                        onClick={() => {
+                          setDirection(-1);
+                          setStep(hasMultipleInterfaces || i === 0 ? i : i + 1);
+                        }}
+                        className={`flex min-h-11 w-full items-center gap-3 rounded-[10px] border-2 px-2.5 text-left text-sm font-bold ${
+                          now
+                            ? "border-obsidian bg-ochre text-obsidian"
+                            : done
+                              ? "cursor-pointer border-transparent text-cream hover:border-cream/40"
+                              : "border-transparent text-text-muted"
+                        }`}
+                      >
+                        <span
+                          aria-hidden
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border-2 font-mono text-xs ${
+                            now
+                              ? "border-obsidian bg-cream text-obsidian"
+                              : done
+                                ? "border-obsidian bg-mint text-obsidian"
+                                : "border-current"
+                          }`}
+                        >
+                          {done ? <Check size={14} strokeWidth={3} /> : i + 1}
+                        </span>
+                        {label}
+                        {done ? <span className="sr-only">, done. Go back to it</span> : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="mt-auto text-sm text-text-muted">You can change all of this later in Settings.</p>
+            </aside>
+
+            <div className="flex min-h-0 flex-col">
+              <div key={step} className="entry-rise min-h-0 flex-1 space-y-5 overflow-y-auto p-5 lg:p-8">
+                <div className="space-y-1.5">
+                  <p className="font-label text-sm font-semibold text-text-muted">
+                    Step {visibleStep + 1} of {totalSteps}
+                  </p>
+                  <h1 className="font-title text-[28px] font-extrabold leading-[1.05] text-text-heading lg:text-[32px]">
+                    {STEP_TEXT[step].title}
+                  </h1>
+                  <p className="text-base text-text-muted">{STEP_TEXT[step].desc}</p>
+                </div>
+                {renderStepCard()}
+              </div>
+              <footer className="flex shrink-0 items-center gap-2 border-t-2 border-border-ink bg-surface-secondary px-5 py-3 lg:px-8">
+                {step > 0 ? (
+                  <button
+                    type="button"
+                    onClick={prevStep}
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-4 text-sm font-bold text-text-primary brutal-press"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden />
+                    Back
+                  </button>
+                ) : null}
+                <span className="flex-1" />
+                {renderSkipButton()}
+                <button
+                  type="button"
+                  onClick={nextStep}
+                  className="inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-5 font-mono text-sm font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press"
+                >
+                  <span>{step === 5 ? "Open AmazeCC" : "Continue"}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+                </button>
+              </footer>
+            </div>
+          </div>
+        </div>
+      ) : isHorizontal ? (
         <div className="relative z-20 w-full max-w-6xl mx-auto flex-1 flex flex-row items-center justify-between gap-8 lg:gap-14 h-full min-h-0 py-2">
           {/* LEFT PANE: Little bit smaller than right pane (~40-42%) */}
           <div className="w-[42%] max-w-md shrink-0 flex flex-col justify-between h-full max-h-[640px] py-1 select-none">
@@ -1079,41 +1169,7 @@ export default function AmazeOnboardingFlow({
                     </div>
                   </div>
                 </>
-              ) : (
-                <div key={step} className="entry-rise space-y-3">
-                  <h1 className="font-title text-[28px] font-extrabold leading-[1.05] text-text-heading lg:text-[36px]">
-                    {STEP_TEXT[step].title}
-                  </h1>
-                  <p className="text-base leading-relaxed text-text-muted">{STEP_TEXT[step].desc}</p>
-                </div>
-              )}
-
-              {/* The whole journey at a glance: fills the left column on wide
-                  screens and shows what is done and what comes next. */}
-              {!isStandaloneInterfacePicker && (
-                <ol className="mt-2 w-full space-y-1.5" aria-label="Setup steps">
-                  {stepLabels.map((label, i) => {
-                    const state = i === visibleStep ? "now" : i < visibleStep ? "done" : "next";
-                    return (
-                      <li
-                        key={label}
-                        aria-current={state === "now" ? "step" : undefined}
-                        className={`flex min-h-10 items-center gap-3 rounded-[10px] border-2 px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] ${
-                          state === "now"
-                            ? "border-border-ink bg-ochre text-obsidian shadow-brutal-sm"
-                            : state === "done"
-                              ? "border-border-ink bg-secondary text-secondary-foreground"
-                              : "border-dashed border-border bg-transparent text-text-muted"
-                        }`}
-                      >
-                        <span className="tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                        <span className="flex-1 truncate">{label}</span>
-                        <span>{state === "done" ? "Done" : state === "now" ? "Now" : ""}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
+              ) : null}
             </div>
 
             {/* Bottom: Action Buttons on the Left */}
@@ -1162,13 +1218,7 @@ export default function AmazeOnboardingFlow({
 
           {/* RIGHT PANE: Big island view on the right (~58%) */}
           <div className="w-[58%] flex-1 flex items-center justify-center h-full min-h-0 pl-2 lg:pl-6 overflow-y-auto">
-            {step === 1 || isStandaloneInterfacePicker ? (
-              renderPreviewIsland(true)
-            ) : (
-              <div key={step} className="entry-rise my-auto w-full max-w-md py-4 pr-1.5">
-                {renderStepCard()}
-              </div>
-            )}
+            {renderPreviewIsland(true)}
           </div>
         </div>
       ) : (

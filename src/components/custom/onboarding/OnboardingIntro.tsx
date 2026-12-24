@@ -264,7 +264,7 @@ export default function OnboardingIntro({
 
   return (
     <Shell>
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 py-2">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 2xl:max-w-6xl">
         {phase === "login" && (
           <div className="grid w-full gap-5 lg:grid-cols-2 lg:gap-x-12">
             <div className="flex min-h-11 items-center gap-3 lg:col-span-2">
@@ -414,8 +414,8 @@ export default function OnboardingIntro({
                 </button>
               </form>
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 border-t-2 border-border-muted pt-2">
-                <span className="w-full pt-1 text-sm text-text-muted">Not ready to sign in?</span>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 border-t-2 border-border-muted pt-2 sm:pt-1">
+                <span className="w-full pt-1 text-sm text-text-muted sm:w-auto sm:pt-0">Not ready?</span>
                 {onTryDemo ? (
                   <button type="button" onClick={onTryDemo} className={quietLink}>
                     Try the demo

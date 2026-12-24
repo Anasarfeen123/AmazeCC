@@ -48,9 +48,15 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
   const targetLabel = targetTheme === "night" ? "Night" : targetTheme === "dark" ? "Dark" : "Light";
   const [isScrolled, setIsScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // The section being read, marked in the header links.
+  const [current, setCurrent] = useState("");
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 40);
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 40);
+      const read = SECTIONS.filter((x) => (document.getElementById(x.id)?.getBoundingClientRect().top ?? 1e6) < 160);
+      setCurrent(read.at(-1)?.id ?? "");
+    };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -103,7 +109,13 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           </a>
           <nav aria-label="Sections" className="hidden items-center gap-1 lg:flex">
             {SECTIONS.map((section) => (
-              <button key={section.id} type="button" onClick={() => scrollToSection(section.id)} className={navLink}>
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => scrollToSection(section.id)}
+                aria-current={current === section.id ? "true" : undefined}
+                className={`${navLink} cursor-pointer aria-[current]:bg-secondary aria-[current]:text-secondary-foreground`}
+              >
                 {section.label}
               </button>
             ))}

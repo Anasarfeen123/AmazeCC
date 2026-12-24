@@ -27,6 +27,9 @@ interface AuthenticatedWorkspaceProps {
   intro?: {
     initialPhase: "login" | "welcome";
     login: IntroLogin;
+    onBack?: () => void;
+    onTryDemo?: () => void;
+    isDemo?: boolean;
   };
   /**
    * False only for the pre-hydration frame. The hero must not latch from a

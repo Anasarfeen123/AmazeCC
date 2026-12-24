@@ -16,12 +16,13 @@ import { getAssetPath } from "@/lib/utils";
  * real progress (and real failures) without a popup covering the hero.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import BrandLogo from "../shared/BrandLogo";
 import OnboardingBackdrop from "./OnboardingBackdrop";
 import { useAtomValue } from "jotai";
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   ExternalLink,
@@ -39,6 +40,7 @@ import { getActiveApiUrl, setActiveApiUrl, PRIMARY_API_URL, BACKUP_API_URL } fro
 import { listMounts, mountServes, getPreferredMount, preferMount } from "@/lib/apis/registry";
 import { UNICC_HOST, answerUnicc } from "@/lib/uniccPermission";
 import { useUniccTarget, setUniccTarget } from "@/lib/useUniccTarget";
+import PasswordPath from "../shared/PasswordPath";
 import SelectField from "../shared/primitives/SelectField";
 import PrivateSignInOption, { usePrivateSignIn } from "../shared/PrivateSignInOption";
 
@@ -65,6 +67,12 @@ interface OnboardingIntroProps {
   login: IntroLogin;
   /** Called once the student continues past the welcome screen. */
   onDone: () => void;
+  /** Opens the app with the default choices, without the setup steps. */
+  onSkipSetup?: () => void;
+  /** Back to the landing page. */
+  onBack?: () => void;
+  onTryDemo?: () => void;
+  isDemo?: boolean;
 }
 
 /** Don't flash past the loading screen on a warm cache — but don't stall either. */
@@ -87,9 +95,18 @@ function Brand() {
   return <BrandLogo size="md" tagline />;
 }
 
-function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <label className="font-label text-sm font-semibold text-text-muted">{children}</label>;
+function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
+  return (
+    <label htmlFor={htmlFor} className="font-label text-sm font-semibold text-text-heading">
+      {children}
+    </label>
+  );
 }
+
+const stagger = (i: number) => ({ "--i": i }) as CSSProperties;
+
+const quietLink =
+  "inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-primary underline underline-offset-4";
 
 const inputClass =
   // text-base: iOS zooms the page when a field under 16px is focused.
@@ -106,9 +123,18 @@ function serverLabel(id: string, name: string): string {
   return name || "AmazeCC";
 }
 
-export default function OnboardingIntro({ initialPhase, login, onDone }: OnboardingIntroProps) {
+export default function OnboardingIntro({
+  initialPhase,
+  login,
+  onDone,
+  onSkipSetup,
+  onBack,
+  onTryDemo,
+  isDemo = false,
+}: OnboardingIntroProps) {
   const [phase, setPhase] = useState<IntroPhase>(initialPhase);
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const syncStartedAt = useRef(0);
@@ -236,16 +262,194 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
     <Shell>
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 py-2">
         {phase === "login" && (
-          <div className="grid w-full animate-in fade-in slide-in-from-bottom-4 duration-300 gap-6 lg:grid-cols-2 lg:items-center lg:gap-10">
+          <div className="grid w-full gap-5 lg:grid-cols-2 lg:gap-x-12">
+            <div className="flex min-h-11 items-center gap-3 lg:col-span-2">
+              {onBack ? (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  disabled={submitting}
+                  aria-label="Back to the front page"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface text-text-primary shadow-brutal-sm brutal-press"
+                >
+                  <ArrowLeft size={18} aria-hidden />
+                </button>
+              ) : null}
+              <Brand />
+            </div>
+
+            {/* Pitch: wide screens only. On phones the form comes first. */}
+            <div className="entry-rise hidden space-y-3 self-end text-left lg:block" style={stagger(0)}>
+              <p className="font-hand text-2xl font-bold leading-none text-primary">{"Hey there!"}</p>
+              <p className="font-title text-[40px] font-extrabold leading-[1.05] text-text-heading">
+                Bring your VIT life
+                <span className="block text-hero">into one place.</span>
+              </p>
+              <p className="max-w-md text-base leading-relaxed text-text-muted">
+                Attendance, marks, timetable and campus services. Signing in usually takes a few seconds.
+              </p>
+            </div>
+
+            {/* Sign-in card */}
+            <div
+              className="entry-rise mr-1.5 rounded-[14px] border-[3px] border-border-ink bg-surface p-4 shadow-brutal-lg sm:p-6 lg:row-span-2"
+              style={stagger(1)}
+            >
+              <form onSubmit={submit} className="space-y-4 text-left">
+                <div className="space-y-1">
+                  <h1 className="font-title text-2xl font-extrabold text-text-heading">Sign in with VTOP</h1>
+                  <p className="text-sm text-text-muted">Use the same user ID and password you use on VTOP.</p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <FieldLabel htmlFor="vtop-user">VTOP user ID</FieldLabel>
+                  <input
+                    id="vtop-user"
+                    className={`${inputClass} uppercase placeholder:normal-case`}
+                    value={login.username}
+                    onChange={(e) => login.setUsername(e.target.value)}
+                    placeholder="e.g. VITUSER12345"
+                    autoComplete="username"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <FieldLabel htmlFor="vtop-password">Password</FieldLabel>
+                  <div className="relative">
+                    <input
+                      id="vtop-password"
+                      onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+                      onBlur={() => setCapsLock(false)}
+                      aria-describedby="vtop-caps"
+                      type={showPassword ? "text" : "password"}
+                      className={`${inputClass} pr-11`}
+                      value={login.password}
+                      onChange={(e) => login.setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                      disabled={submitting}
+                      required
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[8px] text-text-muted transition-colors hover:text-text-heading"
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
+                  <p
+                    id="vtop-caps"
+                    role="status"
+                    className="text-sm font-semibold text-warning-foreground empty:hidden"
+                  >
+                    {capsLock ? "Caps Lock is on." : ""}
+                  </p>
+                </div>
+
+                <PrivateSignInOption disabled={submitting} />
+
+                <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-1">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-text-muted">
+                    <Server size={16} aria-hidden />
+                    Server
+                  </div>
+                  <SelectField
+                    value={targetValue}
+                    onChange={handleApiChange}
+                    options={mountOptions.map((m) => ({ value: m.id, label: serverLabel(m.id, m.name) }))}
+                    searchable={false}
+                    size="sm"
+                    role="group"
+                    aria-label="Sign-in server"
+                    className="w-auto shrink-0"
+                    triggerClassName="[&>button:first-child]:border-none [&>button:first-child]:shadow-none [&>button:first-child]:justify-end [&>button:first-child]:gap-2 [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-primary"
+                  />
+                </div>
+
+                {usingUnicc && (
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border-2 border-border-ink bg-warning-surface px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      checked={uniccConsent}
+                      onChange={(e) => setUniccConsent(e.target.checked)}
+                      disabled={submitting}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
+                    />
+                    <span className="text-xs leading-relaxed text-warning-foreground">
+                      I understand that UniCC (<strong>{UNICC_HOST}</strong>), a separate project, will use my VTOP
+                      session and any Moodle login I save to load my data. My VTOP password isn&apos;t sent to it.
+                    </span>
+                  </label>
+                )}
+
+                {error && (
+                  <SignInRejection
+                    authFailure={authFailure}
+                    message={error}
+                    onChangePassword={login.onChangePassword}
+                  />
+                )}
+
+                <button
+                  type="submit"
+                  className={`${ctaClass} disabled:cursor-not-allowed disabled:opacity-50`}
+                  disabled={submitting || (usingUnicc && !uniccConsent)}
+                >
+                  {submitting ? <Loader2 size={15} className="animate-spin" /> : null}
+                  <span>{submitting ? "Signing in…" : "Sign in"}</span>
+                  {!submitting && <ArrowRight size={15} />}
+                </button>
+              </form>
+
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 border-t-2 border-border-muted pt-2">
+                <span className="w-full pt-1 text-sm text-text-muted">Not ready to sign in?</span>
+                {onTryDemo ? (
+                  <button type="button" onClick={onTryDemo} className={quietLink}>
+                    Try the demo
+                  </button>
+                ) : null}
+                <a href={getAssetPath("/ffcs/")} className={quietLink}>
+                  Open the FFCS planner
+                </a>
+              </div>
+            </div>
+
+            {/* One explanation instead of three reassurance lines; it follows the
+                Private sign-in switch. */}
+            <section
+              aria-labelledby="password-path-title"
+              className="entry-rise mr-1.5 space-y-4 self-start rounded-[14px] border-2 border-border-ink bg-surface p-4 text-left sm:p-5"
+              style={stagger(2)}
+            >
+              <h2 id="password-path-title" className="font-title text-lg font-extrabold text-text-heading">
+                Where your password goes
+              </h2>
+              <PasswordPath isPrivate={privateSignIn} />
+              <a href={getAssetPath("/privacy/")} target="_blank" rel="noopener" className={quietLink}>
+                Read the privacy policy
+              </a>
+            </section>
+
             {/* Amaze ID — one account for every AmazeCC app */}
-            {/* Phones: after the VTOP form (it was the first thing on screen, above
-                the heading, and pushed the form below the fold). */}
-            <div className="brand-sidebar order-last rounded-[14px] border-[3px] border-border-ink p-4 shadow-brutal-md sm:p-5 lg:order-first lg:col-span-2">
+            {/* Last on every screen: it is optional, and above the form it pushed
+                the Sign in button below the fold. */}
+            <div
+              className="brand-sidebar entry-rise rounded-[14px] border-[3px] border-border-ink p-4 lg:col-span-2"
+              style={stagger(3)}
+            >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="min-w-0">
                     <p className="font-label text-xs font-bold text-ochre">Amaze ID</p>
-                    <p className="font-display text-base font-bold text-cream">One account for every AmazeCC app</p>
+                    <p className="font-display text-base font-bold text-cream">
+                      One account for every AmazeCC app, if you want it
+                    </p>
                     <p className="text-sm text-text-muted">
                       Club Hub, Admin Portal, GoRoBo and more, with VTOP as an optional link.
                     </p>
@@ -253,7 +457,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                 </div>
 
                 {amazeIdUser ? (
-                  <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-border-ink bg-success-surface px-3 py-2">
+                  <div className="flex shrink-0 items-center gap-3 rounded-[10px] border-2 border-border-ink bg-success-surface px-3 py-2">
                     <CheckCircle2 size={17} className="shrink-0 text-success-foreground" />
                     <div className="min-w-0">
                       <p className="max-w-[190px] truncate text-xs font-bold text-success-foreground">
@@ -292,160 +496,14 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                 )}
               </div>
             </div>
-
-            {/* Pitch (design language of the hero pages) */}
-            <div className="space-y-3 text-left sm:space-y-4">
-              <Brand />
-              {/* No step number: the setup steps after sign-in count from 1
-                  again, so "Step 1 of 4" here contradicted "Step 1 of 5". */}
-              <p className="font-hand text-2xl font-bold leading-none text-primary">{"Hey there!"}</p>
-              <h1 className="font-title text-[28px] font-extrabold leading-[1.05] text-text-heading sm:text-[40px]">
-                Bring your VIT life
-                <span className="block text-hero">into one place.</span>
-              </h1>
-              <p className="hidden max-w-md text-base leading-relaxed text-text-muted sm:block">
-                Sign in with your VTOP credentials and we will pull attendance, grades, your timetable and campus
-                services straight from the source.
-              </p>
-              <ul className="flex flex-wrap gap-2">
-                {[
-                  { text: "Saved encrypted on this device", cls: "bg-mint" },
-                  { text: "Straight from VTOP", cls: "bg-ochre" },
-                  { text: "Free, no ads", cls: "bg-coral" },
-                ].map((item, i) => (
-                  <li
-                    key={item.text}
-                    className={`rounded-[8px] border-2 border-obsidian ${item.cls} px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm ${i % 2 ? "rotate-1" : "-rotate-1"}`}
-                  >
-                    {item.text}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Sign-in card */}
-            <div className="rounded-[14px] border-[3px] border-border-ink bg-surface p-4 shadow-brutal-lg sm:p-6">
-              <form onSubmit={submit} className="space-y-4 text-left">
-                <div className="space-y-1 border-b-2 border-border-ink pb-3">
-                  <h2 className="font-title text-xl font-extrabold text-text-heading">Sign in to VTOP</h2>
-                  <p className="text-xs text-text-muted">Just your user ID and password.</p>
-                </div>
-
-                <div className="flex min-h-11 items-center justify-between gap-3 rounded-[10px] border-2 border-border-muted bg-background px-3 py-1.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-text-muted">
-                    <Server size={13} className="text-text-muted" />
-                    Sign-in server
-                  </div>
-                  <SelectField
-                    value={targetValue}
-                    onChange={handleApiChange}
-                    options={mountOptions.map((m) => ({ value: m.id, label: serverLabel(m.id, m.name) }))}
-                    searchable={false}
-                    size="sm"
-                    role="group"
-                    aria-label="Sign-in server"
-                    className="w-auto shrink-0"
-                    triggerClassName="[&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-primary"
-                  />
-                </div>
-
-                {usingUnicc && (
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border-2 border-border-ink bg-warning-surface px-3 py-2.5">
-                    <input
-                      type="checkbox"
-                      checked={uniccConsent}
-                      onChange={(e) => setUniccConsent(e.target.checked)}
-                      disabled={submitting}
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
-                    />
-                    <span className="text-xs leading-relaxed text-warning-foreground">
-                      I understand that UniCC (<strong>{UNICC_HOST}</strong>), a separate project, will use my VTOP
-                      session and any Moodle login I save to load my data. My VTOP password isn&apos;t sent to it.
-                    </span>
-                  </label>
-                )}
-
-                <div className="space-y-1.5">
-                  <FieldLabel>VTOP user ID</FieldLabel>
-                  <input
-                    className={`${inputClass} uppercase`}
-                    value={login.username}
-                    onChange={(e) => login.setUsername(e.target.value)}
-                    placeholder="E.g., VITUSER12345"
-                    autoComplete="username"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    disabled={submitting}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <FieldLabel>Password</FieldLabel>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      className={`${inputClass} pr-11`}
-                      value={login.password}
-                      onChange={(e) => login.setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      autoComplete="current-password"
-                      disabled={submitting}
-                      required
-                    />
-                    <button
-                      type="button"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-text-muted transition-colors hover:text-text-heading"
-                    >
-                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                  </div>
-                </div>
-
-                <PrivateSignInOption disabled={submitting} />
-
-                <p className="text-xs leading-relaxed text-text-muted">
-                  Stored here: your VTOP user ID and password, cached in this browser.{" "}
-                  {privateSignIn ? "" : "Sign-in runs through the server selected above."}
-                </p>
-
-                {error && (
-                  <SignInRejection
-                    authFailure={authFailure}
-                    message={error}
-                    onChangePassword={login.onChangePassword}
-                  />
-                )}
-
-                <button
-                  type="submit"
-                  className={`${ctaClass} disabled:cursor-not-allowed disabled:opacity-50`}
-                  disabled={submitting || (usingUnicc && !uniccConsent)}
-                >
-                  {submitting ? <Loader2 size={15} className="animate-spin" /> : null}
-                  <span>{submitting ? "Signing in…" : "Continue"}</span>
-                  {!submitting && <ArrowRight size={15} />}
-                </button>
-
-                <div className="flex flex-col gap-2 pt-1 text-xs text-text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                  <span>Saved encrypted on this device; sent only to sign you in.</span>
-                  <a
-                    href={getAssetPath("/ffcs/")}
-                    className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4 sm:min-h-0"
-                  >
-                    Skip — open FFCS Planner
-                  </a>
-                </div>
-              </form>
-            </div>
           </div>
         )}
 
-        {phase === "sync" && <SyncFace progress={session.progress} lines={session.lines} title={session.title} />}
+        {phase === "sync" && (
+          <SyncFace progress={session.progress} lines={session.lines} title={session.title} isPrivate={privateSignIn} />
+        )}
 
-        {phase === "welcome" && <WelcomeFace onDone={onDone} />}
+        {phase === "welcome" && <WelcomeFace onDone={onDone} onSkipSetup={onSkipSetup} isDemo={isDemo} />}
       </div>
     </Shell>
   );
@@ -480,7 +538,7 @@ function SignInRejection({
     return (
       <div
         role="alert"
-        className="flex items-start gap-2 rounded-xl border border-border-ink bg-danger-surface px-3 py-2.5 text-xs font-semibold text-danger-foreground"
+        className="flex items-start gap-2 rounded-[10px] border-2 border-border-ink bg-danger-surface px-3 py-2.5 text-xs font-semibold text-danger-foreground"
       >
         <AlertCircle size={14} className="mt-0.5 shrink-0" />
         <span className="min-w-0 break-words">{message}</span>
@@ -492,7 +550,10 @@ function SignInRejection({
   const captchaRejected = /captcha/i.test(message);
 
   return (
-    <div role="alert" className="space-y-3 rounded-xl border border-border-ink bg-warning-surface p-3.5 text-left">
+    <div
+      role="alert"
+      className="space-y-3 rounded-[10px] border-2 border-border-ink bg-warning-surface p-3.5 text-left"
+    >
       <div className="flex items-start gap-2">
         <KeyRound size={14} className="mt-0.5 shrink-0 text-warning-foreground" />
         <div className="min-w-0 space-y-1">
@@ -540,7 +601,7 @@ function SignInRejection({
         href="https://vtopcc.vit.ac.in"
         target="_blank"
         rel="noreferrer"
-        className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-ink px-4 py-3 text-xs font-bold uppercase tracking-wider transition-colors active:scale-[0.985] ${
+        className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink px-4 py-3 text-xs font-bold uppercase tracking-wider transition-colors active:scale-[0.985] ${
           badCredentials
             ? "bg-warning-surface text-warning-foreground hover:bg-warning-surface"
             : "bg-highlight text-highlight-foreground border-2 border-border-ink shadow-brutal-sm hover:brightness-105"
@@ -570,7 +631,17 @@ function stepBadge(status: SyncLogLine["status"]) {
  * First full sync after sign-in. One brand card, no icons: the number is the
  * hero, the bar is honest, and the last few steps say in words what is done.
  */
-function SyncFace({ progress, lines, title }: { progress: number; lines: SyncLogLine[]; title: string }) {
+function SyncFace({
+  progress,
+  lines,
+  title,
+  isPrivate,
+}: {
+  progress: number;
+  lines: SyncLogLine[];
+  title: string;
+  isPrivate: boolean;
+}) {
   const pct = Math.max(0, Math.min(100, Math.round(progress)));
   const recent = lines.slice(-4);
 
@@ -593,7 +664,9 @@ function SyncFace({ progress, lines, title }: { progress: number; lines: SyncLog
             Getting your records
           </h1>
           <p className="text-sm text-text-muted">
-            Attendance, marks, timetable and campus services, straight from VTOP.
+            {isPrivate
+              ? "Private sign-in is on, so this takes a few seconds longer."
+              : "Attendance, marks, timetable and campus services, straight from VTOP."}
           </p>
         </div>
 
@@ -612,7 +685,10 @@ function SyncFace({ progress, lines, title }: { progress: number; lines: SyncLog
             {recent.map((line, idx) => {
               const b = stepBadge(line.status);
               return (
-                <li key={`${line.text}-${idx}`} className="flex items-start justify-between gap-3 px-3 py-2.5">
+                <li
+                  key={`${line.text}-${idx}`}
+                  className="entry-rise flex items-start justify-between gap-3 px-3 py-2.5"
+                >
                   <span className="min-w-0 break-words text-sm text-text-primary">{line.text}</span>
                   <span
                     className={`shrink-0 rounded-[6px] border-2 border-border-ink px-1.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.06em] ${b.cls}`}
@@ -625,32 +701,50 @@ function SyncFace({ progress, lines, title }: { progress: number; lines: SyncLog
           </ul>
         )}
 
-        <p className="font-mono text-xs text-text-muted">This happens once. Later syncs only fetch what changed.</p>
+        <p className="font-mono text-xs text-text-muted">
+          You only wait like this once. After this, your saved records open right away.
+        </p>
       </div>
     </div>
   );
 }
 
 /** Between "enough data is here" and the onboarding steps. */
-function WelcomeFace({ onDone }: { onDone: () => void }) {
+function WelcomeFace({
+  onDone,
+  onSkipSetup,
+  isDemo,
+}: {
+  onDone: () => void;
+  onSkipSetup?: () => void;
+  isDemo: boolean;
+}) {
   return (
     <div className="mx-auto w-full max-w-lg animate-in fade-in slide-in-from-bottom-2 duration-200">
       <div className="brutal-card brutal-card-hero p-5 sm:p-7 space-y-6 text-left mr-1.5 mb-1.5">
         <Brand />
 
         <div className="space-y-2">
-          <p className="font-hand text-2xl font-bold leading-none text-primary">Nice, you&apos;re in.</p>
+          <p className="font-hand text-2xl font-bold leading-none text-primary">
+            {isDemo ? "Have a look around." : "Nice, you're in."}
+          </p>
           <h1 className="font-title text-[28px] sm:text-[36px] font-extrabold leading-[1.05] text-text-heading">
-            You&apos;re all set
+            {isDemo ? "Welcome to the demo" : "Your records are here"}
           </h1>
           <p className="text-sm text-text-muted">
-            Your records are saved on this device. Three quick choices and your home screen is ready.
+            {isDemo
+              ? "Everything you see is sample data. Nothing is sent to VTOP."
+              : "They're saved on this device, so they open right away next time."}
           </p>
         </div>
 
         <ul className="divide-y-2 divide-border-muted rounded-[10px] border-2 border-border-ink">
-          {["Attendance and marks", "Grades and timetable", "Campus services"].map((label) => (
-            <li key={label} className="flex items-center justify-between gap-3 px-3 py-2.5">
+          {["Attendance and marks", "Grades and timetable", "Campus services"].map((label, i) => (
+            <li
+              key={label}
+              className="entry-rise flex items-center justify-between gap-3 px-3 py-2.5"
+              style={stagger(i + 1)}
+            >
               <span className="text-sm font-semibold text-text-heading">{label}</span>
               <span className="rounded-[6px] border-2 border-border-ink bg-success-surface px-1.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-success-foreground">
                 Ready
@@ -659,13 +753,16 @@ function WelcomeFace({ onDone }: { onDone: () => void }) {
           ))}
         </ul>
 
-        <button
-          type="button"
-          onClick={onDone}
-          className="flex min-h-12 w-full items-center justify-center rounded-[10px] border-2 border-border-ink bg-primary px-5 font-mono text-[13px] font-semibold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-md brutal-press cursor-pointer"
-        >
-          Set up my home screen
-        </button>
+        <div className="space-y-2">
+          <button type="button" onClick={onDone} className={ctaClass}>
+            Set up my home screen
+          </button>
+          {onSkipSetup ? (
+            <button type="button" onClick={onSkipSetup} className={`${quietLink} w-full justify-center`}>
+              {isDemo ? "Skip, open the demo" : "Skip, open AmazeCC"}
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

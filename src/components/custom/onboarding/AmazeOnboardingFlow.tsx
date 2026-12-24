@@ -17,6 +17,7 @@ import {
   CreditCard,
   Key,
   Download,
+  Home,
   Share,
   Plus,
   Clock,
@@ -36,6 +37,8 @@ import { DEFAULT_SEMESTER_ID } from "@/store";
 import { usePwaInstall } from "@/lib/pwaInstall";
 import config from "../../../../config.json";
 import SimplifiedMobileHome from "../mobile/SimplifiedMobileHome";
+import AppLockOption from "../shared/AppLockOption";
+import { getRailLabel } from "@/lib/navigation/registry";
 import SelectField from "../shared/primitives/SelectField";
 import Switch from "../shared/primitives/Switch";
 import OnboardingIntro, { type IntroPhase } from "./OnboardingIntro";
@@ -64,13 +67,29 @@ const INTERFACES: Array<{
   },
 ];
 
+/** Heading of each numbered step, by step id (1 is the interface picker). */
+const STEP_TEXT: Record<number, { label: string; title: string; desc: string }> = {
+  0: {
+    label: "About you",
+    title: "Welcome to AmazeCC",
+    desc: "A few quick choices. You can change any of them later.",
+  },
+  2: { label: "Goals and look", title: "Your goals", desc: "Your attendance target and how the app looks." },
+  3: { label: "Bottom bar", title: "Your bottom bar", desc: "Pin the pages you open most." },
+  4: { label: "Alerts", title: "Notifications", desc: "Hear about a problem before it becomes one." },
+  5: { label: "Install", title: "Install AmazeCC", desc: "Add it to your home screen so it opens like an app." },
+};
+
+/** The bottom bar shows this many pins; a fourth is under More (NavigationTabs). */
+const VISIBLE_PINS = 3;
+
 const AVAILABLE_NAV_TABS: Array<{ id: string; label: string; icon: any; desc: string }> = [
-  { id: "attendance", label: "Attendance", icon: CalendarCheck, desc: "Timetable & bunk margin" },
-  { id: "academics", label: "Academics", icon: GraduationCap, desc: "Marks, CGPA & curriculum" },
-  { id: "cabshare", label: "Cab Share", icon: Car, desc: "Share rides & airport cabs" },
-  { id: "transport", label: "Transport", icon: Bus, desc: "College bus routes & timings" },
-  { id: "payments", label: "Payments", icon: CreditCard, desc: "Tuition & hostel receipts" },
-  { id: "credentials", label: "Credentials", icon: Key, desc: "Fast WiFi & VTOP auto-login" },
+  { id: "attendance", label: "Calendar", icon: CalendarCheck, desc: "Classes, attendance" },
+  { id: "academics", label: "Academics", icon: GraduationCap, desc: "Marks and CGPA" },
+  { id: "cabshare", label: "Cab Share", icon: Car, desc: "Share a ride" },
+  { id: "transport", label: "Transport", icon: Bus, desc: "College buses" },
+  { id: "payments", label: "Payments", icon: CreditCard, desc: "Fees and receipts" },
+  { id: "credentials", label: "Credentials", icon: Key, desc: "Saved logins" },
 ];
 
 interface AmazeOnboardingFlowProps {
@@ -84,6 +103,9 @@ interface AmazeOnboardingFlowProps {
   intro?: {
     initialPhase: Exclude<IntroPhase, "sync">;
     login: import("./OnboardingIntro").IntroLogin;
+    onBack?: () => void;
+    onTryDemo?: () => void;
+    isDemo?: boolean;
   };
   settings: any;
   setSettings: (fn: any) => void;
@@ -185,6 +207,13 @@ export default function AmazeOnboardingFlow({
     showProfilePhoto: settings?.showProfilePhoto ?? true,
     isDayscholarWithBus: settings?.isDayscholarWithBus ?? false,
   });
+  // Which way the steps slide: 1 forward, -1 back.
+  const [direction, setDirection] = useState(1);
+  // Each step starts at its title, even if the last one was scrolled down.
+  const stepScrollRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (stepScrollRef.current) stepScrollRef.current.scrollTop = 0;
+  }, [step]);
   const [notifLoading, setNotifLoading] = useState(false);
   const [notifEnabled, setNotifEnabled] = useState(() => {
     return typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted";
@@ -259,6 +288,7 @@ export default function AmazeOnboardingFlow({
   };
 
   const nextStep = () => {
+    setDirection(1);
     if (isStandaloneInterfacePicker) {
       finish();
       return;
@@ -274,6 +304,7 @@ export default function AmazeOnboardingFlow({
   };
 
   const prevStep = () => {
+    setDirection(-1);
     if (!hasMultipleInterfaces && step === 2) setStep(0);
     else if (step > 0) setStep(step - 1);
   };
@@ -308,13 +339,13 @@ export default function AmazeOnboardingFlow({
   // Present on every step of both layouts. It calls finish(), which applies the
   // current defaults and launches, so "Launch AmazeCC" is one tap from step 1.
   const renderSkipButton = () =>
-    !isStandaloneInterfacePicker ? (
+    !isStandaloneInterfacePicker && step < 5 ? (
       <button
         type="button"
         onClick={skipSetup}
-        className="relative hit-expand min-h-11 rounded-[10px] px-3 py-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted underline underline-offset-2 hover:text-text-heading"
+        className="relative min-h-11 cursor-pointer rounded-[10px] px-3 text-sm font-bold text-text-primary underline underline-offset-4"
       >
-        Skip setup, use defaults
+        Skip setup
       </button>
     ) : null;
 
@@ -380,12 +411,12 @@ export default function AmazeOnboardingFlow({
   const totalSteps = hasMultipleInterfaces ? 6 : 5;
   const visibleStep = hasMultipleInterfaces || step === 0 ? step : step - 1;
   const stepLabels = [
-    "Profile",
+    STEP_TEXT[0].label,
     ...(hasMultipleInterfaces ? ["Interface"] : []),
-    "Display & goals",
-    "Navigation",
-    "Alerts",
-    "Install",
+    STEP_TEXT[2].label,
+    STEP_TEXT[3].label,
+    STEP_TEXT[4].label,
+    STEP_TEXT[5].label,
   ];
 
   // Render Helpers for shared cards across vertical & horizontal dual-pane layouts
@@ -393,19 +424,22 @@ export default function AmazeOnboardingFlow({
     <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-4 text-left">
       {/* Friendly Name */}
       <div className="space-y-1.5">
-        <label className="font-label text-xs font-bold text-text-muted">What should we call you?</label>
+        <label htmlFor="friendly-name" className="font-label text-sm font-bold text-text-heading">
+          What should we call you?
+        </label>
         <input
+          id="friendly-name"
           type="text"
           value={temp.friendlyName || ""}
           onChange={(e) => update("friendlyName", e.target.value)}
           placeholder={username || IDs?.VtopUsername || "Your Name"}
-          className="w-full px-4 py-2.5 rounded-xl border border-border-ink bg-background text-sm font-bold text-text-heading focus:outline-none focus:ring-2 focus:ring-border-ink transition-all placeholder:text-text-muted"
+          className="min-h-12 w-full rounded-[10px] border-2 border-border-ink bg-background px-4 text-base font-bold text-text-heading placeholder:text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ochre"
         />
       </div>
 
       {/* Current Semester Selector */}
       <div className="space-y-1.5">
-        <label className="font-label text-xs font-bold text-text-muted">Current Semester</label>
+        <p className="font-label text-sm font-bold text-text-heading">Semester</p>
         <div>
           <SelectField
             value={temp.currSemesterID || DEFAULT_SEMESTER_ID}
@@ -426,7 +460,7 @@ export default function AmazeOnboardingFlow({
 
       {/* Campus Residency & Bus Mode */}
       <div className="space-y-2">
-        <label className="font-label text-xs font-bold text-text-muted">Campus Residency & Commute</label>
+        <p className="font-label text-sm font-bold text-text-heading">Where do you stay?</p>
         {vtopIsHosteller !== null ? (
           <p className="text-xs text-text-muted">
             Detected from VTOP: {vtopIsHosteller ? "hosteller" : "day scholar"}. Change it if that is wrong.
@@ -434,27 +468,28 @@ export default function AmazeOnboardingFlow({
         ) : null}
         <div className="grid grid-cols-2 gap-2.5">
           {[
-            { id: "hosteller", label: "Hosteller", desc: "Living on campus", icon: GraduationCap },
-            { id: "dayscholar", label: "Day Scholar", desc: "Daily commuter", icon: Bus },
+            { id: "hosteller", label: "Hosteller", desc: "In a hostel", icon: GraduationCap },
+            { id: "dayscholar", label: "Day scholar", desc: "From home", icon: Bus },
           ].map((opt) => {
             const isSelected = temp.residentialStatus === opt.id;
             return (
               <button
                 key={opt.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => {
                   update("residentialStatus", opt.id);
                   if (opt.id === "hosteller") update("isDayscholarWithBus", false);
                 }}
-                className={`p-3 rounded-[12px] border-2 text-left transition-all flex flex-col justify-between h-20 cursor-pointer ${
+                className={`p-3 rounded-[12px] border-2 text-left transition-all flex min-h-16 flex-col justify-center cursor-pointer ${
                   isSelected
                     ? "bg-secondary border-border-ink text-secondary-foreground shadow-brutal-sm"
                     : "bg-surface border-border-ink text-text-primary hover:bg-surface-secondary"
                 }`}
               >
                 <div>
-                  <p className="font-bold text-xs text-text-heading font-outfit">{opt.label}</p>
-                  <p className="text-xs text-text-muted">{opt.desc}</p>
+                  <p className="text-sm font-bold">{opt.label}</p>
+                  <p className="text-xs opacity-85">{opt.desc}</p>
                 </div>
               </button>
             );
@@ -551,10 +586,11 @@ export default function AmazeOnboardingFlow({
     <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-4 text-left">
       {/* Dashboard Avatar Option */}
       <div className="space-y-1.5">
-        <label className="font-label text-xs font-bold text-text-muted">Dashboard Greeting Avatar</label>
+        <p className="font-label text-sm font-bold text-text-heading">Picture on Home</p>
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
+            aria-pressed={temp.showProfilePhoto !== false}
             onClick={() => update("showProfilePhoto", true)}
             className={`p-3 rounded-[12px] border-2 text-left transition-all flex items-center gap-2.5 cursor-pointer ${
               temp.showProfilePhoto !== false
@@ -566,13 +602,14 @@ export default function AmazeOnboardingFlow({
               <User className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0">
-              <p className="font-bold text-xs text-text-heading font-outfit truncate">Profile Photo</p>
-              <p className="text-xs text-text-muted truncate">Your VTOP picture</p>
+              <p className="text-sm font-bold">VTOP photo</p>
+              <p className="text-xs opacity-85">Your own</p>
             </div>
           </button>
 
           <button
             type="button"
+            aria-pressed={temp.showProfilePhoto === false}
             onClick={() => update("showProfilePhoto", false)}
             className={`p-3 rounded-[12px] border-2 text-left transition-all flex items-center gap-2.5 cursor-pointer ${
               temp.showProfilePhoto === false
@@ -588,8 +625,8 @@ export default function AmazeOnboardingFlow({
               className="w-7 h-7 rounded-xl object-contain border border-border-ink p-0.5 bg-surface shrink-0"
             />
             <div className="min-w-0">
-              <p className="font-bold text-xs text-text-heading font-outfit truncate">AmazeCC Logo</p>
-              <p className="text-xs text-text-muted truncate">Minimal app icon</p>
+              <p className="text-sm font-bold">Logo</p>
+              <p className="text-xs opacity-85">AmazeCC</p>
             </div>
           </button>
         </div>
@@ -597,7 +634,7 @@ export default function AmazeOnboardingFlow({
 
       {/* Theme (first-run setup, owner review item 11): applies at once. */}
       <div className="space-y-1.5">
-        <label className="font-label text-xs font-bold text-text-muted">Theme</label>
+        <p className="font-label text-sm font-bold text-text-heading">Theme</p>
         <div className="grid grid-cols-3 gap-2">
           {(
             [
@@ -630,8 +667,7 @@ export default function AmazeOnboardingFlow({
       {/* Target Attendance Goal */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="font-label text-xs font-bold text-text-muted">Target Attendance Goal</label>
-          <span className="text-xs font-bold text-primary">{temp.targetAttendance || 75}%</span>
+          <p className="font-label text-sm font-bold text-text-heading">Attendance target</p>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {[75, 80, 85].map((pct) => {
@@ -640,14 +676,15 @@ export default function AmazeOnboardingFlow({
               <button
                 key={pct}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => update("targetAttendance", pct)}
-                className={`min-h-11 rounded-[10px] border-2 border-border-ink font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
+                className={`min-h-11 rounded-[10px] border-2 border-border-ink font-mono text-sm font-bold transition-all cursor-pointer ${
                   isSelected
                     ? "bg-secondary text-secondary-foreground shadow-brutal-sm"
                     : "bg-surface text-text-primary hover:bg-surface-secondary"
                 }`}
               >
-                {pct}% Goal
+                {pct}%
               </button>
             );
           })}
@@ -657,44 +694,48 @@ export default function AmazeOnboardingFlow({
       {/* Toggle GPA */}
       <div className="pt-2 border-t border-border-ink flex items-center justify-between">
         <div>
-          <p className="text-xs font-bold text-text-heading">Show GPA on Home</p>
-          <p className="text-xs text-text-muted">Quick grade indicator card</p>
+          <p className="text-sm font-bold text-text-heading">Show GPA on Home</p>
+          <p className="text-xs text-text-muted">Off keeps it out of sight</p>
         </div>
         <Switch checked={!!temp.showGpa} onCheckedChange={(v) => update("showGpa", v)} label="Show GPA on Home" />
       </div>
     </div>
   );
 
+  const pinned: string[] = temp.pinnedNavTabs || [];
+
   const renderBottomNavCard = () => (
     <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-3.5 text-left">
       {/* Live Dock Preview */}
-      <div className="p-2.5 rounded-[12px] bg-background border-2 border-border-ink flex items-center justify-around">
-        <div className="flex flex-col items-center gap-0.5 opacity-60">
-          <Sparkles className="w-3.5 h-3.5 text-primary" />
-          <span className="text-xs font-bold text-text-muted">Home</span>
-        </div>
-        {(temp.pinnedNavTabs || []).map((tId: string) => {
-          const found = AVAILABLE_NAV_TABS.find((x) => x.id === tId);
-          if (!found) return null;
-          const Icon = found.icon;
-          return (
-            <div key={tId} className="flex flex-col items-center gap-0.5 animate-in fade-in zoom-in duration-150">
-              <Icon className="w-3.5 h-3.5 text-text-heading" />
-              <span className="text-xs font-bold text-text-heading truncate max-w-[48px]">{found.label}</span>
-            </div>
-          );
-        })}
-        <div className="flex flex-col items-center gap-0.5 opacity-60">
-          <LayoutGrid className="w-3.5 h-3.5 text-text-muted" />
-          <span className="text-xs font-bold text-text-muted">Apps</span>
-        </div>
+      <div
+        role="img"
+        aria-label="Preview of your bottom bar"
+        className="brand-sidebar grid auto-cols-fr grid-flow-col rounded-[12px] border-2 border-border-ink py-2.5 text-cream"
+      >
+        {[
+          { id: "home", Icon: Home },
+          ...pinned
+            .slice(0, VISIBLE_PINS)
+            .flatMap((id) => AVAILABLE_NAV_TABS.filter((t) => t.id === id).map((t) => ({ id, Icon: t.icon }))),
+          { id: "modules", Icon: LayoutGrid },
+        ].map(({ id, Icon }) => (
+          <span key={id} className="entry-rise flex min-w-0 flex-col items-center gap-1">
+            <Icon className="h-4 w-4" />
+            <span className="text-xs font-semibold">{getRailLabel(id)}</span>
+          </span>
+        ))}
       </div>
+      <p className="text-xs text-text-muted">
+        {pinned.length > VISIBLE_PINS
+          ? "The bar shows your first three. The rest are under More."
+          : "Tap to add or remove. You can pin up to three on the bar."}
+      </p>
 
       {/* Tab choices: the two most students use first; the rest are optional
           and sit lower, smaller (user: keep rarely used things deeper). */}
       {[AVAILABLE_NAV_TABS.slice(0, 2), AVAILABLE_NAV_TABS.slice(2)].map((list, li) => (
         <div key={li} className={li === 0 ? "grid grid-cols-2 gap-2" : "space-y-2 pt-1"}>
-          {li === 1 && <p className="font-label text-xs font-semibold text-text-muted">Other shortcuts (optional)</p>}
+          {li === 1 && <p className="font-label text-xs font-semibold text-text-muted">More pages</p>}
           <div className={li === 1 ? "grid grid-cols-2 gap-2 opacity-90" : "contents"}>
             {list.map((tab) => {
               const isPinned = (temp.pinnedNavTabs || []).includes(tab.id);
@@ -703,6 +744,7 @@ export default function AmazeOnboardingFlow({
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={isPinned}
                   onClick={() => togglePinnedTab(tab.id)}
                   className={`p-2.5 rounded-[12px] border-2 text-left transition-all flex items-center gap-2.5 cursor-pointer ${
                     isPinned
@@ -718,8 +760,8 @@ export default function AmazeOnboardingFlow({
                     <Icon className="w-3.5 h-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-bold text-xs text-text-heading font-outfit truncate">{tab.label}</p>
-                    <p className="text-xs text-text-muted truncate">{tab.desc}</p>
+                    <p className="text-sm font-bold leading-tight">{tab.label}</p>
+                    <p className="text-xs leading-tight opacity-85">{tab.desc}</p>
                   </div>
                 </button>
               );
@@ -762,9 +804,9 @@ export default function AmazeOnboardingFlow({
         type="button"
         onClick={enableNotifications}
         disabled={notifLoading || notifEnabled}
-        className={`w-full py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 mt-2 ${
+        className={`min-h-12 w-full rounded-[10px] text-sm font-bold transition-all flex items-center justify-center gap-2 mt-2 ${
           notifEnabled
-            ? "bg-success-surface text-success-foreground border border-border-ink"
+            ? "bg-success-surface text-success-foreground border-2 border-border-ink"
             : "bg-primary hover:brightness-110 text-primary-foreground shadow-brutal-sm border-2 border-border-ink cursor-pointer"
         }`}
       >
@@ -836,20 +878,20 @@ export default function AmazeOnboardingFlow({
           <button
             type="button"
             disabled
-            className="w-full py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 mt-2 bg-success-surface text-success-foreground border border-border-ink"
+            className="min-h-12 w-full rounded-[10px] text-sm font-bold transition-all flex items-center justify-center gap-2 mt-2 bg-success-surface text-success-foreground border-2 border-border-ink"
           >
             <Check className="w-4 h-4" />
-            <span>AmazeCC Is Installed</span>
+            <span>AmazeCC is installed</span>
           </button>
         ) : canInstall ? (
           <button
             type="button"
             onClick={installApp}
             disabled={installLoading}
-            className="w-full py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 mt-2 bg-primary hover:brightness-110 text-primary-foreground shadow-brutal-sm border-2 border-border-ink cursor-pointer disabled:opacity-70"
+            className="min-h-12 w-full rounded-[10px] text-sm font-bold transition-all flex items-center justify-center gap-2 mt-2 bg-primary hover:brightness-110 text-primary-foreground shadow-brutal-sm border-2 border-border-ink cursor-pointer disabled:opacity-70"
           >
             {installLoading ? (
-              <span>Opening Install Prompt...</span>
+              <span>Opening…</span>
             ) : (
               <>
                 <Download className="w-4 h-4" />
@@ -873,24 +915,38 @@ export default function AmazeOnboardingFlow({
             </li>
           </ol>
         ) : (
-          <p className="text-xs text-text-muted leading-relaxed pt-1">
-            Use your browser&apos;s menu to add AmazeCC to your home screen for the full app experience.
+          <p className="text-sm text-text-muted leading-relaxed pt-1">
+            Open your browser&apos;s menu and choose Install or Add to home screen.
           </p>
         )}
-        <button
-          type="button"
-          onClick={finish}
-          className="mt-2 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-heading shadow-brutal-sm brutal-press"
-        >
-          <ArrowRight className="w-4 h-4" aria-hidden />
-          <span>Open my dashboard</span>
-        </button>
+        <AppLockOption hideIfUnavailable />
       </div>
     );
   };
 
+  const renderStepCard = () =>
+    step === 0
+      ? renderProfileCard()
+      : step === 2
+        ? renderDisplayCard()
+        : step === 3
+          ? renderBottomNavCard()
+          : step === 4
+            ? renderNotificationsCard()
+            : renderInstallCard();
+
   if (!introDone && intro) {
-    return <OnboardingIntro initialPhase={intro.initialPhase} login={intro.login} onDone={() => setIntroDone(true)} />;
+    return (
+      <OnboardingIntro
+        initialPhase={intro.initialPhase}
+        login={intro.login}
+        onBack={intro.onBack}
+        onTryDemo={intro.onTryDemo}
+        isDemo={intro.isDemo}
+        onDone={() => setIntroDone(true)}
+        onSkipSetup={finish}
+      />
+    );
   }
 
   if (shouldAutoSelectInterface) return null;
@@ -905,10 +961,10 @@ export default function AmazeOnboardingFlow({
       {!isStandaloneInterfacePicker && syncSession.open && (
         <div
           role="status"
-          className="fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-30 flex -translate-x-1/2 items-center gap-2 rounded-[10px] border border-border-ink bg-surface px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-text-secondary shadow-xl font-outfit min-h-9"
+          className="relative z-30 mb-2 flex min-h-9 shrink-0 items-center gap-2 self-center rounded-[10px] border-2 border-border-ink bg-surface px-3 text-sm font-bold text-text-primary"
         >
           <Loader2 size={12} className="animate-spin text-primary" />
-          Syncing {Math.round(syncSession.progress)}%
+          Still getting your records, {Math.round(syncSession.progress)}%
         </div>
       )}
 
@@ -1014,76 +1070,13 @@ export default function AmazeOnboardingFlow({
                     </div>
                   </div>
                 </>
-              ) : step === 0 ? (
-                <>
-                  <div className="flex items-center gap-3">
-                    <div>
-                      <span className="font-label text-[13px] font-semibold text-text-muted">Getting Started</span>
-                      <h1 className="mt-2 font-title text-[28px] font-extrabold leading-[1.05] text-text-heading lg:text-[36px]">
-                        Welcome to AmazeCC
-                      </h1>
-                    </div>
-                  </div>
-                  <p className="text-base leading-relaxed text-text-muted">
-                    Three quick choices and your home screen is ready.
-                  </p>
-                </>
-              ) : step === 2 ? (
-                <>
-                  <div className="flex items-center gap-3">
-                    <div>
-                      <span className="font-label text-[13px] font-semibold text-text-muted">Personalization</span>
-                      <h2 className="mt-2 font-title text-[28px] font-extrabold leading-[1.05] text-text-heading lg:text-[36px]">
-                        Your goals
-                      </h2>
-                    </div>
-                  </div>
-                  <p className="text-base leading-relaxed text-text-muted">
-                    Your attendance target, the look, and what Home shows.
-                  </p>
-                </>
-              ) : step === 3 ? (
-                <>
-                  <div className="flex items-center gap-3">
-                    <div>
-                      <span className="font-label text-[13px] font-semibold text-text-muted">Navigation</span>
-                      <h2 className="mt-2 font-title text-[28px] font-extrabold leading-[1.05] text-text-heading lg:text-[36px]">
-                        Your bottom bar
-                      </h2>
-                    </div>
-                  </div>
-                  <p className="text-base leading-relaxed text-text-muted">
-                    Pin the pages you open most. You can change this later.
-                  </p>
-                </>
-              ) : step === 4 ? (
-                <>
-                  <div className="flex items-center gap-3">
-                    <div>
-                      <span className="font-label text-[13px] font-semibold text-text-muted">Smart Alerts</span>
-                      <h2 className="mt-2 font-title text-[28px] font-extrabold leading-[1.05] text-text-heading lg:text-[36px]">
-                        Notifications
-                      </h2>
-                    </div>
-                  </div>
-                  <p className="text-base leading-relaxed text-text-muted">
-                    Turn them on now and reminders reach you as soon as they launch.
-                  </p>
-                </>
               ) : (
-                <>
-                  <div className="flex items-center gap-3">
-                    <div>
-                      <span className="font-label text-[13px] font-semibold text-text-muted">Install</span>
-                      <h2 className="mt-2 font-title text-[28px] font-extrabold leading-[1.05] text-text-heading lg:text-[36px]">
-                        AmazeCC on Your Device
-                      </h2>
-                    </div>
-                  </div>
-                  <p className="text-base leading-relaxed text-text-muted">
-                    Add AmazeCC as a web app for a full-screen, offline-ready experience.
-                  </p>
-                </>
+                <div key={step} className="entry-rise space-y-3">
+                  <h1 className="font-title text-[28px] font-extrabold leading-[1.05] text-text-heading lg:text-[36px]">
+                    {STEP_TEXT[step].title}
+                  </h1>
+                  <p className="text-base leading-relaxed text-text-muted">{STEP_TEXT[step].desc}</p>
+                </div>
               )}
 
               {/* The whole journey at a glance: fills the left column on wide
@@ -1136,7 +1129,7 @@ export default function AmazeOnboardingFlow({
                   {isStandaloneInterfacePicker
                     ? `Select ${currentOption.title}`
                     : step === 5
-                      ? "Launch AmazeCC"
+                      ? "Open AmazeCC"
                       : step === 1
                         ? `Continue with ${currentOption.title}`
                         : "Continue"}
@@ -1162,16 +1155,10 @@ export default function AmazeOnboardingFlow({
           <div className="w-[58%] flex-1 flex items-center justify-center h-full min-h-0 pl-2 lg:pl-6 overflow-y-auto">
             {step === 1 || isStandaloneInterfacePicker ? (
               renderPreviewIsland(true)
-            ) : step === 0 ? (
-              <div className="w-full max-w-md py-4">{renderProfileCard()}</div>
-            ) : step === 2 ? (
-              <div className="w-full max-w-md py-4">{renderDisplayCard()}</div>
-            ) : step === 3 ? (
-              <div className="w-full max-w-md py-4">{renderBottomNavCard()}</div>
-            ) : step === 4 ? (
-              <div className="w-full max-w-md py-4">{renderNotificationsCard()}</div>
             ) : (
-              <div className="w-full max-w-md py-4">{renderInstallCard()}</div>
+              <div key={step} className="entry-rise my-auto w-full max-w-md py-4 pr-1.5">
+                {renderStepCard()}
+              </div>
             )}
           </div>
         </div>
@@ -1224,32 +1211,11 @@ export default function AmazeOnboardingFlow({
               Each step child carries `my-auto` so overflowing content anchors to
               the top (auto margins collapse to 0 in negative free space) instead
               of being centred — centred overflow leaves the top unreachable. */}
-          <main className="relative z-20 w-full max-w-md sm:max-w-lg mx-auto flex-1 flex flex-col items-center justify-center my-auto min-h-0 overflow-y-auto py-2">
+          <main
+            ref={stepScrollRef}
+            className="relative z-20 mx-auto my-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center overflow-y-auto overflow-x-hidden pb-2 pt-4 sm:max-w-lg"
+          >
             <AnimatePresence mode="wait">
-              {/* ──── STEP 0: WELCOME, SEMESTER & CAMPUS/BUS RESIDENCY ──── */}
-              {step === 0 && !isStandaloneInterfacePicker && (
-                <m.div
-                  key="step-profile"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.2 }}
-                  className="my-auto w-full space-y-4 sm:space-y-5 text-center"
-                >
-                  <div className="flex flex-col items-center gap-2.5">
-                    <h1 className="font-title text-[24px] font-extrabold leading-[1.05] text-text-heading sm:text-[30px]">
-                      Welcome to AmazeCC
-                    </h1>
-                    <p className="text-sm text-text-muted max-w-xs">
-                      Three quick choices and your home screen is ready.
-                    </p>
-                  </div>
-
-                  {/* Profile Card */}
-                  {renderProfileCard()}
-                </m.div>
-              )}
-
               {/* ──── STEP 1: CHOOSE YOUR INTERFACE (ISLAND CAROUSEL WITH DYNAMIC ASPECT RATIO) ──── */}
               {(step === 1 || isStandaloneInterfacePicker) && (
                 <m.div
@@ -1295,102 +1261,29 @@ export default function AmazeOnboardingFlow({
                 </m.div>
               )}
 
-              {/* ──── STEP 2: PERSONALIZATION, AVATAR & GOALS ──── */}
-              {step === 2 && !isStandaloneInterfacePicker && (
+              {step !== 1 && !isStandaloneInterfacePicker && (
                 <m.div
-                  key="step-personalization"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.2 }}
-                  className="my-auto w-full space-y-4 sm:space-y-5 text-center"
+                  key={`step-${step}`}
+                  initial={{ opacity: 0, x: 16 * direction }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -16 * direction }}
+                  transition={{ duration: 0.16 }}
+                  className="my-auto w-full shrink-0 space-y-4 pr-1 text-left"
                 >
-                  <div className="flex flex-col items-center gap-2">
-                    <h2 className="font-title text-[24px] font-extrabold leading-[1.05] text-text-heading sm:text-[30px]">
-                      Your goals
-                    </h2>
-                    <p className="text-sm text-text-muted">Your attendance target, the look, and what Home shows.</p>
+                  <div className="space-y-1.5">
+                    <h1 className="font-title text-[28px] font-extrabold leading-[1.05] text-text-heading">
+                      {STEP_TEXT[step].title}
+                    </h1>
+                    <p className="text-base text-text-muted">{STEP_TEXT[step].desc}</p>
                   </div>
-
-                  {/* Preferences Card */}
-                  {renderDisplayCard()}
-                </m.div>
-              )}
-
-              {/* ──── STEP 3: CUSTOMIZE BOTTOM NAVIGATION TABS ──── */}
-              {step === 3 && !isStandaloneInterfacePicker && (
-                <m.div
-                  key="step-bottomnav"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.2 }}
-                  className="my-auto w-full space-y-4 sm:space-y-5 text-center"
-                >
-                  <div className="flex flex-col items-center gap-2">
-                    <h2 className="font-title text-[24px] font-extrabold leading-[1.05] text-text-heading sm:text-[30px]">
-                      Your bottom bar
-                    </h2>
-                    <p className="text-sm text-text-muted">Pin the pages you open most. You can change this later.</p>
-                  </div>
-
-                  {/* Bottom Nav Customizer Card */}
-                  {renderBottomNavCard()}
-                </m.div>
-              )}
-
-              {/* ──── STEP 4: SMART NOTIFICATIONS & READY ──── */}
-              {step === 4 && !isStandaloneInterfacePicker && (
-                <m.div
-                  key="step-notifications"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.2 }}
-                  className="my-auto w-full space-y-4 sm:space-y-5 text-center"
-                >
-                  <div className="flex flex-col items-center gap-2">
-                    <h2 className="font-title text-[24px] font-extrabold leading-[1.05] text-text-heading sm:text-[30px]">
-                      Notifications
-                    </h2>
-                    <p className="text-sm text-text-muted">
-                      Turn them on now and reminders reach you as soon as they launch.
-                    </p>
-                  </div>
-
-                  {/* Notification & Launch Card */}
-                  {renderNotificationsCard()}
-                </m.div>
-              )}
-
-              {/* ──── STEP 5: INSTALL AS A WEB APP ──── */}
-              {step === 5 && !isStandaloneInterfacePicker && (
-                <m.div
-                  key="step-install"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.2 }}
-                  className="my-auto w-full space-y-4 sm:space-y-5 text-center"
-                >
-                  <div className="flex flex-col items-center gap-2">
-                    <h2 className="font-title text-[24px] font-extrabold leading-[1.05] text-text-heading sm:text-[30px]">
-                      Install AmazeCC
-                    </h2>
-                    <p className="text-sm text-text-muted max-w-xs">
-                      Add it to your home screen. Opens full screen and works offline.
-                    </p>
-                  </div>
-
-                  {/* Install Card & Launch */}
-                  {renderInstallCard()}
+                  {renderStepCard()}
                 </m.div>
               )}
             </AnimatePresence>
           </main>
 
           {/* ── BOTTOM ACTION BAR (GENEROUS SPACING & DUAL ARROWS) ── */}
-          <footer className="relative z-20 w-full max-w-sm sm:max-w-md mx-auto flex items-center justify-center gap-2.5 shrink-0 pb-1 sm:pb-3">
+          <footer className="relative z-20 w-full max-w-sm sm:max-w-md mx-auto flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 shrink-0 pr-1 pt-3">
             {/* If on interface step, provide left & right carousel arrows */}
             {interfaces.length > 1 && (step === 1 || isStandaloneInterfacePicker) && (
               <button
@@ -1413,7 +1306,7 @@ export default function AmazeOnboardingFlow({
                 {isStandaloneInterfacePicker
                   ? `Select ${currentOption.title}`
                   : step === 5
-                    ? "Launch AmazeCC"
+                    ? "Open AmazeCC"
                     : step === 1
                       ? `Continue with ${currentOption.title}`
                       : "Continue"}
@@ -1432,7 +1325,7 @@ export default function AmazeOnboardingFlow({
                 <ChevronRight className="w-5 h-5" />
               </button>
             )}
-            {renderSkipButton()}
+            <div className="flex w-full justify-center">{renderSkipButton()}</div>
           </footer>
         </>
       )}

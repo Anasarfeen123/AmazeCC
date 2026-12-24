@@ -124,7 +124,7 @@ export function CycleWord({
   }, [reduced, words.length, interval]);
   const w = words[i];
   return (
-    <span className="relative inline-block align-baseline" aria-live="polite">
+    <span className="relative inline-block align-baseline">
       <span
         key={w.text}
         className={`landing-pop rounded-[10px] border-[3px] border-border-ink px-2 shadow-brutal-sm ${w.className}`}

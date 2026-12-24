@@ -97,7 +97,15 @@ export default function HomeEntryController() {
 
   // When an active session is detected or the user initiated an entry flow, load the authenticated workspace.
   if (hasActiveSession || intent) {
-    return <AuthenticatedRuntime initialIntent={intent ?? undefined} onSignedOut={handleSignedOut} />;
+    // Keyed: "Try the demo" on the sign-in screen has to start the runtime again.
+    return (
+      <AuthenticatedRuntime
+        key={intent ?? "session"}
+        initialIntent={intent ?? undefined}
+        onSignedOut={handleSignedOut}
+        onTryDemo={handleTryDemo}
+      />
+    );
   }
 
   // Guest experience: rendered statically on server and hydrated immediately without spinner flash.

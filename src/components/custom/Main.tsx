@@ -82,6 +82,7 @@ import { broadcastGlobalSemesterChange, mapToFinalSemesterId } from "@/lib/ffcsR
 interface MainProps {
   initialIntent?: "login" | "demo";
   onSignedOut?: () => void;
+  onTryDemo?: () => void;
 }
 
 export default function LoginPage(props: MainProps) {
@@ -92,7 +93,7 @@ export default function LoginPage(props: MainProps) {
   );
 }
 
-function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
+function MainRuntime({ initialIntent, onSignedOut, onTryDemo }: MainProps) {
   const { theme, setTheme } = useTheme();
   // --- State Management via Jotai Atoms ---
   const [IDs, setIDs] = useAtom(credentialsAtom);
@@ -574,6 +575,9 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
               // "Try the demo" and a saved session skip straight to the welcome
               // beat; everyone else lands on page one of onboarding: sign in.
               initialPhase: initialIntent === "demo" || isLoggedIn || demoMode ? "welcome" : "login",
+              onBack: onSignedOut,
+              onTryDemo,
+              isDemo: initialIntent === "demo" || demoMode,
               login: {
                 username: IDs.VtopUsername,
                 password: IDs.VtopPassword,

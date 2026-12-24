@@ -38,8 +38,8 @@ export default function PrivateSignInOption({
       title="Private sign-in"
       description={
         on
-          ? "Your password is encrypted here and only VIT can open it. Our server can't read it. Signing in takes a few seconds longer."
-          : "Encrypt your password in this browser, so our server can't read it. Signing in takes a few seconds longer."
+          ? "On. Our server can't read your password. Signing in takes a few seconds longer."
+          : "Our server won't be able to read your password. Signing in takes a few seconds longer."
       }
       checked={on}
       onChange={change}

@@ -25,6 +25,7 @@ const LandingSections = dynamic(loadLandingSections, {
 const SECTIONS = [
   { id: "sec-problem", label: "Why" },
   { id: "sec-features", label: "Modules" },
+  { id: "sec-privacy", label: "Privacy" },
   { id: "sec-timeline", label: "A day" },
   { id: "sec-roadmap", label: "Roadmap" },
   { id: "sec-faq", label: "FAQ" },
@@ -203,7 +204,9 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                     href={getAssetPath("/ffcs/")}
                     className="flex min-h-12 items-center gap-3 rounded-[10px] px-2 hover:bg-surface-secondary"
                   >
-                    <span className="font-mono text-xs font-bold text-text-muted">06</span>
+                    <span className="font-mono text-xs font-bold text-text-muted">
+                      {String(SECTIONS.length + 1).padStart(2, "0")}
+                    </span>
                     <span className="flex-1 font-display text-lg font-bold uppercase text-text-heading">
                       FFCS planner
                     </span>
@@ -321,17 +324,11 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           {/* On phones the words sit on the page (a card inside the page, with a
               second logo under the header one, read as a box in a box). */}
           <div className="relative max-w-xl sm:rounded-[20px] sm:border-[3px] sm:border-border-ink sm:bg-surface sm:p-7 sm:shadow-brutal-lg">
-            {/* hidden on a wrapper: .landing-pop sets display and would win. */}
-            <div className="mb-6 hidden sm:block">
-              <div className="landing-pop">
-                <BrandLogo size="md" tagline />
-              </div>
-            </div>
             <h1 className="font-title text-[34px] font-extrabold leading-[1.02] sm:text-[44px] lg:text-[52px]">
               Your VIT life,
               <span className="block text-hero">all in one place.</span>
             </h1>
-            <p className="mt-5 max-w-xl font-display text-lg font-bold leading-snug">
+            <p className="mt-5 max-w-xl whitespace-nowrap font-display text-[15px] font-bold leading-snug min-[400px]:text-lg">
               Check your{" "}
               <CycleWord
                 words={[
@@ -368,9 +365,16 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                 Or try the demo first
               </button>
             </div>
-            <p className="mt-4 font-mono text-xs text-text-muted" aria-live="polite">
-              Free // made by students // your password is stored encrypted on this device
-            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 text-sm text-text-muted">
+              <span>Free, no ads, made by students.</span>
+              <button
+                type="button"
+                onClick={() => scrollToSection("sec-privacy")}
+                className="min-h-11 cursor-pointer font-bold text-primary underline underline-offset-4"
+              >
+                Where does my password go?
+              </button>
+            </div>
           </div>
 
           {/* Phones and small tablets: one phone screenshot, big enough to
@@ -544,7 +548,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           <h2 className="max-w-3xl font-title text-[32px] font-extrabold leading-[1.05] sm:text-[48px]">
             Stop opening five portals.
           </h2>
-          <p className="mt-4 max-w-xl text-lg">See your real attendance, marks and timetable in under a minute.</p>
+          <p className="mt-4 max-w-xl text-lg">Sign in and see your real attendance, marks and timetable.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"

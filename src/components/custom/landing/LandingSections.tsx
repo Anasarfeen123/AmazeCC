@@ -10,9 +10,11 @@
  * Kept behind a dynamic import (see GuestExperience) so the hero paints first.
  */
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { CountUp, Marquee, Reveal, useInView } from "./LandingMotion";
+import PasswordPath from "../shared/PasswordPath";
+import { isPrivateSignInOffered, subscribePrivateSignIn } from "@/lib/privateSignIn/preference";
 
 const companionTimeline = [
   {
@@ -47,17 +49,23 @@ const companionTimeline = [
   },
 ];
 
-const benefits = [
-  { title: "Everything in one place", desc: "No more loading VTOP, Koha, EventHub, and Mess PDFs separately." },
+const PRIVACY_FACTS = [
   {
-    title: "Privacy first",
-    desc: "Your records live on your phone. Your VTOP password is stored encrypted on this device and is only sent to sign you in to VTOP.",
+    title: "Saved on your device",
+    desc: "Your attendance, marks and timetable are kept in your browser, so they open offline. Signing out removes them.",
   },
   {
-    title: "Offline Support",
-    desc: "Your timetable, marks and attendance are saved on your phone, so they open without internet.",
+    title: "Not saved on our server",
+    desc: "Your records pass through our server on the way to you. It doesn't keep your password, marks or attendance.",
   },
-  { title: "Fast", desc: "Pages open from what is already on your phone; syncing only fetches what changed." },
+  {
+    title: "Lock it with your fingerprint",
+    desc: "Turn on App lock and AmazeCC asks for your fingerprint, face or PIN before it opens.",
+  },
+  {
+    title: "Open code",
+    desc: "AmazeCC is made by students and the code is on GitHub, so anyone can check what it does.",
+  },
 ];
 
 const roadmap = [
@@ -82,20 +90,24 @@ const roadmap = [
 const faqs = [
   {
     q: "Is this official?",
-    a: "No. AmazeCC is an independent, student-designed project built to provide a clean companion UI. It speaks directly to official portals securely.",
+    a: "No. AmazeCC is an independent project made by students. It isn't run by VIT. It signs in to VTOP for you and shows your own records in a cleaner way.",
+  },
+  { q: "Is it free?", a: "Yes. No ads, no subscription." },
+  {
+    q: "Does it store my password?",
+    a: "Only on your device, encrypted. When you sign in, it passes through our server, which uses it to sign in to VTOP and doesn't save it.",
+    ifPrivate: "If you turn on Private sign-in, our server can't read it at all.",
   },
   {
-    q: "Is it free?",
-    a: "Yes. AmazeCC is completely free and student-focused with zero advertisements or subscription plans.",
+    q: "How fast is it?",
+    a: "Signing in took about 3 seconds in our tests, but it depends on how fast VTOP is that day. After that, pages open from what is already saved on your device.",
+    ifPrivate: "Private sign-in takes a few seconds longer.",
   },
   {
-    q: "Does it store passwords?",
-    a: "They are kept on your device, encrypted. To fetch your data, your user ID and password pass through the AmazeCC server, which signs in to VTOP for you and does not save them. If our servers are down, the app can load your data through UniCC, a separate project, if you allow it. Your VTOP password is never sent to it.",
+    q: "What if your server is down?",
+    a: "Your saved records still open. The app can also load new data through UniCC, a separate student project, but only if you allow it. Your VTOP password is never sent to UniCC.",
   },
-  {
-    q: "Can alumni use it?",
-    a: "Yes. Any student with active credentials can synchronize history and inspect catalogs.",
-  },
+  { q: "Can alumni use it?", a: "Yes, as long as your VTOP login still works." },
 ];
 
 const INK = "text-obsidian";
@@ -310,7 +322,44 @@ const MODULE_TAGS = [
   "Question bank",
 ];
 
+/** Where the password goes, with a switch between the two ways to sign in. */
+function PasswordCard({ privateOffered }: { privateOffered: boolean }) {
+  const [isPrivate, setIsPrivate] = useState(false);
+  return (
+    <Reveal className={`${CARD} mr-2 space-y-5 bg-surface p-5 text-text-primary sm:p-6`}>
+      <h3 className="font-title text-xl font-extrabold text-text-heading">Where your password goes</h3>
+      {privateOffered ? (
+        <div role="group" aria-label="Way to sign in" className="grid grid-cols-2 gap-2">
+          {[
+            { label: "Usual", value: false },
+            { label: "Private", value: true },
+          ].map(({ label, value }) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={isPrivate === value}
+              onClick={() => setIsPrivate(value)}
+              className={`min-h-11 rounded-[10px] border-2 border-border-ink font-mono text-sm font-bold ${
+                isPrivate === value ? "bg-secondary text-secondary-foreground" : "bg-surface hover:bg-surface-secondary"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <PasswordPath isPrivate={isPrivate} />
+      <p className="border-t-2 border-border-muted pt-4 text-sm text-text-muted">
+        {isPrivate
+          ? "You can turn this on when you sign in. Our server still gets a temporary VTOP session, so it can fetch your records."
+          : "After signing in, our server uses a temporary VTOP session to fetch your records."}
+      </p>
+    </Reveal>
+  );
+}
+
 export default function LandingSections() {
+  const privateOffered = useSyncExternalStore(subscribePrivateSignIn, isPrivateSignInOffered, () => false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   // Attendance simulator: a live toy, so it owns its own counts.
@@ -338,7 +387,7 @@ export default function LandingSections() {
       </div>
 
       {/* Why: the portals students juggle today */}
-      <section id="sec-problem" className="bg-coral px-4 py-16 text-obsidian sm:px-8 sm:py-20">
+      <section id="sec-problem" className="scroll-mt-10 bg-coral px-4 py-16 text-obsidian sm:px-8 sm:py-20">
         <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
           <Heading
             label="Why AmazeCC"
@@ -364,7 +413,7 @@ export default function LandingSections() {
       </section>
 
       {/* Modules bento */}
-      <section id="sec-features" className="mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
+      <section id="sec-features" className="scroll-mt-10 mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
         <Heading
           label="Modules"
           title={
@@ -403,7 +452,7 @@ export default function LandingSections() {
 
         <div className="space-y-4">
           <p className={`${BADGE} bg-surface text-text-primary`}>And the rest</p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-3 pr-1 lg:grid-cols-3">
             {[
               ["Exams", "Seat, venue and reporting time for every CAT and FAT."],
               ["Faculty finder", "Where a teacher is right now, and their free slots."],
@@ -416,7 +465,7 @@ export default function LandingSections() {
                 as="li"
                 key={t}
                 delay={(idx % 3) * 70}
-                className="rounded-[12px] border-[3px] border-border-ink bg-surface p-4 shadow-brutal-sm"
+                className="rounded-[12px] border-[3px] border-border-ink bg-surface p-3 shadow-brutal-sm sm:p-4"
               >
                 <h4 className="font-title text-lg font-extrabold leading-tight text-text-heading">{t}</h4>
                 <p className="mt-1 text-sm text-text-muted">{d}</p>
@@ -488,36 +537,64 @@ export default function LandingSections() {
         </div>
       </section>
 
-      {/* Facts band (real product facts, not invented user numbers) */}
-      <section className="bg-teal px-4 py-16 text-cream sm:px-8">
-        <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-6 lg:grid-cols-4">
-          {[
-            [<CountUp key="m" to={14} />, "modules in one app"],
-            [<CountUp key="l" to={75} suffix="%" />, "line drawn on every bar"],
-            [<CountUp key="a" to={0} />, "ads, ever"],
-            [<CountUp key="t" to={3} />, "themes: light, dark, night"],
-          ].map(([n, label], i) => (
-            <Reveal as="li" key={i} delay={i * 80} className="border-l-[3px] border-ochre pl-4">
-              <p className="font-display text-[40px] font-bold leading-none text-ochre sm:text-[48px]">{n}</p>
-              <p className="mt-2 font-label text-xs font-bold">{label}</p>
+      {/* Privacy: the question students ask most, answered in full. */}
+      <section id="sec-privacy" className="scroll-mt-10 mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
+        <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-12">
+          <div className="space-y-6">
+            <Heading
+              label="Privacy"
+              title="You should know where your password goes"
+              sub="You are trusting us with your VTOP login, so here is every stop it makes."
+            />
+            <div className="flex flex-wrap gap-x-6">
+              {[
+                ["Read the privacy policy", "/privacy/"],
+                ["See the code", "https://github.com/AmazeContinuityProjects/AmazeCC"],
+              ].map(([label, href]) => (
+                <a
+                  key={label}
+                  href={href}
+                  {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline underline-offset-4"
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+          </div>
+          <PasswordCard privateOffered={privateOffered} />
+        </div>
+        <ul className="grid grid-cols-1 gap-4 pb-2 pr-2 sm:grid-cols-2 lg:grid-cols-4">
+          {PRIVACY_FACTS.map((f, i) => (
+            <Reveal
+              as="li"
+              key={f.title}
+              delay={i * 80}
+              className={`${CARD} p-5 ${["bg-mint text-obsidian", "bg-teal text-cream", "bg-ochre text-obsidian", "bg-sage text-obsidian"][i]}`}
+            >
+              <h3 className="font-title text-lg font-extrabold leading-tight">{f.title}</h3>
+              <p className="mt-2 text-sm">{f.desc}</p>
             </Reveal>
           ))}
         </ul>
       </section>
 
-      {/* Trust */}
-      <section className="mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
-        <Heading label="Trust" title="Built by students, kept on your phone" />
-        <ul className="grid grid-cols-1 gap-5 pb-2 pr-2 sm:grid-cols-2 lg:grid-cols-4">
-          {benefits.map((b, i) => (
-            <Reveal
-              as="li"
-              key={b.title}
-              delay={i * 80}
-              className={`${CARD} p-6 ${["bg-mint text-obsidian", "bg-teal text-cream", "bg-ochre text-obsidian", "bg-surface text-text-primary"][i % 4]}`}
-            >
-              <h3 className="font-title text-xl font-extrabold leading-tight">{b.title}</h3>
-              <p className="mt-2 text-sm opacity-85">{b.desc}</p>
+      {/* Facts band. The sign-in time is what we measured (2.3 s and 3.4 s on
+          the live site, 2026-12-23); measure again before changing it. */}
+      <section
+        aria-label="AmazeCC in numbers"
+        className="border-t-[3px] border-border-ink bg-teal px-4 py-14 text-cream sm:px-8"
+      >
+        <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-6 lg:grid-cols-4">
+          {[
+            [<CountUp key="s" to={3} suffix=" s" />, "to sign in, in our tests. It depends on VTOP."],
+            ["Offline", "Your saved timetable and marks still open."],
+            [<CountUp key="m" to={14} />, "modules in one app"],
+            [<CountUp key="a" to={0} />, "ads, ever"],
+          ].map(([n, label], i) => (
+            <Reveal as="li" key={i} delay={i * 80} className="border-l-[3px] border-ochre pl-4">
+              <p className="font-display text-[32px] font-bold leading-none text-ochre sm:text-[48px]">{n}</p>
+              <p className="mt-2 text-sm font-semibold">{label}</p>
             </Reveal>
           ))}
         </ul>
@@ -526,13 +603,13 @@ export default function LandingSections() {
       {/* A day */}
       <section
         id="sec-timeline"
-        className="border-y-[3px] border-border-ink bg-surface-secondary px-4 py-16 sm:px-8 sm:py-20"
+        className="scroll-mt-10 border-y-[3px] border-border-ink bg-surface-secondary px-4 py-16 sm:px-8 sm:py-20"
       >
         <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.3fr]">
           <Heading label="A day" title="One app from 8 am to 9 pm" />
           {/* Phones: a sideways timeline (owner: the stacked cards wasted the
               screen); cards snap, the next one peeks in. lg+: the list. */}
-          <ol className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 pr-6 [scrollbar-width:none] lg:mx-0 lg:block lg:space-y-3 lg:overflow-visible lg:px-0 lg:pb-0 lg:pr-2">
+          <ol className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 pr-6 [scrollbar-width:none] lg:mx-0 lg:block lg:space-y-3 lg:overflow-visible lg:px-0 lg:pb-0 lg:pr-2">
             {companionTimeline.map((t, i) => (
               <Reveal as="li" key={t.time} delay={i * 70} className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-auto">
                 <div
@@ -555,11 +632,16 @@ export default function LandingSections() {
       </section>
 
       {/* Roadmap */}
-      <section id="sec-roadmap" className="mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
+      <section id="sec-roadmap" className="scroll-mt-10 mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
         <Heading label="Roadmap" title="What is coming next" />
-        <ul className="grid grid-cols-1 gap-5 pb-2 pr-2 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pr-2 lg:grid-cols-4">
           {roadmap.map((r, i) => (
-            <Reveal as="li" key={r.title} delay={i * 80} className={`${CARD} bg-surface p-6`}>
+            <Reveal
+              as="li"
+              key={r.title}
+              delay={i * 80}
+              className={`${CARD} w-[78%] shrink-0 snap-start bg-surface p-5 sm:w-auto sm:p-6`}
+            >
               <span
                 className={`${BADGE} ${
                   r.status === "In Progress"
@@ -581,7 +663,7 @@ export default function LandingSections() {
       {/* FAQ */}
       <section
         id="sec-faq"
-        className="border-t-[3px] border-border-ink bg-mint px-4 py-16 text-obsidian sm:px-8 sm:py-20"
+        className="scroll-mt-10 border-t-[3px] border-border-ink bg-mint px-4 py-16 text-obsidian sm:px-8 sm:py-20"
       >
         <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.4fr]">
           <Heading label="FAQ" title="Questions students ask" />
@@ -593,8 +675,9 @@ export default function LandingSections() {
                   <button
                     type="button"
                     aria-expanded={open}
+                    aria-controls={`faq-${i}`}
                     onClick={() => setOpenFaq(open ? null : i)}
-                    className="flex min-h-16 w-full items-center justify-between gap-3 px-5 text-left font-display text-base font-bold uppercase hover:bg-ochre/40"
+                    className="flex min-h-16 w-full items-center justify-between gap-3 px-5 text-left font-display text-base font-bold hover:bg-ochre/40"
                   >
                     {f.q}
                     <ChevronDown
@@ -602,7 +685,14 @@ export default function LandingSections() {
                       className={`h-5 w-5 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
                     />
                   </button>
-                  {open ? <p className="px-5 pb-5 text-base">{f.a}</p> : null}
+                  <div id={`faq-${i}`} className={`faq-answer ${open ? "is-open" : ""}`}>
+                    <p className="overflow-hidden px-5 text-base">
+                      <span className="block pb-5">
+                        {f.a}
+                        {privateOffered && f.ifPrivate ? ` ${f.ifPrivate}` : null}
+                      </span>
+                    </p>
+                  </div>
                 </div>
               );
             })}

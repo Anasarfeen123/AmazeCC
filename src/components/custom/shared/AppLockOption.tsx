@@ -21,8 +21,8 @@ const TEXT = {
   unavailable: "Not available here. It needs a fingerprint, face or PIN unlock that this browser can use.",
 };
 
-/** The App lock switch in Profile. */
-export default function AppLockOption() {
+/** The App lock switch, for Profile and first-run setup (hidden there if this device can't use it). */
+export default function AppLockOption({ hideIfUnavailable = false }: { hideIfUnavailable?: boolean }) {
   const mode = useSyncExternalStore(subscribeAppLock, getAppLockMode, () => null);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,6 +31,8 @@ export default function AppLockOption() {
   useEffect(() => {
     void canUseAppLock().then(setAvailable);
   }, []);
+
+  if (hideIfUnavailable && !mode && !available) return null;
 
   const change = async () => {
     setBusy(true);

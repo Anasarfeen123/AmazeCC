@@ -40,6 +40,7 @@ import { listMounts, mountServes, getPreferredMount, preferMount } from "@/lib/a
 import { UNICC_HOST, answerUnicc } from "@/lib/uniccPermission";
 import { useUniccTarget, setUniccTarget } from "@/lib/useUniccTarget";
 import SelectField from "../shared/primitives/SelectField";
+import PrivateSignInOption, { usePrivateSignIn } from "../shared/PrivateSignInOption";
 
 export type IntroPhase = "login" | "sync" | "welcome";
 
@@ -125,6 +126,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
       : activeApi === BACKUP_API_URL
         ? (mountOptions.find((m) => m.id === "hono")?.id ?? mountOptions[0]?.id ?? "legacy")
         : (mountOptions.find((m) => m.id === "legacy")?.id ?? mountOptions[0]?.id ?? "legacy");
+  const privateSignIn = usePrivateSignIn();
   const usingUnicc = uniccTarget === "unicc" || targetValue === "unicc";
   const [amazeIdUser, setAmazeIdUser] = useState<StoredUser | null>(null);
 
@@ -402,9 +404,11 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                   </div>
                 </div>
 
+                <PrivateSignInOption disabled={submitting} />
+
                 <p className="text-xs leading-relaxed text-text-muted">
-                  Stored here: your VTOP user ID and password, cached in this browser. Sign-in runs through the server
-                  selected above.
+                  Stored here: your VTOP user ID and password, cached in this browser.{" "}
+                  {privateSignIn ? "" : "Sign-in runs through the server selected above."}
                 </p>
 
                 {error && (

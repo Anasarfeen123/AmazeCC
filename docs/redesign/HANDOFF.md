@@ -401,3 +401,11 @@ NEXT_TELEMETRY_DISABLED=1 node_modules/.bin/next dev --webpack -p 3017   # backg
 - **2026-12-09** — Stacked Home nudges, independent count-based attendance
   simulation, calmer calendar and dark Modules surfaces, and a faculty Week
   agenda below the desktop breakpoint.
+
+## Private sign-in (2026-12-24, branch `private-signin`)
+
+Optional sign-in where the password is encrypted in the browser and our server
+can't read it. Off unless the build sets `NEXT_PUBLIC_PRIVATE_SIGNIN=1` and the
+API runs with `VIT_RELAY=1` (amazecc-api branch `feat/private-signin-relay`).
+How it works and how to rebuild the library: `tools/private-signin/README.md`.
+Moodle has not been tried with a real account yet.

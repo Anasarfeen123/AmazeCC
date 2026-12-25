@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import type { SwitchedFeature } from "@/lib/featureSwitches";
+import { noteOpenedFrom, type OpenedFrom } from "@/lib/posthogEvents";
 
 export type SubtabKey = "academics" | "tools" | "hostel" | "attendance" | "profile" | "more" | "transport";
 
@@ -84,7 +85,7 @@ export type ModuleEntry = {
   target: NavTarget;
   surfaces: {
     sidebar?: boolean | "drill-in";
-    sidebarGroup?: "study" | "campus" | "tools" | "account";
+    sidebarGroup?: "study" | "campus" | "tools" | "others" | "account";
     appLibraryPrimary?: boolean;
     appLibrarySearch?: boolean;
     commandPalette?: boolean;
@@ -257,71 +258,6 @@ export const moduleRegistry: ModuleEntry[] = [
 
   // Campus
   {
-    id: "payments",
-    label: "Payments",
-    description: "Dues, receipts & wallet",
-    icon: CreditCard,
-    group: "Campus",
-    searchGroup: "Campus",
-    paletteCategory: "Navigation",
-    paletteIcon: "💳",
-    target: { kind: "tab", tab: "payments" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
-    pinnable: true,
-    pinLabel: "Payments",
-    railLabel: "Payments",
-  },
-  {
-    id: "libraries",
-    label: "Libraries",
-    description: "Search books & library account",
-    icon: Library,
-    group: "Campus",
-    searchGroup: "Campus",
-    paletteCategory: "Navigation",
-    paletteIcon: "📖",
-    target: { kind: "tab", tab: "libraries" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
-    pinnable: true,
-    pinLabel: "Libraries",
-    railLabel: "Libraries",
-  },
-  {
-    id: "transport",
-    visibleWhen: transportVisible,
-    label: "Transport",
-    description: "Bus routes, stops & placements",
-    icon: Bus,
-    group: "Campus",
-    searchGroup: "Campus",
-    paletteCategory: "Navigation",
-    paletteIcon: "🚏",
-    target: { kind: "tab", tab: "transport" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
-    pinnable: true,
-    pinLabel: "Transport",
-    keywords: ["bus", "bus finder", "bus routes", "transport registration", "vehicle placements"],
-    railLabel: "Transport",
-  },
-  {
     id: "events",
     label: "Event Hub",
     description: "Registered events & campus activities",
@@ -363,28 +299,6 @@ export const moduleRegistry: ModuleEntry[] = [
     pinnable: true,
     pinLabel: "Club Hub",
     railLabel: "Clubs",
-  },
-  {
-    id: "community",
-    label: "Announcements",
-    description: "Announcements from clubs & chapters",
-    icon: Rss,
-    group: "Campus",
-    searchGroup: "Campus",
-    paletteCategory: "Campus",
-    paletteIcon: "📣",
-    target: { kind: "tab", tab: "community" },
-    surfaces: {
-      sidebar: false,
-      sidebarGroup: "campus",
-      appLibraryPrimary: false,
-      appLibrarySearch: false,
-      commandPalette: false,
-    },
-    pinnable: true,
-    pinLabel: "Announcements",
-    railLabel: "News",
-    keywords: ["community feed"],
   },
   {
     id: "free-class",
@@ -582,23 +496,6 @@ export const moduleRegistry: ModuleEntry[] = [
     pinnable: true,
     pinLabel: "Paper Scanner",
     railLabel: "Scanner",
-  },
-  {
-    id: "student-report",
-    label: "Student Report",
-    icon: FileText,
-    group: "Tools",
-    searchGroup: "Tools",
-    paletteCategory: "Tools",
-    paletteIcon: "📄",
-    target: { kind: "tab", tab: "student-report" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "tools",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
   },
   {
     id: "tools",
@@ -854,6 +751,113 @@ export const moduleRegistry: ModuleEntry[] = [
     surfaces: { commandPalette: false },
   },
 
+  // Others: few students open these (PostHog, December 2026), so they sit
+  // below the everyday pages instead of between them (owner, 2026-12-25).
+  {
+    id: "community",
+    label: "Announcements",
+    description: "Announcements from clubs & chapters",
+    icon: Rss,
+    group: "Others",
+    searchGroup: "Others",
+    paletteCategory: "Campus",
+    paletteIcon: "📣",
+    target: { kind: "tab", tab: "community" },
+    surfaces: {
+      sidebar: true,
+      sidebarGroup: "others",
+      appLibraryPrimary: true,
+      appLibrarySearch: true,
+      commandPalette: true,
+    },
+    pinnable: true,
+    pinLabel: "Announcements",
+    railLabel: "News",
+    keywords: ["community feed", "news", "clubs"],
+  },
+  {
+    id: "libraries",
+    label: "Libraries",
+    description: "Search books & library account",
+    icon: Library,
+    group: "Others",
+    searchGroup: "Others",
+    paletteCategory: "Navigation",
+    paletteIcon: "📖",
+    target: { kind: "tab", tab: "libraries" },
+    surfaces: {
+      sidebar: true,
+      sidebarGroup: "others",
+      appLibraryPrimary: true,
+      appLibrarySearch: true,
+      commandPalette: true,
+    },
+    pinnable: true,
+    pinLabel: "Libraries",
+    railLabel: "Libraries",
+  },
+  {
+    id: "student-report",
+    label: "Student Report",
+    icon: FileText,
+    group: "Others",
+    searchGroup: "Others",
+    paletteCategory: "Tools",
+    paletteIcon: "📄",
+    target: { kind: "tab", tab: "student-report" },
+    surfaces: {
+      sidebar: true,
+      sidebarGroup: "others",
+      appLibraryPrimary: true,
+      appLibrarySearch: true,
+      commandPalette: true,
+    },
+  },
+  {
+    id: "payments",
+    label: "Payments",
+    description: "Dues, receipts & wallet",
+    icon: CreditCard,
+    group: "Others",
+    searchGroup: "Others",
+    paletteCategory: "Navigation",
+    paletteIcon: "💳",
+    target: { kind: "tab", tab: "payments" },
+    surfaces: {
+      sidebar: true,
+      sidebarGroup: "others",
+      appLibraryPrimary: true,
+      appLibrarySearch: true,
+      commandPalette: true,
+    },
+    pinnable: true,
+    pinLabel: "Payments",
+    railLabel: "Payments",
+  },
+  {
+    id: "transport",
+    visibleWhen: transportVisible,
+    label: "Transport",
+    description: "Bus routes, stops & placements",
+    icon: Bus,
+    group: "Others",
+    searchGroup: "Others",
+    paletteCategory: "Navigation",
+    paletteIcon: "🚏",
+    target: { kind: "tab", tab: "transport" },
+    surfaces: {
+      sidebar: true,
+      sidebarGroup: "others",
+      appLibraryPrimary: true,
+      appLibrarySearch: true,
+      commandPalette: true,
+    },
+    pinnable: true,
+    pinLabel: "Transport",
+    keywords: ["bus", "bus finder", "bus routes", "transport registration", "vehicle placements"],
+    railLabel: "Transport",
+  },
+
   // Account
   {
     id: "profile",
@@ -963,8 +967,7 @@ export function getRailLabel(pinId: string): string {
 /**
  * What can be pinned to the phone bottom bar (Settings and the Modules
  * sheet both read this). Screens people open often and that work today.
- * Not offered (2026-11-20): Announcements (hidden), Event/Club Hub (the
- * server has no routes yet), More (a hub), Profile and Credentials
+ * Not offered: Announcements, Event/Club Hub (rarely opened), More (a hub), Profile and Credentials
  * (settings, not shortcuts). Each id must exist in NavigationTabs tabIcons.
  */
 export const quickPinTabs = [
@@ -1000,7 +1003,9 @@ export function getCommonNavEntries(ctx: NavContext = {} as NavContext): ModuleE
   );
 }
 
-export function activateEntry(entry: ModuleEntry, ctx: NavContext) {
+/** `from`: the menu it was opened from, counted with the page view. */
+export function activateEntry(entry: ModuleEntry, ctx: NavContext, from?: OpenedFrom) {
+  if (from) noteOpenedFrom(from);
   const t = entry.target;
   switch (t.kind) {
     case "tab":
@@ -1043,6 +1048,6 @@ export function getRegistryPaletteCommands(ctx: NavContext) {
       description: e.description || `Open ${e.label}`,
       icon: e.paletteIcon || "•",
       category: e.paletteCategory || e.group || "Navigation",
-      onSelect: () => activateEntry(e, ctx),
+      onSelect: () => activateEntry(e, ctx, "search"),
     }));
 }

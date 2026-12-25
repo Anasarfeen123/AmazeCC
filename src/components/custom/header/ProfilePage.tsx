@@ -30,6 +30,7 @@ import { useTheme } from "next-themes";
 import { privacyCategories } from "@/lib/privacyMode";
 
 import type { Settings } from "@/store/settingsAtoms";
+import { track } from "@/lib/analytics";
 import { resetSettings } from "@/lib/resetSettings";
 import AdvancedSettings from "./settings/AdvancedSettings";
 import AppearanceSettings from "./settings/AppearanceSettings";
@@ -184,7 +185,17 @@ export default function ProfilePage({
   // at a dark-mode user on every first paint.
   const { theme, resolvedTheme } = useTheme();
 
-  const update = (patch: Partial<Settings>) => setSettings((prev: Settings) => ({ ...prev, ...patch }));
+  // Which settings get used, never what they were set to. Once per visit each,
+  // so dragging a slider is one change.
+  const countedSettings = useRef(new Set<string>());
+  const update = (patch: Partial<Settings>) => {
+    setSettings((prev: Settings) => ({ ...prev, ...patch }));
+    for (const key of Object.keys(patch)) {
+      if (countedSettings.current.has(key)) continue;
+      countedSettings.current.add(key);
+      track("settings_changed", { key });
+    }
+  };
 
   const handleSaveSemester = async () => {
     if (!selectedSemester) return;

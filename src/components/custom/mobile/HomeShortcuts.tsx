@@ -3,6 +3,7 @@
 import { useEffect, useState, type ElementType } from "react";
 import { ArrowDown, ArrowUp, Check, LayoutGrid, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
+import { noteOpenedFrom } from "@/lib/posthogEvents";
 import { moduleTone } from "@/lib/uiTokens";
 
 export interface HomeShortcut {
@@ -153,7 +154,10 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
                 <li key={key} className="min-w-0">
                   <button
                     type="button"
-                    onClick={onClick}
+                    onClick={() => {
+                      noteOpenedFrom("home");
+                      onClick();
+                    }}
                     className="flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-2 py-1.5 text-left brutal-press"
                   >
                     <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
@@ -191,7 +195,10 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
                     noticeable"), short: one icon over one line. */}
                 <button
                   type="button"
-                  onClick={onClick}
+                  onClick={() => {
+                    noteOpenedFrom("home");
+                    onClick();
+                  }}
                   aria-label={label}
                   className={`flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-border-ink px-0 shadow-brutal-sm brutal-press tone-fill ${tone(key)}`}
                 >
@@ -372,6 +379,7 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
                                   if (editing) toggle(key);
                                   else {
                                     setOpen(false);
+                                    noteOpenedFrom("home");
                                     onClick();
                                   }
                                 }}

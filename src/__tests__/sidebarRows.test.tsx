@@ -28,6 +28,7 @@ describe("currentRow", () => {
     { tab: "libraries" },
     { tab: "events" },
     { tab: "clubs" },
+    { tab: "community" },
     { tab: "free-class" },
     { tab: "faculty-schedule" },
     { tab: "friend-finder" },

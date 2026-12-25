@@ -25,6 +25,7 @@ import type { UnifiedUserIdentity } from "@/types";
 import OptionPicker from "../shared/primitives/OptionPicker";
 import AppLibraryPortal from "./AppLibraryPortal";
 import SidebarRows, { SidebarRowButton, type SidebarRow } from "./SidebarRows";
+import { noteOpenedFrom } from "@/lib/posthogEvents";
 import { currentRow, shownRow } from "@/lib/navigation/currentRow";
 import { ALL_FEATURES, shownPins, useShownFeatures } from "@/lib/featureSwitches";
 
@@ -48,6 +49,7 @@ import {
   Flag,
   Hotel,
   Settings,
+  Shapes,
   User,
   Wrench,
   Calendar,
@@ -684,6 +686,7 @@ function NavigationTabs({
             shortLabel: getRailLabel(tabId),
             isActive: pinIsActive(tabId),
             onClick: () => {
+              noteOpenedFrom("bottom_bar");
               setIsAppLibraryOpen(false);
               if (tabId === "credentials") {
                 selectTab("profile");
@@ -844,7 +847,7 @@ function NavigationTabs({
       url.searchParams.delete("tab");
       url.searchParams.delete("sub");
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-      activateEntry(entry, navCtx);
+      activateEntry(entry, navCtx, "link");
     } catch {
       deepLinkDone.current = true;
     }
@@ -858,7 +861,7 @@ function NavigationTabs({
       isExternal: entry.target.kind === "external",
       onSelect: () => {
         // Sections open on their first page; Settings on its main list.
-        activateEntry(entry, navCtx);
+        activateEntry(entry, navCtx, "sidebar");
       },
     });
     // The pages inside each section, listed under its row.
@@ -881,6 +884,7 @@ function NavigationTabs({
         { id: "study", label: "Study", icon: BookOpen, items: rowsIn("study") },
         { id: "campus", label: "Campus", icon: Building, items: rowsIn("campus") },
         { id: "tools", label: "Tools", icon: Wrench, items: rowsIn("tools") },
+        { id: "others", label: "Others", icon: Shapes, items: rowsIn("others") },
         { id: "account", label: "Account", icon: Settings, items: rowsIn("account") },
       ] as Group[],
     };
@@ -1488,6 +1492,7 @@ function NavigationTabs({
                         row={item}
                         current={item.isActive}
                         onClick={() => {
+                          noteOpenedFrom("sidebar");
                           item.onSelect();
                           closeAfterNavigate();
                         }}
@@ -1524,7 +1529,10 @@ function NavigationTabs({
               <button
                 key={item.id}
                 type="button"
-                onClick={item.onSelect}
+                onClick={() => {
+                  noteOpenedFrom("sidebar");
+                  item.onSelect();
+                }}
                 aria-current={item.isActive ? "page" : undefined}
                 className={`${RAIL_NAV} shrink-0 ${item.isActive ? RAIL_ON : RAIL_OFF}`}
                 title={item.label}

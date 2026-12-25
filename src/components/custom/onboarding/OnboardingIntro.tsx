@@ -458,7 +458,7 @@ export default function OnboardingIntro({
                       One account for every AmazeCC app, if you want it
                     </p>
                     <p className="text-sm text-text-muted">
-                      Club Hub, Admin Portal, GoRoBo and more, with VTOP as an optional link.
+                      Admin Portal, GoRoBo and more, with VTOP as an optional link.
                     </p>
                   </div>
                 </div>

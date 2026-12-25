@@ -20,12 +20,15 @@ import {
 } from "lucide-react";
 import BottomSheet from "./BottomSheet";
 import { AnimatePresence } from "framer-motion";
+import { useShownFeatures, type SwitchedFeature } from "@/lib/featureSwitches";
 
 export interface TabHelpItem {
   icon: React.ReactNode;
   name: string;
   description: string;
   steps: string[];
+  /** Left out while this feature is hidden. */
+  feature?: SwitchedFeature;
 }
 
 export interface TabGuideData {
@@ -211,6 +214,7 @@ export const TAB_GUIDES: Record<string, TabGuideData> = {
       },
       {
         icon: <Share2 className="w-4 h-4 text-success-foreground" />,
+        feature: "cabshare",
         name: "Cab Share Matcher (Airport / Railway Station)",
         description:
           "Find batchmates traveling at the same time to split cab fares to Chennai/Bengaluru airport or Katpadi station.",
@@ -380,6 +384,7 @@ export default function TabHelpFooter({ tabId }: { tabId: string }) {
 
   // Guide registers itself for system back via BottomSheet.
 
+  const shownFeatures = useShownFeatures();
   const guide = TAB_GUIDES[tabId];
   // No guide for this page: showing another page's would be wrong.
   if (!guide) return null;
@@ -412,37 +417,39 @@ export default function TabHelpFooter({ tabId }: { tabId: string }) {
           >
             <div className="text-left space-y-5">
               <div className="space-y-3.5">
-                {guide.items.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-2xl bg-surface-secondary border-2 border-border-ink space-y-2.5"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-xl bg-surface border-2 border-border-ink shrink-0 shadow-2xs">
-                        {item.icon}
+                {guide.items
+                  .filter((item) => !item.feature || shownFeatures.includes(item.feature))
+                  .map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 rounded-2xl bg-surface-secondary border-2 border-border-ink space-y-2.5"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="p-2 rounded-xl bg-surface border-2 border-border-ink shrink-0 shadow-2xs">
+                          {item.icon}
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold text-text-heading font-outfit">{item.name}</h4>
+                          <p className="text-xs text-text-muted font-medium">{item.description}</p>
+                        </div>
                       </div>
-                      <div>
-                        <h4 className="text-xs font-bold text-text-heading font-outfit">{item.name}</h4>
-                        <p className="text-xs text-text-muted font-medium">{item.description}</p>
-                      </div>
-                    </div>
 
-                    {/* Step-by-Step Breakdown */}
-                    {Array.isArray(item.steps) && item.steps.length > 0 && (
-                      <div className="p-3 rounded-xl bg-surface border-2 border-border-ink space-y-2 text-xs font-medium text-text-primary">
-                        <span className="font-label text-xs font-bold text-primary flex items-center gap-1">
-                          <ListOrdered className="w-3 h-3" /> Step-by-Step Instructions:
-                        </span>
-                        {item.steps.map((step, sIdx) => (
-                          <div key={sIdx} className="flex items-start gap-2 pt-0.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-success-foreground shrink-0 mt-0.5" />
-                            <span className="leading-relaxed">{step}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                      {/* Step-by-Step Breakdown */}
+                      {Array.isArray(item.steps) && item.steps.length > 0 && (
+                        <div className="p-3 rounded-xl bg-surface border-2 border-border-ink space-y-2 text-xs font-medium text-text-primary">
+                          <span className="font-label text-xs font-bold text-primary flex items-center gap-1">
+                            <ListOrdered className="w-3 h-3" /> Step-by-Step Instructions:
+                          </span>
+                          {item.steps.map((step, sIdx) => (
+                            <div key={sIdx} className="flex items-start gap-2 pt-0.5">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-success-foreground shrink-0 mt-0.5" />
+                              <span className="leading-relaxed">{step}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
               </div>
 
               <div className="pt-3 border-t border-border-ink">

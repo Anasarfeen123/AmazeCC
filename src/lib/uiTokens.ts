@@ -167,6 +167,7 @@ export const MODULE_TONE: Record<string, ToneName> = {
   transport: "apricot",
   events: "coral",
   clubs: "violet",
+  community: "violet",
   "free-class": "teal",
   "faculty-schedule": "sky",
   "friend-finder": "sea",

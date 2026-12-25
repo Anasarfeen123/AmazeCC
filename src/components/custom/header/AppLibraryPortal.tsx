@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The phone's "More" sheet: every page first, in four even grids, then a short
+ * The phone's "More" sheet: every page first, in boxes by category, then a short
  * list of quick settings. Pages come from the module registry
  * (`src/lib/navigation/registry.tsx`), so they stay in sync with the sidebar
  * and the command palette.
@@ -23,6 +23,7 @@ import {
   ExternalLink,
   GraduationCap,
   Home,
+  Shapes,
   type LucideIcon,
   Moon,
   MoonStar,
@@ -53,6 +54,7 @@ const GROUP_FALLBACK: Record<string, ToneName> = {
   Campus: "apricot",
   Hostel: "apricot",
   Tools: "sea",
+  Others: "violet",
   Account: "neutral",
 };
 
@@ -67,6 +69,7 @@ const GROUP_STYLE: Record<string, { icon: LucideIcon; tone: string }> = {
   Campus: { icon: Building2, tone: "red" },
   Hostel: { icon: BedDouble, tone: "apricot" },
   Tools: { icon: Wrench, tone: "emerald" },
+  Others: { icon: Shapes, tone: "violet" },
   Account: { icon: User, tone: "blue" },
   "Quick settings": { icon: SlidersHorizontal, tone: "indigo" },
 };
@@ -203,7 +206,7 @@ const AppLibraryPortal = memo(
 
     const runEntry = (entry: ModuleEntry) => {
       if (entry.target.kind === "panel") return;
-      activateEntry(entry, ctx);
+      activateEntry(entry, ctx, query ? "search" : "more_menu");
       onClose();
     };
 
@@ -216,7 +219,7 @@ const AppLibraryPortal = memo(
         registry
           .filter((e) => e.surfaces.appLibraryPrimary && e.group === name)
           .flatMap((e) => (e.target.kind !== "panel" ? [e] : e.target.panel === "academics" ? pages("Academics") : []));
-      return ["Study", "Campus", "Hostel", "Tools", "Account"]
+      return ["Study", "Campus", "Hostel", "Tools", "Others", "Account"]
         .map((name) => ({ name, items: name === "Hostel" ? pages("Hostel") : inGroup(name) }))
         .filter((g) => g.items.length > 0);
     }, [registry]);

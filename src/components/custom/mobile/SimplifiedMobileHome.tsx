@@ -1,5 +1,6 @@
 "use client";
 
+import { moodleDue, moodleName } from "@/lib/moodleDue";
 import { formatPercent } from "@/lib/percent";
 import { totalCreditsEarned } from "@/lib/credits";
 import { formatSemesterName } from "@/lib/formatSemesterName";
@@ -808,8 +809,8 @@ export default function SimplifiedMobileHome({
     if (!moodleData || moodleData.length === 0) return null;
     const now = new Date().getTime();
     const sorted = [...moodleData]
-      .filter((t: any) => t.dueDate && !t.hidden)
-      .map((t: any) => ({ ...t, timestamp: new Date(t.dueDate).getTime() }))
+      .filter((t: any) => !t.hidden && !t.done)
+      .map((t: any) => ({ ...t, timestamp: moodleDue(t)?.getTime() ?? 0 }))
       .filter((t: any) => t.timestamp > now)
       .sort((a: any, b: any) => a.timestamp - b.timestamp);
     return sorted[0] || null;
@@ -934,7 +935,7 @@ export default function SimplifiedMobileHome({
       slides.push({
         id: "moodle",
         title: "Assignment Due",
-        headline: nextMoodleDeadline.name ? String(nextMoodleDeadline.name).slice(0, 14) : "Task Due",
+        headline: moodleName(nextMoodleDeadline.name).title.slice(0, 14) || "Task due",
         subline: `Due in ${daysLeft} day${daysLeft > 1 ? "s" : ""}`,
         badge: "Moodle",
         onClick: () => {

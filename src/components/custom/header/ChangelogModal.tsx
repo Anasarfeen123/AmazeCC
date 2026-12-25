@@ -1,96 +1,51 @@
 "use client";
-import { TEXT_BLOCK } from "@/lib/uiTokens";
 import { useState, useEffect } from "react";
 import {
+  Bug,
+  Code2,
+  FileText,
   GitBranch,
   GitCommit,
   History,
+  Palette,
   RefreshCcw,
   Sparkles,
-  Bug,
-  Code2,
-  Zap,
-  FileText,
-  Palette,
   Wrench,
+  Zap,
+  type LucideIcon,
 } from "lucide-react";
-import { fetchGitHubCommits, groupCommitsByDate, GitHubCommit, CommitGroup } from "@/lib/githubChangelog";
+import { fetchGitHubCommits, groupCommitsByDate, type GitHubCommit } from "@/lib/githubChangelog";
 import buildInfo from "@/data/buildInfo.json";
 import changelogData from "@/data/changelog.json";
-import {
-  IconButton,
-  IconLink,
-  ListShell,
-  ListSkeleton,
-  PageShell,
-  SectionHeader,
-  ToneBadge,
-} from "../shared/primitives";
+import { IconButton, IconLink, ListSkeleton, PageShell } from "../shared/primitives";
+import { SettingBox, SettingLine, SettingLink } from "./settings/SettingBox";
 
-/**
- * Commit type -> visual icon and accessible label.
- *
- * Every type shares one neutral well and the single accent: the icon carries
- * the distinction, colour never does. Green/amber/red stay reserved for status.
- */
-interface CommitTypeConfig {
-  icon: typeof Sparkles;
-  label: string;
-  containerClass: string;
-  iconClass: string;
+const REPO = "https://github.com/AmazeContinuityProjects/AmazeCC";
+
+const TYPES: Record<string, { icon: LucideIcon; label: string; tone: string }> = {
+  feat: { icon: Sparkles, label: "New", tone: "emerald" },
+  fix: { icon: Bug, label: "Fix", tone: "red" },
+  perf: { icon: Zap, label: "Faster", tone: "amber" },
+  style: { icon: Palette, label: "Design", tone: "violet" },
+  refactor: { icon: Code2, label: "Clean-up", tone: "sky" },
+  docs: { icon: FileText, label: "Docs", tone: "sky" },
+  chore: { icon: Wrench, label: "Upkeep", tone: "zinc" },
+};
+const OTHER = { icon: GitCommit, label: "Update", tone: "zinc" };
+
+/** "Today", "Yesterday" or "5 November". */
+function dayName(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const midnight = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((midnight(now) - midnight(d)) / 86_400_000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  const year = d.getFullYear() === now.getFullYear() ? undefined : "numeric";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year });
 }
 
-const TYPE_CONFIG: Record<string, CommitTypeConfig> = {
-  feat: {
-    icon: Sparkles,
-    label: "Feature",
-    containerClass: "bg-success-surface border-border-ink text-success-foreground",
-    iconClass: "stroke-[2.2]",
-  },
-  fix: {
-    icon: Bug,
-    label: "Bug Fix",
-    containerClass: "bg-danger-surface border-border-ink text-danger-foreground",
-    iconClass: "stroke-[2.2]",
-  },
-  refactor: {
-    icon: Code2,
-    label: "Refactor",
-    containerClass: "bg-secondary dark:bg-secondary border-border-ink text-secondary-foreground",
-    iconClass: "stroke-[2.2]",
-  },
-  perf: {
-    icon: Zap,
-    label: "Performance",
-    containerClass: "bg-warning-surface border-border-ink text-warning-foreground",
-    iconClass: "stroke-[2.2]",
-  },
-  docs: {
-    icon: FileText,
-    label: "Docs",
-    containerClass: "bg-secondary dark:bg-secondary border-border-ink text-secondary-foreground",
-    iconClass: "stroke-[2.2]",
-  },
-  style: {
-    icon: Palette,
-    label: "Design",
-    containerClass: "bg-secondary dark:bg-secondary border-border-muted text-text-primary dark:text-text-primary",
-    iconClass: "stroke-[2.2]",
-  },
-  chore: {
-    icon: Wrench,
-    label: "Chore",
-    containerClass: "bg-surface-secondary border-border-muted text-text-muted",
-    iconClass: "stroke-[2.2]",
-  },
-};
-
-const DEFAULT_TYPE_CONFIG: CommitTypeConfig = {
-  icon: GitCommit,
-  label: "Update",
-  containerClass: "bg-secondary dark:bg-secondary border-border-ink text-secondary-foreground",
-  iconClass: "stroke-[2.2]",
-};
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export default function ChangelogModal({ handleClose }: { handleClose: () => void }) {
   const [commits, setCommits] = useState<GitHubCommit[]>([]);
@@ -122,171 +77,81 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
     loadCommits();
   }, []);
 
-  const commitGroups: CommitGroup[] = commits.length > 0 ? groupCommitsByDate(commits) : [];
-
   return (
     <PageShell
       eyebrow="About"
-      title="Live Changelog"
-      subtitle="Straight from the repository's commit history"
+      title="What's new"
+      subtitle="Every change to AmazeCC, newest first"
       onBack={handleClose}
       actions={
         <>
-          <IconLink
-            href="https://github.com/AmazeContinuityProjects/AmazeCC/commits"
-            title="feat/anas on GitHub"
-            ariaLabel="Open the commit history on GitHub"
-          >
-            <GitBranch className="w-4 h-4" />
+          <IconLink href={`${REPO}/commits`} title="All changes on GitHub" ariaLabel="Open all changes on GitHub">
+            <GitBranch className="h-4 w-4" />
           </IconLink>
-          <IconButton onClick={() => void loadCommits(true)} title="Refresh commits" disabled={refreshing || loading}>
-            <RefreshCcw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+          <IconButton onClick={() => void loadCommits(true)} title="Check again" disabled={refreshing || loading}>
+            <RefreshCcw className={`h-4 w-4 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
           </IconButton>
         </>
       }
     >
-      <div className="space-y-6">
-        <div className="flex items-center gap-2 px-1">
-          <ToneBadge tone={error ? "amber" : "emerald"} icon={<span className="w-1.5 h-1.5 rounded-full bg-current" />}>
-            {error ? "Offline — showing saved releases" : "GitHub sync active"}
-          </ToneBadge>
-        </div>
-
-        {/*
-         * The summary of the build this device is actually running — the same
-         * content the retired "What's New" toast used to pop over the app
-         * after every update. Pinned at the top of the log instead of shown
-         * as an interruption; sourced from the generated `buildInfo.json`, so
-         * it renders even with no network.
-         */}
-        <div className="space-y-3">
-          <SectionHeader
-            icon={Sparkles}
-            title="What's new in this build"
-            count={buildInfo.changes.length}
-            right={<span className="text-xs font-bold text-text-muted shrink-0">{buildInfo.date}</span>}
-          />
-          <ListShell>
-            {buildInfo.changes.map((change, i) => (
-              <div key={i} className="flex items-start gap-2.5 py-2.5 px-4">
-                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                <span className="text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted flex-1 min-w-0">
-                  {change}
-                </span>
-                {i === 0 && buildInfo.commitHash !== "unknown" && (
-                  <a
-                    href={`https://github.com/AmazeContinuityProjects/AmazeCC/commit/${buildInfo.commitHash}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={`Open commit ${buildInfo.commitHash} on GitHub`}
-                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-surface-tertiary dark:bg-surface-secondary px-2 py-1 text-xs font-mono font-bold text-primary border border-border-muted hover:border-border-ink transition-colors"
-                  >
-                    <GitCommit className="h-2.5 w-2.5" />
-                    {buildInfo.commitHash}
-                  </a>
-                )}
-              </div>
-            ))}
-          </ListShell>
-        </div>
+      <div className="space-y-5">
+        {/* From the build itself, so it shows without internet too. */}
+        <SettingBox
+          name="This version"
+          icon={Sparkles}
+          tone="amber"
+          note={`Built ${dayName(buildInfo.date).replace(/^[TY]/, (c) => c.toLowerCase())}.`}
+        >
+          {buildInfo.changes.map((change) => (
+            <SettingLine key={change} title={sentence(change)} />
+          ))}
+        </SettingBox>
 
         {loading ? (
           <ListSkeleton rows={6} leading="dot" trailing />
-        ) : commitGroups.length > 0 ? (
-          /* The hand-drawn timeline spine and its gradient dots are gone. Each
-             day is a section header and its commits are rows, which is the same
-             thing the calendar and course pages do with a grouped list — and it
-             stops the last group having to special-case its own connector. */
-          commitGroups.map((group) => (
-            <div key={group.date} className="space-y-3">
-              <SectionHeader
-                icon={History}
-                title={group.date}
-                count={group.commits.length}
-                right={
-                  <span className="text-xs font-bold text-text-muted shrink-0">
-                    {group.commits.length === 1 ? "commit" : "commits"}
-                  </span>
-                }
-              />
-              <ListShell>
-                {group.commits.map((commit) => {
-                  const conf = TYPE_CONFIG[commit.type] ?? DEFAULT_TYPE_CONFIG;
-                  const Icon = conf.icon;
-                  return (
-                    <div
-                      key={commit.sha}
-                      className="flex items-start gap-3 py-3 px-3.5 sm:px-4 hover:bg-surface-secondary/40 transition-colors group"
-                    >
-                      {/* Modern Tactile Icon Well */}
-                      <div
-                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center border shrink-0 mt-0.5 transition-transform ${conf.containerClass}`}
-                        title={conf.label}
-                        aria-label={conf.label}
-                      >
-                        <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${conf.iconClass}`} />
-                      </div>
-
-                      <div className={`${TEXT_BLOCK} pt-0.5`}>
-                        <p
-                          title={commit.cleanMessage}
-                          className="text-xs font-semibold text-text-heading leading-relaxed line-clamp-2 sm:line-clamp-none"
-                        >
-                          {commit.cleanMessage}
-                        </p>
-                        <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-text-muted">
-                          <span>
-                            by{" "}
-                            <span className="font-bold text-text-secondary dark:text-text-secondary">
-                              {commit.authorName}
-                            </span>
-                          </span>
-                          <span className="text-border-muted opacity-60">·</span>
-                          <span className="text-xs font-semibold text-text-muted capitalize">{conf.label}</span>
-                        </div>
-                      </div>
-
-                      <a
-                        href={commit.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        title={`Open commit ${commit.shortSha} on GitHub`}
-                        className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-surface-tertiary dark:bg-surface-secondary px-2 py-1 text-xs font-mono font-bold text-primary border border-border-muted hover:border-border-ink transition-all"
-                      >
-                        <GitCommit className="h-2.5 w-2.5" />
-                        {commit.shortSha}
-                      </a>
-                    </div>
-                  );
-                })}
-              </ListShell>
-            </div>
+        ) : commits.length > 0 ? (
+          groupCommitsByDate(commits).map((group) => (
+            <SettingBox key={group.date} name={dayName(group.commits[0]?.date ?? group.date)} icon={History} tone="sky">
+              {group.commits.map((commit) => {
+                const type = TYPES[commit.type] ?? OTHER;
+                return (
+                  <SettingLink
+                    key={commit.sha}
+                    icon={type.icon}
+                    tone={type.tone}
+                    title={sentence(commit.cleanMessage)}
+                    hint={`${type.label} · ${commit.authorName}`}
+                    value={commit.shortSha}
+                    href={commit.url}
+                  />
+                );
+              })}
+            </SettingBox>
           ))
         ) : (
-          <div className="space-y-6">
-            <div className="rounded-2xl border border-border-ink bg-warning-surface px-4 py-3 text-center text-xs font-medium text-warning-foreground">
-              Offline mode: showing saved version releases
-            </div>
+          <>
+            {error ? (
+              <p
+                role="status"
+                className="rounded-[14px] border-2 border-border-ink bg-warning-surface px-4 py-3 text-sm font-semibold text-warning-foreground"
+              >
+                Couldn&apos;t load the latest changes. These are the ones saved in the app.
+              </p>
+            ) : null}
             {changelogData.map((release) => (
-              <div key={release.version} className="space-y-3">
-                <SectionHeader
-                  icon={Sparkles}
-                  title={release.version}
-                  right={<span className="text-xs font-bold text-text-muted shrink-0">{release.date}</span>}
-                />
-                <ListShell>
-                  {release.changes.map((change, i) => (
-                    <div key={i} className="flex items-start gap-2.5 py-2.5 px-4">
-                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                      <span className="text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
-                        {change}
-                      </span>
-                    </div>
-                  ))}
-                </ListShell>
-              </div>
+              <SettingBox
+                key={release.version}
+                name={release.version}
+                icon={History}
+                tone="sky"
+                note={dayName(release.date)}
+              >
+                {release.changes.map((change) => (
+                  <SettingLine key={change} title={sentence(change)} />
+                ))}
+              </SettingBox>
             ))}
-          </div>
+          </>
         )}
       </div>
     </PageShell>

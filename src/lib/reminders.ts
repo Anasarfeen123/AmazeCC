@@ -66,8 +66,16 @@ export interface PlanInput {
   /** No alerts between these times ("22:00" to "07:00"). */
   quiet?: { start: string; end: string } | null;
   days?: number;
+  /** False: no notice before each class (the morning one can still list them). */
+  classes?: boolean;
   /** Task reminders, already without those in quiet hours (buildReminderQueue). */
   tasks?: ScheduledReminder[];
+  /** Assignments and library books (reminderExtras). */
+  extra?: PlannedReminder[];
+  /** The hour of one notice each morning with the day's classes and what is due. Null or missing: off. */
+  morningHour?: number | null;
+  /** What the morning notice can list as due that day. */
+  dueWork?: { title: string; due: Date }[];
 }
 
 /** The tag of the notice that the plan is running out. */
@@ -80,6 +88,7 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
   // Two weeks, so reminders keep coming if AmazeCC is not opened for a while.
   const days = input.days ?? 14;
   const out: PlannedReminder[] = [];
+  const classDays = new Map<string, { start: number; name: string; time: string; room: string }[]>();
 
   for (let i = 0; i < days; i++) {
     const day = new Date(now);
@@ -91,9 +100,12 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
     for (const cls of input.timetable[key] ?? []) {
       const { start } = getAttendanceTimeRange(cls.time);
       if (!Number.isFinite(start)) continue;
-      const at = new Date(day.getTime() + (start - lead) * 60_000);
-      if (at <= now) continue;
       const name = cls.courseTitle || String(cls.courseCode || "").replace(/\([LPT]\)$/i, "");
+      const onDay = classDays.get(ymd(day)) ?? [];
+      onDay.push({ start, name, time: cls.time.split("-")[0].trim(), room: cls.slotVenue || "" });
+      classDays.set(ymd(day), onDay);
+      const at = new Date(day.getTime() + (start - lead) * 60_000);
+      if (input.classes === false || at <= now) continue;
       out.push({
         at,
         title: `${name} in ${lead} min`,
@@ -141,7 +153,51 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
       }
     }
   }
+  if (input.morningHour) {
+    for (let i = 0; i < days; i++) {
+      const day = new Date(now);
+      day.setHours(0, 0, 0, 0);
+      day.setDate(day.getDate() + i);
+      const key = ymd(day);
+      if (examDays.has(key)) continue; // exams have their own notice
+      let at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), input.morningHour);
+      const q = input.quiet;
+      if (q && isInQuietHours(at.getTime(), q.start, q.end)) {
+        // Wait for quiet hours to end instead of dropping it.
+        const [h, m] = q.end.split(":").map(Number);
+        at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h || 0, m || 0);
+      }
+      if (at <= now) continue;
+      const list = (classDays.get(key) ?? []).sort((x, y) => x.start - y.start);
+      const due = (input.dueWork ?? []).filter((w) => ymd(w.due) === key && w.due > at);
+      if (!list.length && !due.length) continue;
+      // Quiet hours that end late: too late to announce a first class that has begun.
+      if (list.length && !due.length && day.getTime() + list[0].start * 60_000 <= at.getTime()) continue;
+      const [first, ...rest] = list;
+      const parts = [
+        list.length === 1 ? "1 class" : list.length ? `${list.length} classes` : "",
+        due.length ? `${due.length} due` : "",
+      ].filter(Boolean);
+      const body = [
+        first ? `First: ${first.name} at ${first.time}${first.room ? `, ${first.room}` : ""}` : "",
+        rest.length ? `Then ${rest.map((c) => c.name).join(", ")}` : "",
+        due.length ? `Due today: ${due.map((w) => w.title).join(", ")}` : "",
+      ]
+        .filter(Boolean)
+        .join(". ");
+      out.push({
+        at,
+        title: `Today: ${parts.join(", ")}`,
+        // Push services refuse long messages.
+        body: body.length > 300 ? `${body.slice(0, 299)}…` : body,
+        url: "/?tab=calendar",
+        tag: `morning-${key}`,
+      });
+    }
+  }
+
   const horizon = now.getTime() + days * 86_400_000;
+  out.push(...(input.extra ?? []).filter((r) => r.at > now && r.at.getTime() <= horizon));
   for (const t of input.tasks ?? []) {
     if (t.triggerTime <= now.getTime() || t.triggerTime > horizon) continue;
     out.push({
@@ -164,6 +220,7 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
   last.setDate(last.getDate() + days - 1);
   last.setHours(18, 0, 0, 0);
   const moreClasses =
+    (input.classes !== false || !!input.morningHour) &&
     Object.values(input.timetable).some((d) => d.length > 0) &&
     !(input.lastClassDay && new Date(input.lastClassDay).getTime() <= last.getTime());
   if (days >= 7 && moreClasses && !(quiet && isInQuietHours(last.getTime(), quiet.start, quiet.end))) {

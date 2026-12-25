@@ -3,7 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const apiRequest = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/sync-engine/request-layer", () => ({ apiRequest }));
 
-import { savedLibraryLogin, searchLibrary, signInToLibrary, signOutOfLibrary } from "@/lib/libraries/account";
+import {
+  refreshLibraryDaily,
+  savedLibraryLogin,
+  savedLoans,
+  searchLibrary,
+  signInToLibrary,
+  signOutOfLibrary,
+} from "@/lib/libraries/account";
 
 describe("library login", () => {
   beforeEach(() => {
@@ -36,5 +43,23 @@ describe("library login", () => {
     await expect(searchLibrary("a")).rejects.toThrow(/did not accept/);
     await expect(searchLibrary("al")).rejects.toThrow(/did not accept/);
     expect(apiRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps borrowed books, and reads them again once a day only", async () => {
+    await refreshLibraryDaily();
+    expect(apiRequest).not.toHaveBeenCalled();
+    apiRequest.mockResolvedValue({ info: {}, pages: { charges: {} }, loans: [{ title: "T", due: "2027-01-05" }] });
+    await signInToLibrary({ card: "C3", password: "p" });
+    expect(savedLoans()).toHaveLength(1);
+    await refreshLibraryDaily();
+    expect(apiRequest).toHaveBeenCalledTimes(1);
+    await refreshLibraryDaily(Date.now() + 86_400_001);
+    expect(apiRequest).toHaveBeenCalledTimes(2);
+    // A server without the update sends no list: unknown, not "no books".
+    apiRequest.mockResolvedValue({ info: {}, pages: { charges: {} } });
+    await signInToLibrary({ card: "C3", password: "p" });
+    expect(savedLoans()).toBeNull();
+    signOutOfLibrary();
+    expect(savedLoans()).toBeNull();
   });
 });

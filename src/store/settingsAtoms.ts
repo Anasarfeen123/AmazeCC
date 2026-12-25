@@ -112,6 +112,10 @@ export type Settings = {
   /** Local alert when a sync drops a course below the target (ReminderScheduler). */
   notifyAttendanceDrop?: boolean;
   notifyExamAlerts?: boolean;
+  /** One notice each morning with the day's classes and what is due. */
+  notifyMorningSummary?: boolean;
+  /** 6, 7 or 8. */
+  morningSummaryHour?: number;
   notifyMessServing?: boolean;
   notifyAssignments?: boolean;
   notifyCirculars?: boolean;
@@ -179,6 +183,8 @@ export const defaultSettings: Settings = {
   notifyLowAttendance: true,
   notifyClassReminders: true,
   notifyExamAlerts: true,
+  notifyMorningSummary: false,
+  morningSummaryHour: 7,
   notifyMessServing: true,
   notifyAssignments: true,
   notifyCirculars: true,

@@ -44,39 +44,22 @@ const mockCommits: githubChangelog.GitHubCommit[] = [
   },
 ];
 
-describe("ChangelogModal Live Changelog Icon Redesign", () => {
-  it("renders commits with modern tactile icon wells instead of bulky text badges", async () => {
+describe("What's new page", () => {
+  it("lists each change with its kind, author and a link", async () => {
     vi.spyOn(githubChangelog, "fetchGitHubCommits").mockResolvedValue(mockCommits);
-
     render(<ChangelogModal handleClose={vi.fn()} />);
+    await waitFor(() => screen.getByText("Add instant offline caching for timetable"));
+    expect(screen.getByText("New · Sugeeth")).toBeDefined();
+    expect(screen.getByText("Fix · Anas")).toBeDefined();
+    expect(screen.getByText("Faster · AmazeCC Team")).toBeDefined();
+    const row = screen.getByText("Resolve attendance percentage rounding issue").closest("a");
+    expect(row?.getAttribute("href")).toBe(mockCommits[1].url);
+    expect(row?.textContent).toContain("b2c3d4e");
+  });
 
-    // Wait for commits to load
-    await waitFor(() => {
-      expect(screen.getByText("add instant offline caching for timetable")).toBeDefined();
-    });
-
-    // Verify commit messages
-    expect(screen.getByText("resolve attendance percentage rounding issue")).toBeDefined();
-    expect(screen.getByText("optimize course list render performance")).toBeDefined();
-
-    // Verify tactile icon elements by title/aria-label instead of text badges
-    const featureIcon = screen.getByTitle("Feature");
-    expect(featureIcon).toBeDefined();
-    expect(featureIcon.className).toContain("rounded-xl");
-    expect(featureIcon.className).toContain("bg-success-surface");
-
-    const fixIcon = screen.getByTitle("Bug Fix");
-    expect(fixIcon).toBeDefined();
-    expect(fixIcon.className).toContain("bg-danger-surface");
-
-    const perfIcon = screen.getByTitle("Performance");
-    expect(perfIcon).toBeDefined();
-    expect(perfIcon.className).toContain("bg-warning-surface");
-
-    // Verify author names and commit hashes are present and readable
-    expect(screen.getByText(/Sugeeth/i)).toBeDefined();
-    expect(screen.getByText(/Anas/i)).toBeDefined();
-    expect(screen.getByText("a1b2c3d")).toBeDefined();
-    expect(screen.getByText("b2c3d4e")).toBeDefined();
+  it("says so when the list cannot be loaded, and shows the saved one", async () => {
+    vi.spyOn(githubChangelog, "fetchGitHubCommits").mockResolvedValue([]);
+    render(<ChangelogModal handleClose={vi.fn()} />);
+    expect((await screen.findByRole("status")).textContent).toContain("Couldn't load the latest changes");
   });
 });

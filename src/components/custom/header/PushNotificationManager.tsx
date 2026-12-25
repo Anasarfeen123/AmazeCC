@@ -309,6 +309,34 @@ export default function PushNotificationManager() {
               onChange={(on) => updateSettingField("notifyExamAlerts", on)}
             />
             <SettingSwitch
+              title="Moodle assignments"
+              hint="The evening before and 2 hours before, once Moodle is connected."
+              checked={settings.notifyAssignments !== false}
+              onChange={(on) => updateSettingField("notifyAssignments", on)}
+            />
+            <SettingSwitch
+              title="Library books"
+              hint="The evening before they are due, and that morning."
+              checked={settings.notifyLibraryBooks !== false}
+              onChange={(on) => updateSettingField("notifyLibraryBooks", on)}
+            />
+            <SettingSwitch
+              title="Morning summary"
+              hint="Your first class, the rest of the day, and what is due."
+              checked={settings.notifyMorningSummary === true}
+              onChange={(on) => updateSettingField("notifyMorningSummary", on)}
+            />
+            {settings.notifyMorningSummary === true ? (
+              <SettingLine wide title="Summary time">
+                <SegmentedControl
+                  grow
+                  value={String(settings.morningSummaryHour || 7)}
+                  onChange={(v) => updateSettingField("morningSummaryHour", Number(v))}
+                  options={["6", "7", "8"].map((h) => ({ value: h, label: `${h} am` }))}
+                />
+              </SettingLine>
+            ) : null}
+            <SettingSwitch
               title="Attendance below your goal"
               hint={`When a sync shows a course under ${settings.targetAttendance ?? 75}%.`}
               checked={settings.notifyAttendanceDrop !== false}

@@ -1,8 +1,11 @@
 "use client";
 
+import type { Loan } from "@/lib/libraries/koha";
+import { LOANS_EVENT, refreshLibraryDaily, savedLoans } from "@/lib/libraries/account";
+import { assignmentReminders, dueWork, loanReminders } from "@/lib/reminderExtras";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
-import { attendanceDataAtom, calendarDataAtom, scheduleDataAtom, tasksAtom } from "@/store/dataAtoms";
+import { attendanceDataAtom, calendarDataAtom, moodleDataAtom, scheduleDataAtom, tasksAtom } from "@/store/dataAtoms";
 import { buildReminderQueue } from "@/lib/taskReminders";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { demoModeAtom } from "@/store";
@@ -45,6 +48,8 @@ export default function ReminderScheduler() {
   const calendar = useAtomValue(calendarDataAtom) as any;
   const settings = useAtomValue(settingsAtom) as any;
   const tasks = useAtomValue(tasksAtom);
+  const moodle = useAtomValue(moodleDataAtom);
+  const [loans, setLoans] = useState<Loan[]>([]);
   const demo = useAtomValue(demoModeAtom);
   const [localPlan, setLocalPlan] = useState<PlannedReminder[]>([]);
   const last = useRef<{ sig: string; at: number } | null>(null);
@@ -63,6 +68,21 @@ export default function ReminderScheduler() {
     window.addEventListener(PUSH_ON_EVENT, bump);
     return () => window.removeEventListener(PUSH_ON_EVENT, bump);
   }, []);
+  useEffect(() => {
+    if (demo) return;
+    const read = () => setLoans(savedLoans() ?? []);
+    read();
+    window.addEventListener(LOANS_EVENT, read);
+    // After the app has settled; it does nothing without a library login.
+    const id = window.setTimeout(() => void refreshLibraryDaily(), 20_000);
+    return () => {
+      window.removeEventListener(LOANS_EVENT, read);
+      window.clearTimeout(id);
+    };
+  }, [demo]);
+  const assignments = settings?.notifyAssignments !== false;
+  const books = settings?.notifyLibraryBooks !== false;
+  const morning = settings?.notifyMorningSummary === true ? Number(settings.morningSummaryHour) || 7 : null;
   const customKey = settings?.customVapidKey;
   const target = Number(settings?.targetAttendance || 75);
 
@@ -70,10 +90,13 @@ export default function ReminderScheduler() {
 
   // Upload the next two weeks' reminders.
   useEffect(() => {
-    if (demo || (!Array.isArray(list) && !tasks.length)) return;
+    const extra = [...(assignments ? assignmentReminders(moodle, tasks) : []), ...(books ? loanReminders(loans) : [])];
+    if (demo || (!Array.isArray(list) && !tasks.length && !extra.length)) return;
     const taskTimes = buildReminderQueue(tasks, settings);
     const sig = JSON.stringify([
       taskTimes,
+      extra,
+      morning,
       Object.keys(timetable).length,
       Array.isArray(list) ? list.length : 0,
       !!schedule,
@@ -90,12 +113,16 @@ export default function ReminderScheduler() {
     if (prev && prev.sig === sig && Date.now() - prev.at < 6 * 3_600_000) return;
     const id = window.setTimeout(() => {
       const plan = planReminders({
-        timetable: classes ? (timetable as any) : {},
+        timetable: timetable as any,
+        classes,
         exams: exams ? schedule?.Schedule || schedule?.schedule : undefined,
         noClassDays: holidaysFromCalendar(calendar?.calendars),
         lastClassDay: lastInstructionalDay(calendar?.calendars),
         leadMinutes: lead,
         tasks: taskTimes,
+        extra,
+        morningHour: morning,
+        dueWork: assignments ? dueWork(moodle, tasks) : dueWork(null, tasks),
         quiet: quietStart ? { start: quietStart, end: quietEnd } : null,
       });
       void uploadReminders(plan, silent, customKey).then((r) => {
@@ -120,6 +147,11 @@ export default function ReminderScheduler() {
     quietEnd,
     pushOn,
     customKey,
+    moodle,
+    loans,
+    assignments,
+    books,
+    morning,
   ]);
 
   // One timer for the next reminder the server is not sending.

@@ -392,6 +392,9 @@ export interface StaticLocalStorageSchema {
   koha_card: string;
   koha_password: string;
   koha_patron_pages: any;
+  koha_loans: import("@/lib/libraries/koha").Loan[];
+  koha_checked_at: number;
+  koha_tried_at: number;
   moodle_username: string;
   moodle_password: string;
   moodleData: any[];

@@ -4,7 +4,7 @@ import { TONE_ICON_TILE } from "@/lib/uiTokens";
 
 export const CATEGORY_BOX = "overflow-hidden rounded-[16px] border-2 !border-border-ink bg-surface shadow-brutal-sm";
 
-/** One category: a box with a solid colour title bar (owner, 2026-12-25). Used by More and Tools. */
+/** One category: a box with a solid colour title bar (owner, 2026-12-25). Used by Tools, Settings, Profile and About. */
 export default function CategoryBox({
   name,
   icon: Icon,

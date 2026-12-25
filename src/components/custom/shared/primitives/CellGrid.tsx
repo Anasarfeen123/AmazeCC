@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /**
  * Cells three across, ruled by the gaps between them. The last row stretches to
  * fill the box, so there is never a hole: one page left over spans it, two
- * split it. Used by More and Tools.
+ * split it. Used by Tools.
  */
 export default function CellGrid<T extends { id: string }>({
   items,

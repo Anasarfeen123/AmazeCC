@@ -79,7 +79,7 @@ const GROUPS: Array<{ name: string; icon: LucideIcon; tone: string; tools: Tool[
   },
 ];
 
-/** Every tool as a button, in the same boxes as the More menu, so a phone shows them without scrolling. */
+/** Every tool as a button, in colour boxes, so a phone shows them without scrolling. */
 export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
   const shownFeatures = useShownFeatures();
   const isShown = (id: string) => !(id in FEATURE_FLAGS) || shownFeatures.includes(id as SwitchedFeature);

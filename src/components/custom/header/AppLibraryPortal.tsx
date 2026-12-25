@@ -7,8 +7,6 @@
  * and the command palette.
  */
 
-import CategoryBox, { CATEGORY_BOX } from "../shared/primitives/CategoryBox";
-import CellGrid from "../shared/primitives/CellGrid";
 import { moduleTone, TONE_ICON_TILE, type ToneName } from "@/lib/uiTokens";
 import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -16,24 +14,17 @@ import SelectField from "../shared/primitives/SelectField";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import {
-  BedDouble,
   Bug,
-  Building2,
   CalendarRange,
   ChevronRight,
   ExternalLink,
-  GraduationCap,
   Home,
-  Shapes,
   type LucideIcon,
   Moon,
   MoonStar,
   Palette,
   PanelBottom,
-  SlidersHorizontal,
   Sun,
-  User,
-  Wrench,
 } from "lucide-react";
 import { useSetAtom } from "jotai";
 import { feedbackModalCategoryAtom, isFeedbackModalOpenAtom } from "@/store/uiAtoms";
@@ -64,22 +55,36 @@ const TILE_LABEL: Record<string, string> = {
   "hostel-counselling": "Room Counselling",
 };
 
-const GROUP_STYLE: Record<string, { icon: LucideIcon; tone: string }> = {
-  Study: { icon: GraduationCap, tone: "amber" },
-  Campus: { icon: Building2, tone: "red" },
-  Hostel: { icon: BedDouble, tone: "apricot" },
-  Tools: { icon: Wrench, tone: "emerald" },
-  Others: { icon: Shapes, tone: "violet" },
-  Account: { icon: User, tone: "blue" },
-  "Quick settings": { icon: SlidersHorizontal, tone: "indigo" },
+const GROUP_TONE: Record<string, string> = {
+  Study: "amber",
+  Campus: "red",
+  Hostel: "apricot",
+  Tools: "emerald",
+  Others: "violet",
+  Account: "blue",
+  "Quick settings": "indigo",
 };
 
-/** A More category in the shared box, with its own icon and colour. */
+const BOX = "rounded-[16px] border-2 !border-border-ink bg-surface";
+/** Four across; three on the narrowest phones, where the names need the room. */
+const GRID = "grid grid-cols-4 gap-y-1 px-1.5 pb-2 max-[359px]:grid-cols-3";
+
+/**
+ * One category. A dot and a title, not a solid colour bar like `CategoryBox`:
+ * seven bars in one menu were too loud (testers, 2026-12-25).
+ */
 function GroupBox({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <CategoryBox name={name} {...GROUP_STYLE[name]}>
+    <section aria-label={name} className={BOX}>
+      <h3 className="flex items-center gap-2 px-3.5 pb-1.5 pt-3 font-title text-base font-extrabold leading-none text-text-heading">
+        <span
+          aria-hidden
+          className={`h-3 w-3 shrink-0 rounded-full border-2 !border-border-ink tone-fill ${TONE_ICON_TILE[GROUP_TONE[name]]}`}
+        />
+        {name}
+      </h3>
       {children}
-    </CategoryBox>
+    </section>
   );
 }
 
@@ -223,7 +228,7 @@ const AppLibraryPortal = memo(
 
     // One page: a solid icon chip and its name. Colours come from MODULE_TONE,
     // so a page looks the same everywhere.
-    const renderCell = (item: ModuleEntry, wide: boolean) => {
+    const renderCell = (item: ModuleEntry) => {
       const Icon = item.icon || Home;
       const label = TILE_LABEL[item.id] ?? item.label;
       const tone = moduleTone(item.pinId ?? item.id, GROUP_FALLBACK[item.group] ?? "teal");
@@ -231,16 +236,15 @@ const AppLibraryPortal = memo(
       const current = item.id === currentId;
       return (
         <button
+          key={item.id}
           type="button"
           onClick={() => runEntry(item)}
           aria-current={current ? "page" : undefined}
           aria-label={external ? `${label} (opens in a new tab)` : label}
-          className={`relative flex w-full min-w-0 cursor-pointer items-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 ${
-            wide ? "min-h-16 gap-2.5 px-3 py-2 text-left" : "min-h-[92px] flex-col gap-2 px-1 pb-2 pt-3 text-center"
-          } ${
+          className={`relative flex min-h-[84px] min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[12px] px-0.5 pb-1.5 pt-2 text-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 ${
             current
               ? "bg-highlight text-highlight-foreground"
-              : "bg-surface text-text-heading hover:bg-surface-secondary active:bg-surface-secondary"
+              : "text-text-heading hover:bg-surface-secondary active:bg-surface-secondary"
           }`}
         >
           <span
@@ -248,11 +252,11 @@ const AppLibraryPortal = memo(
           >
             <Icon className="h-[22px] w-[22px] stroke-[2.2]" aria-hidden />
           </span>
-          <span className={`min-w-0 text-xs font-bold leading-tight ${wide ? "flex-1" : "w-full"}`}>
-            {/* The one name too wide for a cell on a 320px phone: it may break there. */}
+          <span className="w-full min-w-0 text-xs font-semibold leading-tight">
+            {/* The one name wider than a cell on some phones: it may break there. */}
             {label.replace("Announcements", "Announce\u00ADments")}
           </span>
-          {external ? <ExternalLink className="absolute right-1.5 top-1.5 h-3.5 w-3.5 opacity-70" aria-hidden /> : null}
+          {external ? <ExternalLink className="absolute right-1 top-1 h-3.5 w-3.5 opacity-70" aria-hidden /> : null}
         </button>
       );
     };
@@ -289,28 +293,28 @@ const AppLibraryPortal = memo(
               </button>
             </div>
           ) : (
-            <section aria-label="Search results" className={CATEGORY_BOX}>
+            <section aria-label="Search results" className={BOX}>
               <h3
-                className="border-b-2 border-border-ink bg-surface-secondary px-3.5 py-2.5 font-title text-base font-extrabold leading-none text-text-heading"
+                className="px-3.5 pb-1.5 pt-3 font-title text-base font-extrabold leading-none text-text-heading"
                 role="status"
               >
                 {results.length} {results.length === 1 ? "page" : "pages"} found
               </h3>
-              <CellGrid items={results} cell={renderCell} />
+              <div className={GRID}>{results.map(renderCell)}</div>
             </section>
           )
         ) : (
           <>
             {groups.map((group) => (
               <GroupBox key={group.name} name={group.name}>
-                <CellGrid items={group.items} cell={renderCell} />
+                <div className={GRID}>{group.items.map(renderCell)}</div>
               </GroupBox>
             ))}
 
             {/* Pages first (owner, 2026-12-25): these used to push them half a
                 screen down. */}
             <GroupBox name="Quick settings">
-              <div className="divide-y-2 divide-border-muted px-3">
+              <div className="divide-y divide-border-muted px-3">
                 <div>
                   <div className="flex min-h-14 items-center gap-3 py-2">
                     <RowLabel icon={CalendarRange} tone="amber">

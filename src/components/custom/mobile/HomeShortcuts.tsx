@@ -41,6 +41,7 @@ const SHORT_LABEL: Record<string, string> = {
   grades: "Grades",
   biometric: "Biometric",
   rooms: "Free rooms",
+  mess: "Mess",
 };
 
 const TILE_ICON = "flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border-2 border-border-ink";
@@ -197,7 +198,7 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
                   <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
                   <span
                     aria-hidden
-                    className="w-full truncate text-center text-xs font-bold leading-none max-[374px]:tracking-tight"
+                    className="whitespace-nowrap text-xs font-bold leading-none max-[374px]:tracking-tight max-[339px]:tracking-tighter"
                   >
                     {SHORT_LABEL[key] ?? label}
                   </span>

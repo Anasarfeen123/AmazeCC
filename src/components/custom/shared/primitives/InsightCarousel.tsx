@@ -242,7 +242,10 @@ export function InsightCarousel({
         >
           {slide.value}
         </p>
-        {fixedFooter && dots ? <span className="pointer-events-auto shrink-0 self-end pb-2">{dots}</span> : null}
+        {/* Below 360px the dots pushed the value onto the caption; swiping still works. */}
+        {fixedFooter && dots ? (
+          <span className="pointer-events-auto shrink-0 self-end pb-2 max-[359px]:hidden">{dots}</span>
+        ) : null}
       </div>
 
       <div

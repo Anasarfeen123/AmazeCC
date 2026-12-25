@@ -29,7 +29,7 @@ const show = (over = {}) => {
 const tiles = (group: string) =>
   within(screen.getByRole("region", { name: group }))
     .getAllByRole("button")
-    .map((b) => b.textContent);
+    .map((b) => b.textContent?.replace("\u00AD", ""));
 const search = (value: string) =>
   fireEvent.change(screen.getByRole("textbox", { name: "Search pages" }), { target: { value } });
 

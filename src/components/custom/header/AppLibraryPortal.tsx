@@ -268,10 +268,9 @@ const AppLibraryPortal = memo(
           >
             <Icon className="h-[22px] w-[22px] stroke-[2.2]" aria-hidden />
           </span>
-          <span
-            className={`min-w-0 hyphens-auto text-xs font-bold leading-tight [overflow-wrap:anywhere] ${wide ? "flex-1" : "w-full"}`}
-          >
-            {label}
+          <span className={`min-w-0 text-xs font-bold leading-tight ${wide ? "flex-1" : "w-full"}`}>
+            {/* The one name too wide for a cell on a 320px phone: it may break there. */}
+            {label.replace("Announcements", "Announce\u00ADments")}
           </span>
           {external ? <ExternalLink className="absolute right-1.5 top-1.5 h-3.5 w-3.5 opacity-70" aria-hidden /> : null}
         </button>

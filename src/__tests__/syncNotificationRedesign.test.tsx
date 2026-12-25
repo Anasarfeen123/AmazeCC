@@ -171,7 +171,8 @@ describe("SyncNotification Redesign", () => {
       expect(screen.getByText("Sync failed")).toBeDefined();
     });
     expect(screen.getByRole("button", { name: /try again/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /^close$/i })).toBeDefined();
+    // The minimized bar can still be fading out with its own Close.
+    expect(screen.getAllByRole("button", { name: /^close$/i }).length).toBeGreaterThan(0);
 
     // Mode chip and progress bar are NOT rendered in full-screen error takeover
     expect(screen.queryByTitle(/run in background/i)).toBeNull();

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { getTypedStorageItem } from "@/lib/storage";
 import { getAssetPath } from "@/lib/utils";
-import { getCurrentWeekOfMonth, getSmartMenuText } from "./MessDisplay";
+import { getCurrentWeekOfMonth, getSmartMenuText } from "@/lib/messMenu";
 import { BedDouble, CalendarDays, ChevronRight, DoorOpen, ExternalLink, Layers, Shirt, Utensils } from "lucide-react";
 import { KeyValue, ListRowText, ListShell, SectionHeader, TitleBlock } from "../shared/primitives";
 import { LIST_ROW, TONE_ICON_TILE } from "@/lib/uiTokens";

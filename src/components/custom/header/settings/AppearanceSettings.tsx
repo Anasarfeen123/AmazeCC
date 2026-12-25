@@ -1,5 +1,6 @@
 "use client";
 
+import LookSwitchCard from "../../shared/LookSwitchCard";
 import { useEffect, useState } from "react";
 import { CalendarDays, Hash, Palette, Smartphone } from "lucide-react";
 import { getAssetPath } from "@/lib/utils";
@@ -35,6 +36,7 @@ export default function AppearanceSettings({
 
   return (
     <div className="space-y-5">
+      <LookSwitchCard />
       <SettingBox name="Look and feel" icon={Palette} tone="amber">
         <SettingLine wide title="Theme" hint="Night is pitch black, the easiest on your eyes in the dark.">
           <ThemePicker reduceMotion={settings.reduceMotion} />

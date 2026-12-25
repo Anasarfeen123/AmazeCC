@@ -1,11 +1,21 @@
 "use client";
 
+import { loadMessMenu, messMenuFile, messReminders, type MessRow } from "@/lib/messMenu";
+import { summarizeChanges } from "@/lib/syncChanges";
+import { useSyncSession } from "@/lib/sync-engine/sync-session";
 import type { Loan } from "@/lib/libraries/koha";
 import { LOANS_EVENT, refreshLibraryDaily, savedLoans } from "@/lib/libraries/account";
 import { assignmentReminders, dueWork, loanReminders } from "@/lib/reminderExtras";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
-import { attendanceDataAtom, calendarDataAtom, moodleDataAtom, scheduleDataAtom, tasksAtom } from "@/store/dataAtoms";
+import {
+  attendanceDataAtom,
+  calendarDataAtom,
+  hostelDataAtom,
+  moodleDataAtom,
+  scheduleDataAtom,
+  tasksAtom,
+} from "@/store/dataAtoms";
 import { buildReminderQueue } from "@/lib/taskReminders";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { demoModeAtom } from "@/store";
@@ -80,6 +90,19 @@ export default function ReminderScheduler() {
       window.clearTimeout(id);
     };
   }, [demo]);
+  // Lunch and dinner, for hostellers who ask for it.
+  const hostelInfo = (useAtomValue(hostelDataAtom) as any)?.hostelInfo;
+  const messFile =
+    !demo && settings?.notifyMessMenu === true && hostelInfo?.isHosteller ? messMenuFile(hostelInfo) : null;
+  const [menu, setMenu] = useState<MessRow[]>([]);
+  useEffect(() => {
+    let alive = true;
+    if (!messFile) setMenu([]);
+    else void loadMessMenu(messFile).then((rows) => alive && setMenu(rows));
+    return () => {
+      alive = false;
+    };
+  }, [messFile]);
   const assignments = settings?.notifyAssignments !== false;
   const books = settings?.notifyLibraryBooks !== false;
   const morning = settings?.notifyMorningSummary === true ? Number(settings.morningSummaryHour) || 7 : null;
@@ -90,7 +113,11 @@ export default function ReminderScheduler() {
 
   // Upload the next two weeks' reminders.
   useEffect(() => {
-    const extra = [...(assignments ? assignmentReminders(moodle, tasks) : []), ...(books ? loanReminders(loans) : [])];
+    const extra = [
+      ...(assignments ? assignmentReminders(moodle, tasks) : []),
+      ...(books ? loanReminders(loans) : []),
+      ...messReminders(menu),
+    ];
     if (demo || (!Array.isArray(list) && !tasks.length && !extra.length)) return;
     const taskTimes = buildReminderQueue(tasks, settings);
     const sig = JSON.stringify([
@@ -149,6 +176,7 @@ export default function ReminderScheduler() {
     customKey,
     moodle,
     loans,
+    menu,
     assignments,
     books,
     morning,
@@ -209,6 +237,24 @@ export default function ReminderScheduler() {
       });
     }
   }, [demo, list, target, silent, settings?.notifyAttendanceDrop]);
+
+  // New marks or grades while the student is in another app: the sync's own message is out of sight.
+  const { outcome, changes } = useSyncSession();
+  const told = useRef<unknown>(null);
+  useEffect(() => {
+    if (demo || outcome !== "success" || !changes || changes.firstSync || told.current === changes) return;
+    told.current = changes;
+    if (settings?.notifyMarksRelease === false || document.visibilityState === "visible") return;
+    const items = changes.items.filter((i) => i.kind !== "attendance");
+    if (!items.length) return;
+    // No marks in the text: it can show on a locked phone.
+    void showLocal(summarizeChanges({ firstSync: false, items }), {
+      body: "Open AmazeCC to see them.",
+      tag: "new-marks",
+      silent,
+      data: { url: "/?tab=academics-courses" },
+    });
+  }, [demo, outcome, changes, silent, settings?.notifyMarksRelease]);
 
   return null;
 }

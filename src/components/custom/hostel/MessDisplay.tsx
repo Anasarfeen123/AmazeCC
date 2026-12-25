@@ -1,5 +1,6 @@
 "use client";
 
+import { getCurrentWeekOfMonth, getSmartMenuText } from "@/lib/messMenu";
 import { useEffect, useState, useMemo } from "react";
 import { useAtomValue } from "jotai";
 import { settingsAtom } from "@/store/settingsAtoms";
@@ -45,76 +46,6 @@ const shortToFullDay: Record<string, string> = Object.fromEntries(
 );
 
 // Helper to determine current week of month (Week 1: 1-7, Week 2: 8-14, Week 3: 15-21, Week 4: 22+)
-export const getCurrentWeekOfMonth = (d: Date = new Date()): number => {
-  const day = d.getDate();
-  if (day <= 7) return 1;
-  if (day <= 14) return 2;
-  if (day <= 21) return 3;
-  return 4;
-};
-
-// Smart menu parser: filters items for current week & removes week qualifiers
-export const getSmartMenuText = (rawText: string, weekNum: number): string => {
-  if (!rawText || typeof rawText !== "string" || rawText.trim() === "" || rawText === "No items listed.") {
-    return "No items listed.";
-  }
-
-  const lines = rawText.split("\n");
-  const resultLines: string[] = [];
-
-  lines.forEach((line) => {
-    const l = line.trim();
-    if (!l) return;
-
-    if (l.includes("/") && /\bweek/i.test(l)) {
-      const candidates = l.split("/");
-      let activeCandidate = "";
-
-      for (const cand of candidates) {
-        const c = cand.trim();
-        const weekMatch = c.match(/\b(?:weeks?|w)\s*[:\(\[]?\s*([\d\s&,and]+)[\)\]]?/i);
-        if (weekMatch) {
-          const numbers = weekMatch[1].match(/\d+/g)?.map(Number) || [];
-          if (numbers.includes(weekNum)) {
-            activeCandidate = c
-              .replace(/\s*\([^)]*week[^)]*\)/gi, "")
-              .replace(/\s*\[[^\]]*week[^\]]*\]/gi, "")
-              .replace(/\s*weeks?\s*[\d\s&,and]+/gi, "")
-              .trim();
-            break;
-          }
-        } else {
-          if (!activeCandidate) {
-            activeCandidate = c;
-          }
-        }
-      }
-
-      if (activeCandidate) {
-        const cleanCand = activeCandidate.replace(/\/+$/, "").trim();
-        if (cleanCand) resultLines.push(cleanCand);
-      }
-    } else {
-      const weekMatch = l.match(/\b(?:weeks?)\s*[:\(\[]?\s*([\d\s&,and]+)[\)\]]?/i);
-      if (weekMatch) {
-        const numbers = weekMatch[1].match(/\d+/g)?.map(Number) || [];
-        if (numbers.length > 0 && !numbers.includes(weekNum)) {
-          return;
-        }
-      }
-
-      const clean = l
-        .replace(/\s*\([^)]*week[^)]*\)/gi, "")
-        .replace(/\s*\[[^\]]*week[^\]]*\]/gi, "")
-        .replace(/\/+$/, "")
-        .trim();
-      if (clean) resultLines.push(clean);
-    }
-  });
-
-  return resultLines.length > 0 ? resultLines.join("\n") : rawText.replace(/\s*\([^)]*week[^)]*\)/gi, "").trim();
-};
-
 export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: any) {
   if (!hostelData?.hostelInfo?.isHosteller) {
     return (

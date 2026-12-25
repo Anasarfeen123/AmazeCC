@@ -3,7 +3,8 @@
 import { getAssetPath } from "@/lib/utils";
 
 import { useState, useEffect } from "react";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
+import { hostelDataAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store";
 import { AlertTriangle, Bell, CheckCircle, ListChecks, Moon, Send } from "lucide-react";
 import { cleanKey, forgetReminders, PUSH_ON_EVENT, subscribeToPush } from "@/lib/pushSubscription";
@@ -39,6 +40,7 @@ function ReminderStatus({ state, until }: { state: string; until: string }) {
 
 export default function PushNotificationManager() {
   const [settings, setSettings] = useAtom(settingsAtom);
+  const isHosteller = Boolean((useAtomValue(hostelDataAtom) as any)?.hostelInfo?.isHosteller);
   const [isSupported, setIsSupported] = useState(false);
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [fetchStatus, setFetchStatus] = useState<string | null>(null);
@@ -284,11 +286,7 @@ export default function PushNotificationManager() {
             name="What to tell you about"
             icon={ListChecks}
             tone="sky"
-            note={
-              sentByServer
-                ? undefined
-                : "For now, class and exam reminders arrive only while AmazeCC is open on this device."
-            }
+            note={sentByServer ? undefined : "For now, reminders arrive only while AmazeCC is open on this device."}
           >
             <SettingSwitch
               title="Classes"
@@ -340,6 +338,20 @@ export default function PushNotificationManager() {
                 />
               </SettingLine>
             ) : null}
+            {isHosteller ? (
+              <SettingSwitch
+                title="Mess menu"
+                hint="What is for lunch at 12, and for dinner at 7."
+                checked={settings.notifyMessMenu === true}
+                onChange={(on) => updateSettingField("notifyMessMenu", on)}
+              />
+            ) : null}
+            <SettingSwitch
+              title="New marks and grades"
+              hint="If a sync finds them while you are in another app."
+              checked={settings.notifyMarksRelease !== false}
+              onChange={(on) => updateSettingField("notifyMarksRelease", on)}
+            />
             <SettingSwitch
               title="Attendance below your goal"
               hint={`When a sync shows a course under ${settings.targetAttendance ?? 75}%.`}
@@ -357,7 +369,7 @@ export default function PushNotificationManager() {
             />
             <SettingSwitch
               title="Quiet hours"
-              hint="No class, exam or task reminders between these times."
+              hint="No reminders between these times."
               checked={settings.pushQuietHoursEnabled === true}
               onChange={(on) => updateSettingField("pushQuietHoursEnabled", on)}
             />

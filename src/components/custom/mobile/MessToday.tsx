@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronRight, Utensils } from "lucide-react";
-import { getTypedStorageItem } from "@/lib/storage";
-import { getAssetPath } from "@/lib/utils";
-import { getCurrentWeekOfMonth, getSmartMenuText } from "../hostel/MessDisplay";
+import { loadMessMenu, mealItems, messMenuFile } from "@/lib/messMenu";
 
 /**
  * One line on Home for hostellers: the next meal and its first items
@@ -19,53 +17,22 @@ const MEALS: Array<{ name: string; until: number }> = [
   { name: "Dinner", until: 22 },
 ];
 
-function menuFile(hostelInfo: any): string {
-  const g = String(hostelInfo?.gender || "").toLowerCase() === "female" ? "W" : "M";
-  const t = String(hostelInfo?.messInfo || "").toUpperCase();
-  const k = t.startsWith("NON") ? "N" : t.startsWith("SPECIAL") ? "S" : "V";
-  return `VITC-${g}-${k}.json`;
-}
-
 export default function MessToday({ hostelInfo, onOpen }: { hostelInfo: any; onOpen: () => void }) {
   const [line, setLine] = useState<{ meal: string; items: string } | null>(null);
 
   useEffect(() => {
     let alive = true;
-    const file = menuFile(hostelInfo);
-    const pick = (list: any[]) => {
+    void loadMessMenu(messMenuFile(hostelInfo)).then((menu) => {
       const now = new Date();
       // After dinner (10 pm) the next meal is tomorrow's breakfast, and the
       // line says so (critique: "Breakfast" late at night was ambiguous).
       const lateNight = now.getHours() >= MEALS[3].until;
-      const forDay = new Date(now);
-      if (lateNight) forDay.setDate(forDay.getDate() + 1);
-      const day = forDay.toLocaleDateString("en-US", { weekday: "long" });
-      const row = list.find((r) => String(r?.Day) === day);
+      const day = new Date(now);
+      if (lateNight) day.setDate(day.getDate() + 1);
       const meal = lateNight ? MEALS[0] : (MEALS.find((m) => now.getHours() < m.until) ?? MEALS[3]);
-      const raw = row?.[meal.name];
-      if (!raw) return;
-      const text = getSmartMenuText(String(raw), getCurrentWeekOfMonth(forDay));
-      const items = text
-        .split("\n")
-        .map((l) => l.replace(/^\d+\.\s*/, "").trim())
-        .filter(Boolean)
-        .slice(0, 2)
-        .join(" · ");
+      const items = mealItems(menu, day, meal.name);
       if (alive && items) setLine({ meal: lateNight ? `Tomorrow's ${meal.name.toLowerCase()}` : meal.name, items });
-    };
-    try {
-      const cached = getTypedStorageItem(file as any) as { list?: any[] } | null;
-      if (cached?.list?.length) {
-        pick(cached.list);
-        return () => {
-          alive = false;
-        };
-      }
-    } catch {}
-    fetch(getAssetPath(`/data/mess/${file}`))
-      .then((r) => r.json())
-      .then((d) => pick(d?.list ?? []))
-      .catch(() => {});
+    });
     return () => {
       alive = false;
     };

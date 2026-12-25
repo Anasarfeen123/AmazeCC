@@ -117,6 +117,8 @@ export type Settings = {
   /** 6, 7 or 8. */
   morningSummaryHour?: number;
   notifyMessServing?: boolean;
+  /** Lunch and dinner menus, off until asked for. */
+  notifyMessMenu?: boolean;
   notifyAssignments?: boolean;
   notifyCirculars?: boolean;
   notifyHostelLeave?: boolean;

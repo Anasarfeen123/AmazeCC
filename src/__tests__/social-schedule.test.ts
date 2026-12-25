@@ -13,6 +13,7 @@ import {
   fmt,
   isValidKey,
   lunchColumnIndex,
+  classTimeText,
   minutesToTimeStr,
   mondaySkeleton,
   normaliseDay,
@@ -597,5 +598,19 @@ describe("a known conflict registers as a conflict", () => {
     expect(m.myClassHours).toBe(5);
     expect(m.matchPct).toBe(100);
     expect(Object.keys(mine).length).toBeGreaterThan(0);
+  });
+});
+
+describe("classTimeText", () => {
+  it("leaves VTOP's text alone in 12-hour time", () => {
+    expect(classTimeText("2:00-2:50")).toBe("2:00-2:50");
+    expect(classTimeText(undefined)).toBe("");
+  });
+
+  it("writes afternoon classes as 14:00 in 24-hour time", () => {
+    expect(classTimeText("2:00-2:50", true)).toBe("14:00-14:50");
+    expect(classTimeText("11:40–1:20", true)).toBe("11:40–13:20");
+    expect(classTimeText("8:00 AM - 12:00 PM", true)).toBe("8:00 - 12:00");
+    expect(minutesToTimeStr(840, true)).toBe("14:00");
   });
 });

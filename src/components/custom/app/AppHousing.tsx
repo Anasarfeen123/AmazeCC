@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
-import { useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { LazyMotion, MotionConfig } from "framer-motion";
 import { credentialsAtom, demoModeAtom, isLoggedInAtom } from "@/store";
+import { settingsAtom } from "@/store/settingsAtoms";
 import { storage } from "@/lib/storage";
 import { hasStoredVtopCredentials } from "@/components/custom/app/readBootstrapSnapshot";
 import { useSyncSessionBridge } from "@/components/custom/app/useSyncSessionBridge";
@@ -38,6 +39,7 @@ export default function AppHousing({
   semester = "CH20262705",
   mountSyncHost = true,
 }: AppHousingProps) {
+  const reduceMotion = useAtomValue(settingsAtom)?.reduceMotion === true;
   const setIsLoggedIn = useSetAtom(isLoggedInAtom);
   const setDemoMode = useSetAtom(demoModeAtom);
   const setIDs = useSetAtom(credentialsAtom);
@@ -98,7 +100,10 @@ export default function AppHousing({
       {/* Brand motion defaults: honour the OS reduced-motion setting, and
           anything that does not choose its own transition gets a short,
           non-bouncy ease instead of framer's default spring. */}
-      <MotionConfig reducedMotion="user" transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}>
+      <MotionConfig
+        reducedMotion={reduceMotion ? "always" : "user"}
+        transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+      >
         {mountSyncHost && <SyncSessionHost />}
         {children}
       </MotionConfig>

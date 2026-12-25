@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersReducedMotion } from "@/lib/motion";
 import { getAssetPath } from "@/lib/utils";
 
 import BrandLogo from "../shared/BrandLogo";
@@ -86,7 +87,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
 
   const scrollToSection = (sectionId: string) => {
     setMenuOpen(false);
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduceMotion = prefersReducedMotion();
     document.getElementById(sectionId)?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
   };
 

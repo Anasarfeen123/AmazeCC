@@ -209,6 +209,7 @@ self.addEventListener("push", function (event: any) {
               icon: `${basePath}/brand/icon-primary-512.png`,
               badge: `${basePath}/brand/maskable-192.png`,
               tag: r.tag,
+              silent: r.silent === true,
               data: { url: `${basePath}${r.url}`, dateOfArrival: Date.now() },
             } as NotificationOptions);
           })().catch((e) => console.error("Reminder decrypt failed:", e)),

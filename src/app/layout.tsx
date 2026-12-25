@@ -1,6 +1,7 @@
 import AppLockGate from "@/components/custom/app/AppLockGate";
 import * as React from "react";
 import { ThemeProvider } from "@amazecontinuityprojects/amazeui";
+import MotionSync from "@/components/custom/theme/MotionSync";
 import UiSizeSync from "@/components/custom/theme/UiSizeSync";
 import NightThemeSync from "@/components/custom/theme/NightThemeSync";
 import GrawlixTagger from "@/components/custom/theme/GrawlixTagger";
@@ -158,7 +159,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           id="amaze-night-theme-early"
           // Before first paint, so the Night theme does not flash obsidian.
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var h=document.documentElement;var t=localStorage.getItem("theme");if(t==="night"||!t)h.classList.add("night");var st=JSON.parse(localStorage.getItem("settings")||"{}");if(st&&(st.uiSize==="compact"||st.uiSize==="large"))h.setAttribute("data-ui-size",st.uiSize);}catch(e){}})();`,
+            __html: `(function(){try{var h=document.documentElement;var t=localStorage.getItem("theme");if(t==="night"||!t)h.classList.add("night");var st=JSON.parse(localStorage.getItem("settings")||"{}");if(st&&(st.uiSize==="compact"||st.uiSize==="large"))h.setAttribute("data-ui-size",st.uiSize);if(st&&st.reduceMotion===true)h.setAttribute("data-motion","reduced");}catch(e){}})();`,
           }}
         />
         <script
@@ -177,13 +178,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           id="amaze-ui-size-early"
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var st=JSON.parse(localStorage.getItem("settings")||"{}");if(st&&(st.uiSize==="compact"||st.uiSize==="large"))document.documentElement.setAttribute("data-ui-size",st.uiSize);}catch(e){}})();`,
+            __html: `(function(){try{var st=JSON.parse(localStorage.getItem("settings")||"{}");if(st&&(st.uiSize==="compact"||st.uiSize==="large"))document.documentElement.setAttribute("data-ui-size",st.uiSize);if(st&&st.reduceMotion===true)document.documentElement.setAttribute("data-motion","reduced");}catch(e){}})();`,
           }}
         />
       </head>
       <body suppressHydrationWarning className="antialiased font-sans">
         <IconUpdater />
         <UiSizeSync />
+        <MotionSync />
         <ServiceWorkerRegistrar />
         <BackgroundPrefetch />
         <ThemeProvider

@@ -1,5 +1,6 @@
 "use client";
 
+import { useClassTime } from "@/lib/useClassTime";
 import { useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { type AddedCourse, type GapDetail, type TimetablePeriod } from "@amazecontinuityprojects/amazeui";
@@ -53,6 +54,7 @@ export default function ModernHorizontalTimetableGrid({
    * drill-down. In the planner `onToggleBlockSlot` is supplied, so a tap keeps
    * its original "rule this slot out" meaning instead.
    */
+  const classTime = useClassTime();
   const [activeCell, setActiveCell] = useState<{ cell: Cell; dayName: string } | null>(null);
 
   const effectiveTheory = ensureLunchPeriod(theoryPeriods);
@@ -134,7 +136,7 @@ export default function ModernHorizontalTimetableGrid({
                     <div className="flex flex-col items-center">
                       <span className="tracking-wide">P{pNum}</span>
                       <span className="text-xs text-text-muted font-medium tracking-normal mt-0.5">
-                        {tp?.start || ""}
+                        {classTime(tp?.start)}
                       </span>
                     </div>
                   </th>

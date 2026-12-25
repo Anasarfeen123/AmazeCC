@@ -807,6 +807,20 @@
   }
 }
 
+/* The app's own "Reduce animations" switch (MotionSync). Spinners keep turning. */
+html[data-motion="reduced"] *:not(.animate-spin),
+html[data-motion="reduced"] *:not(.animate-spin)::before,
+html[data-motion="reduced"] *:not(.animate-spin)::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduced"] .brutal-press {
+  transform: none !important;
+}
+
 /* Legal pages (components/custom/legal/LegalLayout): readable body text. */
 .legal-prose ul {
   list-style: disc;
@@ -1443,10 +1457,4 @@
 .dark .calendar-day-cell.bg-success-surface,
 .dark .calendar-day-swatch.bg-success-surface {
   background-color: color-mix(in oklab, #5fd194 28%, var(--surface));
-}
-
-/* About card: campus drawing fading up from the card's bottom edge. */
-.about-campus {
-  mask-image: linear-gradient(to bottom, transparent, #000 60%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 60%);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useClassTime } from "@/lib/useClassTime";
 import React, { useMemo } from "react";
 import { Clock, Calendar } from "lucide-react";
 import { LIST_ROW, TONE_ICON_TILE } from "@/lib/uiTokens";
@@ -75,6 +76,7 @@ export default function CourseWeeklySchedule({
   detailEntriesByScope,
   renderScopeBadge,
 }: CourseWeeklyScheduleProps) {
+  const classTime = useClassTime();
   const cleanSelected = (course?.baseCode || courseCode)
     .replace(/\([LPT]\)$/i, "")
     .trim()
@@ -285,7 +287,7 @@ export default function CourseWeeklySchedule({
                           titleTag="span"
                           title={
                             <span className="flex items-center gap-2">
-                              <span className="font-outfit font-bold text-text-heading">{cls.time}</span>
+                              <span className="font-outfit font-bold text-text-heading">{classTime(cls.time)}</span>
                               <ToneBadge tone={isLab ? "emerald" : "blue"}>
                                 {cls.courseType || (isLab ? "Lab" : "Theory")}
                               </ToneBadge>

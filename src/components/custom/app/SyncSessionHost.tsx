@@ -59,11 +59,15 @@ export default function SyncSessionHost({
             modeLabel={modeLabel}
             onSelectMode={onSelectMode}
             onOpenEditor={onOpenEditor}
-            onChangePassword={() => {
-              dismissSyncSession();
-              if (isReloading) setIsReloading(false);
-              onChangePassword();
-            }}
+            onChangePassword={
+              onChangePassword
+                ? () => {
+                    dismissSyncSession();
+                    if (isReloading) setIsReloading(false);
+                    onChangePassword();
+                  }
+                : undefined
+            }
             onRetry={onRetry}
             onDismiss={() => {
               cancelAllRequests("User dismissed sync");

@@ -90,10 +90,10 @@ export function useAppDataActions({
         openSyncSession("Demo environment");
 
         const stages = [
-          { progress: 30, msg: "Demo container ready" },
-          { progress: 60, msg: "Mock attendance & marks loaded" },
-          { progress: 85, msg: "Mock grades & exam schedule loaded" },
-          { progress: 100, msg: "Demo mode ready" },
+          { progress: 30, msg: "Demo is ready" },
+          { progress: 60, msg: "Sample attendance and marks loaded" },
+          { progress: 85, msg: "Sample grades and exams loaded" },
+          { progress: 100, msg: "Demo loaded" },
         ];
 
         for (let i = 0; i < stages.length; i++) {
@@ -336,9 +336,9 @@ export function useAppDataActions({
         openSyncSession("Demo environment");
 
         const stages = [
-          { progress: 40, msg: "Refreshed mock attendance" },
-          { progress: 70, msg: "Refreshed mock grades" },
-          { progress: 100, msg: "Demo refresh complete" },
+          { progress: 40, msg: "Sample attendance refreshed" },
+          { progress: 70, msg: "Sample grades refreshed" },
+          { progress: 100, msg: "Demo refreshed" },
         ];
 
         for (let i = 0; i < stages.length; i++) {

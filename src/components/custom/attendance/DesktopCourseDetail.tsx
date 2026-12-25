@@ -1,5 +1,6 @@
 "use client";
 
+import { useClassTime } from "@/lib/useClassTime";
 import { TONE_BADGE } from "@/lib/uiTokens";
 import { facultyDisplayName } from "@/lib/displayNames";
 
@@ -41,6 +42,7 @@ export default function DesktopCourseDetail({
   className,
   emptyPlaceholder,
 }: DesktopCourseDetailProps) {
+  const classTime = useClassTime();
   const item = a || course;
 
   const [internalSkips, setInternalSkips] = useState(0);
@@ -162,7 +164,7 @@ export default function DesktopCourseDetail({
   const skipDiffStr = skipDiff >= 0 ? `+${skipDiff}%` : `${skipDiff}%`;
 
   const slotDisplay = item.slotName || norm.slotDisplay || norm.slots.join("+");
-  const timeDisplay = item.time ? ` (${item.time})` : "";
+  const timeDisplay = item.time ? ` (${classTime(item.time)})` : "";
   const venueDisplay = item.slotVenue || norm.venue || "TBA";
   const facultyDisplay =
     typeof item.faculty === "object"

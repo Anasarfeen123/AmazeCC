@@ -293,7 +293,7 @@ export const TAB_GUIDES: Record<string, TabGuideData> = {
         name: "Privacy & Anonymization Controls",
         description: "Hide CGPA, blur marks/grades, and toggle profile photo visibility for privacy.",
         steps: [
-          "Step 1: Open Settings -> Privacy section.",
+          "Step 1: Open Settings -> Privacy & security.",
           "Step 2: Enable 'Hide CGPA Everywhere' to mask cumulative grades on dashboard & sidebars.",
           "Step 3: Enable 'Grades Anonymizer Mode' to blur individual test scores until hovered.",
         ],

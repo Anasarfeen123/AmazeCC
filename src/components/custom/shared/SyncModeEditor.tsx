@@ -560,9 +560,9 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                     className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-secondary border border-border-ink"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-text-primary truncate">{m.label}</p>
-                      <p className="text-xs text-text-muted truncate">
-                        {m.steps.length} ops · {estimateModeCost(m).label}
+                      <p className="text-base font-bold text-text-heading">{m.label}</p>
+                      <p className="text-sm leading-snug text-text-muted">
+                        Fetches {m.steps.length} {m.steps.length === 1 ? "thing" : "things"}
                       </p>
                     </div>
                     {starButton(m)}
@@ -607,10 +607,8 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                   className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-surface-secondary border-2 border-border-ink"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-text-primary truncate">{m.label}</p>
-                    <p className="text-xs text-text-muted truncate">
-                      {m.description} · {m.steps.length} ops
-                    </p>
+                    <p className="text-base font-bold text-text-heading">{m.label}</p>
+                    <p className="text-sm leading-snug text-text-muted">{m.description}</p>
                   </div>
                   {starButton(m)}
                   {onRun && (

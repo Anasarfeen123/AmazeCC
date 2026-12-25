@@ -1,13 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import { attendanceDataAtom, calendarDataAtom, scheduleDataAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { demoModeAtom } from "@/store";
 import { buildAttendanceDayCardsMap } from "@/lib/attendanceTimetable";
-import { holidaysFromCalendar, planReminders, uploadReminders } from "@/lib/reminders";
+import {
+  holidaysFromCalendar,
+  planReminders,
+  REMINDERS_STATE,
+  uploadReminders,
+  type PlannedReminder,
+} from "@/lib/reminders";
 import { lastInstructionalDay } from "@/lib/ics";
+
+async function showLocal(title: string, options: NotificationOptions) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.showNotification(title, options);
+    else new Notification(title, options);
+  } catch {
+    /* blocked by the browser */
+  }
+}
 
 const BELOW_KEY = "amazecc_below_target_seen";
 
@@ -26,11 +43,16 @@ export default function ReminderScheduler() {
   const calendar = useAtomValue(calendarDataAtom) as any;
   const settings = useAtomValue(settingsAtom) as any;
   const demo = useAtomValue(demoModeAtom);
+  const [localPlan, setLocalPlan] = useState<PlannedReminder[]>([]);
   const last = useRef<{ sig: string; at: number } | null>(null);
 
   const list = attendance?.attendance;
   const classes = settings?.notifyClassReminders !== false;
   const exams = settings?.notifyExamAlerts !== false;
+  const lead = Number(settings?.classReminderLeadMinutes) || 15;
+  const silent = settings?.pushSoundEnabled === false;
+  const quietStart = settings?.pushQuietHoursEnabled ? settings.pushQuietHoursStart || "22:00" : "";
+  const quietEnd = settings?.pushQuietHoursEnabled ? settings.pushQuietHoursEnd || "07:00" : "";
   const target = Number(settings?.targetAttendance || 75);
 
   const timetable = useMemo(() => (Array.isArray(list) ? buildAttendanceDayCardsMap(list) : {}), [list]);
@@ -38,7 +60,17 @@ export default function ReminderScheduler() {
   // Upload the coming week's reminders.
   useEffect(() => {
     if (demo || !Array.isArray(list)) return;
-    const sig = JSON.stringify([Object.keys(timetable).length, list.length, !!schedule, classes, exams]);
+    const sig = JSON.stringify([
+      Object.keys(timetable).length,
+      list.length,
+      !!schedule,
+      classes,
+      exams,
+      lead,
+      silent,
+      quietStart,
+      quietEnd,
+    ]);
     const prev = last.current;
     if (prev && prev.sig === sig && Date.now() - prev.at < 6 * 3_600_000) return;
     const id = window.setTimeout(() => {
@@ -47,13 +79,40 @@ export default function ReminderScheduler() {
         exams: exams ? schedule?.Schedule || schedule?.schedule : undefined,
         noClassDays: holidaysFromCalendar(calendar?.calendars),
         lastClassDay: lastInstructionalDay(calendar?.calendars),
+        leadMinutes: lead,
+        quiet: quietStart ? { start: quietStart, end: quietEnd } : null,
       });
-      void uploadReminders(plan).then((r) => {
-        if (r === "sent" || r === "no-subscription") last.current = { sig, at: Date.now() };
+      void uploadReminders(plan, silent).then((r) => {
+        try {
+          localStorage.setItem(REMINDERS_STATE, r);
+        } catch {}
+        // When the server isn't sending them, show them from here while the app is open.
+        setLocalPlan(r === "sent" || r === "off" ? [] : plan);
+        if (r !== "failed") last.current = { sig, at: Date.now() };
       });
     }, 4000);
     return () => window.clearTimeout(id);
-  }, [demo, list, timetable, schedule, calendar, classes, exams]);
+  }, [demo, list, timetable, schedule, calendar, classes, exams, lead, silent, quietStart, quietEnd]);
+
+  // One timer for the next reminder the server is not sending.
+  useEffect(() => {
+    if (demo || !localPlan.length) return;
+    const id = window.setTimeout(
+      () => {
+        const now = Date.now();
+        for (const r of localPlan) {
+          const late = now - r.at.getTime();
+          // A laptop that slept through a class should not announce it afterwards.
+          if (late >= 0 && late < 5 * 60_000) {
+            void showLocal(r.title, { body: r.body, tag: r.tag, silent, data: { url: r.url } });
+          }
+        }
+        setLocalPlan((p) => p.filter((r) => r.at.getTime() > now));
+      },
+      Math.min(Math.max(0, localPlan[0].at.getTime() - Date.now()), 6 * 3_600_000),
+    );
+    return () => window.clearTimeout(id);
+  }, [demo, localPlan, silent]);
 
   // Below-target alert after a sync, once per course until it recovers.
   useEffect(() => {
@@ -81,15 +140,15 @@ export default function ReminderScheduler() {
       return;
     }
     if (!fresh.length) return;
-    void navigator.serviceWorker?.getRegistration().then((reg) => {
-      for (const c of fresh as { code: string; name: string; pct: number }[]) {
-        const body = `Now ${c.pct.toFixed(1)}%. Attend the next classes to get back above ${target}%.`;
-        const opts = { body, tag: `below-${c.code}`, data: { url: "/?tab=tools-attendance-predictor" } };
-        if (reg) void reg.showNotification(`Below ${target}% in ${c.name}`, opts);
-        else new Notification(`Below ${target}% in ${c.name}`, opts);
-      }
-    });
-  }, [demo, list, target, settings?.notifyAttendanceDrop]);
+    for (const c of fresh as { code: string; name: string; pct: number }[]) {
+      void showLocal(`Below ${target}% in ${c.name}`, {
+        body: `Now ${c.pct.toFixed(1)}%. Attend the next classes to get back above ${target}%.`,
+        tag: `below-${c.code}`,
+        silent,
+        data: { url: "/?tab=tools-attendance-predictor" },
+      });
+    }
+  }, [demo, list, target, silent, settings?.notifyAttendanceDrop]);
 
   return null;
 }

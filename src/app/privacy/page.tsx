@@ -125,7 +125,7 @@ const sections: LegalSection[] = [
           <strong>UniCC</strong> is a separate project that we trust but do not run. If our servers do not answer, the
           app asks whether to load your data through it, and remembers if you agree. UniCC then receives your VTOP
           session, which gives access to your VTOP account until the session ends, and your Moodle login if you saved
-          one. Your VTOP password is not sent. You can withdraw permission in Profile, under Server order.
+          one. Your VTOP password is not sent. You can withdraw permission in Settings, under Advanced, then Servers.
         </p>
       </>
     ),

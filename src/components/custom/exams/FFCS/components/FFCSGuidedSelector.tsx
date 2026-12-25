@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersReducedMotion } from "@/lib/motion";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import DebouncedSearchInput from "../../../shared/DebouncedSearchInput";
 import {
@@ -313,7 +314,7 @@ export default function FFCSGuidedSelector({
       typeof window !== "undefined" &&
       typeof document !== "undefined" &&
       typeof (document as any).startViewTransition === "function" &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      !prefersReducedMotion()
     ) {
       try {
         (document as any).startViewTransition({

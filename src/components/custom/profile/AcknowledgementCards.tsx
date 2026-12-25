@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Skeleton } from "@amazecontinuityprojects/amazeui";
 import { api, syncEngine } from "@/lib/sync-engine";
 import { FileText } from "lucide-react";
+import { SettingBox, SettingLine } from "../header/settings/SettingBox";
 
 export default function AcknowledgementCards({ creds, refreshKey }: { creds: any; refreshKey: number }) {
   const [ack, setAck] = useState<any>(null);
@@ -52,61 +53,28 @@ export default function AcknowledgementCards({ creds, refreshKey }: { creds: any
     };
   }, [refreshKey, creds]);
 
-  if (loading) {
-    return (
-      <div className="space-y-2">
-        <Skeleton className="h-5 w-36 rounded-lg" />
-        <Skeleton className="h-48 w-full rounded-2xl" />
-      </div>
-    );
-  }
+  if (loading) return <Skeleton className="h-32 w-full rounded-[16px]" />;
 
   const docs = Array.isArray(ack?.documents) ? ack.documents : [];
   if (!docs.length) return null;
 
   return (
-    <div className="solid-card">
-      <div className="p-5 border-b border-border-ink">
-        <div className="flex items-center gap-2">
-          <FileText className="w-4 h-4 text-text-muted" />
-          <h4 className="font-label text-sm font-semibold text-text-muted">
-            {ack?.title || "Document Acknowledgement"}
-          </h4>
-        </div>
-        {(ack?.registerNo || ack?.programme || ack?.branch) && (
-          <div className="mt-2 text-xs text-text-muted space-y-0.5">
-            {ack.registerNo && <div>Register No: {ack.registerNo}</div>}
-            {ack.programme && <div>{ack.programme}</div>}
-            {ack.branch && <div>{ack.branch}</div>}
-          </div>
-        )}
-      </div>
-      <div className="divide-y divide-border-ink ">
-        {docs.map((doc: any, idx: number) => {
-          const docName = doc?.documentName || doc?.serialNo || "Document";
-          const status = doc?.status || "";
-          const isSubmitted = /submitted|verified|accepted/i.test(status);
-          return (
-            <div key={idx} className="flex items-center gap-3 px-5 py-3.5 hover:bg-surface-hover transition-colors">
-              <div
-                className={`p-1.5 rounded-lg shrink-0 ${
-                  isSubmitted ? "bg-success-surface text-success-foreground" : "bg-surface-secondary text-text-muted"
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-              </div>
-              <p className="text-sm text-text-primary flex-1 min-w-0 leading-snug">{docName}</p>
-              <span
-                className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-[10px] ${
-                  isSubmitted ? "bg-success-surface text-success-foreground" : "bg-surface-secondary text-text-muted "
-                } min-h-9`}
-              >
-                {status || (isSubmitted ? "Verified" : "Pending")}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <SettingBox name="Documents" icon={FileText} tone="violet" note="What you handed in when you joined VIT.">
+      {docs.map((doc: any, idx: number) => {
+        const status = doc?.status || "";
+        const done = /submitted|verified|accepted/i.test(status) && !/not\s/i.test(status);
+        return (
+          <SettingLine key={idx} title={doc?.documentName || doc?.serialNo || "Document"}>
+            <span
+              className={`inline-block rounded-[6px] border-2 border-border-ink px-1.5 py-0.5 font-mono text-xs font-bold ${
+                done ? "bg-success-surface text-success-foreground" : "bg-warning-surface text-warning-foreground"
+              }`}
+            >
+              {status || "Pending"}
+            </span>
+          </SettingLine>
+        );
+      })}
+    </SettingBox>
   );
 }

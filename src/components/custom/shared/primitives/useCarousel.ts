@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersReducedMotion } from "@/lib/motion";
 import { useCallback, useEffect, useState } from "react";
 
 /**
@@ -27,7 +28,7 @@ export function useCarousel(count: number, autoplayMs = 5000) {
     if (paused || count < 2 || autoplayMs <= 0) return;
     // Reduced motion: no autoplay; slides change only when the user swipes
     // or taps the dots (critique 2026-11-22: content moved under the eye).
-    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     const timer = setInterval(() => setIndex((i) => (i + 1) % count), autoplayMs);
     return () => clearInterval(timer);
   }, [paused, count, autoplayMs, manual]);

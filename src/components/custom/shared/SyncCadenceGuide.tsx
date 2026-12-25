@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Zap, CalendarRange, CalendarDays, CalendarClock, Layers, RotateCcw, type LucideIcon } from "lucide-react";
+import { Zap, CalendarRange, CalendarDays, CalendarClock, RotateCcw, type LucideIcon } from "lucide-react";
 import {
   BUILT_IN_MODES,
   loadCadenceOverrides,
@@ -61,32 +61,23 @@ export default function SyncCadenceGuide() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <Layers className="w-4 h-4 text-primary shrink-0" />
-          <h3 className="text-sm font-bold text-text-heading font-outfit truncate">What syncs, how often</h3>
-        </div>
-        {anyDisabled && (
-          <button
-            type="button"
-            onClick={() => {
-              resetCadenceOverrides();
-              setOverrides({});
-            }}
-            className="font-label inline-flex items-center gap-1 text-xs font-bold text-text-muted hover:text-text-primary transition-colors cursor-pointer shrink-0"
-            title="Re-enable every preset op"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>Reset</span>
-          </button>
-        )}
-      </div>
-
-      <p className="text-xs text-text-muted leading-snug">
-        Everything is cumulative. Windows below gate automatic/background sync — picking a tier manually (or a semester
-        switch) runs it fully, now. Turning an op off removes it from every tier; it will not be fetched automatically
-        again until you turn it back on.
+      <p className="text-sm leading-relaxed text-text-primary">
+        When AmazeCC syncs by itself, it fetches each group this often. Open a group to leave something out. Tapping
+        Sync yourself always fetches the whole mode.
       </p>
+      {anyDisabled ? (
+        <button
+          type="button"
+          onClick={() => {
+            resetCadenceOverrides();
+            setOverrides({});
+          }}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-text-primary underline underline-offset-2"
+        >
+          <RotateCcw className="h-4 w-4" aria-hidden />
+          Turn everything back on
+        </button>
+      ) : null}
 
       <div className="space-y-2">
         {tiers.map((tier) => {
@@ -107,7 +98,7 @@ export default function SyncCadenceGuide() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-text-heading font-outfit">{tier.label}</span>
+                    <span className="text-base font-bold text-text-heading">{tier.label}</span>
                     <span
                       className={`text-xs font-bold uppercase px-1.5 py-0.5 rounded-md border shrink-0 ${CADENCE_CHIP[tier.id]}`}
                     >
@@ -123,7 +114,7 @@ export default function SyncCadenceGuide() {
                       <span className="text-xs font-bold text-warning-foreground">{disabledCount} off</span>
                     )}
                   </div>
-                  <p className="text-xs text-text-muted truncate mt-0.5">{tier.description}</p>
+                  <p className="mt-0.5 text-sm leading-snug text-text-muted">{tier.description}</p>
                 </div>
                 <span className="text-xs font-medium text-text-muted shrink-0 tabular-nums">
                   {due === "never" ? "" : `synced ${due}`}
@@ -141,9 +132,10 @@ export default function SyncCadenceGuide() {
                         className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-surface-hover transition-colors"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-text-primary truncate">{getOpLabel(step.op)}</p>
+                          <p className="text-sm font-bold text-text-primary">{getOpLabel(step.op)}</p>
                           <p className="text-xs text-text-muted">
-                            {step.every ? `every ${step.every}d` : "every run"} · synced {lastSynced(step.op)}
+                            {step.every ? (step.every === 1 ? "Every day" : `Every ${step.every} days`) : "Every time"}{" "}
+                            · synced {lastSynced(step.op)}
                           </p>
                         </div>
                         <button
@@ -169,8 +161,7 @@ export default function SyncCadenceGuide() {
                     );
                   })}
                   <p className="text-xs text-text-muted pt-1">
-                    Unchecking removes the op from <span className="font-bold">every</span> tier. Custom modes are
-                    unaffected.
+                    Turning something off here leaves it out of every group. Your own sync modes don&apos;t change.
                   </p>
                 </div>
               )}

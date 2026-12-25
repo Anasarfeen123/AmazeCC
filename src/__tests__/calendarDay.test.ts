@@ -296,6 +296,7 @@ describe("leadingBlanks", () => {
   it("is Monday-first", () => {
     // 1 Aug 2026 is a Saturday: five Monday-first cells before it.
     expect(leadingBlanks(2026, 7)).toBe(5);
+    expect(leadingBlanks(2026, 7, true)).toBe(6);
     // 1 Jun 2026 is a Monday: none.
     expect(leadingBlanks(2026, 5)).toBe(0);
     // 1 Nov 2026 is a Sunday: a full week of blanks.

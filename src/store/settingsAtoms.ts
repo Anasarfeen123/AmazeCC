@@ -95,6 +95,17 @@ export type Settings = {
   timetableDensityTouched?: boolean;
   interfaceChosen?: boolean;
 
+  /** Page the app opens on: a registry id from `START_PAGES`. Absent = Home. */
+  startPage?: string;
+  /** Home cards the student turned off (ids in `HOME_CARDS`). */
+  homeHidden?: string[];
+  /** Home's week strip and the calendar start on Sunday instead of Monday. */
+  weekStartsSunday?: boolean;
+  /** Class times as 14:00 instead of 2:00. */
+  clock24?: boolean;
+  /** Turn animations off even when the device allows them. */
+  reduceMotion?: boolean;
+
   // Push Notifications Settings & Feature Options
   pushNotificationsEnabled?: boolean;
   notifyLowAttendance?: boolean;

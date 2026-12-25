@@ -1,5 +1,7 @@
 "use client";
 
+import { useAtomValue } from "jotai";
+import { settingsAtom } from "@/store/settingsAtoms";
 import { useMemo, useState } from "react";
 import { Info } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
@@ -82,9 +84,14 @@ export default function MonthGrid({
   className?: string;
 }) {
   const today = todayKey();
+  const startSunday = useAtomValue(settingsAtom)?.weekStartsSunday === true;
+  const weekdays = startSunday ? [WEEKDAY_SHORT[6], ...WEEKDAY_SHORT.slice(0, 6)] : WEEKDAY_SHORT;
   const [showKey, setShowKey] = useState(false);
   const month = months[activeIndex];
-  const blanks = useMemo(() => (month ? leadingBlanks(month.year, month.monthIndex) : 0), [month]);
+  const blanks = useMemo(
+    () => (month ? leadingBlanks(month.year, month.monthIndex, startSunday) : 0),
+    [month, startSunday],
+  );
 
   if (!month) {
     return (
@@ -113,7 +120,7 @@ export default function MonthGrid({
           transition={{ duration: 0.2 }}
           className="w-full grid grid-cols-7 gap-1 text-center"
         >
-          {WEEKDAY_SHORT.map((day) => (
+          {weekdays.map((day) => (
             <div key={day} className="text-xs font-bold uppercase tracking-wider text-text-muted py-1">
               {day.slice(0, 2)}
             </div>

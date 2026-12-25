@@ -4,6 +4,7 @@ import { totalCreditsEarned } from "@/lib/credits";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { lastInstructionalDay, type ExamPaper, type SemesterDay } from "@/lib/ics";
 import { CalendarExportSheet, ShareImageSheet } from "./TimetableExportSheets";
+import { useClassTime } from "@/lib/useClassTime";
 import HomeShortcuts from "./HomeShortcuts";
 import ExamWeekCard from "./ExamWeekCard";
 import { examWeek, planStudyTasks } from "@/lib/examPrep";
@@ -382,12 +383,12 @@ const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: 
 
 const dayNames: AttendanceDay[] = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-/** Monday to Sunday of the week `offset` weeks from now. */
-function weekDates(offset: number): Date[] {
+/** The seven days of the week `offset` weeks from now, from Monday or Sunday. */
+function weekDates(offset: number, startSunday: boolean): Date[] {
   const now = new Date();
-  const monday = now.getDate() + offset * 7 - ((now.getDay() + 6) % 7);
+  const first = now.getDate() + offset * 7 - (startSunday ? now.getDay() : (now.getDay() + 6) % 7);
   return ATTENDANCE_DAYS.map(
-    (_, i) => new Date(now.getFullYear(), now.getMonth(), monday + i, now.getHours(), now.getMinutes()),
+    (_, i) => new Date(now.getFullYear(), now.getMonth(), first + i, now.getHours(), now.getMinutes()),
   );
 }
 
@@ -426,6 +427,9 @@ export default function SimplifiedMobileHome({
   const minuteNow = useMemo(() => new Date(currentMinute * 60_000), [currentMinute]);
   const todayKey = useDayKey();
   const [weekOffset, setWeekOffset] = useState(0);
+  const startSunday = settings?.weekStartsSunday === true;
+  const classTime = useClassTime();
+  const hiddenCards: readonly string[] = settings?.homeHidden ?? [];
   /**
    * Which edge the visible week slid in from.
    *
@@ -1254,10 +1258,13 @@ export default function SimplifiedMobileHome({
     [allExams, calendarMonths, moodleData, labFatByDate, timetableMap, semesterFirstDay],
   );
 
-  const weekDays = useMemo(() => weekDates(weekOffset).map(describeDay), [weekOffset, describeDay]);
+  const weekDays = useMemo(
+    () => weekDates(weekOffset, startSunday).map(describeDay),
+    [weekOffset, startSunday, describeDay],
+  );
   /** The week we are in, whichever week the strip is showing. */
   const thisWeek = useMemo(
-    () => weekDates(0).map(describeDay),
+    () => weekDates(0, startSunday).map(describeDay),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- todayKey: a new day may start a new week
     [describeDay, todayKey],
   );
@@ -1333,14 +1340,15 @@ export default function SimplifiedMobileHome({
   // weeks on, so a break or exam week still says when classes are back.
   const nextTeachingDay = useMemo(() => {
     if (selectedDayClasses.length > 0 || !viewedDayDate) return null;
-    const monday = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    const weekStart = (d: Date) =>
+      new Date(d.getFullYear(), d.getMonth(), d.getDate() - (startSunday ? d.getDay() : (d.getDay() + 6) % 7));
     for (let i = 1; i <= 35; i++) {
       const date = new Date(viewedDayDate.getFullYear(), viewedDayDate.getMonth(), viewedDayDate.getDate() + i, 12);
       if (isAfterTeaching(date)) return null;
       const d = describeDay(date);
       const count = timetableMap[d.detectedDayOrder || d.dayCode]?.length || 0;
       if (!d.hasClasses || (d.isExamDay && !d.isLabFatDay) || count === 0) continue;
-      const week = Math.round((monday(date).getTime() - monday(new Date()).getTime()) / (7 * 86_400_000));
+      const week = Math.round((weekStart(date).getTime() - weekStart(new Date()).getTime()) / (7 * 86_400_000));
       return { date, day: d.dayCode, count, week, tomorrow: i === 1 && isTodayView };
     }
     return null;
@@ -1673,13 +1681,13 @@ export default function SimplifiedMobileHome({
       ?.trim();
     const nowMin = minuteNow.getHours() * 60 + minuteNow.getMinutes();
     const left = todayClassList.filter((c) => parseClassTimeMinutes(c.time).endMinutes > nowMin).length;
-    return { count: todayClassList.length, first, last, left };
+    return { count: todayClassList.length, first, last: classTime(last), left };
   })();
 
   const nowNextCard = (() => {
     // On an exam day the timetable is suspended: no "class in 10 min" above
     // the exam card (teammate bug report).
-    if (!isTodayView || isExamDay || classesOver) return null;
+    if (!isTodayView || isExamDay || classesOver || hiddenCards.includes("now")) return null;
     const liveIdx = rowStatuses.indexOf("live");
     const nextIdx = rowStatuses.indexOf("upcoming");
     const pick = liveIdx !== -1 ? liveIdx : nextIdx;
@@ -1704,9 +1712,11 @@ export default function SimplifiedMobileHome({
     return {
       live,
       title: String(cls.courseTitle || cls.courseCode || "Class"),
-      time: startRaw && endRaw ? `${startRaw}–${endRaw}` : startRaw || "",
+      time: classTime(startRaw && endRaw ? `${startRaw}–${endRaw}` : startRaw || ""),
       room: cls.slotVenue ? String(cls.slotVenue) : "",
-      detail: [startRaw && endRaw ? `${startRaw}–${endRaw}` : startRaw, cls.slotVenue].filter(Boolean).join(" · "),
+      detail: [classTime(startRaw && endRaw ? `${startRaw}–${endRaw}` : startRaw), cls.slotVenue]
+        .filter(Boolean)
+        .join(" · "),
       rel,
       // Class progress, only while it is on (real start/end times).
       progress:
@@ -1729,7 +1739,7 @@ export default function SimplifiedMobileHome({
     const start = String(cls.time || "")
       .split("-")[0]
       ?.trim();
-    return `Next: ${title}${start ? ` at ${start}` : ""}${room}`;
+    return `Next: ${title}${start ? ` at ${classTime(start)}` : ""}${room}`;
   })();
 
   if (showBiometricLog) {
@@ -1885,7 +1895,7 @@ export default function SimplifiedMobileHome({
               />
             ) : null}
 
-            {examWeekInfo ? (
+            {examWeekInfo && !hiddenCards.includes("exams") ? (
               <ExamWeekCard
                 week={examWeekInfo}
                 plannable={studyDrafts.length}
@@ -1956,7 +1966,7 @@ export default function SimplifiedMobileHome({
             {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
             <div
               ref={statsContainerRef}
-              className="grid gap-3 sm:gap-4 text-left"
+              className={cn("grid gap-3 sm:gap-4 text-left", hiddenCards.includes("stats") && "hidden")}
               style={{
                 gridTemplateColumns: `repeat(${statColumnCount}, minmax(0, 1fr))`,
               }}
@@ -2472,7 +2482,7 @@ export default function SimplifiedMobileHome({
                           <LabFatExamSlot
                             key={`labfat-${row.paper.courseCode}-${row.paper.slot}`}
                             paper={row.paper}
-                            time={row.time}
+                            time={classTime(row.time)}
                             onHallDetails={() => {
                               setActiveTab("academics");
                               setActiveSubTab("schedule");
@@ -2587,7 +2597,7 @@ export default function SimplifiedMobileHome({
                                 <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-text-muted">
                                   <span className="inline-flex items-center gap-1 font-semibold text-text-primary tabular-nums">
                                     <Clock className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden />
-                                    {String(cls.time).replace("-", "–")}
+                                    {classTime(cls.time).replace("-", "–")}
                                   </span>
                                   <span className="inline-flex items-center gap-1">
                                     <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -2779,7 +2789,7 @@ export default function SimplifiedMobileHome({
                               <div className="flex items-center gap-3.5 text-xs text-text-muted font-medium">
                                 <span className="flex items-center gap-1.5 shrink-0 font-bold">
                                   <Clock className="w-3.5 h-3.5 text-primary" />
-                                  {cls.time}
+                                  {classTime(cls.time)}
                                 </span>
                                 <span className="flex items-center gap-1.5 shrink-0">
                                   <MapPin className="w-3.5 h-3.5 text-text-muted" />
@@ -2827,9 +2837,11 @@ export default function SimplifiedMobileHome({
             )}
             {/* Phones: pins after the timetable (team feedback: students want
                 their first classes visible on open; the pins come after). */}
-            <div className="xl:hidden">
-              <HomeShortcuts all={homeShortcuts} />
-            </div>
+            {hiddenCards.includes("shortcuts") ? null : (
+              <div className="xl:hidden">
+                <HomeShortcuts all={homeShortcuts} />
+              </div>
+            )}
           </div>
 
           <section
@@ -2895,7 +2907,7 @@ export default function SimplifiedMobileHome({
               </div>
 
               {/* Next exam with where to sit. */}
-              {nextUpcomingExam ? (
+              {nextUpcomingExam && !hiddenCards.includes("exams") ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -3002,7 +3014,9 @@ export default function SimplifiedMobileHome({
                 colours (the main source of clutter on the old home). Bug
                 reports already have a button in the header. */}
               {/* Hostellers only (user): the next meal, one tap to the menu. */}
-              {(hostelData as any)?.hostelInfo?.isHosteller && settings?.residentialStatus !== "dayscholar" ? (
+              {(hostelData as any)?.hostelInfo?.isHosteller &&
+              settings?.residentialStatus !== "dayscholar" &&
+              !hiddenCards.includes("mess") ? (
                 <MessToday
                   hostelInfo={(hostelData as any).hostelInfo}
                   onOpen={() => {
@@ -3013,9 +3027,11 @@ export default function SimplifiedMobileHome({
               ) : null}
 
               {/* Wide screens keep the same compact shortcuts in the side panel. */}
-              <div className="hidden xl:block">
-                <HomeShortcuts all={homeShortcuts} layout="panel" />
-              </div>
+              {hiddenCards.includes("shortcuts") ? null : (
+                <div className="hidden xl:block">
+                  <HomeShortcuts all={homeShortcuts} layout="panel" />
+                </div>
+              )}
             </div>
           </section>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersReducedMotion } from "@/lib/motion";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { motion } from "framer-motion";
@@ -42,7 +43,7 @@ export function animateThemeCircularExpansion(
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
   };
 
-  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = prefersReducedMotion();
   const supportsVT = typeof (document as any).startViewTransition === "function";
 
   if (reduceMotion || !supportsVT) {

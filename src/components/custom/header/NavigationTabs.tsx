@@ -1,5 +1,6 @@
 "use client";
 
+import { readSettings } from "@/store/settingsAtoms";
 import { takeResyncRequest } from "@/lib/storageRepair";
 import { totalCreditsEarned } from "@/lib/credits";
 
@@ -820,7 +821,16 @@ function NavigationTabs({
       const tab = url.searchParams.get("tab");
       const sub = url.searchParams.get("sub");
       if (!tab && !sub) {
+        // No link: the page chosen in Settings, unless the student already moved on.
+        const start = readSettings().startPage;
+        if (!start || start === "home" || activeTab !== "home") {
+          deepLinkDone.current = true;
+          return;
+        }
+        const page = linkable.find((e) => e.id === start);
+        if (!page) return;
         deepLinkDone.current = true;
+        activateEntry(page, navCtx);
         return;
       }
       const id = resolveDeepLink(
@@ -838,7 +848,7 @@ function NavigationTabs({
     } catch {
       deepLinkDone.current = true;
     }
-  }, [linkable, navCtx]);
+  }, [linkable, navCtx, activeTab]);
 
   const { homeItem, groups } = useMemo(() => {
     const toRow = (entry: ModuleEntry): SidebarRow => ({

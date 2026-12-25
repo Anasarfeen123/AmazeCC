@@ -11,6 +11,7 @@
  * the page and the service worker. Clearing site data drops it; the next
  * upload then makes a new key and replaces every pending reminder.
  */
+import { isInQuietHours } from "./taskReminders";
 import { getAttendanceTimeRange } from "./attendanceTimetable";
 
 import { encryptReminder, reminderKey, type ReminderContent } from "./reminderCrypto";
@@ -61,6 +62,8 @@ export interface PlanInput {
   lastClassDay?: Date | null;
   now?: Date;
   leadMinutes?: number;
+  /** No alerts between these times ("22:00" to "07:00"). */
+  quiet?: { start: string; end: string } | null;
   days?: number;
 }
 
@@ -131,7 +134,11 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
       }
     }
   }
-  return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 200);
+  const { quiet } = input;
+  return out
+    .filter((r) => !quiet || !isInQuietHours(r.at.getTime(), quiet.start, quiet.end))
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, 200);
 }
 
 /** Holidays from the academic calendar, as `ymd` keys. */
@@ -181,7 +188,10 @@ export function remindersWanted(): boolean {
 
 export type UploadResult = "sent" | "no-subscription" | "unsupported" | "off" | "failed";
 
-export async function uploadReminders(plan: PlannedReminder[]): Promise<UploadResult> {
+/** Where the last upload's result is kept, so Settings can say what really works. */
+export const REMINDERS_STATE = "amazecc_reminders_state";
+
+export async function uploadReminders(plan: PlannedReminder[], silent = false): Promise<UploadResult> {
   if (!remindersWanted()) return "off";
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || !crypto?.subtle) return "unsupported";
   const reg = await navigator.serviceWorker.getRegistration();
@@ -192,7 +202,13 @@ export async function uploadReminders(plan: PlannedReminder[]): Promise<UploadRe
   const reminders = await Promise.all(
     plan.map(async (r) => ({
       at: r.at.toISOString(),
-      c: await encryptReminder(key, { title: r.title, body: r.body, url: r.url, tag: r.tag }),
+      c: await encryptReminder(key, {
+        title: r.title,
+        body: r.body,
+        url: r.url,
+        tag: r.tag,
+        ...(silent ? { silent } : {}),
+      }),
     })),
   );
   try {

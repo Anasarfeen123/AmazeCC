@@ -34,7 +34,8 @@ import {
   ToneDot,
 } from "../shared/primitives";
 import { resolveSlot } from "@/lib/generated/timetable";
-import { minutesToTimeStr, slotRange } from "@/lib/social/schedule";
+import { slotRange } from "@/lib/social/schedule";
+import { useClassTime } from "@/lib/useClassTime";
 import { resolveTeachingDay, type AttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import type { NormalizedCourse } from "@/types/course";
 import {
@@ -120,6 +121,7 @@ export default function DayDetailSheet({
   onOpenCourse?: (courseCode: string) => void;
   hideAttendance?: boolean;
 }) {
+  const classTime = useClassTime();
   const isToday = day ? day.dateKey === todayKey() : false;
 
   /**
@@ -331,11 +333,7 @@ export default function DayDetailSheet({
                       <div className={TEXT_BLOCK}>
                         <ListRowText
                           title={courseTitle}
-                          subtitle={[
-                            `${slotName} · ${minutesToTimeStr(start)}–${minutesToTimeStr(end)}`,
-                            slotVenue,
-                            faculty,
-                          ]
+                          subtitle={[`${slotName} · ${classTime(start)}–${classTime(end)}`, slotVenue, faculty]
                             .filter(Boolean)
                             .join(" · ")}
                           titleTag="h4"

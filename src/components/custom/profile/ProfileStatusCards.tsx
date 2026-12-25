@@ -1,15 +1,30 @@
 import { useState, useEffect } from "react";
 import { Skeleton } from "@amazecontinuityprojects/amazeui";
 import { syncEngine } from "@/lib/sync-engine";
-import { ChevronRight } from "lucide-react";
+import { FolderCheck } from "lucide-react";
+import { SettingBox, SettingLine, SettingLink } from "../header/settings/SettingBox";
+
+interface StatusRecord {
+  id: string;
+  title: string;
+  hint: string;
+  value: string;
+  /** VIT expects it and VTOP doesn't have it. */
+  missing?: boolean;
+  opens?: boolean;
+}
+
+/** What VTOP has on file for the student, with anything missing first. */
 
 export default function ProfileStatusCards({
   creds,
   refreshKey,
+  hosteller = false,
   onCardClick,
 }: {
   creds: any;
   refreshKey: number;
+  hosteller?: boolean;
   onCardClick: (id: string) => void;
 }) {
   const [whoami, setWhoami] = useState<any>(null);
@@ -105,126 +120,92 @@ export default function ProfileStatusCards({
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div
-            key={i}
-            className="p-4 sm:p-5 rounded-[14px] border-2 border-border-ink card-surface shadow-2xs space-y-3"
-          >
-            <div className="flex items-center gap-3">
-              <div className="space-y-1.5 flex-1">
-                <Skeleton className="h-3 w-20 rounded" />
-                <Skeleton className="h-4 w-28 rounded" />
-              </div>
-            </div>
+      <SettingBox name="Records" icon={FolderCheck} tone="amber">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="space-y-2 px-4 py-4" aria-hidden>
+            <Skeleton className="h-4 w-36 rounded" />
+            <Skeleton className="h-3 w-52 rounded" />
           </div>
         ))}
-      </div>
+      </SettingBox>
     );
   }
 
-  const cards = [
+  // Bank and APAAR are things VIT wants from everyone; the day scholar form only from day scholars.
+  const records: StatusRecord[] = [
     {
-      id: "ept",
-      label: "EPT Schedule",
-      subtitle: "English Proficiency Test",
-      value: hasEpt ? `${eptCount} Scheduled Exam${eptCount > 1 ? "s" : ""}` : "No Active Exams",
-      color: hasEpt ? "text-primary" : "text-text-muted",
-      badgeColor: hasEpt
-        ? "bg-secondary text-secondary-foreground border-border-ink"
-        : "bg-surface-secondary text-text-muted border-border-ink",
+      id: "bank",
+      title: "Bank details",
+      hint: hasBank ? "Used for fee refunds." : "Add them in VTOP to get fee refunds.",
+      value: hasBank ? "On file" : "Missing",
+      missing: !hasBank,
+      opens: true,
+    },
+    ...(hosteller && !hasDay
+      ? []
+      : [
+          {
+            id: "day",
+            title: "Day scholar details",
+            hint: hasDay ? "Where you stay outside campus." : "VTOP has no address for you yet.",
+            value: hasDay ? "On file" : "Missing",
+            missing: !hasDay,
+            opens: true,
+          },
+        ]),
+    {
+      id: "apaar",
+      title: "APAAR / ABC ID",
+      hint: hasApaar ? "Your national credit account is linked." : "Link your national credit account in VTOP.",
+      value: hasApaar ? "Linked" : "Not linked",
+      missing: !hasApaar,
     },
     {
       id: "reg",
-      label: "Course Registration",
-      subtitle: "Course selection schedule",
-      value: hasReg ? "Schedule Active" : "Not Scheduled",
-      color: hasReg ? "text-success-foreground" : "text-text-muted",
-      badgeColor: hasReg
-        ? "bg-success-surface text-success-foreground border-border-ink"
-        : "bg-surface-secondary text-text-muted border-border-ink",
+      title: "Course registration",
+      hint: "Your registration time slot.",
+      value: hasReg ? "Slot given" : "No slot yet",
+      opens: true,
     },
     {
-      id: "bank",
-      label: "Bank Details",
-      subtitle: "Fee refund & direct deposit",
-      value: hasBank ? "Verified & On File" : "Action Required",
-      color: hasBank ? "text-success-foreground" : "text-warning-foreground",
-      badgeColor: hasBank
-        ? "bg-success-surface text-success-foreground border-border-ink"
-        : "bg-warning-surface text-warning-foreground border-border-ink",
+      id: "ept",
+      title: "English Proficiency Test",
+      hint: "Your EPT date and hall.",
+      value: hasEpt ? `${eptCount} scheduled` : "None",
+      opens: true,
     },
-    {
-      id: "day",
-      label: "Dayboarder Info",
-      subtitle: "Non-hosteller campus status",
-      value: hasDay ? "Profile Verified" : "Not Provided",
-      color: hasDay ? "text-primary" : "text-warning-foreground",
-      badgeColor: hasDay
-        ? "bg-secondary text-secondary-foreground border-border-ink"
-        : "bg-warning-surface text-warning-foreground border-border-ink",
-    },
-    {
-      id: "apaar",
-      label: "APAAR / ABC ID",
-      subtitle: "Academic Bank of Credits",
-      value: hasApaar ? "Linked to Portal" : "Not Linked",
-      color: hasApaar ? "text-primary" : "text-text-muted",
-      badgeColor: hasApaar
-        ? "bg-secondary text-secondary-foreground border-border-ink"
-        : "bg-surface-secondary text-text-muted border-border-ink",
-    },
-    rank
-      ? {
-          id: "rank",
-          label: "VITEEE Entrance Rank",
-          subtitle: "Merit examination rank",
-          value: `AIR ${rank}`,
-          color: "text-warning-foreground",
-          badgeColor: "bg-warning-surface text-warning-foreground border-border-ink",
-        }
-      : null,
-  ].filter(Boolean);
+    ...(rank ? [{ id: "rank", title: "VITEEE rank", hint: "From your entrance exam.", value: rank }] : []),
+  ];
+  records.sort((a, b) => Number(!!b.missing) - Number(!!a.missing));
+  const missing = records.filter((r) => r.missing).length;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-      {cards.map((card: any) => {
-        const isClickable = card.id !== "rank" && card.id !== "apaar";
-
-        return (
-          <button
-            key={card.id}
-            type="button"
-            disabled={!isClickable}
-            onClick={() => isClickable && onCardClick(card.id)}
-            className={`p-4 sm:p-5 rounded-[14px] border-2 border-border-ink card-surface shadow-2xs transition-all duration-200 flex items-center justify-between gap-3.5 group select-none text-left w-full ${
-              isClickable
-                ? "hover:bg-surface hover:shadow-md hover:border-border-ink dark:hover:border-border-ink cursor-pointer"
-                : "cursor-default"
+    <SettingBox
+      name="Records"
+      icon={FolderCheck}
+      tone="amber"
+      note={
+        missing ? `${missing} ${missing === 1 ? "needs" : "need"} your attention.` : "Nothing needs your attention."
+      }
+    >
+      {records.map((r) => {
+        const value = (
+          <span
+            className={`inline-block rounded-[6px] border-2 border-border-ink px-1.5 py-0.5 font-mono text-xs font-bold ${
+              r.missing ? "bg-warning-surface text-warning-foreground" : "bg-surface-secondary text-text-primary"
             }`}
           >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="min-w-0">
-                <p className="text-xs font-bold font-outfit text-text-heading truncate">{card.label}</p>
-                <p className="text-xs text-text-muted truncate mt-0.5">{card.subtitle}</p>
-                <div className="mt-2">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border ${card.badgeColor}`}
-                  >
-                    {card.value}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {isClickable && (
-              <div className="p-1 rounded-lg text-text-muted group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0">
-                <ChevronRight className="w-4 h-4" />
-              </div>
-            )}
-          </button>
+            {r.value}
+          </span>
+        );
+        return r.opens ? (
+          <SettingLink key={r.id} title={r.title} hint={r.hint} value={value} onClick={() => onCardClick(r.id)} />
+        ) : (
+          <SettingLine key={r.id} title={r.title} hint={r.hint}>
+            {value}
+          </SettingLine>
         );
       })}
-    </div>
+    </SettingBox>
   );
 }

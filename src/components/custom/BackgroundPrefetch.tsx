@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { dataSaverOn } from "@/lib/dataSaver";
 import { loadFacultyRoster } from "@/lib/vitfacService";
 
 /**
@@ -10,6 +11,7 @@ import { loadFacultyRoster } from "@/lib/vitfacService";
 export default function BackgroundPrefetch() {
   useEffect(() => {
     const run = () => {
+      if (dataSaverOn()) return; // The Faculty page loads it when opened.
       // Warm the faculty roster cache in the background.
       loadFacultyRoster().catch(() => {});
     };

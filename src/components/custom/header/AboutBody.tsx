@@ -26,10 +26,8 @@ export type AboutSubpage = "main" | "hallOfFame" | "changelog" | "team";
  */
 export default function AboutBody({ setActiveSubpage }: { setActiveSubpage: (page: AboutSubpage) => void }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AboutSection />
-      {/* ResourcesSection brings its own headings (Important links, Community,
-          Links, Project); a "Resources" header above them doubled up. */}
       <ResourcesSection setActiveSubpage={setActiveSubpage} />
     </div>
   );

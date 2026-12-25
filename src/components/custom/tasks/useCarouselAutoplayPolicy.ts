@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersReducedMotion } from "@/lib/motion";
 import { useEffect, useState } from "react";
 
 /**
@@ -32,5 +33,5 @@ export function useCarouselAutoplayPolicy(defaultMs = 5000): number {
 
 function initialDelay(defaultMs: number): number {
   if (typeof window === "undefined" || typeof document === "undefined") return defaultMs;
-  return document.hidden || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : defaultMs;
+  return document.hidden || prefersReducedMotion() ? 0 : defaultMs;
 }

@@ -42,10 +42,12 @@ function Avatar({ src, name }: { src: string; name: string }) {
  * lists in `data/contributors.json`, so the page works offline and makes no
  * call to GitHub on open.
  */
-export default function ContributorList({ limit }: { limit?: number }) {
+export default function ContributorList({ limit, bare = false }: { limit?: number; bare?: boolean }) {
   const list = limit ? CONTRIBUTORS.slice(0, limit) : CONTRIBUTORS;
+  // `bare`: inside a box that already has its own border.
+  const Shell = bare ? "div" : ListShell;
   return (
-    <ListShell>
+    <Shell {...(bare ? { className: "divide-y divide-border-muted" } : {})}>
       {list.map((c, i) => (
         <div key={c.login} className={LIST_ROW}>
           <span className="w-5 shrink-0 text-center font-mono text-xs font-bold text-text-muted" aria-hidden>
@@ -62,6 +64,6 @@ export default function ContributorList({ limit }: { limit?: number }) {
           </IconLink>
         </div>
       ))}
-    </ListShell>
+    </Shell>
   );
 }

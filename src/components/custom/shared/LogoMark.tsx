@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersReducedMotion } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
 import { getAssetPath } from "@/lib/utils";
 
@@ -22,7 +23,7 @@ const LAYERS = ["tile", "page-l", "page-r", "a", "star"] as const;
 
 function introAlreadyPlayed(): boolean {
   try {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return true;
+    if (prefersReducedMotion()) return true;
     if (window.sessionStorage.getItem(INTRO_KEY) === "1") return true;
     window.sessionStorage.setItem(INTRO_KEY, "1");
     return false;

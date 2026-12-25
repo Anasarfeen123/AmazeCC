@@ -29,7 +29,7 @@ import { hasSlot } from "@/lib/slots";
 // A leaf module (its only import is a campus JSON), so depending on it from a
 // shared component costs nothing and avoids a third copy of the type maps.
 import { defaultColor, typeColors, typeLabels } from "@/lib/ffcsConstants";
-import { minutesToTimeStr } from "@/lib/social/schedule";
+import { useClassTime } from "@/lib/useClassTime";
 import type { Cell } from "@/lib/buildBands";
 
 export type SlotDetailCourse = (AddedCourse | NormalizedCourse) & {
@@ -96,12 +96,13 @@ export default function SlotDetailSheet({
       : String(facultyVal)
     : "";
 
+  const classTime = useClassTime();
   const timeRange = useMemo(
     () =>
       cell.endMin > cell.startMin
-        ? `${minutesToTimeStr(cell.startMin)} – ${minutesToTimeStr(cell.endMin)}`
-        : minutesToTimeStr(cell.startMin),
-    [cell.startMin, cell.endMin],
+        ? `${classTime(cell.startMin)} – ${classTime(cell.endMin)}`
+        : classTime(cell.startMin),
+    [cell.startMin, cell.endMin, classTime],
   );
 
   const headerTone =

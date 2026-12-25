@@ -11,6 +11,8 @@
  * tapping a block shows the full details.
  */
 
+import { settingsAtom } from "@/store/settingsAtoms";
+import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { MapPin, User, X } from "lucide-react";
 import {
@@ -51,10 +53,10 @@ export function courseAcronym(title: string): string {
     .toUpperCase();
 }
 
-function fmt(min: number): string {
+function clockText(min: number, clock24: boolean): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
-  const h12 = h > 12 ? h - 12 : h;
+  const h12 = h > 12 && !clock24 ? h - 12 : h;
   return `${h12}:${String(m).padStart(2, "0")}`;
 }
 
@@ -98,6 +100,8 @@ export default function WeekView({
   now?: Date;
   emptyText?: string;
 }) {
+  const clock24 = useAtomValue(settingsAtom)?.clock24 === true;
+  const fmt = (min: number) => clockText(min, clock24);
   const [selected, setSelected] = useState<string | null>(null);
   const [clock, setClock] = useState(now);
   useEffect(() => {
@@ -226,8 +230,8 @@ export default function WeekView({
                 style={{ top: pct(m) }}
               >
                 {/* Phones: "8" over "am" (team review: "8a" read oddly). */}
-                <span>{hourParts(m)[0]}</span>
-                <span>{hourParts(m)[1]}</span>
+                <span>{clock24 ? Math.floor(m / 60) : hourParts(m)[0]}</span>
+                <span>{clock24 ? "00" : hourParts(m)[1]}</span>
               </span>
             ))}
           </div>

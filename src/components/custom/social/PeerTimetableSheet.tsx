@@ -9,6 +9,7 @@
  * sheet says so, rather than rendering an empty grid the user reads as a bug.
  */
 
+import { useClassTime } from "@/lib/useClassTime";
 import { useMemo } from "react";
 import { BookOpen, EyeOff, MapPin, Clock } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
@@ -39,6 +40,7 @@ export default function PeerTimetableSheet({
   ownCourses?: SocialCourse[];
   onClose: () => void;
 }) {
+  const classTime = useClassTime();
   const shared = useMemo(() => sharedWithPeer(ownCourses, peer.courses ?? []), [ownCourses, peer.courses]);
   const metrics = useMemo(
     () => (peer.loaded ? computeOverlap(ownBusyMap, peer.busyMap) : null),
@@ -216,7 +218,7 @@ export default function PeerTimetableSheet({
                     return (
                       <span key={k} className={`${CHIP} border-border-ink text-warning-foreground`}>
                         {parsed?.day} {parsed?.slotId}
-                        {slot ? ` · ${slot.time}` : ""}
+                        {slot ? ` · ${classTime(slot.time)}` : ""}
                       </span>
                     );
                   })}

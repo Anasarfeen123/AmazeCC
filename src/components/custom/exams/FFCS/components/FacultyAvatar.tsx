@@ -2,6 +2,8 @@
 import { Loader2, UserRound } from "lucide-react";
 
 import React, { useState } from "react";
+import { useAtomValue } from "jotai";
+import { settingsAtom } from "@/store/settingsAtoms";
 import { ENABLE_VITFAC_INTEGRATION, useVitfacReview, useChennaiImage } from "@/lib/vitfacService";
 import { getFacultyCdnUrl, toCdnImageUrl } from "@/lib/workerBase";
 
@@ -119,7 +121,9 @@ export function FacultyAvatar({
   // 2. Direct review base64 image (if already loaded in review)
   const directUrl = ENABLE_VITFAC_INTEGRATION && review?.image ? `data:image/jpeg;base64,${review.image}` : null;
   // 3. Fallback sources: review image_url, chennai media, or fallbackImageUrl
-  const chennaiUrl = useChennaiImage(resolvedEmpId);
+  // Data saver: a person icon instead of a downloaded photo.
+  const noPhotos = useAtomValue(settingsAtom)?.lowDataMode === true;
+  const chennaiUrl = useChennaiImage(noPhotos ? null : resolvedEmpId);
   const externalFallback =
     (ENABLE_VITFAC_INTEGRATION && review?.image_url ? toCdnImageUrl(review.image_url) : null) ||
     chennaiUrl ||
@@ -131,7 +135,7 @@ export function FacultyAvatar({
   const secondaryUrl = directUrl && !failedUrls.includes(directUrl) ? directUrl : null;
   const tertiaryUrl = externalFallback && !failedUrls.includes(externalFallback) ? externalFallback : null;
 
-  const sourceUrl = primaryUrl || secondaryUrl || tertiaryUrl;
+  const sourceUrl = noPhotos ? null : primaryUrl || secondaryUrl || tertiaryUrl;
   const effectiveUrl = sourceUrl && !failedUrls.includes(sourceUrl) ? sourceUrl : null;
 
   const sizeClasses = {

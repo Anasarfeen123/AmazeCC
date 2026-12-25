@@ -59,10 +59,10 @@ describe("SyncNotification Redesign", () => {
     expect(screen.getAllByText("Quick Sync").length).toBeGreaterThan(0);
 
     // Milestones
-    expect(screen.getByText("Authentication & Session")).toBeDefined();
-    expect(screen.getByText("Attendance & Timetable")).toBeDefined();
-    expect(screen.getByText("Marks & Grades")).toBeDefined();
-    expect(screen.getByText("Local Storage & Finalize")).toBeDefined();
+    expect(screen.getByText("Sign in to VTOP")).toBeDefined();
+    expect(screen.getByText("Attendance and timetable")).toBeDefined();
+    expect(screen.getByText("Marks and grades")).toBeDefined();
+    expect(screen.getByText("Save on this device")).toBeDefined();
 
     // Cancel (the pill and the sheet both carry one; the sheet's is last).
     // Colour classes changed with the brand redesign, so assert behaviour.
@@ -72,14 +72,15 @@ describe("SyncNotification Redesign", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("renders a larger, prominent minimize button in the header", () => {
+  it("runs in the background from a big button", () => {
     render(<SyncNotification active={true} progress={25} message="Running sync..." onDismiss={vi.fn()} />);
     expand();
+    expect(screen.getByRole("button", { name: /keep using the app/i })).toBeDefined();
+  });
 
-    const minimizeBtn = screen.getByTitle(/run in background/i);
-    expect(minimizeBtn).toBeDefined();
-    expect(minimizeBtn.className).toContain("p-2");
-    expect(minimizeBtn.className).toContain("rounded-xl");
+  it("says how far the run is to screen readers", () => {
+    render(<SyncNotification active={true} progress={45} message="Running sync..." onDismiss={vi.fn()} />);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("45");
   });
 
   it("toggles the diagnostics console log drawer", () => {
@@ -93,7 +94,7 @@ describe("SyncNotification Redesign", () => {
     );
     expand();
 
-    const diagnosticsBtn = screen.getByRole("button", { name: /diagnostics/i });
+    const diagnosticsBtn = screen.getByRole("button", { name: /^details$/i });
     expect(diagnosticsBtn).toBeDefined();
 
     // Initially console is collapsed; first line is not rendered
@@ -120,12 +121,10 @@ describe("SyncNotification Redesign", () => {
     );
     expand();
 
-    const modeChip = screen.getByRole("button", { name: /quick sync/i });
-    fireEvent.click(modeChip);
+    fireEvent.click(screen.getByRole("button", { name: /sync mode/i }));
 
     // Dropdown reveals other modes
-    const fullModeBtn = screen.getByRole("button", { name: /full sync/i });
-    fireEvent.click(fullModeBtn);
+    fireEvent.click(screen.getByRole("option", { name: /full sync/i }));
     expect(onSelectMode).toHaveBeenCalledWith("full");
   });
 
@@ -152,7 +151,7 @@ describe("SyncNotification Redesign", () => {
     // Click expand — the exiting pill may linger in the DOM during its exit
     // animation, so target the expanded sheet's Cancel Sync button by text.
     fireEvent.click(expandBtn);
-    expect(screen.getByText("Cancel Sync")).toBeDefined();
+    expect(screen.getByText("Cancel sync")).toBeDefined();
   });
 
   it("occupies full screen of the bottom sheet modal on error like offline notice", async () => {
@@ -169,14 +168,14 @@ describe("SyncNotification Redesign", () => {
 
     // Full screen error takeover title once reachability completes
     await waitFor(() => {
-      expect(screen.getByText(/Sync Failed/i)).toBeDefined();
+      expect(screen.getByText("Sync failed")).toBeDefined();
     });
-    expect(screen.getByRole("button", { name: /retry sync/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /dismiss/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /try again/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^close$/i })).toBeDefined();
 
     // Mode chip and progress bar are NOT rendered in full-screen error takeover
     expect(screen.queryByTitle(/run in background/i)).toBeNull();
-    expect(screen.queryByTitle(/change sync mode/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /sync mode/i })).toBeNull();
   });
 
   it("pings vtopcc.vit.ac.in directly and reports 'VTOP is Down' when all APIs fail and ping fails", async () => {
@@ -198,7 +197,7 @@ describe("SyncNotification Redesign", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/VTOP is Down/i)).toBeDefined();
+      expect(screen.getByText("VTOP is down")).toBeDefined();
     });
 
     expect(screen.getByText(/did not respond/i)).toBeDefined();
@@ -216,6 +215,7 @@ describe("SyncNotification Redesign", () => {
         outcome={null}
         message="Connecting...\nAmazeCC API failed\nFailed to fetch"
         onDismiss={vi.fn()}
+        onRetry={vi.fn()}
       />,
     );
 
@@ -228,12 +228,12 @@ describe("SyncNotification Redesign", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/VTOP is Down/i)).toBeDefined();
+      expect(screen.getByText("VTOP is down")).toBeDefined();
     });
 
     // Verify it occupies full screen: Retry Sync and Check VTOP buttons present
     expect(screen.getByRole("link", { name: /check vtop/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /retry sync/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /try again/i })).toBeDefined();
   });
 
   it("directly displays bold 'VTOP is Down' without diagnostics chevron and allows user dismissal", async () => {
@@ -249,17 +249,44 @@ describe("SyncNotification Redesign", () => {
     );
 
     // Directly shows bold VTOP is Down
-    expect(screen.getByText("VTOP is Down")).toBeDefined();
-    expect(screen.getAllByText(/vtopcc\.vit\.ac\.in/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("VTOP is down")).toBeDefined();
 
     // Diagnostics chevron and log accordion are completely omitted
-    expect(screen.queryByText(/Error Log & Diagnostics/i)).toBeNull();
-    expect(screen.queryByRole("button", { name: /diagnostics/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^details$/i })).toBeNull();
 
     // User can dismiss the error directly
-    const dismissBtn = screen.getByRole("button", { name: /dismiss/i });
+    const dismissBtn = screen.getByRole("button", { name: /^close$/i });
     expect(dismissBtn).toBeDefined();
     fireEvent.click(dismissBtn);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the log closed after a failure, and lets it be opened and closed", async () => {
+    vi.spyOn(vtopHealth, "pingVtopDirectly").mockResolvedValue(true);
+    render(<SyncNotification active progress={40} outcome="error" message="❌ Server timed out" onDismiss={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText("Sync failed")).toBeDefined());
+    const details = screen.getByRole("button", { name: /^details$/i });
+    expect(screen.queryByText("Server timed out")).toBeNull();
+    fireEvent.click(details);
+    expect(screen.getByText("Server timed out")).toBeDefined();
+    fireEvent.click(details);
+    expect(screen.queryByText("Server timed out")).toBeNull();
+  });
+
+  it("offers a password update only for a wrong password", async () => {
+    vi.spyOn(vtopHealth, "pingVtopDirectly").mockResolvedValue(true);
+    const onChangePassword = vi.fn();
+    render(
+      <SyncNotification
+        active
+        progress={10}
+        outcome="error"
+        message="❌ Invalid username or password"
+        onDismiss={vi.fn()}
+        onChangePassword={onChangePassword}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /update my password/i }));
+    expect(onChangePassword).toHaveBeenCalledTimes(1);
   });
 });

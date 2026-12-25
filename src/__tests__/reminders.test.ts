@@ -19,6 +19,20 @@ describe("planReminders", () => {
     expect(plan[0].body).toContain("AB3-104");
   });
 
+  it("uses the chosen lead time", () => {
+    const plan = planReminders({ timetable, now: NOW, days: 1, leadMinutes: 30 });
+    expect(plan[0].title).toBe("Computer Networks in 30 min");
+    expect(plan[0].at).toEqual(new Date(2026, 10, 24, 13, 30));
+  });
+
+  it("plans nothing inside quiet hours, also across midnight", () => {
+    const early = { WED: [{ courseTitle: "Web Programming", slotVenue: "AB1-614", time: "8:00-8:50" }] };
+    const at = (start: string, end: string) =>
+      planReminders({ timetable: early, now: NOW, days: 2, quiet: { start, end } });
+    expect(at("22:00", "07:00")).toHaveLength(1);
+    expect(at("22:00", "08:00")).toHaveLength(0);
+  });
+
   it("skips holidays", () => {
     const noClassDays = holidaysFromCalendar([
       { month: "NOVEMBER 2026", days: [{ date: 25, events: [{ type: "Holiday" }] }] },

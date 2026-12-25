@@ -95,17 +95,17 @@ export default function FriendFinderLoginModal({
       appendSyncLine("Initializing AmazeCC Sync Engine…", "loading");
 
       // 2. Connectivity check to VTOP Portal
-      appendSyncLine("Pinging VTOP gateway (vtopcc.vit.ac.in)…", "loading");
+      appendSyncLine("Checking VTOP…", "loading");
       const isUp = await pingVtopDirectly(4000);
       if (!isUp) {
-        appendSyncLine("VTOP gateway is unreachable. Check network connection.", "error");
+        appendSyncLine("VTOP is unreachable. Check your internet connection.", "error");
         setSyncProgress(100);
         closeSyncSession(0, "error");
         setLoginError("VTOP is currently unreachable. Please try again shortly.");
         setIsSubmitting(false);
         return;
       }
-      appendSyncLine("VTOP gateway reachable", "success");
+      appendSyncLine("VTOP is working", "success");
       setSyncProgress(30);
 
       // 3. Authenticate with Sync Engine

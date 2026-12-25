@@ -14,6 +14,7 @@ import {
   type PlannedReminder,
 } from "@/lib/reminders";
 import { lastInstructionalDay } from "@/lib/ics";
+import { PUSH_ON_EVENT } from "@/lib/pushSubscription";
 
 async function showLocal(title: string, options: NotificationOptions) {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -54,7 +55,12 @@ export default function ReminderScheduler() {
   const quietStart = settings?.pushQuietHoursEnabled ? settings.pushQuietHoursStart || "22:00" : "";
   const quietEnd = settings?.pushQuietHoursEnabled ? settings.pushQuietHoursEnd || "07:00" : "";
   // Turning notifications on uploads straight away.
-  const pushOn = !!settings?.pushNotificationsEnabled;
+  const [pushOn, setPushOn] = useState(0);
+  useEffect(() => {
+    const bump = () => setPushOn((n) => n + 1);
+    window.addEventListener(PUSH_ON_EVENT, bump);
+    return () => window.removeEventListener(PUSH_ON_EVENT, bump);
+  }, []);
   const target = Number(settings?.targetAttendance || 75);
 
   const timetable = useMemo(() => (Array.isArray(list) ? buildAttendanceDayCardsMap(list) : {}), [list]);

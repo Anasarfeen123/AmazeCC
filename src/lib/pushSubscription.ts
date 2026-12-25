@@ -6,6 +6,9 @@ import { getAssetPath } from "./utils";
  * server for it instead of keeping a copy that can differ.
  */
 
+/** Fired on `window` when this browser is signed up, so reminders upload straight away. */
+export const PUSH_ON_EVENT = "amazecc-push-on";
+
 /** Used only while the server does not send reminders. */
 const FALLBACK_KEY = "BPWVsRBGW3upzaJFeMS2vd-U8YheUIu7_d1h4zQKqPv7KH-s27CnpGlZHKnjy0aVqTQmQUjCMIk3LITlQsBZuy8";
 
@@ -54,7 +57,9 @@ export async function subscribeToPush(customKey?: string): Promise<PushSubscript
     customKey?.trim() ||
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
     FALLBACK_KEY;
-  return subscribeWithKey(reg, key);
+  const sub = await subscribeWithKey(reg, key);
+  window.dispatchEvent(new Event(PUSH_ON_EVENT));
+  return sub;
 }
 
 /** Asks the server to forget this browser and its reminders. */

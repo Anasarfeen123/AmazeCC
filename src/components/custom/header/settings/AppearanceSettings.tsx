@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { CalendarDays, Hash, Palette, Smartphone } from "lucide-react";
-import { useTheme } from "next-themes";
 import { getAssetPath } from "@/lib/utils";
 import type { Settings } from "@/store/settingsAtoms";
 import { useIsMobile } from "../../shared";
@@ -10,6 +9,7 @@ import PwaInstallCard from "../../shared/PwaInstallCard";
 import { SegmentedControl, SelectField } from "../../shared/primitives";
 import { effectiveCellDensity } from "../../timetable/useTimetableViewMode";
 import { SettingBox, SettingLine, SettingSwitch } from "./SettingBox";
+import ThemePicker from "./ThemePicker";
 import type { SettingsPageProps } from "./types";
 
 const ICONS = [
@@ -24,15 +24,8 @@ export default function AppearanceSettings({
   setDecimalValues,
 }: SettingsPageProps & { decimalValues: boolean; setDecimalValues: (on: boolean) => void }) {
   const isMobile = useIsMobile();
-  const { theme, setTheme } = useTheme();
   const [appIcon, setAppIcon] = useState("default");
   useEffect(() => setAppIcon(localStorage.getItem("app-icon") || "default"), []);
-
-  const pickTheme = (next: string) => {
-    if (theme === next) return;
-    if (document.startViewTransition && !settings.reduceMotion) document.startViewTransition(() => setTheme(next));
-    else setTheme(next);
-  };
 
   const pickIcon = (icon: string) => {
     setAppIcon(icon);
@@ -44,16 +37,7 @@ export default function AppearanceSettings({
     <div className="space-y-5">
       <SettingBox name="Look and feel" icon={Palette} tone="amber">
         <SettingLine wide title="Theme" hint="Night is pitch black, the easiest on your eyes in the dark.">
-          <SegmentedControl
-            grow
-            value={theme === "night" || theme === "dark" ? theme : "light"}
-            onChange={pickTheme}
-            options={[
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
-              { value: "night", label: "Night" },
-            ]}
-          />
+          <ThemePicker reduceMotion={settings.reduceMotion} />
         </SettingLine>
         <SettingLine wide title="Display size" hint="How big text and buttons are.">
           <SegmentedControl

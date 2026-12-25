@@ -12,6 +12,7 @@ import type { UnifiedUserIdentity } from "@/types";
 import AcknowledgementCards from "../../profile/AcknowledgementCards";
 import ProfileStatusCards from "../../profile/ProfileStatusCards";
 import ProfilePicture from "./ProfilePicture";
+import { MiniBar } from "../../shared/primitives";
 import { ACTION_BUTTON, SettingBox } from "./SettingBox";
 import { semesterLabel } from "./sections";
 
@@ -57,6 +58,8 @@ function IdCardPanel({
   const summary = useMemo(() => summariseAttendance(attendance?.attendance ?? [], goal), [attendance, goal]);
   const cgpa = Number.parseFloat(String(marks?.cgpa?.cgpa ?? academics?.cgpa ?? ""));
   const credits = totalCreditsEarned(marks?.cgpa ?? academics?.grades?.cgpa);
+  const needed = Number(marks?.cgpa?.creditsRequired ?? academics?.grades?.cgpa?.creditsRequired);
+  const degree = credits !== null && needed > 0 ? Math.min(100, Math.floor((credits / needed) * 100)) : null;
   const stats = [
     { label: "CGPA", value: cgpa > 0 ? cgpa.toFixed(2) : "–", hide: "cgpa" },
     { label: "Credits", value: credits !== null ? String(credits) : "–", hide: "credits" },
@@ -145,6 +148,19 @@ function IdCardPanel({
           </div>
         ))}
       </dl>
+      {degree !== null ? (
+        <div className="border-t-2 border-border-ink px-4 py-3">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-text-primary">
+            <span className="font-bold text-text-heading">Degree progress</span>
+            <span data-private="credits">
+              {credits} of {needed} credits
+            </span>
+          </p>
+          <div role="img" aria-label={`${degree}% of your degree's credits`} className="mt-2">
+            <MiniBar pct={degree} tone="bg-primary" />
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -185,9 +201,10 @@ function CopyLine({ label, value }: { label: string; value: string }) {
 
 function Facts({ rows }: { rows: [string, string][] }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 p-4 sm:grid-cols-2">
+    <dl className="grid grid-cols-2 gap-x-5 gap-y-3.5 p-4">
       {rows.map(([label, value]) => (
-        <div key={label} className="min-w-0">
+        // Short facts sit in pairs; addresses and long names get the full width.
+        <div key={label} className={`min-w-0 ${value.length > 18 ? "col-span-2" : ""}`}>
           <dt className="text-sm text-text-muted">{label}</dt>
           <dd className="break-words text-base font-bold text-text-heading">{value}</dd>
         </div>

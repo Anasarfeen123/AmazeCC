@@ -46,6 +46,12 @@ function open(settings: Record<string, unknown> = { pinnedNavTabs: [] }) {
 }
 
 describe("Settings", () => {
+  it("hides the CGPA from the quick settings", () => {
+    const { saved } = open();
+    fireEvent.click(screen.getByRole("switch", { name: /Hide my CGPA/ }));
+    expect(saved()).toMatchObject({ privacyMode: true, privacyCategories: ["cgpa"] });
+  });
+
   it("opens Home & bottom bar and hides a Home card", () => {
     const { saved } = open();
     fireEvent.click(screen.getByRole("button", { name: /Home & bottom bar/ }));

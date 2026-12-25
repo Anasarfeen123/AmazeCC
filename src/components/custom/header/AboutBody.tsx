@@ -2,8 +2,8 @@
 import { AboutSection } from "./AboutSection";
 import ResourcesSection from "../ResourcesSection";
 
-/** The four destinations the About page drills into. */
-export type AboutSubpage = "main" | "hallOfFame" | "changelog" | "team";
+/** The pages About opens; `main` is About itself. */
+export type AboutSubpage = "main" | "howItWorks" | "hallOfFame" | "changelog" | "team";
 
 /**
  * The About page's body — wordmark, version, and every link.
@@ -21,8 +21,7 @@ export type AboutSubpage = "main" | "hallOfFame" | "changelog" | "team";
  * component owns no chrome of its own.
  *
  * `setActiveSubpage` is how the host says where a drill-down should go. AboutTab
- * pushes a screen onto its own stack; Settings opens the modal it already keeps
- * mounted.
+ * and Settings both show it with `AboutPages`.
  */
 export default function AboutBody({ setActiveSubpage }: { setActiveSubpage: (page: AboutSubpage) => void }) {
   return (

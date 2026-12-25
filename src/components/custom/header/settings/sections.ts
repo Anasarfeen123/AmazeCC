@@ -151,7 +151,7 @@ export const SECTIONS: SectionConfig[] = [
     id: "about",
     group: "Help",
     label: "About & help",
-    subtitle: "What's new, feedback, VIT links and the team",
+    subtitle: "How it works, what's new, feedback and the team",
     icon: Info,
     tone: "violet",
   },
@@ -199,6 +199,7 @@ export const SETTING_INDEX: { label: string; at: SettingsScreen; words?: string 
   { label: "Moodle and library logins", at: "credentials", words: "lms koha password" },
   { label: "Forget my logins", at: "credentials", words: "sign out log out" },
   { label: "Check for updates", at: "about", words: "version changelog new" },
+  { label: "How AmazeCC works", at: "about", words: "server api safe data website" },
   { label: "Report a bug", at: "about", words: "feedback help idea" },
 ];
 

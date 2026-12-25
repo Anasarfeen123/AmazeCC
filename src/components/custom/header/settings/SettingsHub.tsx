@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Keyboard, LogOut, RefreshCcw, Search, X } from "lucide-react";
+import { Activity, Keyboard, LogOut, RefreshCcw, Search, X, Zap } from "lucide-react";
 import { LAST_SYNC_EVENT, readLastSyncAt } from "@/lib/sync-engine/sync-session";
 import { formatSyncAge } from "@/lib/syncTimes";
+import { privacyCategories, setPrivacyMode } from "@/lib/privacyMode";
 import { useNow } from "@/lib/useNow";
+import type { Settings } from "@/store/settingsAtoms";
 import { FIELD_INPUT } from "@/lib/uiTokens";
 import CategoryBox from "../../shared/primitives/CategoryBox";
 import { EmptyPanel } from "../../shared/primitives";
 import ProfilePicture from "./ProfilePicture";
-import { ACTION_BUTTON, SettingLink } from "./SettingBox";
+import { ACTION_BUTTON, SettingBox, SettingLine, SettingLink, SettingSwitch } from "./SettingBox";
 import { GROUPS, searchSettings, SECTIONS, type SectionId, type SettingsScreen } from "./sections";
+import ThemePicker from "./ThemePicker";
+import type { SettingsPageProps } from "./types";
 
 /** The Settings front page: who you are, search, then one colour box per group. */
 export default function SettingsHub({
@@ -20,11 +24,13 @@ export default function SettingsHub({
   isLoggedIn,
   isDemo,
   values,
+  settings,
+  update,
   go,
   onSync,
   onShortcuts,
   onSignOut,
-}: {
+}: SettingsPageProps & {
   name: string;
   regNumber: string;
   photo?: string;
@@ -126,6 +132,25 @@ export default function SettingsHub({
         )
       ) : (
         <>
+          <SettingBox name="Quick settings" icon={Zap} tone="red">
+            <SettingLine wide title="Theme" hint="Night is pitch black.">
+              <ThemePicker reduceMotion={settings.reduceMotion} />
+            </SettingLine>
+            <div className="divide-y divide-border-muted md:grid md:grid-cols-2 md:divide-x md:divide-y-0">
+              <SettingSwitch
+                title="Hide my CGPA"
+                hint="Covers it on Home, the sidebar and your profile."
+                checked={privacyCategories(settings).length > 0}
+                onChange={(on) => update(setPrivacyMode(settings as Settings, on))}
+              />
+              <SettingSwitch
+                title="Data saver"
+                hint="Skips faculty photos to use less data."
+                checked={settings.lowDataMode ?? false}
+                onChange={(on) => update({ lowDataMode: on })}
+              />
+            </div>
+          </SettingBox>
           <div className="grid items-start gap-5 lg:grid-cols-2">
             {GROUPS.map((group) => (
               <CategoryBox key={group.name} name={group.name} icon={group.icon} tone={group.tone} as="h2">
@@ -141,6 +166,15 @@ export default function SettingsHub({
                       onClick={() => go(s.id)}
                     />
                   ))}
+                  {group.name === "Help" ? (
+                    <SettingLink
+                      title="Is something down?"
+                      hint="Checks our servers, VTOP and your internet"
+                      icon={Activity}
+                      tone="emerald"
+                      href="/status"
+                    />
+                  ) : null}
                   {group.name === "Help" && onShortcuts ? (
                     <SettingLink
                       title="Keyboard shortcuts"

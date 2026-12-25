@@ -10,6 +10,7 @@ import { useAtomValue } from "jotai";
 import { demoModeAtom, unifiedIdentityAtom } from "@/store";
 import { hostelDataAtom } from "@/store/dataAtoms";
 import type { UnifiedUserIdentity } from "@/types";
+import { START_PAGES } from "@/lib/homeCards";
 import { useOverlayBack } from "@/lib/overlayStack";
 import { useForgetCredentialsAction } from "../app/useForgetCredentialsAction";
 import { PageShell, SubpageScreen } from "../shared/primitives";
@@ -19,10 +20,8 @@ import { parentOf } from "@/lib/settingsNav";
 import { RegistrationModalContent, BankDayStatusModal } from "./ProfileModals";
 import PushNotificationManager from "./PushNotificationManager";
 import LocalStorageSubpage from "../footer/LocalStorageSubpage";
-import ChangelogModal from "./ChangelogModal";
-import HallOfFameModal from "./HallOfFameModal";
-import TeamModal from "./TeamModal";
-import AboutBody from "./AboutBody";
+import AboutBody, { type AboutSubpage } from "./AboutBody";
+import AboutPages from "./AboutPages";
 import BottomSheet from "../shared/BottomSheet";
 import { loadCustomModes, type SyncMode } from "@/lib/sync-engine/sync-modes";
 import { clearApiCache } from "../exams/GenericApiView";
@@ -161,12 +160,8 @@ export default function ProfilePage({
     onCardClick?.(id);
   };
 
-  const [showChangelog, setShowChangelog] = useState<boolean>(false);
-  const [showHallOfFame, setShowHallOfFame] = useState<boolean>(false);
-  // The About body is shared with the About tab, which offers three drill-downs.
-  // Changelog and Hall of Fame were already reachable from here; the team page
-  // was not, so it gets the same treatment rather than a dead row.
-  const [showTeam, setShowTeam] = useState<boolean>(false);
+  /** A page opened from the About section, shown in place of Settings. */
+  const [aboutPage, setAboutPage] = useState<AboutSubpage>("main");
 
   // Credentials Section States
   const [credData, setCredData] = useState<any>(null);
@@ -510,6 +505,9 @@ export default function ProfilePage({
     privacy: privacyCategories(settings).length ? "CGPA hidden" : "",
     preferences: themeNow === "night" ? "Night" : themeNow === "dark" ? "Dark" : "Light",
     academic: semesterLabel(currSemesterID),
+    home: START_PAGES.find((p) => p.value === settings?.startPage)?.label ?? "",
+    notifications: settings?.pushNotificationsEnabled === false ? "Off" : "",
+    advanced: apiChoice === "backup" ? "Backup server" : apiChoice === "custom" ? "Custom server" : "",
     sync: settings?.autoSyncInterval && settings.autoSyncInterval !== "off" ? "Automatic" : "When I tap",
   };
 
@@ -645,21 +643,21 @@ export default function ProfilePage({
         return <LocalStorageSubpage />;
       case "about":
         // The About tab shows the same body, so the two can't disagree.
-        return (
-          <AboutBody
-            setActiveSubpage={(sub) => {
-              if (sub === "changelog") setShowChangelog(true);
-              else if (sub === "hallOfFame") setShowHallOfFame(true);
-              else if (sub === "team") setShowTeam(true);
-            }}
-          />
-        );
+        return <AboutBody setActiveSubpage={setAboutPage} />;
     }
   };
 
   /* ─────────────────────────────────────────────────────────────
      MAIN RENDER
   ───────────────────────────────────────────────────────────── */
+
+  if (aboutPage !== "main") {
+    return (
+      <div className="w-full pb-16 md:pb-0">
+        <AboutPages page={aboutPage} onClose={() => setAboutPage("main")} />
+      </div>
+    );
+  }
 
   return (
     /*
@@ -681,11 +679,6 @@ export default function ProfilePage({
      * sit over the last row.
      */
     <div className="w-full pb-16 md:pb-0">
-      {/* Footer Modals */}
-      {showChangelog && <ChangelogModal handleClose={() => setShowChangelog(false)} />}
-      {showHallOfFame && <HallOfFameModal handleClose={() => setShowHallOfFame(false)} />}
-      {showTeam && <TeamModal handleClose={() => setShowTeam(false)} />}
-
       {/* Detail sheets — bottom sheets instead of the desktop Modal so the
           full list works the same on a phone (swipe-down, system back, no
           centered dialog). */}
@@ -883,6 +876,8 @@ export default function ProfilePage({
                   isLoggedIn={!!isLoggedIn}
                   isDemo={isDemo}
                   values={hubValues}
+                  settings={page.settings}
+                  update={update}
                   go={setScreen}
                   onSync={onRunSyncMode ? () => onRunSyncMode(settings?.defaultSyncMode || "quarterly") : undefined}
                   onShortcuts={onOpenShortcutsHelp}

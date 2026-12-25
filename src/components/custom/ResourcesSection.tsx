@@ -3,7 +3,6 @@ import {
   Activity,
   BookOpen,
   CalendarHeart,
-  ChartNoAxesColumn,
   FileText,
   Github,
   Globe,
@@ -13,23 +12,22 @@ import {
   Instagram,
   LifeBuoy,
   Link2,
-  LockKeyhole,
   type LucideIcon,
   MessageSquarePlus,
   MessagesSquare,
-  Server,
+  Plus,
   ShieldCheck,
-  Smartphone,
   Trophy,
   Users,
+  Workflow,
 } from "lucide-react";
 import quickLinks from "../../data/quickLinks.json";
 import { useDashboardNavigator } from "./dashboard/DashboardNavigator";
+import type { AboutSubpage } from "./header/AboutBody";
 import ContributorList from "./header/ContributorList";
 import { SettingBox, SettingLink } from "./header/settings/SettingBox";
 import CategoryBox from "./shared/primitives/CategoryBox";
-
-type Subpage = "main" | "hallOfFame" | "changelog" | "team";
+import { FOCUS_RING_INSET } from "@/lib/uiTokens";
 
 const VIT_ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   vtop: { icon: GraduationCap, tone: "sky" },
@@ -39,38 +37,45 @@ const VIT_ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   events: { icon: CalendarHeart, tone: "amber" },
 };
 
-/** What we keep and where, in words anyone can check against the privacy policy. */
-const PRIVACY_FACTS: { icon: LucideIcon; title: string; text: string }[] = [
+/** Opened one at a time, so the page stays short. Every answer matches the privacy policy. */
+const QUESTIONS: { q: string; a: string }[] = [
   {
-    icon: Smartphone,
-    title: "On your device",
-    text: "Your marks, attendance, timetable, tasks and saved logins are kept in this browser.",
+    q: "Is this an official VIT app?",
+    a: "No. Students make AmazeCC, and VIT doesn't run or check it. VTOP is always the final word on your records.",
   },
   {
-    icon: Server,
-    title: "On our server",
-    text: "It signs in to VTOP for you and sends your data back. It never saves your password.",
+    q: "Why does my data look old?",
+    a: "AmazeCC shows what it fetched at your last sync. Tap Sync to update it. If something is still wrong, open Settings, then Advanced, and choose Download my data again.",
   },
   {
-    icon: LockKeyhole,
-    title: "Your password",
-    text: "Saved encrypted on this device. Remove it any time in Settings, under VTOP login.",
+    q: "Where is my data kept?",
+    a: "Your marks, attendance, timetable, tasks and saved logins are kept in this browser, on your device.",
   },
   {
-    icon: ChartNoAxesColumn,
-    title: "What we count",
-    text: "Which features get used, without your name, register number, marks or attendance.",
+    q: "Is my password safe?",
+    a: "It is saved encrypted on this device. Our server uses it to sign in to VTOP for you and never saves it. Remove it any time in Settings, under VTOP login.",
+  },
+  {
+    q: "What do you count about me?",
+    a: "Which features get used, without your name, register number, marks or attendance.",
   },
 ];
 
 /** Every box under the About card. Shared by the About page and Settings → About. */
-export default function ResourcesSection({ setActiveSubpage }: { setActiveSubpage: (page: Subpage) => void }) {
+export default function ResourcesSection({ setActiveSubpage }: { setActiveSubpage: (page: AboutSubpage) => void }) {
   const { setActiveTab } = useDashboardNavigator();
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
       <div className="space-y-5">
         <SettingBox name="Help and feedback" icon={LifeBuoy} tone="red">
+          <SettingLink
+            title="How AmazeCC works"
+            hint="The website, our servers and VTOP, step by step."
+            icon={Workflow}
+            tone="sky"
+            onClick={() => setActiveSubpage("howItWorks")}
+          />
           <SettingLink
             title="Report a bug or share an idea"
             hint="Send it here and see our reply."
@@ -87,22 +92,28 @@ export default function ResourcesSection({ setActiveSubpage }: { setActiveSubpag
           />
           <SettingLink
             title="Is something down?"
-            hint="Check if AmazeCC's servers are working."
+            hint="Checks our servers, VTOP and your internet."
             icon={Activity}
             tone="emerald"
             href="/status"
           />
         </SettingBox>
 
-        <SettingBox name="Privacy" icon={ShieldCheck} tone="emerald">
-          {PRIVACY_FACTS.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="flex gap-3 px-4 py-3.5">
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-text-heading" aria-hidden />
-              <p className="min-w-0 text-sm leading-relaxed text-text-primary">
-                <span className="block text-base font-bold text-text-heading">{title}</span>
-                {text}
-              </p>
-            </div>
+        <SettingBox name="Questions and privacy" icon={ShieldCheck} tone="emerald">
+          {QUESTIONS.map(({ q, a }) => (
+            <details key={q} className="group">
+              <summary
+                className={`flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 text-base font-bold text-text-heading transition-colors hover:bg-surface-secondary [&::-webkit-details-marker]:hidden ${FOCUS_RING_INSET}`}
+              >
+                <span className="min-w-0 flex-1">{q}</span>
+                <Plus
+                  className="h-5 w-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none"
+                  strokeWidth={2.5}
+                  aria-hidden
+                />
+              </summary>
+              <p className="px-4 pb-4 text-sm leading-relaxed text-text-primary">{a}</p>
+            </details>
           ))}
           <SettingLink title="Privacy policy" hint="The full version." icon={FileText} tone="emerald" href="/privacy" />
           <SettingLink

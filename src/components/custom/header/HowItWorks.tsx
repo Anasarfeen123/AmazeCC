@@ -165,7 +165,7 @@ function Row({ icon, tone, title, children }: { icon: LucideIcon; tone: string; 
     <div className="flex gap-3 px-4 py-3.5">
       <Tile icon={icon} tone={tone} />
       <div className="min-w-0">
-        <h3 className="text-base font-bold leading-snug text-text-heading">{title}</h3>
+        <h3 className="!font-sans text-base font-bold leading-snug text-text-heading">{title}</h3>
         <div className="mt-0.5 text-sm leading-relaxed text-text-primary">{children}</div>
       </div>
     </div>
@@ -215,7 +215,7 @@ export default function HowItWorks({ handleClose }: { handleClose: () => void })
         </p>
       </section>
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <div className="space-y-5">
           <SettingBox name="What a sync does" icon={RefreshCcw} tone="emerald">
             <ol className="space-y-4 p-4">
@@ -228,7 +228,7 @@ export default function HowItWorks({ handleClose }: { handleClose: () => void })
                     {i + 1}
                   </span>
                   <div className="min-w-0">
-                    <h3 className="text-base font-bold leading-snug text-text-heading">{step.title}</h3>
+                    <h3 className="!font-sans text-base font-bold leading-snug text-text-heading">{step.title}</h3>
                     <p className="mt-0.5 text-sm leading-relaxed text-text-primary">{step.text}</p>
                   </div>
                 </li>
@@ -265,7 +265,7 @@ export default function HowItWorks({ handleClose }: { handleClose: () => void })
           <SettingBox name="Where your data lives" icon={MapPin} tone="violet">
             {LIVES.map(({ title, icon: Icon, items }) => (
               <div key={title} className="px-4 py-3.5">
-                <h3 className="flex items-center gap-2 text-base font-bold text-text-heading">
+                <h3 className="flex items-center gap-2 !font-sans text-base font-bold text-text-heading">
                   <Icon className="h-5 w-5 shrink-0" aria-hidden />
                   {title}
                 </h3>

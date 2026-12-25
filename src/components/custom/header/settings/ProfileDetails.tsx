@@ -185,7 +185,7 @@ function CopyLine({ label, value }: { label: string; value: string }) {
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm text-text-muted">{label}</span>
-        <span className="block break-words text-base font-bold text-text-heading">{value}</span>
+        <span className="block text-base font-bold text-text-heading [overflow-wrap:anywhere]">{value}</span>
       </span>
       <span role="status" className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-text-primary">
         {state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : ""}
@@ -305,7 +305,7 @@ export default function ProfileDetails({
         goal={goal}
       />
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <div className="space-y-5">
           {contact.length > 0 ? (
             <SettingBox name="Contact" icon={Phone} tone="sky" note="Tap one to copy it.">

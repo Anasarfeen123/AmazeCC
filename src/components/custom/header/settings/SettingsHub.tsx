@@ -151,7 +151,7 @@ export default function SettingsHub({
               />
             </div>
           </SettingBox>
-          <div className="grid items-start gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
             {GROUPS.map((group) => (
               <CategoryBox key={group.name} name={group.name} icon={group.icon} tone={group.tone} as="h2">
                 <div className="divide-y divide-border-muted">

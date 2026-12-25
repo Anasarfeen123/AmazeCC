@@ -17,11 +17,11 @@ const buildDate = new Date(`${buildInfo.date}T00:00:00`);
 
 const FACTS = [
   { value: "Free", label: "No ads" },
-  { value: String(CONTRIBUTORS.length), label: "Student builders" },
+  { value: String(CONTRIBUTORS.length), label: "Builders" },
   {
     // A snapshot, so round down to stay true.
     value: `${(Math.floor(CONTRIBUTORS.reduce((sum, c) => sum + c.commits, 0) / 100) * 100).toLocaleString("en-IN")}+`,
-    label: "Updates made",
+    label: "Updates",
   },
 ];
 

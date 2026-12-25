@@ -35,7 +35,7 @@ export const LOADING_TIPS: string[] = [
   "Sit in the front row once. Just to see what it is like.",
   "The attendance predictor can tell you exactly how many classes you can skip. Use it wisely.",
   "Tap the logo a few times. Nothing will happen. Probably.",
-  "Free Classrooms shows empty rooms right now. Group study, sorted.",
+  "Free Rooms shows which rooms are empty right now. Group study, sorted.",
   "Swipe up on the bottom bar to open all modules.",
   "Double-tap a bottom-bar tab to jump back to that section's home.",
   "Pin your most-used screens: Settings → Home & bottom bar.",

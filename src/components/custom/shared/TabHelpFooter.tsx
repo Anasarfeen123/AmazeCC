@@ -63,7 +63,7 @@ export const TAB_GUIDES: Record<string, TabGuideData> = {
           "Step 1: Click the Sliders icon (Customize) located next to the search bar.",
           "Step 2: Click 'Full Width' (spans 2 desktop grid columns) or 'Half Width' (spans 1 column) on any card.",
           "Step 3: Drag cards using the Grip handle or click the Up/Down arrow buttons to change vertical order.",
-          "Step 4: Click the Eye icon to hide or reveal specific cards (e.g., Free Classrooms, Laundry, Bus Routes).",
+          "Step 4: Click the Eye icon to hide or reveal specific cards (e.g., Free Rooms, Laundry, Bus Routes).",
           "Step 5: Click 'Save Layout' to persist your preferences across sessions.",
         ],
       },

@@ -604,7 +604,7 @@ function NavigationTabs({
       events: { icon: <Ticket className="h-5 w-5 stroke-[2]" />, label: "Event Hub" },
       clubs: { icon: <Flag className="h-5 w-5 stroke-[2]" />, label: "Club Hub" },
       community: { icon: <Rss className="h-5 w-5 stroke-[2]" />, label: "Announcements" },
-      "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: "Free Classrooms" },
+      "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: "Free Rooms" },
       "paper-scanner": { icon: <ScanLine className="h-5 w-5 stroke-[2]" />, label: "Paper Scanner" },
       "faculty-schedule": { icon: <UserSearch className="h-5 w-5 stroke-[2]" />, label: "Faculty Schedule" },
       "friend-finder": { icon: <UsersRound className="h-5 w-5 stroke-[2]" />, label: "Find Classmates" },
@@ -951,7 +951,7 @@ function NavigationTabs({
         },
       },
       "free-class": {
-        label: "Free Classrooms",
+        label: "Free Rooms",
         icon: DoorOpen,
         onSelect: () => {
           selectTab("free-class");

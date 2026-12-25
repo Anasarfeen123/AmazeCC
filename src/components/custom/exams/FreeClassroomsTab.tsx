@@ -69,7 +69,7 @@ import {
 } from "@/lib/ffcsReports";
 
 /**
- * Free Classrooms.
+ * Free Rooms.
  *
  * The answers all come from `lib/freeClassrooms.ts`; this is the surface. Three
  * things are worth saying about how it is arranged.
@@ -606,7 +606,7 @@ export default function FreeClassroomsTab({
   return (
     <PageShell
       onBack={onBack}
-      eyebrow="Free Classrooms"
+      eyebrow="Free Rooms"
       title="Find an empty room"
       subtitle="Find available rooms by day, time and block."
       actions={

@@ -56,7 +56,7 @@ describe("the phone's More sheet", () => {
       "Grade History",
       "Curriculum",
     ]);
-    expect(tiles("Hostel")).toEqual(["Hostel Hub", "Mess Menu", "Laundry", "Leave / Gatepass", "Room Counselling"]);
+    expect(tiles("Hostel")).toEqual(["Hostel Hub", "Mess Menu", "Laundry", "Leave / Gatepass", "Room Counsel"]);
   });
 
   it("shows buses instead of hostel pages to day scholars", () => {

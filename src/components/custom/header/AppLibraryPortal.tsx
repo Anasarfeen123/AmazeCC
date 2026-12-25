@@ -53,7 +53,7 @@ const GROUP_FALLBACK: Record<string, ToneName> = {
 /** Names that must make sense on their own in a cell. */
 const TILE_LABEL: Record<string, string> = {
   "hostel-overview": "Hostel Hub",
-  "hostel-counselling": "Room Counselling",
+  "hostel-counselling": "Room Counsel",
 };
 
 const GROUP_TONE: Record<string, string> = {

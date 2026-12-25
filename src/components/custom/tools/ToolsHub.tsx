@@ -65,7 +65,7 @@ const GROUPS: Array<{ name: string; icon: LucideIcon; tone: string; tools: Tool[
     tone: "emerald",
     tools: [
       { id: "qbank", title: "Question Bank", text: "CAT and FAT papers from past years.", icon: FileQuestion },
-      { id: "free-class", title: "Free Classrooms", text: "Find an empty room to study in.", icon: DoorOpen },
+      { id: "free-class", title: "Free Rooms", text: "Find an empty room to study in.", icon: DoorOpen },
       { id: "ffcs", title: "FFCS Planner", text: "Build next semester's timetable without clashes.", icon: Compass },
     ],
   },

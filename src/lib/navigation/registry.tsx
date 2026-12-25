@@ -302,7 +302,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "free-class",
-    label: "Free Classrooms",
+    label: "Free Rooms",
     description: "Find an empty classroom or lab",
     icon: DoorOpen,
     group: "Campus",
@@ -318,8 +318,8 @@ export const moduleRegistry: ModuleEntry[] = [
       commandPalette: true,
     },
     pinnable: true,
-    pinLabel: "Free Classrooms",
-    railLabel: "Free Class",
+    pinLabel: "Free Rooms",
+    railLabel: "Free Rooms",
     keywords: ["free classroom", "search free classrooms"],
   },
   {
@@ -973,7 +973,7 @@ export function getRailLabel(pinId: string): string {
 export const quickPinTabs = [
   { id: "attendance", label: "Timetable" },
   { id: "academics", label: "Academics" },
-  { id: "free-class", label: "Free Classrooms" },
+  { id: "free-class", label: "Free Rooms" },
   { id: "hostel", label: "Hostel" },
   { id: "transport", label: "Bus Routes" },
   { id: "libraries", label: "Libraries" },

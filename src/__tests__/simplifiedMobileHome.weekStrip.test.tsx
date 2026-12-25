@@ -123,7 +123,7 @@ describe("week strip", () => {
     expect(exam.className).toContain("bg-danger-surface");
     // The word is not on the face of the circle, but it is not gone either —
     // and the exam count rides in the accessible name, not the title.
-    expect(exam.textContent).toBe("TUE29Exam");
+    expect(exam.textContent).toBe("TUE29");
     expect(exam.getAttribute("aria-label")).toContain("Tue 29 Sept · Exam day, 1 exam");
   });
 

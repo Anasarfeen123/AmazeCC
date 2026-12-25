@@ -80,7 +80,7 @@ describe("Saturday on the simplified mobile home", () => {
     // The selected day defaults to today, which is Saturday, and the calendar
     // has no entry for it — so there is nothing to override the empty SAT map.
     // Our Home's empty state (upstream said "No classes on SAT!").
-    expect(screen.getByText("Free day.")).toBeDefined();
+    expect(screen.getByText("Free day")).toBeDefined();
     expect(screen.queryByText(mondayClass.courseTitle)).toBeNull();
   });
 
@@ -91,6 +91,6 @@ describe("Saturday on the simplified mobile home", () => {
     // An explicit choice is not a fallback: the Saturday column is Monday's.
     // At 10am the 8:00 class is over, so Home folds it ("1 class done").
     expect(screen.getByRole("button", { name: /1 class done/i })).toBeDefined();
-    expect(screen.queryByText("Free day.")).toBeNull();
+    expect(screen.queryByText("Free day")).toBeNull();
   });
 });

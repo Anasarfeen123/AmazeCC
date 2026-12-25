@@ -15,16 +15,21 @@ import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import {
   Bug,
+  Building2,
   CalendarRange,
   ChevronRight,
   ExternalLink,
+  GraduationCap,
   Home,
   type LucideIcon,
   Moon,
   MoonStar,
   Palette,
   PanelBottom,
+  SlidersHorizontal,
   Sun,
+  User,
+  Wrench,
 } from "lucide-react";
 import { useSetAtom } from "jotai";
 import { feedbackModalCategoryAtom, isFeedbackModalOpenAtom } from "@/store/uiAtoms";
@@ -58,6 +63,34 @@ const TILE_LABEL: Record<string, string> = {
 
 const TILE_GRID = "grid grid-cols-4 gap-y-2 min-[360px]:gap-x-1 sm:grid-cols-6";
 const SECTION_TITLE = "px-1 font-title text-base font-extrabold text-text-heading";
+
+const GROUP_STYLE: Record<string, { icon: LucideIcon; tone: string }> = {
+  Study: { icon: GraduationCap, tone: "amber" },
+  Campus: { icon: Building2, tone: "red" },
+  Tools: { icon: Wrench, tone: "emerald" },
+  Account: { icon: User, tone: "sky" },
+  "Quick settings": { icon: SlidersHorizontal, tone: "apricot" },
+};
+
+/** One category: a box with a solid colour title bar (owner, 2026-12-25). */
+function GroupBox({ name, note, children }: { name: string; note?: string; children: ReactNode }) {
+  const { icon: Icon, tone } = GROUP_STYLE[name];
+  return (
+    <section
+      aria-label={name}
+      className="overflow-hidden rounded-[16px] border-2 border-border-ink bg-surface shadow-brutal-sm"
+    >
+      <div
+        className={`flex min-h-11 items-center gap-2.5 border-b-2 !border-border-ink px-3 tone-fill ${TONE_ICON_TILE[tone]}`}
+      >
+        <Icon className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden />
+        <h3 className="font-title text-lg font-extrabold leading-none">{name}</h3>
+        {note ? <span className="ml-auto text-xs font-bold">{note}</span> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 /** Icon tile and name at the start of a quick settings row. */
 function RowLabel({ icon: Icon, tone, children }: { icon: LucideIcon; tone: string; children: ReactNode }) {
@@ -220,7 +253,7 @@ const AppLibraryPortal = memo(
           }`}
         >
           <span
-            className={`relative flex h-14 w-14 items-center justify-center rounded-[16px] border-2 dark:border !border-border-ink shadow-brutal-sm transition-transform duration-150 motion-safe:group-hover/tile:-translate-y-0.5 motion-safe:group-active/tile:translate-y-0.5 ${tone}`}
+            className={`relative flex h-14 w-14 items-center justify-center rounded-[16px] border-2 dark:border !border-border-ink transition-transform duration-150 motion-safe:group-hover/tile:-translate-y-0.5 motion-safe:group-active/tile:translate-y-0.5 ${tone}`}
           >
             <Icon className="h-6 w-6 stroke-[2.2]" aria-hidden />
             {external ? (
@@ -283,17 +316,15 @@ const AppLibraryPortal = memo(
         ) : (
           <>
             {groups.map((group) => (
-              <section key={group.name} aria-label={group.name} className="space-y-1.5">
-                <h3 className={SECTION_TITLE}>{group.name}</h3>
-                <div className={TILE_GRID}>{group.items.map(renderTile)}</div>
-              </section>
+              <GroupBox key={group.name} name={group.name} note={`${group.items.length} pages`}>
+                <div className={`${TILE_GRID} px-1 py-2 min-[360px]:px-2`}>{group.items.map(renderTile)}</div>
+              </GroupBox>
             ))}
 
             {/* Pages first (owner, 2026-12-25): these used to push them half a
                 screen down. */}
-            <section aria-label="Quick settings" className="space-y-2">
-              <h3 className={SECTION_TITLE}>Quick settings</h3>
-              <div className="divide-y-2 divide-border-muted rounded-[14px] border-2 border-border-ink bg-surface px-3">
+            <GroupBox name="Quick settings">
+              <div className="divide-y-2 divide-border-muted px-3">
                 <div>
                   <div className="flex min-h-14 items-center gap-3 py-2">
                     <RowLabel icon={CalendarRange} tone="amber">
@@ -432,7 +463,7 @@ const AppLibraryPortal = memo(
                   <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-text-muted" aria-hidden />
                 </button>
               </div>
-            </section>
+            </GroupBox>
           </>
         )}
       </AppLibrary>,

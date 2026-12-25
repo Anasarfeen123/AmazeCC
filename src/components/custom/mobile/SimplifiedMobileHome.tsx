@@ -18,6 +18,7 @@ import { LAST_SYNC_EVENT, readLastSyncAt, useSyncSession } from "@/lib/sync-engi
 import { getSyncFailures, getSyncTimes, openFailure, STALE_AFTER_MS, subscribeSyncTimes } from "@/lib/syncTimes";
 import { useAppBadge } from "@/lib/useAppBadge";
 import WeekView, { type WeekPlan } from "../timetable/WeekView";
+import FreeDayCard from "./FreeDayCard";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import React, { Fragment, useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
@@ -33,7 +34,6 @@ import {
   Bug,
   UserSearch,
   UsersRound,
-  Sun,
   Building,
   DoorOpen,
   WifiOff,
@@ -1329,6 +1329,23 @@ export default function SimplifiedMobileHome({
     return timetableMap[effectiveTimetableDay] || [];
   }, [timetableMap, effectiveTimetableDay, classesOver, selectedDayMeta]);
 
+  // With nothing on the viewed day: the next day that has classes, up to five
+  // weeks on, so a break or exam week still says when classes are back.
+  const nextTeachingDay = useMemo(() => {
+    if (selectedDayClasses.length > 0 || !viewedDayDate) return null;
+    const monday = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    for (let i = 1; i <= 35; i++) {
+      const date = new Date(viewedDayDate.getFullYear(), viewedDayDate.getMonth(), viewedDayDate.getDate() + i, 12);
+      if (isAfterTeaching(date)) return null;
+      const d = describeDay(date);
+      const count = timetableMap[d.detectedDayOrder || d.dayCode]?.length || 0;
+      if (!d.hasClasses || (d.isExamDay && !d.isLabFatDay) || count === 0) continue;
+      const week = Math.round((monday(date).getTime() - monday(new Date()).getTime()) / (7 * 86_400_000));
+      return { date, day: d.dayCode, count, week, tomorrow: i === 1 && isTodayView };
+    }
+    return null;
+  }, [selectedDayClasses, viewedDayDate, isAfterTeaching, describeDay, timetableMap, isTodayView]);
+
   // The day's Lab FAT papers (calendar mark + schedule join).
   const selectedDayLabFat: LabFatPaper[] = selectedDayMeta?.labFatPapers ?? [];
 
@@ -2184,15 +2201,11 @@ export default function SimplifiedMobileHome({
                         <span className="font-display text-[22px] sm:text-2xl md:text-[28px] font-bold leading-none tabular-nums">
                           {item.dayNumber}
                         </span>
-                        {/* No per-class dots (feedback: too much info). Only days
-                            that differ get a word: Exam, Half. Off days are dashed. */}
+                        {/* Owner (2026-12-25): an "EXAM" label on every red day was too
+                            much. A dot, like the Calendar's; the line under the
+                            strip and the tooltip still say it in words. */}
                         {examDay ? (
-                          <span
-                            aria-hidden
-                            className="rounded-[3px] bg-coral px-0.5 font-mono text-xs font-bold uppercase leading-none text-obsidian"
-                          >
-                            Exam
-                          </span>
+                          <span aria-hidden className="absolute bottom-1.5 h-1.5 w-1.5 rounded-full bg-coral" />
                         ) : item.dayType === "semiholiday" && !holiday ? (
                           // Off days need no word: the dashed outline says it (owner).
                           <span aria-hidden className="font-mono text-xs font-semibold uppercase leading-none">
@@ -2394,73 +2407,34 @@ export default function SimplifiedMobileHome({
                   </button>
                 }
               />
-            ) : isHolidayOrOff ? (
-              /* ── VIEWPORT STATE 2: HOLIDAY / NON-INSTRUCTIONAL DAY (SPACIOUS & MINIMAL) ── */
-              <EmptyPanel
-                tone="amber"
-                icon={<Sun className="w-7 h-7" />}
-                title="No classes today"
-                description={`${selectedDayMeta.holidayInfo} • Non-instructional day as per the official Academic Calendar.`}
-                action={
-                  <div className="pt-1">
-                    <button
-                      onClick={() => {
-                        setActiveTab("calendar");
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-secondary-foreground bg-secondary border-2 border-border-ink px-4 py-2 rounded-xl transition-all cursor-pointer"
-                    >
-                      <CalendarIcon className="w-3.5 h-3.5" /> View Academic Calendar
-                    </button>
-                  </div>
+            ) : isHolidayOrOff || dayRows.length === 0 ? (
+              /* ── VIEWPORT STATE 2: NO CLASSES (holiday, free day, or an exam day
+                 with no paper of yours) ── Short, and points at the next teaching day. */
+              <FreeDayCard
+                kind={
+                  selectedDayMeta?.hasExam && !isLabFatDay
+                    ? "exam"
+                    : selectedDayMeta?.dayType === "holiday"
+                      ? "holiday"
+                      : "free"
                 }
+                reason={selectedDayMeta?.holidayInfo}
+                next={nextTeachingDay}
+                onOpenNext={() => {
+                  if (!nextTeachingDay) return;
+                  goToWeek(nextTeachingDay.week, 1);
+                  setSelectedDay(nextTeachingDay.day);
+                }}
+                onExams={() => {
+                  setActiveTab("academics");
+                  setActiveSubTab("schedule");
+                }}
+                onFreeRooms={() => {
+                  // Free Classrooms lives in Tools, opened there directly.
+                  setActiveTab("tools");
+                  setActiveToolsSubTab?.("free-class");
+                }}
               />
-            ) : dayRows.length === 0 ? (
-              /* ── VIEWPORT STATE 3: FREE DAY (NO CLASSES SCHEDULED) ──
-                 One row, not a tall card (critique 2026-11-22: it repeated
-                 "No classes" and pushed Mess and quick actions down). It
-                 points at the next teaching day this week instead. */
-              (() => {
-                const from = weekDays.findIndex((d) => d.dayCode === selectedDay);
-                const next = weekDays
-                  .slice(from + 1)
-                  .map((d) => ({
-                    d,
-                    n:
-                      d.hasClasses && (!d.isExamDay || d.isLabFatDay) && !isAfterTeaching(d.fullDate)
-                        ? timetableMap[d.detectedDayOrder || d.dayCode]?.length || 0
-                        : 0,
-                  }))
-                  .find((x) => x.n > 0);
-                const dayName = next ? next.d.dayCode.charAt(0) + next.d.dayCode.slice(1).toLowerCase() : "";
-                return (
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[14px] card-surface border-2 border-border-ink px-4 py-3">
-                    <p className="min-w-0 text-sm text-text-primary text-pretty">
-                      <span className="font-semibold text-text-heading">Free day.</span>{" "}
-                      {next ? (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedDay(next.d.dayCode)}
-                          className="underline decoration-2 underline-offset-2 cursor-pointer"
-                        >
-                          {dayName}: {next.n} {next.n === 1 ? "class" : "classes"}
-                        </button>
-                      ) : (
-                        "No more classes this week."
-                      )}
-                    </p>
-                    <button
-                      onClick={() => {
-                        // Free Classrooms lives in Tools, opened there directly.
-                        setActiveTab("tools");
-                        setActiveToolsSubTab?.("free-class");
-                      }}
-                      className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-secondary-foreground bg-secondary border-2 border-border-ink px-3 py-1.5 rounded-[10px] cursor-pointer"
-                    >
-                      Free classrooms <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                );
-              })()
             ) : (
               /* ── VIEWPORT STATE 4: REGULAR TIMETABLE CLASSES ── */
               <div className="space-y-2">

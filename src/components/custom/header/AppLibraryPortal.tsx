@@ -256,7 +256,7 @@ const AppLibraryPortal = memo(
           >
             <Icon className="h-5 w-5 stroke-[2.2]" aria-hidden />
           </span>
-          <span className={`w-full min-w-0 text-xs leading-tight ${current ? "font-extrabold" : "font-bold"}`}>
+          <span className={`mt-auto w-full min-w-0 text-xs leading-tight ${current ? "font-extrabold" : "font-bold"}`}>
             <TwoLineName name={label} />
           </span>
           {external ? <ExternalLink className="absolute right-1 top-1 h-3.5 w-3.5 opacity-70" aria-hidden /> : null}

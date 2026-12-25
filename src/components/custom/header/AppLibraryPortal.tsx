@@ -244,14 +244,16 @@ const AppLibraryPortal = memo(
           aria-label={external ? `${label} (opens in a new tab)` : label}
           className={`relative flex min-h-[84px] min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border-2 pb-2 pt-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 ${
             current
-              ? "!border-border-ink bg-highlight text-highlight-foreground shadow-brutal-sm"
+              ? "!border-ink bg-ink text-surface shadow-[3px_3px_0_0_var(--highlight)]"
               : "border-transparent text-text-heading hover:bg-surface-secondary active:bg-surface-secondary"
           }`}
         >
-          {/* The page you are on is a raised button, with a plain icon tile so the two colours never clash. */}
+          {/* The page you are on is fully inverted: dark button, light name, ochre icon and shadow. */}
           <span
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border-2 ${
-              current ? "!border-obsidian bg-cream text-obsidian" : `!border-border-ink tone-fill ${tone}`
+              current
+                ? "!border-highlight bg-highlight text-highlight-foreground"
+                : `!border-border-ink tone-fill ${tone}`
             }`}
           >
             <Icon className="h-5 w-5 stroke-[2.2]" aria-hidden />

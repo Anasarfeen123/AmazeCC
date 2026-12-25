@@ -48,13 +48,25 @@ export async function subscribeWithKey(reg: ServiceWorkerRegistration, key: stri
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
 }
 
-/** Turns push on for this browser. Notification permission must be granted already. */
+/** A key someone pasted, or null if it is not a push key (65 bytes, starting with 4). */
+export function cleanKey(key: string | undefined): string | null {
+  const text = key?.trim().replace(/=+$/, "") ?? "";
+  if (!/^[A-Za-z0-9_+/-]+$/.test(text)) return null;
+  try {
+    const bytes = keyBytes(text);
+    return bytes.length === 65 && bytes[0] === 4 ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Turns push on for this browser. A valid key of the student's own comes first. Notification permission must be granted already. */
 export async function subscribeToPush(customKey?: string): Promise<PushSubscription> {
   await navigator.serviceWorker.register(getAssetPath("/sw.js"));
   const reg = await navigator.serviceWorker.ready;
   const key =
+    cleanKey(customKey) ||
     (await serverPushKey().catch(() => null)) ||
-    customKey?.trim() ||
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
     FALLBACK_KEY;
   const sub = await subscribeWithKey(reg, key);

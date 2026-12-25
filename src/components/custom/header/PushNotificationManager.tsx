@@ -6,11 +6,36 @@ import { useState, useEffect } from "react";
 import { useAtom } from "jotai";
 import { settingsAtom } from "@/store";
 import { AlertTriangle, Bell, CheckCircle, ListChecks, Moon, Send } from "lucide-react";
-import { forgetReminders, subscribeToPush } from "@/lib/pushSubscription";
-import { REMINDERS_STATE } from "@/lib/reminders";
+import { cleanKey, forgetReminders, PUSH_ON_EVENT, subscribeToPush } from "@/lib/pushSubscription";
+import { REMINDERS_EVENT, REMINDERS_STATE, REMINDERS_UNTIL, sendServerTest } from "@/lib/reminders";
 import { FIELD_INPUT } from "@/lib/uiTokens";
 import { SegmentedControl } from "../shared/primitives";
 import { ACTION_BUTTON, SettingBox, SettingLine, SettingSwitch } from "./settings/SettingBox";
+
+/** What will really happen, from the last upload. */
+function ReminderStatus({ state, until }: { state: string; until: string }) {
+  if (state === "failed") {
+    return (
+      <SettingLine title="Reminders are not up to date" hint="We couldn't reach our server.">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(PUSH_ON_EVENT))}
+          className={`${ACTION_BUTTON} bg-surface text-text-primary`}
+        >
+          Try again
+        </button>
+      </SettingLine>
+    );
+  }
+  if (state !== "sent") return null;
+  const day = until && new Date(until).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
+  return (
+    <SettingLine
+      title={day ? `Reminders are set until ${day}` : "Nothing to remind you about yet"}
+      hint={day ? "They come even when AmazeCC is closed. Opening it adds more days." : "They are added as you sync."}
+    />
+  );
+}
 
 export default function PushNotificationManager() {
   const [settings, setSettings] = useAtom(settingsAtom);
@@ -18,9 +43,20 @@ export default function PushNotificationManager() {
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [fetchStatus, setFetchStatus] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
-  const [sentByServer, setSentByServer] = useState(false);
+  const [reminders, setReminders] = useState({ state: "", until: "" });
+  const sentByServer = reminders.state === "sent";
+  const [keyDraft, setKeyDraft] = useState(settings.customVapidKey || "");
 
-  useEffect(() => setSentByServer(localStorage.getItem(REMINDERS_STATE) === "sent"), []);
+  useEffect(() => {
+    const read = () =>
+      setReminders({
+        state: localStorage.getItem(REMINDERS_STATE) || "",
+        until: localStorage.getItem(REMINDERS_UNTIL) || "",
+      });
+    read();
+    window.addEventListener(REMINDERS_EVENT, read);
+    return () => window.removeEventListener(REMINDERS_EVENT, read);
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window) {
@@ -87,6 +123,29 @@ export default function PushNotificationManager() {
     }
   }
 
+  async function saveKey() {
+    const typed = keyDraft.trim();
+    const key = cleanKey(typed);
+    if (typed && !key) {
+      setFetchStatus("Invalid key. Paste the public key of your server, 87 letters and numbers.");
+      return;
+    }
+    try {
+      if (key && subscription) await forgetReminders(subscription).catch(() => {});
+      setSubscription(await subscribeToPush(key ?? undefined));
+      updateSettingField("customVapidKey", key ?? "");
+      setKeyDraft(key ?? "");
+      if (key) {
+        localStorage.removeItem(REMINDERS_STATE);
+        setReminders({ state: "", until: "" });
+      }
+      setFetchStatus(key ? "This device now uses your key." : "This device uses our key again.");
+    } catch (error) {
+      console.error("Changing the push key failed:", error);
+      setFetchStatus("Could not change the key. Try again.");
+    }
+  }
+
   async function unsubscribeFromPush() {
     if (!subscription) return;
     try {
@@ -116,6 +175,14 @@ export default function PushNotificationManager() {
         if (p !== "granted") throw new Error("Permission denied");
       }
 
+      // The real path first: our server, the push service, then this phone.
+      if (!cleanKey(settings?.customVapidKey)) {
+        if ((await sendServerTest(settings?.pushSoundEnabled === false)) === "sent") {
+          setFetchStatus("Our server sent it. It should appear in a few seconds.");
+          return;
+        }
+      }
+
       const options = {
         body: "Your test notification works. Tap to open AmazeCC.",
         icon: "/favicon.ico",
@@ -132,13 +199,13 @@ export default function PushNotificationManager() {
         new Notification("It works", options);
       }
 
-      setFetchStatus("Test sent. Check your notifications.");
+      setFetchStatus("Shown by this device itself. Our server does not send reminders to it yet.");
     } catch (err: any) {
       console.error("Push test failed:", err);
       setFetchStatus("The test notification could not be sent.");
     } finally {
       setIsTesting(false);
-      setTimeout(() => setFetchStatus(null), 4000);
+      setTimeout(() => setFetchStatus(null), 8000);
     }
   };
 
@@ -148,10 +215,21 @@ export default function PushNotificationManager() {
   if (!isSupported) {
     return (
       <SettingBox name="Notifications" icon={Bell} tone="amber">
-        <p className="p-4 text-base text-text-primary">
-          This browser can&apos;t show notifications. On an iPhone, add AmazeCC to your home screen first and open it
-          from there.
-        </p>
+        {/iphone|ipad|ipod/i.test(navigator.userAgent) ? (
+          <div className="space-y-3 p-4 text-base text-text-primary">
+            <p>iPhones allow notifications only for apps on the home screen:</p>
+            <ol className="list-decimal space-y-1.5 pl-5">
+              <li>Open AmazeCC in Safari and tap the Share button.</li>
+              <li>Choose Add to Home Screen, then Add.</li>
+              <li>Open AmazeCC from your home screen and come back here.</li>
+            </ol>
+            <p className="text-sm text-text-muted">It needs iOS 16.4 or newer.</p>
+          </div>
+        ) : (
+          <p className="p-4 text-base text-text-primary">
+            This browser can&apos;t show notifications. Try Chrome, Edge or Firefox.
+          </p>
+        )}
       </SettingBox>
     );
   }
@@ -165,6 +243,7 @@ export default function PushNotificationManager() {
           checked={isEnabled}
           onChange={(on) => void (on ? turnOn() : unsubscribeFromPush())}
         />
+        {isEnabled ? <ReminderStatus state={reminders.state} until={reminders.until} /> : null}
         {isEnabled ? (
           <SettingLine title="Try it" hint="Sends one to this device now.">
             <button
@@ -277,14 +356,28 @@ export default function PushNotificationManager() {
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-text-primary">
               Custom notification key (only if you run your own server)
             </summary>
-            <input
-              type="text"
-              aria-label="Custom notification key"
-              placeholder="Leave empty to use ours"
-              value={settings.customVapidKey || ""}
-              onChange={(e) => updateSettingField("customVapidKey", e.target.value)}
-              className={`${FIELD_INPUT} mb-4 font-mono`}
-            />
+            <p className="mb-3 text-sm text-text-muted">
+              With your own key, only your server can send to this device. Ours can&apos;t, so our reminders arrive only
+              while AmazeCC is open.
+            </p>
+            <div className="mb-4 flex gap-2.5">
+              <input
+                type="text"
+                aria-label="Custom notification key"
+                placeholder="Leave empty to use ours"
+                value={keyDraft}
+                onChange={(e) => setKeyDraft(e.target.value)}
+                className={`${FIELD_INPUT} min-w-0 flex-1 font-mono`}
+              />
+              <button
+                type="button"
+                disabled={keyDraft.trim() === (settings.customVapidKey || "")}
+                onClick={() => void saveKey()}
+                className={`${ACTION_BUTTON} bg-primary text-primary-foreground`}
+              >
+                Save
+              </button>
+            </div>
           </details>
         </>
       ) : null}

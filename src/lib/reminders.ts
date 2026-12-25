@@ -11,10 +11,10 @@
  * the page and the service worker. Clearing site data drops it; the next
  * upload then makes a new key and replaces every pending reminder.
  */
-import { isInQuietHours } from "./taskReminders";
+import { isInQuietHours, type ScheduledReminder } from "./taskReminders";
 import { getAttendanceTimeRange } from "./attendanceTimetable";
 
-import { serverPushKey, subscribeWithKey } from "./pushSubscription";
+import { cleanKey, serverPushKey, subscribeWithKey } from "./pushSubscription";
 import { encryptReminder, reminderKey, type ReminderContent } from "./reminderCrypto";
 
 export type { ReminderContent };
@@ -66,7 +66,12 @@ export interface PlanInput {
   /** No alerts between these times ("22:00" to "07:00"). */
   quiet?: { start: string; end: string } | null;
   days?: number;
+  /** Task reminders, already without those in quiet hours (buildReminderQueue). */
+  tasks?: ScheduledReminder[];
 }
+
+/** The tag of the notice that the plan is running out. */
+export const RENEW_TAG = "renew";
 
 /** The coming reminders, soonest first. Pure: no clock, storage or network. */
 export function planReminders(input: PlanInput): PlannedReminder[] {
@@ -136,11 +141,42 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
       }
     }
   }
+  const horizon = now.getTime() + days * 86_400_000;
+  for (const t of input.tasks ?? []) {
+    if (t.triggerTime <= now.getTime() || t.triggerTime > horizon) continue;
+    out.push({
+      at: new Date(t.triggerTime),
+      title: t.taskTitle,
+      body: t.kind === "due_lead" ? "This task is due soon." : "You asked to be reminded about this task.",
+      url: "/?tab=tools-tasks",
+      tag: `task-${t.taskId}-${t.triggerTime}`,
+    });
+  }
+
   const { quiet } = input;
-  return out
+  const plan = out
     .filter((r) => !quiet || !isInQuietHours(r.at.getTime(), quiet.start, quiet.end))
     .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .slice(0, 200);
+    .slice(0, 199);
+
+  // Classes go on after the plan ends: ask the student to open the app before it does.
+  const last = new Date(now);
+  last.setDate(last.getDate() + days - 1);
+  last.setHours(18, 0, 0, 0);
+  const moreClasses =
+    Object.values(input.timetable).some((d) => d.length > 0) &&
+    !(input.lastClassDay && new Date(input.lastClassDay).getTime() <= last.getTime());
+  if (days >= 7 && moreClasses && !(quiet && isInQuietHours(last.getTime(), quiet.start, quiet.end))) {
+    plan.push({
+      at: last,
+      title: "Open AmazeCC to keep your reminders",
+      body: "They are set two weeks ahead, and yours are about to run out.",
+      url: "/",
+      tag: RENEW_TAG,
+    });
+    plan.sort((a, b) => a.at.getTime() - b.at.getTime());
+  }
+  return plan;
 }
 
 /** Holidays from the academic calendar, as `ymd` keys. */
@@ -193,8 +229,51 @@ export type UploadResult = "sent" | "no-subscription" | "unsupported" | "off" | 
 /** Where the last upload's result is kept, so Settings can say what really works. */
 export const REMINDERS_STATE = "amazecc_reminders_state";
 
-export async function uploadReminders(plan: PlannedReminder[], silent = false): Promise<UploadResult> {
+/** The day the last upload reaches to, as an ISO time; empty when nothing was planned. */
+export const REMINDERS_UNTIL = "amazecc_reminders_until";
+/** Fired on `window` after each upload, so Settings shows the new state. */
+export const REMINDERS_EVENT = "amazecc-reminders-state";
+
+export function saveReminderState(state: UploadResult, plan: PlannedReminder[]): void {
+  try {
+    localStorage.setItem(REMINDERS_STATE, state);
+    localStorage.setItem(REMINDERS_UNTIL, plan.length ? plan[plan.length - 1].at.toISOString() : "");
+  } catch {}
+  window.dispatchEvent(new Event(REMINDERS_EVENT));
+}
+
+/**
+ * Asks the server to push a test to this phone, the same way a real reminder
+ * comes. "unsupported" means the server does not send reminders.
+ */
+export async function sendServerTest(silent = false): Promise<"sent" | "unsupported"> {
+  const reg = await navigator.serviceWorker.ready;
+  const serverKey = await serverPushKey();
+  if (!serverKey) return "unsupported";
+  const { endpoint, keys } = (await subscribeWithKey(reg, serverKey)).toJSON();
+  const c = await encryptReminder(await reminderKey(), {
+    title: "Reminders work",
+    body: "Our server sent this one, the same way your class reminders come.",
+    url: "/",
+    tag: "test",
+    ...(silent ? { silent } : {}),
+  });
+  const { apiRequest } = await import("./sync-engine/request-layer");
+  await apiRequest("notifications/reminders/test", {
+    method: "POST",
+    body: { endpoint, p256dh: keys?.p256dh, auth: keys?.auth, c },
+  });
+  return "sent";
+}
+
+export async function uploadReminders(
+  plan: PlannedReminder[],
+  silent = false,
+  customKey?: string,
+): Promise<UploadResult> {
   if (!remindersWanted()) return "off";
+  // Signed up with the student's own key: only their server can send to it.
+  if (cleanKey(customKey)) return "unsupported";
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || !crypto?.subtle) return "unsupported";
   const reg = await navigator.serviceWorker.getRegistration();
   let sub = await reg?.pushManager?.getSubscription();

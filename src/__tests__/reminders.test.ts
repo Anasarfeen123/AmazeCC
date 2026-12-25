@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { holidaysFromCalendar, planReminders } from "../lib/reminders";
+import { holidaysFromCalendar, planReminders, RENEW_TAG } from "../lib/reminders";
 
 const NOW = new Date(2026, 10, 24, 10, 0); // Tue 24 Nov 2026, 10:00
 
@@ -31,6 +31,21 @@ describe("planReminders", () => {
       planReminders({ timetable: early, now: NOW, days: 2, quiet: { start, end } });
     expect(at("22:00", "07:00")).toHaveLength(1);
     expect(at("22:00", "08:00")).toHaveLength(0);
+  });
+
+  it("adds task reminders, and says when the plan is about to run out", () => {
+    const tasks = [
+      { taskId: "a", taskTitle: "Lab record", triggerTime: +new Date(2026, 10, 25, 9, 0), kind: "due_lead" as const },
+      { taskId: "b", taskTitle: "Too far", triggerTime: +new Date(2027, 1, 1), kind: "due_lead" as const },
+    ];
+    const plan = planReminders({ timetable, tasks, now: NOW });
+    expect(plan.filter((p) => p.tag.startsWith("task-")).map((p) => p.title)).toEqual(["Lab record"]);
+    const last = plan[plan.length - 1];
+    expect([last.tag, last.at]).toEqual([RENEW_TAG, new Date(2026, 11, 7, 18, 0)]);
+    // Nothing to renew once classes end, or without any.
+    const ending = planReminders({ timetable, now: NOW, lastClassDay: new Date(2026, 11, 1) });
+    expect(ending.some((p) => p.tag === RENEW_TAG)).toBe(false);
+    expect(planReminders({ timetable: {}, tasks, now: NOW }).some((p) => p.tag === RENEW_TAG)).toBe(false);
   });
 
   it("skips holidays", () => {

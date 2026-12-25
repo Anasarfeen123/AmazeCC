@@ -7,8 +7,8 @@ vi.mock("../lib/reminderCrypto", () => ({
   encryptReminder: async () => "QUJD",
 }));
 
-import { forgetReminders, keyBytes, serverPushKey, subscribeWithKey } from "../lib/pushSubscription";
-import { uploadReminders } from "../lib/reminders";
+import { cleanKey, forgetReminders, keyBytes, serverPushKey, subscribeWithKey } from "../lib/pushSubscription";
+import { sendServerTest, uploadReminders } from "../lib/reminders";
 
 const SERVER = "BPWVsRBG";
 const OLD = "BAAAAAAA";
@@ -88,6 +88,27 @@ describe("uploadReminders", () => {
     expect(await uploadReminders(soon)).toBe("unsupported");
     expect(reg.pushManager.subscribe).not.toHaveBeenCalled();
   });
+});
+
+it("a real test goes through the server, and says when the server does not send", async () => {
+  Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { ready: browser(SERVER) } });
+  apiRequest.mockResolvedValueOnce({ publicKey: SERVER }).mockResolvedValueOnce({ success: true });
+  expect(await sendServerTest()).toBe("sent");
+  expect(apiRequest.mock.calls[1]).toEqual([
+    "notifications/reminders/test",
+    { method: "POST", body: { endpoint: "https://fcm.googleapis.com/old", p256dh: "BP", auth: "au", c: "QUJD" } },
+  ]);
+  apiRequest.mockRejectedValueOnce(Object.assign(new Error("x"), { status: 404 }));
+  expect(await sendServerTest()).toBe("unsupported");
+});
+
+it("a student's own key must be a real one, and stops our uploads", async () => {
+  const own = "BPWVsRBGW3upzaJFeMS2vd-U8YheUIu7_d1h4zQKqPv7KH-s27CnpGlZHKnjy0aVqTQmQUjCMIk3LITlQsBZuy8";
+  expect(cleanKey(` ${own}= `)).toBe(own);
+  expect(cleanKey("hello")).toBeNull();
+  expect(cleanKey("")).toBeNull();
+  expect(await uploadReminders(soon, false, own)).toBe("unsupported");
+  expect(apiRequest).not.toHaveBeenCalled();
 });
 
 it("turning notifications off sends an empty list", async () => {

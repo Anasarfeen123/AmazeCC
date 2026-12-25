@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
-import { attendanceDataAtom, calendarDataAtom, scheduleDataAtom } from "@/store/dataAtoms";
+import { attendanceDataAtom, calendarDataAtom, scheduleDataAtom, tasksAtom } from "@/store/dataAtoms";
+import { buildReminderQueue } from "@/lib/taskReminders";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { demoModeAtom } from "@/store";
 import { buildAttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import {
   holidaysFromCalendar,
   planReminders,
-  REMINDERS_STATE,
+  saveReminderState,
   uploadReminders,
   type PlannedReminder,
 } from "@/lib/reminders";
@@ -43,6 +44,7 @@ export default function ReminderScheduler() {
   const schedule = useAtomValue(scheduleDataAtom) as any;
   const calendar = useAtomValue(calendarDataAtom) as any;
   const settings = useAtomValue(settingsAtom) as any;
+  const tasks = useAtomValue(tasksAtom);
   const demo = useAtomValue(demoModeAtom);
   const [localPlan, setLocalPlan] = useState<PlannedReminder[]>([]);
   const last = useRef<{ sig: string; at: number } | null>(null);
@@ -61,16 +63,19 @@ export default function ReminderScheduler() {
     window.addEventListener(PUSH_ON_EVENT, bump);
     return () => window.removeEventListener(PUSH_ON_EVENT, bump);
   }, []);
+  const customKey = settings?.customVapidKey;
   const target = Number(settings?.targetAttendance || 75);
 
   const timetable = useMemo(() => (Array.isArray(list) ? buildAttendanceDayCardsMap(list) : {}), [list]);
 
   // Upload the next two weeks' reminders.
   useEffect(() => {
-    if (demo || !Array.isArray(list)) return;
+    if (demo || (!Array.isArray(list) && !tasks.length)) return;
+    const taskTimes = buildReminderQueue(tasks, settings);
     const sig = JSON.stringify([
+      taskTimes,
       Object.keys(timetable).length,
-      list.length,
+      Array.isArray(list) ? list.length : 0,
       !!schedule,
       classes,
       exams,
@@ -79,6 +84,7 @@ export default function ReminderScheduler() {
       quietStart,
       quietEnd,
       pushOn,
+      customKey,
     ]);
     const prev = last.current;
     if (prev && prev.sig === sig && Date.now() - prev.at < 6 * 3_600_000) return;
@@ -89,19 +95,32 @@ export default function ReminderScheduler() {
         noClassDays: holidaysFromCalendar(calendar?.calendars),
         lastClassDay: lastInstructionalDay(calendar?.calendars),
         leadMinutes: lead,
+        tasks: taskTimes,
         quiet: quietStart ? { start: quietStart, end: quietEnd } : null,
       });
-      void uploadReminders(plan, silent).then((r) => {
-        try {
-          localStorage.setItem(REMINDERS_STATE, r);
-        } catch {}
+      void uploadReminders(plan, silent, customKey).then((r) => {
+        saveReminderState(r, plan);
         // When the server isn't sending them, show them from here while the app is open.
         setLocalPlan(r === "sent" || r === "off" ? [] : plan);
         if (r !== "failed") last.current = { sig, at: Date.now() };
       });
     }, 4000);
     return () => window.clearTimeout(id);
-  }, [demo, list, timetable, schedule, calendar, classes, exams, lead, silent, quietStart, quietEnd, pushOn]);
+  }, [
+    demo,
+    list,
+    timetable,
+    schedule,
+    calendar,
+    classes,
+    exams,
+    lead,
+    silent,
+    quietStart,
+    quietEnd,
+    pushOn,
+    customKey,
+  ]);
 
   // One timer for the next reminder the server is not sending.
   useEffect(() => {

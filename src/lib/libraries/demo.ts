@@ -131,7 +131,7 @@ export const DEMO_PATRON_PAGES: PatronPages = {
         headers: ["Type", "Description", "Amount", "Amount outstanding", "Created", "Updated"],
         rows: [
           ["Fine", "Overdue Fine: Introduction to Algorithms", "120.00", "120.00", "2026-06-15", "2026-06-20"],
-          ["Payment", "Fine payment — receipt FEE-2026-10492", "500.00", "0.00", "2026-06-02", "2026-06-02"],
+          ["Payment", "Fine payment, receipt FEE-2026-10492", "500.00", "0.00", "2026-06-02", "2026-06-02"],
         ],
       },
     ],

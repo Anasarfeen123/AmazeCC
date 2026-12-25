@@ -239,7 +239,11 @@ export default function PushNotificationManager() {
       <SettingBox name="Notifications" icon={Bell} tone="amber">
         <SettingSwitch
           title="Notifications on this device"
-          hint={isEnabled ? undefined : "Classes, exams and low attendance. You choose which after turning it on."}
+          hint={
+            isEnabled
+              ? undefined
+              : "Classes, exams, assignments and library books. You choose which after turning it on."
+          }
           checked={isEnabled}
           onChange={(on) => void (on ? turnOn() : unsubscribeFromPush())}
         />

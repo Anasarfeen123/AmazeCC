@@ -1,48 +1,29 @@
 "use client";
 
 import type { Loan } from "@/lib/libraries/koha";
-import { daysUntil, dueWords } from "./BorrowedBooks";
+import BorrowedBooks from "./BorrowedBooks";
+import { SettingBox, SettingLink } from "../header/settings/SettingBox";
 import AccountScreen from "./AccountScreen";
 import { LOANS_EVENT, libraryCheckedAt, savedLoans, signInToLibrary, signOutOfLibrary } from "@/lib/libraries/account";
 import { plainErrorMessage } from "@/lib/plainError";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { ChevronRight, Layers, Library, Receipt, RefreshCcw, Search } from "lucide-react";
+import { User, Library, Receipt, RefreshCcw, Search } from "lucide-react";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
 import { getTypedStorageItem, storage } from "@/lib/storage";
 import BottomSheet from "../shared/BottomSheet";
-import {
-  IconButton,
-  InsightCarousel,
-  ListRowText,
-  PageShell,
-  useCarousel,
-  type InsightSlide,
-} from "../shared/primitives";
+import { IconButton, PageShell } from "../shared/primitives";
 import CatalogSearch from "./CatalogSearch";
 import DuesView from "./DuesView";
-import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
 import { DEMO_DUES, demoLoans, DEMO_PATRON_PAGES } from "@/lib/libraries/demo";
 import {
   computeDuesTotals,
   hasPatronData,
-  type PatronPage,
   type PatronPages,
   vtopDues,
   type LibraryDueResponse,
 } from "@/lib/libraries/koha";
-import {
-  CHIP,
-  FOCUS_RING,
-  ICON_WELL,
-  LIST_ROW,
-  LIST_SHELL,
-  SECTION_CHIP,
-  TILE,
-  TONE_BADGE,
-  TONE_ICON_TILE,
-  TONE_TEXT,
-} from "@/lib/libraries/ui";
+import { FOCUS_RING } from "@/lib/libraries/ui";
 
 interface Creds {
   cookies: string[];
@@ -56,43 +37,6 @@ interface LibrariesTabProps {
 }
 
 type Screen = "landing" | "account" | "dues";
-
-/** Catalog lives in a sheet, not a screen, but it still appears in the list. */
-type SectionId = Exclude<Screen, "landing"> | "catalog";
-
-interface SectionMeta {
-  id: SectionId;
-  title: string;
-  desc: string;
-  icon: React.ElementType;
-}
-
-// Destinations, not states: a uniform neutral well and a monochrome glyph.
-const SECTIONS: SectionMeta[] = [
-  {
-    id: "catalog",
-    title: "Search books",
-    desc: "By title, author, subject or ISBN",
-    icon: Search,
-  },
-  {
-    id: "account",
-    title: "Your account",
-    desc: "Books you have, due dates, charges and history",
-    icon: Library,
-  },
-  {
-    id: "dues",
-    title: "Library dues",
-    desc: "Late books and money owed, from VTOP",
-    icon: Receipt,
-  },
-];
-
-// ── shared bits ───────────────────────────────────────────────────────
-function countRows(page?: PatronPage): number {
-  return (page?.tables || []).reduce((s, t) => s + (t.rows?.length || 0), 0);
-}
 
 // ── main component ────────────────────────────────────────────────────
 export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps) {
@@ -212,132 +156,13 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
 
   // ── derived headline figures ───────────────────────────────────────
   const chargeTotals = useMemo(() => computeDuesTotals(patronPages?.charges), [patronPages]);
-  const chargeCount = countRows(patronPages?.charges);
-  const checkoutCount = countRows(patronPages?.checkouts);
-  const historyCount = countRows(patronPages?.history);
   const accountConnected = hasPatronData(patronPages);
 
-  const slides = useMemo(() => {
-    const list: {
-      id: string;
-      title: string;
-      headline: string;
-      subline: string;
-      badge: string;
-      tone: string;
-      onClick: () => void;
-    }[] = [];
-
-    list.push({
-      id: "account",
-      title: "Library account",
-      headline: accountConnected ? "Linked" : "Not linked",
-      subline: accountConnected
-        ? `${chargeCount} ${chargeCount === 1 ? "charge" : "charges"} · ${checkoutCount} ${checkoutCount === 1 ? "checkout" : "checkouts"}`
-        : "Sign in to sync charges and history",
-      badge: accountConnected ? "Synced" : "Sign in",
-      tone: accountConnected ? "emerald" : "zinc",
-      onClick: () => setScreen("account"),
-    });
-
-    if (loans && loans.length > 0) {
-      const days = daysUntil(loans[0].due);
-      list.push({
-        id: "loans",
-        title: "Books you have",
-        headline: String(loans.length),
-        subline: `${loans[0].title}: ${dueWords(days).toLowerCase() || "no due date"}`,
-        badge: days !== null && days < 0 ? "Late" : "Borrowed",
-        tone: days !== null && days < 0 ? "red" : days !== null && days <= 2 ? "amber" : "emerald",
-        onClick: () => setScreen("account"),
-      });
-    }
-
-    if (chargeCount > 0) {
-      list.push({
-        id: "charges",
-        title: "Outstanding",
-        headline: `₹${chargeTotals.outstanding.toLocaleString("en-IN")}`,
-        subline:
-          chargeTotals.outstanding > 0
-            ? `${chargeTotals.chargeCount - chargeTotals.paidCount} unpaid of ${chargeTotals.chargeCount}`
-            : "all charges settled",
-        badge: "Charges",
-        tone: chargeTotals.outstanding > 0 ? "red" : "emerald",
-        onClick: () => setScreen("account"),
-      });
-    }
-
-    if (checkoutCount > 0) {
-      list.push({
-        id: "checkouts",
-        title: "Checkouts",
-        headline: String(checkoutCount),
-        subline: "in your checkout history",
-        badge: "History",
-        tone: "sky",
-        onClick: () => setScreen("account"),
-      });
-    }
-
-    if (historyCount > 0) {
-      list.push({
-        id: "history",
-        title: "Searches",
-        headline: String(historyCount),
-        subline: "catalog searches logged",
-        badge: "History",
-        tone: "violet",
-        onClick: () => setScreen("account"),
-      });
-    }
-
-    if (catalogTotal > 0) {
-      list.push({
-        id: "catalog",
-        title: "Last search",
-        headline: String(catalogTotal),
-        subline: catalogQuery ? `results for “${catalogQuery}”` : "catalog results",
-        badge: "OPAC",
-        tone: "sky",
-        onClick: () => openCatalog(true),
-      });
-    }
-
-    return list;
-  }, [
-    accountConnected,
-    loans,
-    chargeCount,
-    chargeTotals,
-    checkoutCount,
-    historyCount,
-    catalogTotal,
-    catalogQuery,
-    openCatalog,
-  ]);
-
-  const autoplayMs = useCarouselAutoplayPolicy();
-  const carousel = useCarousel(slides.length, autoplayMs);
-  const insightSlides = useMemo<InsightSlide[]>(
-    () =>
-      slides.map((s) => ({
-        id: s.id,
-        label: s.title,
-        value: s.headline,
-        sub: s.subline,
-        badge: s.badge,
-        tone: s.tone || "indigo",
-        onClick: s.onClick,
-      })),
-    [slides],
-  );
   useEffect(() => {
     if (isDemo) setDues(vtopDues(DEMO_DUES));
     else setDues(vtopDues(storage.cache.get("library-due") as LibraryDueResponse | null));
   }, [isDemo, refreshKey]);
   const owes = !!dues && (dues.late > 0 || dues.owed > 0);
-  const duesTone = !dues ? "zinc" : owes ? "red" : "emerald";
 
   const onCatalogSearched = useCallback((total: number, query: string) => {
     setCatalogTotal(total);
@@ -379,100 +204,42 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
     })();
   }, [isDemo]);
 
-  const sectionCount = (id: SectionId): number => {
-    if (id === "catalog") return catalogTotal;
-    if (id === "account") return chargeCount + checkoutCount + historyCount;
-    return dues?.late ?? 0;
-  };
-
-  const sectionSuffix = (id: SectionId): string => {
-    if (id === "catalog") return "results";
-    if (id === "account") return "items";
-    return "overdue";
-  };
-
-  // ── chrome ─────────────────────────────────────────────────────────
-
-  // ── landing ────────────────────────────────────────────────────────
+  const duesValue = !dues ? undefined : owes ? `₹${dues.owed.toLocaleString("en-IN")}` : "Clear";
   const landing = (
-    <>
-      <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4 px-1">
-        {/* Dues */}
-        <button
-          type="button"
+    <div className="space-y-5">
+      {loans?.length ? <BorrowedBooks loans={loans} /> : null}
+      <SettingBox name="Library" icon={Library} tone="sky">
+        <SettingLink
+          icon={Search}
+          tone="sky"
+          title="Search books"
+          hint={catalogTotal > 0 ? `Last search: ${catalogQuery}, ${catalogTotal} found` : "By title, author or ISBN"}
+          onClick={() => openCatalog(catalogTotal > 0)}
+        />
+        <SettingLink
+          icon={User}
+          tone="emerald"
+          title="Your account"
+          hint={
+            loggedIn || accountConnected
+              ? "Charges, past books and searches"
+              : "Sign in to see your books and due dates"
+          }
+          value={
+            chargeTotals.outstanding > 0 ? `₹${chargeTotals.outstanding.toLocaleString("en-IN")} to pay` : undefined
+          }
+          onClick={() => setScreen("account")}
+        />
+        <SettingLink
+          icon={Receipt}
+          tone={owes ? "red" : "amber"}
+          title="Library dues"
+          hint={dues?.late ? `${dues.late} late ${dues.late === 1 ? "book" : "books"}` : "Money owed, from VTOP"}
+          value={duesValue}
           onClick={() => setScreen("dues")}
-          className={`${TILE} h-32 sm:h-36 transition-all cursor-pointer`}
-        >
-          <div className="flex items-center justify-between gap-1">
-            <span className="font-label text-xs sm:text-xs font-bold text-text-muted truncate">Dues</span>
-            <span
-              className={`text-xs sm:text-xs font-bold uppercase px-2 py-0.5 rounded-md shrink-0 border ${TONE_BADGE[duesTone]}`}
-            >
-              {!dues ? "Not checked" : dues.late > 0 ? `${dues.late} late` : owes ? "To pay" : "Clear"}
-            </span>
-          </div>
-          <div className="my-auto min-w-0">
-            <span
-              className={`text-3xl sm:text-4xl font-bold font-outfit tracking-tight leading-none block truncate ${
-                !dues ? "text-text-muted" : owes ? TONE_TEXT.red : TONE_TEXT.emerald
-              }`}
-            >
-              {dues ? `₹${dues.owed.toLocaleString("en-IN")}` : "?"}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs sm:text-xs text-text-muted font-medium truncate">
-              {dues ? "to pay" : "Open to check"}
-            </p>
-            <ChevronRight className="w-3.5 h-3.5 text-text-muted shrink-0" />
-          </div>
-        </button>
-
-        {/* Carousel */}
-        <InsightCarousel slides={insightSlides} carousel={carousel} />
-      </div>
-
-      {/* Sections */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-primary" />
-            <h2 className="text-sm font-bold text-text-heading font-outfit tracking-tight">Sections</h2>
-            <span className={SECTION_CHIP}>{SECTIONS.length}</span>
-          </div>
-        </div>
-        <div className={LIST_SHELL}>
-          {SECTIONS.map((s) => {
-            const Icon = s.icon;
-            const count = sectionCount(s.id);
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => (s.id === "catalog" ? openCatalog() : setScreen(s.id))}
-                className={`${LIST_ROW} cursor-pointer`}
-              >
-                <span className={`${ICON_WELL} ${TONE_ICON_TILE.zinc}`}>
-                  <Icon className="w-4.5 h-4.5" />
-                </span>
-                <ListRowText title={s.title} subtitle={s.desc} />
-
-                {count > 0 && (
-                  <span className={`tabular-nums ${CHIP} shrink-0`}>
-                    {count} {sectionSuffix(s.id)}
-                  </span>
-                )}
-                <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <p className="px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
-        Library keys, scanning and book recommendations are not supported.
-      </p>
-    </>
+        />
+      </SettingBox>
+    </div>
   );
 
   // ── subpages ───────────────────────────────────────────────────────
@@ -517,7 +284,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
     <PageShell
       syncedOps={["bulk"]}
       eyebrow="Campus"
-      title="Libraries"
+      title={screen === "account" ? "Library account" : screen === "dues" ? "Library dues" : "Libraries"}
       onBack={() => (screen === "landing" ? onBack?.() : setScreen("landing"))}
       actions={
         <IconButton onClick={reload} title="Reload library data" className={`relative hit-expand ${FOCUS_RING}`}>

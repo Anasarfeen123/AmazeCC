@@ -101,7 +101,9 @@ export default function AccountScreen(p: Props) {
     <div className="space-y-5">
       {p.loans ? <BorrowedBooks loans={p.loans} /> : null}
       <SettingBox name="Your library account" icon={User} tone="amber">
-        <SettingLine title={p.name || "Library account"} hint={p.card ? `Card ${p.card}` : undefined} />
+        {p.name || p.card ? (
+          <SettingLine title={p.name || `Card ${p.card}`} hint={p.name && p.card ? `Card ${p.card}` : undefined} />
+        ) : null}
         <SettingLine title="Last checked" hint={p.checkedAt ? checkedWords(p.checkedAt) : "Not yet"}>
           <button
             type="button"

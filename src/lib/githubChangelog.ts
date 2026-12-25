@@ -53,7 +53,9 @@ export function parseCommitType(
 
 export function cleanCommitMessage(message: string): string {
   let firstLine = message.split("\n")[0].trim();
-  firstLine = firstLine.replace(/^(feat|fix|refactor|docs|style|perf|chore)(\([^)]+\))?:\s*/i, "");
+  firstLine = firstLine
+    .replace(/^(feat|fix|refactor|docs|style|perf|chore|test|build|ci)(\([^)]+\))?!?:\s*/i, "")
+    .replace(/\s*\(#\d+\)$/, "");
   return firstLine;
 }
 

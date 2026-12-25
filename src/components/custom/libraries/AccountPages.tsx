@@ -13,6 +13,15 @@ interface Line {
   right?: ReactNode;
 }
 
+/** "2026-06-15" and "15/06/2026" read as "15 June 2026"; anything else stays as it is. */
+export function plainDate(text: string): string {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(text);
+  const [y, m, d] = iso ? iso.slice(1).map(Number) : dmy ? [dmy[3], dmy[2], dmy[1]].map(Number) : [0, 0, 0];
+  if (!y || m > 12 || d > 31) return text;
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+
 const rupees = (value: string) => `₹${num(value).toFixed(2)}`;
 
 function charge(cell: Cell): Line {
@@ -20,7 +29,7 @@ function charge(cell: Cell): Line {
   const paid = left !== "" && num(left) === 0;
   return {
     title: cell("Description") || cell("Type") || "Charge",
-    hint: [cell("Description") ? cell("Type") : "", cell("Created")].filter(Boolean).join(" · "),
+    hint: [cell("Description") ? cell("Type") : "", plainDate(cell("Created"))].filter(Boolean).join(" · "),
     right: (
       <span className="shrink-0 text-right">
         <span className="block text-base font-bold tabular-nums text-text-primary">{rupees(cell("Amount"))}</span>
@@ -38,7 +47,7 @@ function pastLoan(cell: Cell): Line {
   const date = cell("Date");
   return {
     title: stripKohaSuffix(cell("Title")) || "Untitled",
-    hint: [cell("Author"), date.includes("Check-in") ? `Returned ${stripCheckinPrefix(date)}` : ""]
+    hint: [cell("Author"), date.includes("Check-in") ? `Returned ${plainDate(stripCheckinPrefix(date))}` : ""]
       .filter(Boolean)
       .join(" · "),
   };
@@ -47,8 +56,10 @@ function pastLoan(cell: Cell): Line {
 function pastSearch(cell: Cell): Line {
   const found = cell("Results");
   return {
-    title: stripSearchPrefix(cell("Search")) || "Unknown search",
-    hint: [cell("Date"), found ? `${found} ${found === "1" ? "book" : "books"}` : ""].filter(Boolean).join(" · "),
+    title: stripSearchPrefix(cell("Search")).replace(/^(kw|ti|au|su|nb)[,:]\s*/i, "") || "Unknown search",
+    hint: [plainDate(cell("Date")), found ? `${found} ${found === "1" ? "book" : "books"}` : ""]
+      .filter(Boolean)
+      .join(" · "),
   };
 }
 

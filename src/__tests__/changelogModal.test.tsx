@@ -54,7 +54,6 @@ describe("What's new page", () => {
     expect(screen.getByText("Faster · AmazeCC Team")).toBeDefined();
     const row = screen.getByText("Resolve attendance percentage rounding issue").closest("a");
     expect(row?.getAttribute("href")).toBe(mockCommits[1].url);
-    expect(row?.textContent).toContain("b2c3d4e");
   });
 
   it("says so when the list cannot be loaded, and shows the saved one", async () => {

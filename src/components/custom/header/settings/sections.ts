@@ -112,7 +112,7 @@ export const SECTIONS: SectionConfig[] = [
     id: "notifications",
     group: "The app",
     label: "Notifications",
-    subtitle: "Class and exam reminders, quiet hours",
+    subtitle: "Reminders, morning summary, quiet hours",
     icon: Bell,
     tone: "violet",
   },

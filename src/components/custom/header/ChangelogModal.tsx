@@ -14,7 +14,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { fetchGitHubCommits, groupCommitsByDate, type GitHubCommit } from "@/lib/githubChangelog";
+import { cleanCommitMessage, fetchGitHubCommits, groupCommitsByDate, type GitHubCommit } from "@/lib/githubChangelog";
 import buildInfo from "@/data/buildInfo.json";
 import changelogData from "@/data/changelog.json";
 import { IconButton, IconLink, ListSkeleton, PageShell } from "../shared/primitives";
@@ -103,7 +103,7 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
           note={`Built ${dayName(buildInfo.date).replace(/^[TY]/, (c) => c.toLowerCase())}.`}
         >
           {buildInfo.changes.map((change) => (
-            <SettingLine key={change} title={sentence(change)} />
+            <SettingLine key={change} title={sentence(cleanCommitMessage(change))} />
           ))}
         </SettingBox>
 
@@ -121,7 +121,6 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
                     tone={type.tone}
                     title={sentence(commit.cleanMessage)}
                     hint={`${type.label} · ${commit.authorName}`}
-                    value={commit.shortSha}
                     href={commit.url}
                   />
                 );

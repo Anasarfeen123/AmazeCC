@@ -1,5 +1,6 @@
 "use client";
 
+import { subscribeToPush } from "@/lib/pushSubscription";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Sparkles,
@@ -147,14 +148,6 @@ function isRunningStandalone(): boolean {
     !!window.matchMedia?.("(display-mode: standalone)").matches ||
     (navigator as unknown as { standalone?: boolean }).standalone === true
   );
-}
-
-function urlBase64ToUint8Array(base64String: string) {
-  if (!base64String) return new Uint8Array(0);
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
 }
 
 export default function AmazeOnboardingFlow({
@@ -377,17 +370,7 @@ export default function AmazeOnboardingFlow({
         setTypedStorageItem("hasSeenPushPrompt", "true");
         setTypedStorageItem("push_prompt_dismissed", "true");
 
-        const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-        if (vapidPublicKey && (username || IDs?.VtopUsername) && "serviceWorker" in navigator) {
-          const registration = await navigator.serviceWorker.register(getAssetPath("/sw.js"));
-          await navigator.serviceWorker.ready;
-          // The browser subscription is the whole flow now: the backend
-          // /api/notifications/subscribe endpoint was retired to match Hono.
-          await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-          });
-        }
+        if ("serviceWorker" in navigator && "PushManager" in window) await subscribeToPush();
       } else {
         setNotifEnabled(false);
       }

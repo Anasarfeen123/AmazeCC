@@ -6,31 +6,11 @@ import { useState, useEffect } from "react";
 import { useAtom } from "jotai";
 import { settingsAtom } from "@/store";
 import { AlertTriangle, Bell, CheckCircle, ListChecks, Moon, Send } from "lucide-react";
+import { forgetReminders, subscribeToPush } from "@/lib/pushSubscription";
 import { REMINDERS_STATE } from "@/lib/reminders";
 import { FIELD_INPUT } from "@/lib/uiTokens";
 import { SegmentedControl } from "../shared/primitives";
 import { ACTION_BUTTON, SettingBox, SettingLine, SettingSwitch } from "./settings/SettingBox";
-
-// Cryptographically valid uncompressed NIST P-256 ECDSA VAPID Public Key (65 bytes starting with 0x04)
-const DEFAULT_VAPID_PUBLIC_KEY =
-  "BPWVsRBGW3upzaJFeMS2vd-U8YheUIu7_d1h4zQKqPv7KH-s27CnpGlZHKnjy0aVqTQmQUjCMIk3LITlQsBZuy8";
-
-function urlBase64ToUint8Array(base64String: string) {
-  if (!base64String) return new Uint8Array(0);
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  try {
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
-  } catch (e) {
-    console.error("Invalid VAPID Base64 key:", e);
-    return new Uint8Array(0);
-  }
-}
 
 export default function PushNotificationManager() {
   const [settings, setSettings] = useAtom(settingsAtom);
@@ -67,7 +47,7 @@ export default function PushNotificationManager() {
     });
   };
 
-  async function subscribeToPush() {
+  async function turnOn() {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     setFetchStatus(null);
 
@@ -78,38 +58,7 @@ export default function PushNotificationManager() {
         return;
       }
 
-      const rawVapidKey =
-        settings?.customVapidKey?.trim() ||
-        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
-        DEFAULT_VAPID_PUBLIC_KEY;
-
-      const registration = await navigator.serviceWorker.ready;
-      let sub = await registration.pushManager.getSubscription();
-
-      if (sub) {
-        try {
-          await sub.unsubscribe();
-        } catch {}
-      }
-
-      const keyArray = urlBase64ToUint8Array(rawVapidKey);
-      try {
-        sub = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: keyArray,
-        });
-      } catch (vapidErr: any) {
-        console.warn("Uint8Array applicationServerKey failed, trying raw string key:", vapidErr);
-        try {
-          sub = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: rawVapidKey,
-          });
-        } catch (stringErr) {
-          throw vapidErr;
-        }
-      }
-
+      const sub = await subscribeToPush(settings?.customVapidKey);
       setSubscription(sub);
       updateSettingField("pushNotificationsEnabled", true);
 
@@ -130,10 +79,6 @@ export default function PushNotificationManager() {
         });
       }
 
-      // Backend subscription registration (/api/notifications/subscribe) was
-      // retired with the API alignment; the browser subscription above is the
-      // single source of truth now.
-
       setFetchStatus("Notifications are on.");
       setTimeout(() => setFetchStatus(null), 4000);
     } catch (error: any) {
@@ -145,9 +90,8 @@ export default function PushNotificationManager() {
   async function unsubscribeFromPush() {
     if (!subscription) return;
     try {
+      await forgetReminders(subscription).catch(() => {});
       await subscription.unsubscribe();
-      // /api/notifications/unsubscribe was retired; unsubscribing the browser
-      // subscription above is all that is needed.
       setSubscription(null);
       updateSettingField("pushNotificationsEnabled", false);
       setFetchStatus("Notifications are off.");
@@ -219,7 +163,7 @@ export default function PushNotificationManager() {
           title="Notifications on this device"
           hint={isEnabled ? undefined : "Classes, exams and low attendance. You choose which after turning it on."}
           checked={isEnabled}
-          onChange={(on) => void (on ? subscribeToPush() : unsubscribeFromPush())}
+          onChange={(on) => void (on ? turnOn() : unsubscribeFromPush())}
         />
         {isEnabled ? (
           <SettingLine title="Try it" hint="Sends one to this device now.">

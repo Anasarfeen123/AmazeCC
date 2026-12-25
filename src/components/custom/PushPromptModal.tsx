@@ -1,17 +1,9 @@
-import { getAssetPath } from "@/lib/utils";
+import { subscribeToPush } from "@/lib/pushSubscription";
 import { useState, useEffect } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { Bell, X } from "lucide-react";
 import { syncEngine } from "@/lib/sync-engine";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
-
-function urlBase64ToUint8Array(base64String: string) {
-  if (!base64String) return new Uint8Array(0);
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
-}
 
 export default function PushPromptModal({ UserID }: { UserID: string }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -53,9 +45,6 @@ export default function PushPromptModal({ UserID }: { UserID: string }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, handleClose]);
 
-  const DEFAULT_VAPID_PUBLIC_KEY =
-    "BPWVsRBGW3upzaJFeMS2vd-U8YheUIu7_d1h4zQKqPv7KH-s27CnpGlZHKnjy0aVqTQmQUjCMIk3LITlQsBZuy8";
-
   const handleEnable = async () => {
     handleClose();
 
@@ -63,23 +52,7 @@ export default function PushPromptModal({ UserID }: { UserID: string }) {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") return;
 
-      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || DEFAULT_VAPID_PUBLIC_KEY;
-
-      const registration = await navigator.serviceWorker.register(getAssetPath("/sw.js"));
-      await navigator.serviceWorker.ready;
-
-      let sub: PushSubscription | null = null;
-      try {
-        sub = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-        });
-      } catch (vapidErr) {
-        sub = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: vapidPublicKey,
-        });
-      }
+      const sub = await subscribeToPush();
 
       await syncEngine.sync("notifications-subscribe", {
         UserID,

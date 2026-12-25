@@ -14,6 +14,7 @@
 import { isInQuietHours } from "./taskReminders";
 import { getAttendanceTimeRange } from "./attendanceTimetable";
 
+import { serverPushKey, subscribeWithKey } from "./pushSubscription";
 import { encryptReminder, reminderKey, type ReminderContent } from "./reminderCrypto";
 
 export type { ReminderContent };
@@ -196,8 +197,17 @@ export async function uploadReminders(plan: PlannedReminder[], silent = false): 
   if (!remindersWanted()) return "off";
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || !crypto?.subtle) return "unsupported";
   const reg = await navigator.serviceWorker.getRegistration();
-  const sub = await reg?.pushManager?.getSubscription();
-  const json = sub?.toJSON() as { endpoint?: string; keys?: { auth?: string; p256dh?: string } } | undefined;
+  let sub = await reg?.pushManager?.getSubscription();
+  if (!reg || !sub) return "no-subscription";
+  try {
+    const serverKey = await serverPushKey();
+    if (!serverKey) return "unsupported";
+    // Signed up with another key: this server's pushes would be refused, so sign up again.
+    sub = await subscribeWithKey(reg, serverKey);
+  } catch {
+    return "failed";
+  }
+  const json = sub.toJSON() as { endpoint?: string; keys?: { auth?: string; p256dh?: string } } | undefined;
   if (!json?.endpoint || !json.keys?.auth || !json.keys.p256dh) return "no-subscription";
   const key = await reminderKey();
   const reminders = await Promise.all(

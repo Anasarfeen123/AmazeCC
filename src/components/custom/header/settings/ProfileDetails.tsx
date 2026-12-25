@@ -135,7 +135,7 @@ function IdCardPanel({
           ))}
         </div>
       </div>
-      <dl className="[--crayon-ink:var(--color-obsidian)] grid grid-cols-3 divide-x-2 divide-border-ink border-t-2 border-border-ink bg-highlight text-highlight-foreground">
+      <dl className="grid grid-cols-3 divide-x-2 divide-border-ink border-t-2 border-border-ink bg-highlight text-highlight-foreground">
         {stats.map((s) => (
           <div key={s.label} className="flex min-w-0 flex-col-reverse px-3 py-2.5">
             <dt className="text-xs font-semibold">{s.label}</dt>

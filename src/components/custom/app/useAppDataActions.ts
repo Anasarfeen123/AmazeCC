@@ -331,7 +331,7 @@ export function useAppDataActions({
         ) ?? BUILT_IN_MODES.find((m) => m.id === "quarterly")!;
 
       if (demoMode) {
-        const demoData = await (await fetch(getAssetPath("/data/demoData.json"))).json();
+        const demoData = rebaseDemoDates(await (await fetch(getAssetPath("/data/demoData.json"))).json());
         setIsReloading(true);
         openSyncSession("Demo environment");
 

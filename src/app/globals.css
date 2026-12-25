@@ -966,7 +966,8 @@ html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]:focus-
     .summary-row > :first-child
   )
   [data-g]::after {
-  --crayon-ink: #001e1d;
+  /* !important: the per-category variant rules above are more specific. */
+  --crayon-ink: #001e1d !important;
 }
 /* Sidebar panel: readable cover colour, set directly (the variant custom
    property did not win inside the panel). */

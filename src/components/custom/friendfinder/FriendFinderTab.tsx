@@ -545,7 +545,7 @@ function InviteButton({ className = "" }: { className?: string }) {
     const text = "See who shares your classes on AmazeCC";
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Find classmates", text, url });
+        await navigator.share({ title: "Find peers", text, url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -886,7 +886,7 @@ export default function FriendFinderTab({
     const url = `${typeof window !== "undefined" ? window.location.origin : ""}${CLASSMATES_PATH}`;
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: "Find classmates", text, url });
+        await navigator.share({ title: "Find peers", text, url });
         return;
       } catch (err) {
         if ((err as Error)?.name === "AbortError") return;
@@ -1500,7 +1500,7 @@ export default function FriendFinderTab({
         onBack={standaloneLogo ? undefined : (onBack ?? (openedFromHome ? () => setActiveTab("home") : undefined))}
         actions={standaloneLogo ? <ThemeToggle /> : undefined}
         eyebrow="Friend Finder"
-        title="Find classmates"
+        title="Find peers"
         subtitle="See who picked the same sections as you"
       >
         <div className={`${TILE_CARD} max-w-xl mx-auto`}>
@@ -1564,7 +1564,7 @@ export default function FriendFinderTab({
         onBack={standaloneLogo ? undefined : (onBack ?? (openedFromHome ? () => setActiveTab("home") : undefined))}
         actions={standaloneLogo ? <ThemeToggle /> : undefined}
         eyebrow="Friend Finder"
-        title="Find classmates"
+        title="Find peers"
       >
         <div className={`${TILE_CARD} max-w-xl mx-auto text-center space-y-3`}>
           <span
@@ -1591,7 +1591,7 @@ export default function FriendFinderTab({
         onBack={standaloneLogo ? undefined : (onBack ?? (openedFromHome ? () => setActiveTab("home") : undefined))}
         actions={standaloneLogo ? <ThemeToggle /> : undefined}
         eyebrow="Friend Finder"
-        title="Find classmates"
+        title="Find peers"
       >
         {error ? (
           <Notice tone={error.needsSignIn ? "amber" : "red"} action={errorAction(error)}>
@@ -1966,7 +1966,7 @@ export default function FriendFinderTab({
         }
         actions={standaloneLogo ? <ThemeToggle /> : undefined}
         eyebrow="Friend Finder"
-        title="Find classmates"
+        title="Find peers"
         subtitle="Share your registered timetable to find who's in your classes"
       >
         <div className="space-y-4">
@@ -2049,7 +2049,7 @@ export default function FriendFinderTab({
           Amaze<span className="text-primary">CC</span>
         </span>
       }
-      title="Find classmates"
+      title="Find peers"
       subtitle="Who is in the same sections as you"
       actions={
         <div className="flex items-center gap-1.5 sm:gap-2">

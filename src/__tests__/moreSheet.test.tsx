@@ -61,7 +61,7 @@ describe("the phone's More sheet", () => {
 
   it("shows buses instead of hostel pages to day scholars", () => {
     show({ isHosteller: false });
-    expect(tiles("Others")).toEqual(["Announcements", "Libraries", "Student Report", "Payments", "Transport"]);
+    expect(tiles("Others")).toEqual(["Notices", "Libraries", "Student Report", "Payments", "Transport"]);
     expect(screen.queryByRole("region", { name: "Hostel" })).toBeNull();
   });
 

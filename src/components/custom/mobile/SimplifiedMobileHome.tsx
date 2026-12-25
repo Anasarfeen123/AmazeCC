@@ -1657,7 +1657,7 @@ export default function SimplifiedMobileHome({
     },
     {
       key: "classmates",
-      label: "Classmates",
+      label: "Find peers",
       Icon: UsersRound,
       onClick: () => {
         try {

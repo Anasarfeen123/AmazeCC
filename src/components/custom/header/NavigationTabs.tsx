@@ -607,7 +607,7 @@ function NavigationTabs({
       "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: "Free Rooms" },
       "paper-scanner": { icon: <ScanLine className="h-5 w-5 stroke-[2]" />, label: "Paper Scanner" },
       "faculty-schedule": { icon: <UserSearch className="h-5 w-5 stroke-[2]" />, label: "Faculty Schedule" },
-      "friend-finder": { icon: <UsersRound className="h-5 w-5 stroke-[2]" />, label: "Find Classmates" },
+      "friend-finder": { icon: <UsersRound className="h-5 w-5 stroke-[2]" />, label: "Find Peers" },
       cabshare: { icon: <CarTaxiFront className="h-5 w-5 stroke-[2]" />, label: "Cab Share" },
       transport: { icon: <Bus className="h-5 w-5 stroke-[2]" />, label: "Transport" },
       more: { icon: <MoreHorizontal className="h-5 w-5 stroke-[2]" />, label: "More" },
@@ -965,7 +965,7 @@ function NavigationTabs({
         },
       },
       "friend-finder": {
-        label: "Find Classmates",
+        label: "Find Peers",
         icon: UsersRound,
         onSelect: () => {
           selectTab("friend-finder");

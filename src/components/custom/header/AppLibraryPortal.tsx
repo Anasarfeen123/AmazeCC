@@ -50,10 +50,13 @@ const GROUP_FALLBACK: Record<string, ToneName> = {
   Account: "neutral",
 };
 
-/** Names that must make sense on their own in a cell. */
+/** Short names for a cell. Search still finds a page by its full name. */
 const TILE_LABEL: Record<string, string> = {
   "hostel-overview": "Hostel Hub",
   "hostel-counselling": "Room Counsel",
+  community: "Notices",
+  profile: "Settings",
+  about: "About",
 };
 
 const GROUP_TONE: Record<string, string> = {

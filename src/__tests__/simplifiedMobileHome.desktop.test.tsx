@@ -190,7 +190,7 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     const setActiveTab = vi.fn();
     render(<SimplifiedMobileHome {...defaultProps({ setActiveTab })} />);
 
-    // Classmates is not pinned by default: it lives in the "More" sheet.
+    // Classmates is not pinned by default: it lives in the "Shortcuts" sheet.
     fireEvent.click(screen.getAllByRole("button", { name: /^more$/i })[0]);
     const btn = screen.getAllByRole("button", { name: /classmates/i })[0];
     expect(btn).toBeTruthy();

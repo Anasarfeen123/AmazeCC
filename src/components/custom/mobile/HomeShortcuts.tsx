@@ -125,7 +125,7 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
   const categorized = new Set(categories.flatMap((category) => category.keys));
   const groups = [
     ...categories,
-    { label: "More", keys: all.filter((item) => !categorized.has(item.key)).map((item) => item.key) },
+    { label: "Other", keys: all.filter((item) => !categorized.has(item.key)).map((item) => item.key) },
   ];
 
   return (
@@ -214,7 +214,7 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
                 className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-border-ink bg-surface px-1 text-text-primary shadow-brutal-sm brutal-press"
               >
                 <LayoutGrid className="h-[18px] w-[18px] shrink-0" aria-hidden />
-                <span className="text-xs font-bold leading-none">More</span>
+                <span className="text-xs font-bold leading-none">Shortcuts</span>
               </button>
             </li>
           </ul>

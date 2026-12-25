@@ -22,9 +22,9 @@ describe("home shortcuts", () => {
       "Free rooms",
       "Exams",
       "Timetable",
-      "More",
+      "Shortcuts",
     ]);
-    fireEvent.click(strip.getByRole("button", { name: "More" }));
+    fireEvent.click(strip.getByRole("button", { name: "Shortcuts" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Search shortcuts" }), { target: { value: "predictor" } });
     fireEvent.click(screen.getByRole("button", { name: "Skip predictor" }));
     expect(entries[2].onClick).toHaveBeenCalled();
@@ -46,7 +46,7 @@ describe("home shortcuts", () => {
   it("persists edits, including an empty selection", () => {
     localStorage.setItem("amazecc_home_shortcuts", JSON.stringify(["exams"]));
     const view = render(<HomeShortcuts all={entries} />);
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Shortcuts" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "Shortcuts" })).getByRole("button", { name: "Unpin Exams" }),
@@ -60,7 +60,7 @@ describe("home shortcuts", () => {
   it("reorders pins and the new order shows on Home", () => {
     localStorage.setItem("amazecc_home_shortcuts", JSON.stringify(entries.slice(0, 3).map((e) => e.key)));
     render(<HomeShortcuts all={entries} />);
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Shortcuts" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const sheet = within(screen.getByRole("dialog", { name: "Shortcuts" }));
     expect(

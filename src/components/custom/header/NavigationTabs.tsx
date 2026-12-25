@@ -1189,6 +1189,7 @@ function NavigationTabs({
           openCommandPalette={openCommandPalette}
           tabIcons={tabIcons}
           togglePin={togglePin}
+          here={here}
         />
       </>
     );

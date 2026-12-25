@@ -43,7 +43,7 @@ export function BrandSheet({
   onBack,
   searchQuery,
   onSearchChange,
-  searchPlaceholder = "Search modules",
+  searchPlaceholder = "Search pages",
   children,
   headerRight,
   className = "",
@@ -103,7 +103,7 @@ export function BrandSheet({
                 <div className="h-1.5 w-12 rounded-full bg-border-muted" />
               </div>
 
-              <div className="shrink-0 border-b-2 border-border-ink px-4 pb-3 pt-2">
+              <div className={`shrink-0 px-4 pt-2 ${onSearchChange ? "" : "border-b-2 border-border-ink pb-3"}`}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     {showBack && (
@@ -137,7 +137,7 @@ export function BrandSheet({
             </div>
 
             {onSearchChange && (
-              <div className="shrink-0 border-b-2 border-border-muted px-4 py-3">
+              <div className="shrink-0 border-b-2 border-border-ink px-4 py-3">
                 <label className="flex min-h-11 items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface pl-3 pr-1">
                   <Search className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
                   <input

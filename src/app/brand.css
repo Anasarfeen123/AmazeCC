@@ -1383,23 +1383,6 @@
   border-color: var(--border-inner);
 }
 
-/* Modules sheet groups (AppLibraryPortal). --g is the group colour.
-   Kept quiet (owner: the framed panels were too cluttered): a soft wash and a
-   thin edge in the group colour, no shadow, no underline. */
-.modules-group {
-  border-color: color-mix(in oklab, var(--g) 45%, var(--border-muted));
-  /* Slightly see-through, so the sheet's colour wash runs behind the panels. */
-  background-color: color-mix(in oklab, color-mix(in oklab, var(--g) 14%, var(--surface)) 72%, transparent);
-}
-.dark .modules-group {
-  border-width: 1px;
-  border-color: var(--border-muted);
-  background-color: color-mix(in oklab, var(--surface) 48%, transparent);
-}
-.dark .modules-group-title {
-  color: color-mix(in oklab, var(--g) 65%, var(--text-heading));
-}
-
 /* Modules sheet background (owner: "I want the background to look good,
    with good colors"). The brand atmosphere from onboarding: soft ochre,
    sage and teal washes in the corners over the dot grid, toned per theme. */

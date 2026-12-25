@@ -12,7 +12,6 @@ import type { SettingsPageProps } from "./types";
 
 const EXTRAS = [
   { key: "syncExcRegistration", title: "Extra-curricular", hint: "Clubs, chapters and EXC credits." },
-  { key: "syncMinorHonour", title: "Minors and honours", hint: "Courses that count towards a minor or honours." },
   { key: "syncCourseCompletion", title: "Course completion", hint: "Courses and credits you have finished." },
 ] as const;
 
@@ -79,13 +78,12 @@ export default function SyncSettings({
         />
         <SettingSwitch
           title="Extra records"
-          hint="Turns the three below on or off together."
+          hint="Turns the two below on or off together."
           checked={extras}
           onChange={(on) =>
             update({
               syncAdditionalData: on,
               syncExcRegistration: on,
-              syncMinorHonour: on,
               syncCourseCompletion: on,
             })
           }

@@ -65,7 +65,6 @@ export type Settings = {
   syncProfileData?: boolean;
   syncAdditionalData?: boolean;
   syncExcRegistration?: boolean;
-  syncMinorHonour?: boolean;
   syncCourseCompletion?: boolean;
   defaultSyncMode?: string;
   pinnedNavTabs?: string[];
@@ -163,7 +162,6 @@ export const defaultSettings: Settings = {
   syncProfileData: true,
   syncAdditionalData: true,
   syncExcRegistration: true,
-  syncMinorHonour: true,
   syncCourseCompletion: true,
   defaultSyncMode: "quarterly",
   pinnedNavTabs: ["academics", "attendance"],

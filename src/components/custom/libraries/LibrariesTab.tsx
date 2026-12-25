@@ -1,5 +1,6 @@
 "use client";
 
+import { signInToLibrary, signOutOfLibrary } from "@/lib/libraries/account";
 import { plainErrorMessage } from "@/lib/plainError";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
@@ -381,10 +382,10 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
         return;
       }
 
-      // /api/koha/** was retired to match Hono; there is no server-side Koha
-      // integration to log into any more.
-      setLoginError("Library integration is no longer available.");
-      return;
+      const account = await signInToLibrary({ card: card.trim(), password });
+      setPatronPages(account.pages);
+      setPatronInfo(account.info);
+      setLoggedIn(true);
     } catch (e: any) {
       setLoginError(plainErrorMessage(e, "Could not reach the library system."));
     } finally {
@@ -396,7 +397,10 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
     setLoggedIn(false);
     setPatronInfo(null);
     setPatronPages(null);
-  }, []);
+    if (isDemo) return;
+    signOutOfLibrary();
+    setPassword("");
+  }, [isDemo]);
 
   const openCatalog = useCallback(
     (reuseLastQuery = false) => {
@@ -456,8 +460,8 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
         id: "checkouts",
         title: "Checkouts",
         headline: String(checkoutCount),
-        subline: "books currently with you",
-        badge: "Out",
+        subline: "in your checkout history",
+        badge: "History",
         tone: "sky",
         onClick: () => setScreen("account"),
       });
@@ -696,8 +700,8 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
         <SectionHeader icon={Library} title="Sign in to Koha" />
         <div className={`${TILE} space-y-3`}>
           <p className="text-xs text-text-muted font-medium">
-            Use your library card and password to sign in here. You can save them on the Profile page later — this
-            sign-in stays in AmazeCC when you return.
+            Use your library card number and password. They are saved on this device, and sent through our server to
+            VIT&apos;s library when you sign in or search.
           </p>
           {loginError && (
             <p className="p-3 rounded-2xl bg-danger-surface border border-border-ink text-danger-foreground text-xs font-bold">

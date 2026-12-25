@@ -59,7 +59,7 @@ export default function AppearanceSettings({
         />
         <SettingSwitch
           title="Sounds"
-          hint="A small sound when you finish a task or flip a switch."
+          hint="A short chime when you finish a task or a focus round."
           checked={settings.soundEnabled ?? true}
           onChange={(on) => update({ soundEnabled: on })}
         />
@@ -68,7 +68,7 @@ export default function AppearanceSettings({
       <SettingBox name="Numbers and dates" icon={Hash} tone="sky">
         <SettingSwitch
           title="One decimal place"
-          hint="Show 82.5% instead of 82.47%."
+          hint="Attendance as 82.5% instead of 82%."
           checked={decimalValues}
           onChange={setDecimalValues}
         />

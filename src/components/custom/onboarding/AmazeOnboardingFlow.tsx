@@ -39,6 +39,7 @@ import config from "../../../../config.json";
 import SimplifiedMobileHome from "../mobile/SimplifiedMobileHome";
 import AppLockOption from "../shared/AppLockOption";
 import { useOverlayBack } from "@/lib/overlayStack";
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import { getRailLabel } from "@/lib/navigation/registry";
 import SelectField from "../shared/primitives/SelectField";
 import Switch from "../shared/primitives/Switch";
@@ -205,7 +206,7 @@ export default function AmazeOnboardingFlow({
     residentialStatus:
       settings?.residentialStatus ??
       (vtopIsHosteller === null ? undefined : vtopIsHosteller ? "hosteller" : "dayscholar"),
-    pinnedNavTabs: settings?.pinnedNavTabs || ["attendance", "academics", "cabshare"],
+    pinnedNavTabs: settings?.pinnedNavTabs || ["attendance", "academics"],
     showProfilePhoto: settings?.showProfilePhoto ?? true,
     isDayscholarWithBus: settings?.isDayscholarWithBus ?? false,
   });
@@ -281,8 +282,9 @@ export default function AmazeOnboardingFlow({
     setTemp((prev: any) => ({ ...prev, [key]: val }));
   };
 
+  const shownFeatures = useShownFeatures();
   const togglePinnedTab = (tabId: string) => {
-    const current = temp.pinnedNavTabs || [];
+    const current: string[] = shownPins(temp.pinnedNavTabs || [], shownFeatures);
     const isPinned = current.includes(tabId);
     if (!isPinned && current.length >= 4) return;
     const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
@@ -715,7 +717,8 @@ export default function AmazeOnboardingFlow({
     </div>
   );
 
-  const pinned: string[] = temp.pinnedNavTabs || [];
+  const tabs = shownPins(AVAILABLE_NAV_TABS, shownFeatures);
+  const pinned: string[] = shownPins(temp.pinnedNavTabs || [], shownFeatures);
 
   const renderBottomNavCard = () => (
     <div className={`${cardFrame} space-y-3.5 text-left`}>
@@ -746,7 +749,7 @@ export default function AmazeOnboardingFlow({
 
       {/* Tab choices: the two most students use first; the rest are optional
           and sit lower, smaller (user: keep rarely used things deeper). */}
-      {[AVAILABLE_NAV_TABS.slice(0, 2), AVAILABLE_NAV_TABS.slice(2)].map((list, li) => (
+      {[tabs.slice(0, 2), tabs.slice(2)].map((list, li) => (
         <div key={li} className={li === 0 ? "grid grid-cols-2 gap-2" : "space-y-2 pt-1"}>
           {li === 1 && <p className="font-label text-xs font-semibold text-text-muted">More pages</p>}
           <div className={li === 1 ? "grid grid-cols-2 gap-2 opacity-90" : "contents"}>

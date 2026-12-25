@@ -41,6 +41,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
+import type { SwitchedFeature } from "@/lib/featureSwitches";
 
 export type SubtabKey = "academics" | "tools" | "hostel" | "attendance" | "profile" | "more" | "transport";
 
@@ -65,6 +66,8 @@ export type NavContext = {
   setGradesDisplayIsOpen?: (v: boolean) => void;
   isHosteller?: boolean | null;
   residentialStatus?: string | null;
+  /** Switched features that are on (`useShownFeatures`); the rest are left out. */
+  shownFeatures?: readonly SwitchedFeature[];
   [key: string]: any;
 };
 
@@ -88,6 +91,8 @@ export type ModuleEntry = {
   };
   /** Shared/common availability across nav surfaces (sidebar, app library, search). Defaults to true. */
   enabled?: boolean;
+  /** Hidden unless this feature is switched on (`featureSwitches.ts`). */
+  feature?: SwitchedFeature;
   visibleWhen?: (ctx: NavContext) => boolean;
   pinnable?: boolean;
   pinId?: string;
@@ -339,6 +344,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "clubs",
+    feature: "clubs",
     label: "Club Hub",
     description: "Discover student clubs & chapters",
     icon: Flag,
@@ -644,6 +650,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "tools-social",
+    feature: "social",
     label: "Social",
     description: "Events, friends & timetables",
     icon: Users,
@@ -657,6 +664,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "tools-cabshare",
+    feature: "cabshare",
     label: "Cab Share",
     description: "Find & share cab rides",
     icon: CarTaxiFront,
@@ -673,6 +681,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "cabshare",
+    feature: "cabshare",
     label: "Cab Share",
     description: "Find & share cab rides",
     icon: CarTaxiFront,
@@ -887,6 +896,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "more",
+    feature: "social",
     label: "More",
     description: "Events, social & schedules",
     icon: MoreHorizontal,
@@ -971,8 +981,12 @@ export const quickPinTabs = [
   { id: "cabshare", label: "Cab Share" },
 ];
 
+const switchedOn = (e: ModuleEntry, ctx: NavContext) => !e.feature || Boolean(ctx.shownFeatures?.includes(e.feature));
+
 export function getModuleRegistry(ctx: NavContext = {} as NavContext): ModuleEntry[] {
-  return moduleRegistry.filter((e) => e.enabled !== false && (!e.visibleWhen || e.visibleWhen(ctx)));
+  return moduleRegistry.filter(
+    (e) => e.enabled !== false && switchedOn(e, ctx) && (!e.visibleWhen || e.visibleWhen(ctx)),
+  );
 }
 
 export function getCommonNavEntries(ctx: NavContext = {} as NavContext): ModuleEntry[] {
@@ -1022,7 +1036,7 @@ export function getRegistryPaletteCommands(ctx: NavContext) {
   // Palette should list all registered navigable commands; visibility can be
   // handled by the command/action itself if needed.
   return moduleRegistry
-    .filter((e) => e.surfaces.commandPalette)
+    .filter((e) => e.surfaces.commandPalette && switchedOn(e, ctx))
     .map((e) => ({
       id: `registry-${e.id}`,
       label: e.label,

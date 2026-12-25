@@ -3,6 +3,7 @@
 import { moduleTone } from "@/lib/uiTokens";
 import { useState } from "react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
+import { FEATURE_FLAGS, useShownFeatures, type SwitchedFeature } from "@/lib/featureSwitches";
 import {
   Users,
   Car,
@@ -23,6 +24,7 @@ interface ToolsHubProps {
 }
 
 export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
+  const shownFeatures = useShownFeatures();
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
@@ -92,7 +94,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
       icon: Compass,
       iconColor: moduleTone("ffcs"),
     },
-  ];
+  ].filter((tool) => !(tool.id in FEATURE_FLAGS) || shownFeatures.includes(tool.id as SwitchedFeature));
 
   const filteredTools = tools.filter((tool) => {
     const matchesCategory = categoryFilter === "all" || tool.category === categoryFilter;
@@ -140,22 +142,24 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
           { id: "academic", label: "Academic & Exam Tools" },
           { id: "social", label: "Social & Friends" },
           { id: "campus", label: "Campus & Travel" },
-        ].map((cat) => {
-          const isActive = categoryFilter === cat.id;
-          return (
-            <button
-              key={cat.id}
-              onClick={() => setCategoryFilter(cat.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                isActive
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-surface border-2 border-border-ink text-text-muted hover:text-text-heading "
-              }`}
-            >
-              {cat.label}
-            </button>
-          );
-        })}
+        ]
+          .filter((cat) => cat.id === "all" || tools.some((tool) => tool.category === cat.id))
+          .map((cat) => {
+            const isActive = categoryFilter === cat.id;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => setCategoryFilter(cat.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "bg-surface border-2 border-border-ink text-text-muted hover:text-text-heading "
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
       </div>
 
       {/* Compact Tools Cards Grid */}

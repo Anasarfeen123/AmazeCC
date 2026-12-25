@@ -4,6 +4,7 @@ import { resetSyncedData } from "@/lib/storageRepair";
 import { confirmItsYou } from "@/lib/appLock";
 import { clearStorageKeepingPrivateSignIn } from "@/lib/privateSignIn/preference";
 import { quickPinTabs } from "@/lib/navigation/registry";
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import { syncEngine } from "@/lib/sync-engine";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
 import { isUniccAllowed, subscribeUniccPermission, withdrawUniccPermission } from "@/lib/uniccPermission";
@@ -691,6 +692,11 @@ export default function ProfilePage({
    * nothing about what is currently set. With it you can read the term, the
    * theme, the sync cadence and the sign-in state without opening a section.
    */
+  const shownFeatures = useShownFeatures();
+  const pinnedTabs = useMemo<string[]>(
+    () => shownPins(settings?.pinnedNavTabs ?? [], shownFeatures),
+    [settings?.pinnedNavTabs, shownFeatures],
+  );
   const sectionSummary = useMemo((): Record<SectionId, { value: string; tone?: "emerald" | "amber" | "red" }> => {
     const sync = settings?.autoSyncInterval || "off";
     return {
@@ -719,7 +725,7 @@ export default function ProfilePage({
         value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Full sync"}${customSyncModes.length > 0 ? ` · ${customSyncModes.length} custom` : ""}`,
       },
       navigation: {
-        value: `${(settings?.pinnedNavTabs ?? []).length} pinned`,
+        value: `${pinnedTabs.length} pinned`,
       },
       advanced: {
         value: apiChoice === "backup" ? "Backup server" : apiChoice === "custom" ? "Custom server" : "Main server",
@@ -730,7 +736,7 @@ export default function ProfilePage({
     settings?.autoSyncInterval,
     settings?.defaultSyncMode,
     customSyncModes,
-    settings?.pinnedNavTabs,
+    pinnedTabs,
     isLoggedIn,
     theme,
     resolvedTheme,
@@ -2081,9 +2087,9 @@ export default function ProfilePage({
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          {quickPinTabs.map((tab) => {
+          {shownPins(quickPinTabs, shownFeatures).map((tab) => {
             const tabId = tab.id;
-            const pinned = settings?.pinnedNavTabs ?? [];
+            const pinned = pinnedTabs;
             const isPinned = pinned.includes(tabId);
             const atLimit = !isPinned && pinned.length >= 4;
             const label = tab.label;
@@ -2096,8 +2102,7 @@ export default function ProfilePage({
                     setPinNotice("4 of 4 pins used — unpin one first");
                     return;
                   }
-                  const current = settings?.pinnedNavTabs ?? [];
-                  const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
+                  const next = isPinned ? pinned.filter((id) => id !== tabId) : [...pinned, tabId];
                   setPinNotice(null);
                   updateSetting("pinnedNavTabs", next);
                 }}

@@ -32,6 +32,7 @@ import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { useOverlayBack } from "@/lib/overlayStack";
 import config from "../../../../config.json";
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import {
   activateEntry,
   getModuleRegistry,
@@ -126,6 +127,7 @@ const AppLibraryPortal = memo(
       window.setTimeout(() => setFeedbackOpen(true), 350);
     };
 
+    const shownFeatures = useShownFeatures();
     const ctx = useMemo<NavContext>(
       () => ({
         selectTab,
@@ -138,6 +140,7 @@ const AppLibraryPortal = memo(
         handleLogOutRequest,
         isHosteller,
         residentialStatus,
+        shownFeatures,
       }),
       [
         selectTab,
@@ -150,6 +153,7 @@ const AppLibraryPortal = memo(
         handleLogOutRequest,
         isHosteller,
         residentialStatus,
+        shownFeatures,
       ],
     );
 
@@ -237,7 +241,7 @@ const AppLibraryPortal = memo(
       );
     };
 
-    const pinned: string[] = settings?.pinnedNavTabs ?? [];
+    const pinned: string[] = shownPins(settings?.pinnedNavTabs ?? [], shownFeatures);
 
     if (!mounted) return null;
 
@@ -391,7 +395,7 @@ const AppLibraryPortal = memo(
                     </span>
                   </summary>
                   <div className="flex flex-wrap gap-1.5 pb-3">
-                    {quickPinTabs.map((tab) => {
+                    {shownPins(quickPinTabs, shownFeatures).map((tab) => {
                       const isPinned = pinned.includes(tab.id);
                       const atLimit = !isPinned && pinned.length >= 4;
                       return (

@@ -25,6 +25,7 @@ import OptionPicker from "../shared/primitives/OptionPicker";
 import AppLibraryPortal from "./AppLibraryPortal";
 import SidebarRows, { SidebarRowButton, type SidebarRow } from "./SidebarRows";
 import { currentRow } from "@/lib/navigation/currentRow";
+import { ALL_FEATURES, shownPins, useShownFeatures } from "@/lib/featureSwitches";
 
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
@@ -285,6 +286,12 @@ function NavigationTabs({
 
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
+
+  const shownFeatures = useShownFeatures();
+  const pinnedTabIds = useMemo<string[]>(
+    () => shownPins(settings?.pinnedNavTabs ?? [], shownFeatures),
+    [settings?.pinnedNavTabs, shownFeatures],
+  );
 
   // The one row that says "you are here".
   const here = useMemo(
@@ -606,7 +613,7 @@ function NavigationTabs({
 
   const togglePin = useCallback(
     (tabId: string) => {
-      const current = settings?.pinnedNavTabs ?? [];
+      const current = pinnedTabIds;
       const isPinned = current.includes(tabId);
       const atLimit = !isPinned && current.length >= 4;
       if (atLimit) {
@@ -619,11 +626,11 @@ function NavigationTabs({
         return updated;
       });
     },
-    [settings, setSettings, showPinToast],
+    [pinnedTabIds, setSettings, showPinToast],
   );
 
   const rawNavItems = useMemo(() => {
-    const pinnedTabs = settings?.pinnedNavTabs ?? [];
+    const pinnedTabs = pinnedTabIds;
     const rawItems: MobileNavItem[] = [
       {
         id: "home",
@@ -702,7 +709,7 @@ function NavigationTabs({
 
     return rawItems;
   }, [
-    settings?.pinnedNavTabs,
+    pinnedTabIds,
     activeTab,
     activeProfileSubTab,
     isAppLibraryOpen,
@@ -775,6 +782,7 @@ function NavigationTabs({
       handleLogOutRequest,
       isHosteller,
       residentialStatus,
+      shownFeatures,
     }),
     [
       selectTab,
@@ -787,9 +795,12 @@ function NavigationTabs({
       handleLogOutRequest,
       isHosteller,
       residentialStatus,
+      shownFeatures,
     ],
   );
   const registry = useMemo(() => getModuleRegistry(navCtx), [navCtx]);
+  // A link someone was sent still opens its page while the feature is hidden.
+  const linkable = useMemo(() => getModuleRegistry({ ...navCtx, shownFeatures: ALL_FEATURES }), [navCtx]);
 
   // Deep link /?tab=<registry id or alias>: the installed app's home-screen
   // shortcuts (manifest.json) and notifications open a screen this way.
@@ -812,9 +823,9 @@ function NavigationTabs({
       const id = resolveDeepLink(
         tab,
         sub,
-        registry.map((e) => e.id),
+        linkable.map((e) => e.id),
       );
-      const entry = id ? registry.find((e) => e.id === id) : undefined;
+      const entry = id ? linkable.find((e) => e.id === id) : undefined;
       if (!entry) return; // not available yet: try again when the registry changes
       deepLinkDone.current = true;
       url.searchParams.delete("tab");
@@ -824,7 +835,7 @@ function NavigationTabs({
     } catch {
       deepLinkDone.current = true;
     }
-  }, [registry, navCtx]);
+  }, [linkable, navCtx]);
 
   const { homeItem, groups } = useMemo(() => {
     const toRow = (entry: ModuleEntry): SidebarRow => ({
@@ -863,7 +874,7 @@ function NavigationTabs({
   }, [registry, navCtx]);
 
   const pinnedItems = useMemo(() => {
-    const pinnedTabs = settings?.pinnedNavTabs ?? [];
+    const pinnedTabs = pinnedTabIds;
     const tabData: Record<string, { label: string; icon: any; onSelect: () => void }> = {
       attendance: {
         label: "Calendar",
@@ -1007,15 +1018,7 @@ function NavigationTabs({
     return pinnedTabs
       .filter((id: string) => Boolean(tabData[id]))
       .map((id: string) => ({ ...tabData[id], id, label: getPinLabel(id), isActive: isActive(id) }));
-  }, [
-    settings?.pinnedNavTabs,
-    activeTab,
-    here,
-    activeProfileSubTab,
-    selectTab,
-    setActiveProfileSubTab,
-    setHostelActiveSubTab,
-  ]);
+  }, [pinnedTabIds, activeTab, here, activeProfileSubTab, selectTab, setActiveProfileSubTab, setHostelActiveSubTab]);
 
   // The open sidebar lists every group, so a pin that is already a row in one
   // of them would show twice ("Academics" under Pinned and under Study).

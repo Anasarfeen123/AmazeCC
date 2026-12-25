@@ -55,7 +55,7 @@ const TILE_LABEL: Record<string, string> = {
   "hostel-counselling": "Room Counselling",
 };
 
-const TILE_GRID = "grid grid-cols-4 gap-x-1 gap-y-2 sm:grid-cols-6";
+const TILE_GRID = "grid grid-cols-4 gap-y-2 min-[360px]:gap-x-1 sm:grid-cols-6";
 const SECTION_TITLE = "px-1 font-title text-base font-extrabold text-text-heading";
 
 /** Icon tile and name at the start of a quick settings row. */
@@ -211,8 +211,8 @@ const AppLibraryPortal = memo(
           onClick={() => runEntry(item)}
           aria-current={current ? "page" : undefined}
           aria-label={external ? `${label} (opens in a new tab)` : label}
-          className={`group/tile flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border-2 px-0.5 pb-1.5 pt-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2 ${
-            current ? "border-border-ink bg-highlight" : "border-transparent"
+          className={`group/tile flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border-2 pb-1.5 pt-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2 ${
+            current ? "!border-border-ink bg-highlight" : "border-transparent"
           }`}
         >
           <span
@@ -227,7 +227,7 @@ const AppLibraryPortal = memo(
             ) : null}
           </span>
           <span
-            className={`line-clamp-2 w-full text-xs leading-tight ${
+            className={`line-clamp-3 w-full text-xs leading-tight ${
               current ? "font-bold text-highlight-foreground" : "font-semibold text-text-heading"
             }`}
           >
@@ -245,7 +245,8 @@ const AppLibraryPortal = memo(
       <AppLibrary
         open={open}
         onClose={onClose}
-        className="modules-sheet"
+        // One height, so results stay above the phone keyboard while you search.
+        className="modules-sheet h-[86dvh]"
         title="More"
         showBack={false}
         searchQuery={librarySearchQuery}

@@ -162,7 +162,7 @@ export function BrandSheet({
               </div>
             )}
 
-            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4 pb-36">{children}</div>
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-10 pt-4">{children}</div>
           </m.div>
         </>
       )}

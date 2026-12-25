@@ -507,7 +507,7 @@ export default function ProfilePage({
     academic: semesterLabel(currSemesterID),
     home: START_PAGES.find((p) => p.value === settings?.startPage)?.label ?? "",
     notifications: settings?.pushNotificationsEnabled === false ? "Off" : "",
-    advanced: apiChoice === "backup" ? "Backup server" : apiChoice === "custom" ? "Custom server" : "",
+    advanced: apiChoice === "backup" ? "Backup server" : "",
     sync: settings?.autoSyncInterval && settings.autoSyncInterval !== "off" ? "Automatic" : "When I tap",
   };
 
@@ -630,7 +630,7 @@ export default function ProfilePage({
       case "advanced":
         return (
           <AdvancedSettings
-            serverName={apiChoice === "backup" ? "Backup" : apiChoice === "custom" ? "Custom" : "Main"}
+            serverName={apiChoice === "backup" ? "Backup" : "Main"}
             go={setScreen}
             onResetSettings={() => setSettings((prev: Settings) => resetSettings(prev))}
             onReloadData={reloadMyData}

@@ -67,7 +67,7 @@ const GROUP_TONE: Record<string, string> = {
 
 const BOX = "rounded-[16px] border-2 !border-border-ink bg-surface";
 /** Four across; three on the narrowest phones, where the names need the room. */
-const GRID = "grid grid-cols-4 gap-y-1 px-1.5 pb-2 max-[359px]:grid-cols-3";
+const GRID = "grid grid-cols-4 px-1.5 pb-1.5 max-[359px]:grid-cols-3";
 
 /**
  * One category. A dot and a title, not a solid colour bar like `CategoryBox`:
@@ -76,7 +76,7 @@ const GRID = "grid grid-cols-4 gap-y-1 px-1.5 pb-2 max-[359px]:grid-cols-3";
 function GroupBox({ name, children }: { name: string; children: ReactNode }) {
   return (
     <section aria-label={name} className={BOX}>
-      <h3 className="flex items-center gap-2 px-3.5 pb-1.5 pt-3 font-title text-base font-extrabold leading-none text-text-heading">
+      <h3 className="flex items-center gap-2 px-3.5 pb-1 pt-2.5 font-title text-base font-extrabold leading-none text-text-heading">
         <span
           aria-hidden
           className={`h-3 w-3 shrink-0 rounded-full border-2 !border-border-ink tone-fill ${TONE_ICON_TILE[GROUP_TONE[name]]}`}
@@ -241,16 +241,16 @@ const AppLibraryPortal = memo(
           onClick={() => runEntry(item)}
           aria-current={current ? "page" : undefined}
           aria-label={external ? `${label} (opens in a new tab)` : label}
-          className={`relative flex min-h-[84px] min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[12px] px-0.5 pb-1.5 pt-2 text-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 ${
+          className={`relative flex min-h-[72px] min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] px-0.5 pb-1 pt-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 ${
             current
               ? "bg-highlight text-highlight-foreground"
               : "text-text-heading hover:bg-surface-secondary active:bg-surface-secondary"
           }`}
         >
           <span
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border-2 !border-border-ink tone-fill ${tone}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border-2 !border-border-ink tone-fill ${tone}`}
           >
-            <Icon className="h-[22px] w-[22px] stroke-[2.2]" aria-hidden />
+            <Icon className="h-5 w-5 stroke-[2.2]" aria-hidden />
           </span>
           <span className="w-full min-w-0 text-xs font-semibold leading-tight">
             {/* The one name wider than a cell on some phones: it may break there. */}
@@ -304,7 +304,7 @@ const AppLibraryPortal = memo(
             </section>
           )
         ) : (
-          <>
+          <div className="space-y-3">
             {groups.map((group) => (
               <GroupBox key={group.name} name={group.name}>
                 <div className={GRID}>{group.items.map(renderCell)}</div>
@@ -454,7 +454,7 @@ const AppLibraryPortal = memo(
                 </button>
               </div>
             </GroupBox>
-          </>
+          </div>
         )}
       </AppLibrary>,
       document.body,

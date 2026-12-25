@@ -2,13 +2,20 @@ import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { BookOpen } from "lucide-react";
-import { currentRow, type NavLocation } from "@/lib/navigation/currentRow";
+import { currentRow, shownRow, type NavLocation } from "@/lib/navigation/currentRow";
+import { ALL_FEATURES } from "@/lib/featureSwitches";
 import { getModuleRegistry } from "@/lib/navigation/registry";
 import SidebarRows, { type SidebarRow } from "@/components/custom/header/SidebarRows";
 
-const registry = getModuleRegistry({ selectTab: () => {}, residentialStatus: "hosteller" });
-const topRows = new Set(registry.filter((e) => e.surfaces.sidebar === true).map((e) => e.id));
-const childRows = new Set(registry.filter((e) => e.surfaces.sidebar === "drill-in").map((e) => e.id));
+const rowsWith = (shownFeatures: typeof ALL_FEATURES) => {
+  const registry = getModuleRegistry({ selectTab: () => {}, residentialStatus: "hosteller", shownFeatures });
+  return {
+    registry,
+    top: new Set(registry.filter((e) => e.surfaces.sidebar === true).map((e) => e.id)),
+    inside: new Set(registry.filter((e) => e.surfaces.sidebar === "drill-in").map((e) => e.id)),
+  };
+};
+const { registry } = rowsWith(ALL_FEATURES);
 
 describe("currentRow", () => {
   const pages: NavLocation[] = [
@@ -42,9 +49,13 @@ describe("currentRow", () => {
   ];
 
   it.each(pages.map((p) => [Object.values(p).join("/"), p] as const))("%s has a row in the sidebar", (_name, page) => {
-    const { row, child } = currentRow(page);
-    expect(topRows.has(row)).toBe(true);
-    if (child) expect(childRows.has(child)).toBe(true);
+    // With every switched feature on, and with all of them hidden.
+    for (const shown of [ALL_FEATURES, []]) {
+      const { top, inside } = rowsWith(shown);
+      const { row, child } = shownRow(currentRow(page), shown);
+      expect(top.has(row)).toBe(true);
+      if (child) expect(inside.has(child)).toBe(true);
+    }
   });
 
   it("puts pages without a row under the page they belong to", () => {

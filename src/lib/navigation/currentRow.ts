@@ -1,3 +1,5 @@
+import type { SwitchedFeature } from "@/lib/featureSwitches";
+
 /**
  * Which sidebar row is "you are here". One place decides it, so every page
  * marks exactly one row, including pages with no row of their own (On-duty
@@ -41,4 +43,16 @@ export function currentRow({ tab, academicsSub, toolsSub, hostelSub }: NavLocati
     return { row: "tools", child: `tools-${toolsSub || "overview"}` };
   }
   return TAB_ROW[tab] ?? { row: tab };
+}
+
+/** Hidden features have no row; an old link to one marks the closest page. */
+const STAND_IN: Record<string, { feature: SwitchedFeature; at: CurrentRow }> = {
+  clubs: { feature: "clubs", at: { row: "events" } },
+  "tools-social": { feature: "social", at: { row: "tools", child: "tools-overview" } },
+  "tools-cabshare": { feature: "cabshare", at: { row: "tools", child: "tools-overview" } },
+};
+
+export function shownRow(at: CurrentRow, shown: readonly SwitchedFeature[]): CurrentRow {
+  const standIn = STAND_IN[at.child ?? at.row];
+  return standIn && !shown.includes(standIn.feature) ? standIn.at : at;
 }

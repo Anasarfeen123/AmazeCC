@@ -24,7 +24,7 @@ import type { UnifiedUserIdentity } from "@/types";
 import OptionPicker from "../shared/primitives/OptionPicker";
 import AppLibraryPortal from "./AppLibraryPortal";
 import SidebarRows, { SidebarRowButton, type SidebarRow } from "./SidebarRows";
-import { currentRow } from "@/lib/navigation/currentRow";
+import { currentRow, shownRow } from "@/lib/navigation/currentRow";
 import { ALL_FEATURES, shownPins, useShownFeatures } from "@/lib/featureSwitches";
 
 import { getAssetPath } from "@/lib/utils";
@@ -296,13 +296,16 @@ function NavigationTabs({
   // The one row that says "you are here".
   const here = useMemo(
     () =>
-      currentRow({
-        tab: activeTab,
-        academicsSub: activeSubTab,
-        toolsSub: activeToolsSubTab,
-        hostelSub: HostelActiveSubTab,
-      }),
-    [activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab],
+      shownRow(
+        currentRow({
+          tab: activeTab,
+          academicsSub: activeSubTab,
+          toolsSub: activeToolsSubTab,
+          hostelSub: HostelActiveSubTab,
+        }),
+        shownFeatures,
+      ),
+    [activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, shownFeatures],
   );
   // The section (Academics, Hostel, Tools) opened in the list. It follows the
   // page you are on; tapping the section again folds it.

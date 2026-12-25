@@ -33,7 +33,9 @@
      2026-11-21). Mono stays for page titles and numbers (font-display),
      labels, buttons and nav (font-mono). */
   --font-outfit: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  /* Reads as DM Sans, as students have always seen it: the old value named an
+     unset font, so the browser dropped it. Space Mono stays on hero numbers. */
+  --font-mono: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   /* Font roles (owner, 2026-11-28: "add more text fonts to keep it from
      being too monotonous"). Space Mono had every job; now each face has one:
      - font-title: page titles and the Home greeting (Bricolage Grotesque);

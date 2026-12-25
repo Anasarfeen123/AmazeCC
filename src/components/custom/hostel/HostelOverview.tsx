@@ -152,7 +152,7 @@ export default function HostelOverview({ hostelData, setHostelActiveSubTab }: Ho
   return (
     <div className="space-y-6">
       <div>
-        <TitleBlock eyebrow="Hostel" title="Hostel Hub" subtitle="Mess menu, laundry, leave and room counselling" />
+        <TitleBlock eyebrow="Campus" title="Hostel" subtitle="Mess menu, laundry, leave and room counselling" />
         <LastSynced ops={["hostel"]} />
       </div>
 

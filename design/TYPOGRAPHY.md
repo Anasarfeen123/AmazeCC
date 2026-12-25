@@ -14,9 +14,9 @@ roles).
 | `font-label`   | **DM Sans** (semibold)          | Small labels, eyebrows, stat labels, field labels: sentence case, no letter-spacing                                                                           |
 | `font-mono`    | **Space Mono 400/700**          | Badges, chips, slot codes, metadata (`BCSE202 // THEORY`)                                                                                                     |
 | `font-hand`    | **Caveat 600/700**              | Handwritten accents, sparingly: Home greeting line, loading-screen "Did you know?", "Nice, you're in.", landing sticky notes, the "Your day" date             |
-| default        | Geist / DM Sans                 | Sentences, descriptions, form text                                                                                                                            |
+| default        | DM Sans                         | Sentences, descriptions, form text                                                                                                                            |
 
-Caveat and Geist Mono are not preloaded (accent / fallback).
+Caveat and DM Sans Mono are not preloaded (accent / fallback).
 
 ## Sizes
 

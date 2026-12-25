@@ -32,14 +32,15 @@
      blocky mono, card-heavy screens had no contrast (teammate feedback,
      2026-11-21). Mono stays for page titles and numbers (font-display),
      labels, buttons and nav (font-mono). */
-  --font-outfit: var(--font-space-grotesk), var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-space-mono), var(--font-geist-mono), ui-monospace, monospace;
+  --font-outfit: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
   /* Font roles (owner, 2026-11-28: "add more text fonts to keep it from
      being too monotonous"). Space Mono had every job; now each face has one:
      - font-title: page titles and the Home greeting (Bricolage Grotesque);
      - font-display: hero numbers (Space Mono, the brand signature);
      - font-outfit: card and course titles (Space Grotesk);
-     - font-label: small section and stat labels, sentence case (DM Sans);
+     - font-label: small section and stat labels, sentence case (DM Sans,
+       the reading font, so labels and text match);
      - font-mono: badges, chips, codes, metadata (Space Mono);
      - font-hand: handwritten accents, sparingly (Caveat). */
   --font-title: var(--font-bricolage), var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;

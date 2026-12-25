@@ -71,7 +71,7 @@ export default function ClassesTogetherSubpage({
   );
 
   return (
-    <PageShell eyebrow="This term" title="Classes Together" onBack={onBack}>
+    <PageShell eyebrow="This term" title="Classes together" onBack={onBack}>
       <SectionHeader icon={BookOpen} title="Shared courses" count={rows.length} />
 
       {ownCourses.length === 0 ? (

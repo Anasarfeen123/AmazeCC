@@ -278,6 +278,7 @@ export function ListShell({ className = "", children }: { className?: string; ch
 }
 
 const ROW_TITLE = "font-bold text-sm text-text-heading truncate font-outfit leading-tight";
+const ROW_TITLE_WRAP = "font-bold text-sm text-text-heading line-clamp-2 min-w-0 font-outfit leading-tight";
 const ROW_SUBTITLE_BASE = "text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5";
 const ROW_SUBTITLE = `${ROW_SUBTITLE_BASE} truncate`;
 const ROW_SUBTITLE_WRAP = `${ROW_SUBTITLE_BASE} whitespace-normal break-words`;
@@ -296,6 +297,7 @@ export function ListRowText({
   titleTag: Tag = "p",
   titleTooltip,
   wrapSubtitle = false,
+  wrapTitle = false,
   right,
   className = "",
 }: {
@@ -307,13 +309,15 @@ export function ListRowText({
   titleTooltip?: string;
   /** Keep longer explanatory copy visible instead of truncating to one line. */
   wrapSubtitle?: boolean;
+  /** Let a long title take a second line instead of cutting it off. */
+  wrapTitle?: boolean;
   right?: ReactNode;
   className?: string;
 }) {
   return (
     <div className={`min-w-0 flex-1 ${className}`.trim()}>
       <div className="flex items-center gap-2 min-w-0">
-        <Tag className={ROW_TITLE} title={titleTooltip}>
+        <Tag className={wrapTitle ? ROW_TITLE_WRAP : ROW_TITLE} title={titleTooltip}>
           {title}
         </Tag>
         {right ? <div className="flex items-center gap-2 shrink-0">{right}</div> : null}

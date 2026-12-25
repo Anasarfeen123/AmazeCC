@@ -677,12 +677,8 @@ export default function FeedbackReportPage({
                 >
                   <Send className="w-5 h-5" />
                 </span>
-                <ListRowText
-                  title="New Report"
-                  subtitle="Submit bug reports, feature requests, or UI polish directly to developers"
-                />
+                <ListRowText title="New report" subtitle="Something broken, or an idea" />
                 <span className="flex items-center gap-2 shrink-0">
-                  <ToneBadge tone="indigo">Create</ToneBadge>
                   <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </button>
@@ -698,18 +694,9 @@ export default function FeedbackReportPage({
                 >
                   <MessageSquare className="w-5 h-5" />
                 </span>
-                <ListRowText
-                  title="My Tickets & Support"
-                  subtitle="View and converse directly with developers on your submitted tickets"
-                />
+                <ListRowText title="My reports" subtitle="What you sent, and our replies" />
                 <span className="flex items-center gap-2 shrink-0">
-                  {tickets.length > 0 ? (
-                    <ToneBadge tone="amber">
-                      {tickets.length} ticket{tickets.length === 1 ? "" : "s"}
-                    </ToneBadge>
-                  ) : (
-                    <ToneBadge tone="zinc">Support Desk</ToneBadge>
-                  )}
+                  {tickets.length > 0 ? <ToneBadge tone="amber">{tickets.length}</ToneBadge> : null}
                   <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </button>
@@ -725,12 +712,8 @@ export default function FeedbackReportPage({
                 >
                   <ShieldCheck className="w-5 h-5" />
                 </span>
-                <ListRowText
-                  title="Diagnostics"
-                  subtitle="Technical checks for the developers: error tracking and recordings"
-                />
+                <ListRowText title="Diagnostics" subtitle="Checks that help us find a bug" />
                 <span className="flex items-center gap-2 shrink-0">
-                  <ToneBadge tone="emerald">Connected</ToneBadge>
                   <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </button>
@@ -1354,7 +1337,7 @@ export default function FeedbackReportPage({
       <PageShell
         // One back control (owner: Back plus a "Support Sections" link was two).
         eyebrow="Feedback"
-        title="New Report"
+        title="New report"
         subtitle="Submit a bug report, feature request, or UI polish directly to developers."
         onBack={() => setActiveSubpage("overview")}
         actions={!submitSuccess ? modeSwitch : null}
@@ -1656,7 +1639,7 @@ export default function FeedbackReportPage({
       <PageShell
         // One back control: PageShell's Back (owner: redundant back buttons).
         eyebrow="Feedback"
-        title="My Tickets & Support"
+        title="My reports"
         subtitle="View and converse directly with developers on your submitted tickets."
         onBack={() => setActiveSubpage("overview")}
         actions={

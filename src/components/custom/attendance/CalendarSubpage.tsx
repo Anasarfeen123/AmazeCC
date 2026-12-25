@@ -783,17 +783,12 @@ export default function CalendarSubpage({
                       <ListRowText
                         title={item.title}
                         titleTag="h4"
-                        subtitle={item.subtitle}
-                        right={
-                          <span className="flex items-center gap-2">
-                            {/* The kind moves to the right in small type rather than
-                                disappearing: the dot carries it at a glance, the
-                                word makes it unambiguous. On an exam day this is the
-                                series name, so the title can be the subjects. */}
-                            <span className="font-label text-xs font-bold text-text-muted">{item.kindText}</span>
-                            <ToneBadge tone={item.tone}>{relativeDayLabel(item.when)}</ToneBadge>
-                          </span>
-                        }
+                        wrapTitle
+                        // The kind goes with the detail, so the title keeps its width.
+                        subtitle={[item.kindText === item.title ? "" : item.kindText, item.subtitle]
+                          .filter(Boolean)
+                          .join(" · ")}
+                        right={<ToneBadge tone={item.tone}>{relativeDayLabel(item.when)}</ToneBadge>}
                       />
                     </div>
                   </div>

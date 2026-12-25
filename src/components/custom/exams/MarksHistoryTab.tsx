@@ -282,7 +282,7 @@ export default function MarksHistoryTab({
     return (
       <PageShell
         eyebrow="Academics · Grades"
-        title="Grade History"
+        title="Grade history"
         subtitle="Every term's results in one place."
         onBack={onBack}
       >
@@ -295,7 +295,7 @@ export default function MarksHistoryTab({
     return (
       <PageShell
         eyebrow="Academics · Grades"
-        title="Grade History"
+        title="Grade history"
         subtitle="Every term's results in one place."
         onBack={onBack}
         selectable
@@ -457,7 +457,7 @@ export default function MarksHistoryTab({
         <span className={TEXT_BLOCK}>
           <span className="block text-sm font-bold text-text-heading font-outfit tracking-tight">Grade insights</span>
           <span className="block text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5 truncate">
-            Grade distribution, theory against lab, and score by term
+            Your grades in charts
           </span>
         </span>
         <ChevronRight className="h-4 w-4 text-text-muted shrink-0" />
@@ -737,7 +737,7 @@ export default function MarksHistoryTab({
   // stepping through insights: neither is a child of the other, which is the
   // same reason `CurriculumPage` calls `reset()` here.
   const title =
-    screen === "insights" ? "Grade Insights" : screen === "course" ? (course?.courseCode ?? "Course") : "Grade History";
+    screen === "insights" ? "Grade insights" : screen === "course" ? (course?.courseCode ?? "Course") : "Grade History";
   const subtitle =
     screen === "insights"
       ? "How your grades are spread, across every term."

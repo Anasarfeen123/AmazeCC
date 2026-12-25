@@ -84,8 +84,8 @@ describe("FeedbackReportPage", () => {
 
     expect(screen.getByRole("heading", { name: "Feedback" })).toBeDefined();
     expect(screen.getByText("Sections")).toBeDefined();
-    expect(screen.getByText("New Report")).toBeDefined();
-    expect(screen.getByText("My Tickets & Support")).toBeDefined();
+    expect(screen.getByText("New report")).toBeDefined();
+    expect(screen.getByText("My reports")).toBeDefined();
     expect(screen.getByText("Diagnostics", { selector: "h3, p, span, div" })).toBeDefined();
     // The stat tiles were removed (owner: no meaning).
     expect(screen.queryByText("Support Channel")).toBeNull();
@@ -205,10 +205,10 @@ describe("FeedbackReportPage", () => {
     expect(screen.getByText("Report sent")).toBeDefined();
   });
 
-  it("switches to My Tickets & Support subpage and renders tickets", async () => {
+  it("switches to My reports subpage and renders tickets", async () => {
     renderFeedbackPage();
 
-    const ticketsRow = screen.getByText("My Tickets & Support");
+    const ticketsRow = screen.getByText("My reports");
     fireEvent.click(ticketsRow);
 
     await waitFor(() => {
@@ -244,13 +244,13 @@ describe("FeedbackReportPage", () => {
     renderFeedbackPage();
 
     // 1. Navigate to New Report subpage
-    fireEvent.click(screen.getByText("New Report"));
+    fireEvent.click(screen.getByText("New report"));
     expect(screen.getByText("Bug Report")).toBeDefined();
 
     // Click back button to return to overview
     fireEvent.click(screen.getAllByRole("button", { name: /Back/i })[0]);
     expect(screen.getByText("Sections")).toBeDefined();
-    expect(screen.getByText("My Tickets & Support")).toBeDefined();
+    expect(screen.getByText("My reports")).toBeDefined();
 
     // 2. Navigate to PostHog Diagnostics subpage
     fireEvent.click(screen.getByText("Diagnostics", { selector: "h3, p, span, div" }));

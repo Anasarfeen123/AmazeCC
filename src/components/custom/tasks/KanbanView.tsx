@@ -19,7 +19,7 @@ const COLUMNS: { id: TaskStatus; title: string }[] = [
   },
   {
     id: "in_progress",
-    title: "In Progress",
+    title: "In progress",
   },
   {
     id: "done",

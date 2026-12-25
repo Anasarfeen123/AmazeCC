@@ -2,19 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
-import { RefreshCcw, Sparkles, Info, Clock, CheckCircle2, Search, CalendarDays } from "lucide-react";
+import { RefreshCcw, Shirt, CalendarDays } from "lucide-react";
+import { cn } from "@amazecontinuityprojects/amazeui";
+import { SegmentedControl } from "../shared/primitives";
+import { SettingBox } from "../header/settings/SettingBox";
 import { WORKER_BASE } from "@/lib/workerBase";
-import { FOCUS_RING } from "@/lib/uiTokens";
+import { FIELD_INPUT, FOCUS_RING } from "@/lib/uiTokens";
 
 /**
  * Laundry slots, served by the AmazeCC worker instead of unmessify's GitHub
  * Pages. Same reason as the mess menus: the worker caches each file for six
  * hours, so one upstream fetch covers the campus.
- *
- * Note the filenames here differ from the bundled fallbacks in
- * `public/data/laundry/` — the remote files are not gender-suffixed and use
- * `CB`/`CG` for the combined blocks. The map is the source of truth for the
- * remote names; the local copies keep their own naming.
  */
 const LaundryLinks: Record<string, Record<string, string>> = {
   Male: {
@@ -63,7 +61,13 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
     if (!hostelData.hostelInfo) return;
 
     const normalizedGender = hostelData.hostelInfo.gender?.toLowerCase() === "female" ? "Female" : "Male";
-    const blockName = hostelData.hostelInfo.blockName?.split(" ")[0] || "A";
+    // A block with no published list leaves the choice open instead of showing
+    // an empty page for a block that is not in the picker.
+    const block = String(hostelData.hostelInfo.blockName || "")
+      .trim()
+      .split(/[\s-]+/)[0]
+      .toUpperCase();
+    const blockName = hostelOptions[normalizedGender].includes(block) ? block : "";
     const roomNo = hostelData.hostelInfo.roomNo || "";
 
     setGender(normalizedGender);
@@ -75,7 +79,6 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
     if (!LaundryLinks[g] || !LaundryLinks[g][h]) return;
 
     const fileName = `VITC-${h}-${g[0]}-L.json`;
-    const localUrl = `/data/laundry/${fileName}`;
     const remoteUrl = LaundryLinks[g][h];
 
     try {
@@ -83,17 +86,6 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
       if (cached?.list) setSchedule(cached.list);
     } catch (err) {
       console.warn("Storage read failed:", err);
-    }
-
-    if (!getTypedStorageItem(fileName)) {
-      try {
-        const res = await fetch(localUrl);
-        const data = await res.json();
-        setSchedule(data.list || []);
-        setTypedStorageItem(fileName, data);
-      } catch (err) {
-        console.error("Error loading laundry from public folder:", err);
-      }
     }
 
     fetch(remoteUrl, { cache: "no-store" })
@@ -108,6 +100,7 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
   }
 
   useEffect(() => {
+    setSchedule([]);
     if (!gender || !hostel) return;
     fetchLaundryWithCache(gender, hostel);
   }, [gender, hostel]);
@@ -131,8 +124,9 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
   };
 
   const matchingSlots = schedule.filter((item) => isRoomInSlotRange(item.RoomNumber));
-  const hasSlotToday = matchingSlots.some((slot) => parseInt(slot.Date, 10) === today);
-  const nextSlot = matchingSlots.find((slot) => parseInt(slot.Date, 10) >= today);
+  const slotDays = matchingSlots.map((slot) => parseInt(slot.Date, 10)).filter(Boolean);
+  const nextDay = slotDays.find((d) => d >= today);
+  const monthName = new Date().toLocaleDateString("en-GB", { month: "short" });
 
   // Calendar calculations
   const getDaysInMonth = () => {
@@ -163,289 +157,132 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
 
   return (
     <div className="space-y-6">
-      {/* Header layout */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-border-muted">
+      <div className="space-y-4">
         <div>
-          <p className="inline-flex items-center rounded-[6px] border-2 border-border-ink bg-secondary px-2 py-0.5 mb-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-secondary-foreground leading-none">
-            Hostel · Laundry
-          </p>
-          <h1 className="font-title text-[28px] sm:text-[36px] font-extrabold text-text-heading tracking-tight leading-[1.05] break-words">
+          <h1 className="font-title text-[28px] sm:text-[36px] font-extrabold text-text-heading leading-[1.05]">
             Laundry
           </h1>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <span className="text-xs text-text-muted font-semibold">Block {hostel} Schedule</span>
-            <span className="text-xs bg-secondary text-secondary-foreground px-2 py-0.5 rounded-[6px] font-bold flex items-center gap-1">
-              <Sparkles size={10} /> Data from unmessify
-            </span>
-          </div>
+          <p className="mt-1 text-sm text-text-muted">The days your room can drop off clothes.</p>
         </div>
-
-        {/* Controls: Segmented toggles */}
-        {gender && (
-          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-            {/* Gender Segmented */}
-            <div className="flex rounded-lg bg-surface-secondary p-1 shrink-0">
-              {["Male", "Female"].map((g) => (
-                <button
-                  key={g}
-                  onClick={() => {
-                    setGender(g);
-                    setHostel(hostelOptions[g][0]);
-                  }}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                    gender === g ? "bg-surface text-primary shadow-xs" : "text-text-muted hover:text-text-primary "
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
-
-            {/* Hostel Block Selector Segmented control */}
-            <div className="flex rounded-lg bg-surface-secondary p-1 shrink-0 overflow-x-auto scrollbar-none">
-              {hostelOptions[gender]?.map((h) => (
-                <button
-                  key={h}
-                  onClick={() => setHostel(h)}
-                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                    hostel === h ? "bg-surface text-primary shadow-xs" : "text-text-muted hover:text-text-primary "
-                  }`}
-                >
-                  {h} Block
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Interactive Personalized Slot Checker */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Slot Quick Finder panel */}
-        <div className="bg-surface border-2 border-border-ink rounded-2xl p-5 shadow-2xs space-y-4">
-          <div className="space-y-1">
-            <span className="font-label text-xs font-bold text-primary block">Personal Slot Finder</span>
-            <h3 className="text-sm font-bold text-text-heading">Find slots by Room</h3>
-          </div>
-
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Enter Room (e.g. 405)"
-              value={searchRoom}
-              onChange={(e) => setSearchRoom(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs border border-border-muted bg-surface rounded-xl text-text-primary focus:outline-none focus:ring-2 focus:ring-border-ink"
+        {gender ? (
+          <div className="flex flex-col gap-3">
+            <SegmentedControl
+              grow
+              value={gender}
+              onChange={(g: string) => {
+                setGender(g);
+                setHostel("");
+              }}
+              options={[
+                { value: "Male", label: "Men's" },
+                { value: "Female", label: "Women's" },
+              ]}
             />
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" />
+            <SegmentedControl
+              grow
+              value={hostel}
+              onChange={setHostel}
+              options={hostelOptions[gender].map((h) => ({ value: h, label: h }))}
+            />
           </div>
-
-          <div className="space-y-3.5 pt-2">
-            {hasSlotToday ? (
-              <div className="bg-success-surface border border-border-ink p-4 rounded-xl space-y-2 text-xs text-success-foreground">
-                <div className="flex items-center gap-2 font-bold">
-                  <CheckCircle2 size={16} />
-                  <span>Laundry Slot is Today!</span>
-                </div>
-                <p className="text-xs text-text-muted">
-                  You can drop off clothes for room range{" "}
-                  {matchingSlots.find((s) => parseInt(s.Date, 10) === today)?.RoomNumber} today.
-                </p>
-              </div>
-            ) : nextSlot ? (
-              <div className="bg-secondary border border-border-ink p-4 rounded-xl space-y-2 text-xs text-secondary-foreground">
-                <div className="flex items-center gap-2 font-bold">
-                  <Clock size={16} />
-                  <span>Next Slot: Day {nextSlot.Date}</span>
-                </div>
-                <p className="text-xs text-text-muted">Scheduled for room range {nextSlot.RoomNumber}.</p>
-              </div>
-            ) : (
-              <div className="bg-surface-secondary border border-border-muted p-4 rounded-xl space-y-2 text-xs text-text-muted italic">
-                <p className="text-xs">Enter a valid room number to locate your slots in {hostel} Block.</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Dynamic slots preview */}
-        <div className="lg:col-span-2 bg-surface border-2 border-border-ink rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
-          <div className="space-y-3">
-            <span className="font-label text-xs font-bold text-primary block">Your Scheduled Dates</span>
-            <h3 className="text-sm font-bold text-text-heading">All matching dates for Room {searchRoom || "—"}</h3>
-
-            {matchingSlots.length > 0 ? (
-              <div className="flex flex-wrap gap-2.5 pt-2">
-                {matchingSlots.map((slot, idx) => {
-                  const isCurrentDay = parseInt(slot.Date, 10) === today;
-                  return (
-                    <div
-                      key={idx}
-                      className={`px-3 py-2 rounded-2xl border text-xs font-bold transition-all ${
-                        isCurrentDay
-                          ? "bg-success-surface border-border-ink text-success-foreground scale-105"
-                          : "bg-surface border-border-ink text-text-primary"
-                      }`}
-                    >
-                      <span className="block text-xs text-text-muted font-semibold mb-0.5">Date</span>
-                      <span className="text-sm">{slot.Date}</span>
-                      {isCurrentDay && (
-                        <span className="font-label block text-xs text-success-foreground mt-0.5">Today</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-text-muted italic pt-2">
-                No matching dates found. Change the block or input a correct room number.
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-text-muted border-t border-border-muted pt-3 mt-4">
-            <Info size={12} className="text-primary" />
-            <span>
-              Slots are mapped automatically from block records. Each room range is granted two drop-off days per month.
-            </span>
-          </div>
-        </div>
+        ) : null}
       </div>
 
-      {/* Split pane: Compact widget calendar + Day details view */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Left: Compact Monthly Grid */}
-        <div className="bg-surface border-2 border-border-ink rounded-2xl p-4 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between border-b border-border-muted pb-2">
-            <h3 className="font-label text-xs font-bold text-text-muted flex items-center gap-1.5">
-              <CalendarDays size={13} className="text-primary" /> Slot Calendar
-            </h3>
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <div className="flex items-center gap-1 text-success-foreground">
-                <span className="h-1.5 w-1.5 rounded-full bg-mint" />
-                <span>Today</span>
-              </div>
-              <div className="flex items-center gap-1 text-primary">
-                <span className="h-1.5 w-1.5 rounded-full bg-sage" />
-                <span>Your Slot</span>
-              </div>
-            </div>
-          </div>
-
-          {schedule.length > 0 ? (
-            <div className="space-y-1.5">
-              {/* Day headers */}
-              <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-text-muted">
-                {weekDays.map((wd, i) => (
-                  <div key={i} className="py-0.5">
-                    {wd}
-                  </div>
-                ))}
-              </div>
-
-              {/* Day numbers grid */}
-              <div className="grid grid-cols-7 gap-1">
-                {calendarCells.map((cell, idx) => {
-                  if (cell === null) {
-                    return <div key={`pad-${idx}`} className="w-8 h-8 sm:w-10 sm:h-10" />;
-                  }
-
-                  const dayNum = cell;
-                  const slot = getDaySchedule(dayNum);
-                  const isToday = dayNum === today;
-                  const isUserSlot = slot ? isRoomInSlotRange(slot.RoomNumber) : false;
-                  const isClicked = dayNum === selectedDay;
-
-                  let cellStyle = "text-text-primary hover:bg-surface-hover";
-                  if (isToday) {
-                    cellStyle = "bg-success-surface text-success-foreground border border-border-ink font-bold";
-                  } else if (isUserSlot) {
-                    cellStyle = "bg-secondary text-secondary-foreground border border-border-ink font-bold";
-                  } else if (slot) {
-                    cellStyle = "bg-surface-secondary text-text-heading border border-border-muted";
-                  }
-
-                  if (isClicked) {
-                    cellStyle += " ring-2 focus-visible:ring-ring ring-offset-2 ring-offset-background scale-105";
-                  }
-
-                  return (
-                    <button
-                      key={`day-${dayNum}`}
-                      onClick={() => setSelectedDay(dayNum)}
-                      className={`w-8 h-8 sm:w-10 sm:h-10 flex flex-col items-center justify-center text-xs transition-all relative hit-expand ${FOCUS_RING} ${cellStyle}`}
-                    >
-                      <span>{dayNum}</span>
-                      {/* Optional slot indicator dot */}
-                      {slot && !isToday && !isUserSlot && (
-                        <span className="absolute bottom-1 h-1 w-1 rounded-full bg-border-muted" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+      <SettingBox name="Your laundry days" icon={Shirt} tone="emerald">
+        <label className="block px-4 py-3.5">
+          <span className="block text-base font-bold text-text-heading">Room number</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            placeholder="For example 405"
+            value={searchRoom}
+            onChange={(e) => setSearchRoom(e.target.value)}
+            className={`${FIELD_INPUT} mt-2`}
+          />
+        </label>
+        <div className="px-4 py-3.5" role="status">
+          {!hostel ? (
+            <p className="text-base text-text-primary">Pick your block above to see your days.</p>
+          ) : schedule.length === 0 ? (
+            <p className="text-base text-text-primary">There is no laundry list for {hostel} Block yet.</p>
+          ) : slotDays.length === 0 ? (
+            <p className="text-base text-text-primary">
+              {cleanSearchRoomNum
+                ? `Room ${cleanSearchRoomNum} is not on the ${hostel} Block list.`
+                : "Type your room number to see your days."}
+            </p>
           ) : (
-            <p className="text-center text-xs text-text-muted italic py-4">No laundry schedule yet. Sync to load it.</p>
+            <>
+              <p className="text-lg font-bold text-text-heading">
+                {nextDay === today
+                  ? "Today is your laundry day"
+                  : nextDay
+                    ? `Next: ${nextDay} ${monthName}`
+                    : "No more days this month"}
+              </p>
+              <p className="mt-0.5 text-sm text-text-muted">
+                This month: {slotDays.join(", ")} {monthName}. Drop your bag at the counter before 5 PM.
+              </p>
+            </>
           )}
         </div>
+      </SettingBox>
 
-        {/* Right: Selected Day details card */}
-        <div className="bg-surface border-2 border-border-ink rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
-          <div className="space-y-4">
-            <span className="font-label text-xs font-bold text-primary block">Selected Slot Details</span>
-
-            {selectedDay ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-text-heading">Date of Month: {selectedDay}</h4>
-                  {selectedDay === today && (
-                    <span className="text-xs bg-success-surface text-success-foreground px-2.5 py-0.5 rounded-[6px] font-bold uppercase">
-                      Today
-                    </span>
-                  )}
-                </div>
-
-                {selectedSlot ? (
-                  <div className="space-y-3">
-                    <div className="bg-surface-secondary border border-border-muted rounded-xl p-3.5 space-y-2 text-xs">
-                      <div>
-                        <span className="font-label text-xs font-bold text-text-muted block mb-0.5">
-                          Room Slot Range
-                        </span>
-                        <span className="font-bold text-text-primary text-sm">{selectedSlot.RoomNumber}</span>
-                      </div>
-
-                      <div className="pt-2 border-t border-border-muted flex items-center justify-between text-xs">
-                        <span>Status:</span>
-                        {isSelectedUserSlot ? (
-                          <span className="font-bold text-primary uppercase">Your Laundry Slot</span>
-                        ) : selectedDay === today ? (
-                          <span className="font-bold text-success-foreground uppercase">Active Today</span>
-                        ) : (
-                          <span className="font-semibold text-text-muted uppercase">Other Room Slot</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="bg-surface-secondary border border-border-muted p-4 rounded-xl text-center text-xs text-text-muted italic">
-                    No active laundry slots scheduled for this date.
-                  </div>
-                )}
-              </div>
-            ) : (
-              <p className="text-xs text-text-muted italic">Click on any date in the calendar grid to inspect slots.</p>
-            )}
+      {schedule.length > 0 ? (
+        <SettingBox name="This month" icon={CalendarDays} tone="sky" note="Tap a day to see which rooms it is for.">
+          <div className="px-3 py-3.5">
+            <div className="grid grid-cols-7 gap-1.5 text-center">
+              {weekDays.map((wd, i) => (
+                <span key={i} className="pb-1 text-sm font-semibold text-text-muted">
+                  {wd}
+                </span>
+              ))}
+              {calendarCells.map((day, i) => {
+                if (day === null) return <span key={`pad-${i}`} />;
+                const slot = getDaySchedule(day);
+                const mine = slot ? isRoomInSlotRange(slot.RoomNumber) : false;
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => setSelectedDay(day)}
+                    aria-pressed={day === selectedDay}
+                    aria-label={`${day} ${monthName}${mine ? ", your day" : ""}${day === today ? ", today" : ""}`}
+                    className={cn(
+                      "relative flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border-2 text-base",
+                      FOCUS_RING,
+                      mine
+                        ? "border-border-ink bg-secondary font-bold text-secondary-foreground"
+                        : slot
+                          ? "border-border-muted bg-surface text-text-primary"
+                          : "border-transparent text-text-muted",
+                      day === selectedDay && "border-border-ink shadow-brutal-sm",
+                      day === today && "font-bold underline underline-offset-4",
+                    )}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+          {selectedDay ? (
+            <div className="px-4 py-3.5" role="status">
+              <p className="text-base font-bold text-text-heading">
+                {selectedDay} {monthName}
+                {selectedDay === today ? ", today" : ""}
+              </p>
+              <p className="mt-0.5 text-sm text-text-muted">
+                {selectedSlot
+                  ? `Rooms ${selectedSlot.RoomNumber}${isSelectedUserSlot ? ", including yours" : ""}`
+                  : "No laundry on this day."}
+              </p>
+            </div>
+          ) : null}
+        </SettingBox>
+      ) : null}
 
-          <div className="flex items-start gap-2 text-xs text-text-muted border-t border-border-muted pt-3 mt-4">
-            <Info size={12} className="text-primary shrink-0 mt-0.5" />
-            <span>
-              Select the date matching your room range, take your bag to the laundry drop counter before 5:00 PM.
-            </span>
-          </div>
-        </div>
-      </div>
+      <p className="px-1 text-sm text-text-muted">The lists come from unmessify, a student project.</p>
     </div>
   );
 }

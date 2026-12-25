@@ -517,7 +517,7 @@ export default function MarksPredictorTab({
       }
     >
       <div
-        className={`w-full ${fullWidth || isWideDualPane ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden`}
+        className={`w-full ${fullWidth || isWideDualPane ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-clip [overflow-clip-margin:8px]`}
       >
         <div
           className={
@@ -664,6 +664,7 @@ export default function MarksPredictorTab({
                           </span>
                           <ListRowText
                             title={course.courseTitle}
+                            wrapTitle
                             subtitle={`${course.courseCode} · ${isNonGraded ? "not in CGPA" : `${course.credits} ${course.credits === 1 ? "credit" : "credits"}`}`}
                           />
                           <span className="flex items-center gap-3 shrink-0">
@@ -796,6 +797,7 @@ export default function MarksPredictorTab({
                         <div key={course.courseCode} className="flex items-center gap-3 px-4 py-2.5">
                           <ListRowText
                             title={course.courseTitle}
+                            wrapTitle
                             subtitle={`${course.courseCode} · A ${detail?.amazecc?.count ?? 0} · U ${detail?.unicc?.count ?? 0}`}
                           />
                           <SegmentedControl<"auto" | "amazecc" | "unicc">

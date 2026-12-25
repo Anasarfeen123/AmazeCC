@@ -73,13 +73,10 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
 
   const normalizeGender = (g: string) => (g?.toLowerCase() === "female" ? "Female" : "Male");
 
+  // VTOP writes it as "NON", "NON VEG" or "Non-Veg", so only the start counts.
   const normalizeType = (t: string) => {
-    const map: Record<string, string> = {
-      VEG: "Veg",
-      NON: "Non Veg",
-      SPECIAL: "Special",
-    };
-    return map[t?.toUpperCase()] || "Veg";
+    const k = String(t || "").toUpperCase();
+    return k.startsWith("NON") ? "Non Veg" : k.startsWith("SPECIAL") ? "Special" : "Veg";
   };
 
   const today = new Date().toLocaleDateString("en-US", { weekday: "long" });

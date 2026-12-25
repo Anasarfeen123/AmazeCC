@@ -7,7 +7,7 @@ import BottomSheet from "../shared/BottomSheet";
 import { moodleDataAtom, tasksAtom } from "@/store/dataAtoms";
 import { previewMoodleImport, importMoodleTasks } from "@/lib/moodleImport";
 import { clickable } from "@/lib/a11y";
-import { FOCUS_RING, } from "@/lib/uiTokens";
+import { FOCUS_RING } from "@/lib/uiTokens";
 
 interface MoodleImportModalProps {
   isOpen: boolean;
@@ -67,7 +67,7 @@ export default function MoodleImportModal({ isOpen, onClose, onImportComplete }:
       overlayId="moodle-import-modal"
       maxWidth="max-w-lg"
       title="Import from Moodle LMS"
-      subtitle="Sync pending digital assignments into your timetable tasks"
+      subtitle="Add your open Moodle assignments to your tasks"
       icon={<Download className="w-5 h-5" />}
       accent="bg-warning-surface text-warning-foreground border-border-ink"
       closeLabel="Close Moodle import"

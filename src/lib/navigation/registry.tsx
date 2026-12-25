@@ -525,7 +525,7 @@ export const moduleRegistry: ModuleEntry[] = [
   {
     id: "tools-overview",
     label: "Tools Hub",
-    description: "Overview of tools & utilities",
+    description: "All the tools",
     icon: Layers,
     group: "Tools",
     searchGroup: "Tools",
@@ -595,7 +595,7 @@ export const moduleRegistry: ModuleEntry[] = [
   {
     id: "tools-tasks",
     label: "Tasks & Schedule",
-    description: "View and manage homework, tests & weekly study chunks",
+    description: "Homework, tests and study plans",
     icon: CheckSquare,
     group: "Tools",
     searchGroup: "Tools",
@@ -607,7 +607,7 @@ export const moduleRegistry: ModuleEntry[] = [
   {
     id: "tools-marks-predictor",
     label: "Grade predictor",
-    description: "Simulate test marks, weightage lost & FAT targets",
+    description: "Try marks and see the grade you need",
     icon: Sparkles,
     group: "Tools",
     paletteCategory: "Tools",
@@ -618,7 +618,7 @@ export const moduleRegistry: ModuleEntry[] = [
   {
     id: "tool-od-hours",
     label: "OD Hours",
-    description: "View on-duty hours breakdown",
+    description: "Your on-duty hours",
     icon: CalendarCheck,
     group: "Tools",
     paletteCategory: "Tools",
@@ -699,7 +699,7 @@ export const moduleRegistry: ModuleEntry[] = [
     id: "tr-placements",
     visibleWhen: transportVisible,
     label: "Vehicle Placements",
-    description: "5 PM & 6 PM vehicle placement info",
+    description: "Where the 5 PM and 6 PM buses stand",
     icon: Bus,
     group: "Transport",
     paletteCategory: "Transport",
@@ -721,7 +721,7 @@ export const moduleRegistry: ModuleEntry[] = [
   {
     id: "help-bug",
     label: "Report a Bug",
-    description: "Report an issue, broken button, or glitch",
+    description: "Tell us what is broken",
     icon: Info,
     group: "Help & Feedback",
     paletteCategory: "Help & Feedback",
@@ -743,7 +743,7 @@ export const moduleRegistry: ModuleEntry[] = [
   {
     id: "tool-feedback-status",
     label: "Feedback Status",
-    description: "Check course feedback submission status",
+    description: "See which course feedback is still due",
     icon: Info,
     group: "Tools",
     paletteCategory: "Tools",
@@ -917,7 +917,7 @@ export const moduleRegistry: ModuleEntry[] = [
   {
     id: "feedback",
     label: "Feedback & bugs",
-    description: "Open dedicated PostHog support page with DOM session replay and ticket history",
+    description: "Report a problem or send an idea",
     icon: Info,
     group: "Help & Feedback",
     paletteCategory: "Help & Feedback",

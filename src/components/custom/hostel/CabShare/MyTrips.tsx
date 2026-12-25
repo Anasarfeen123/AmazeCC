@@ -160,7 +160,7 @@ export default function MyTrips({
       <section className="space-y-4">
         <SectionHeader
           leading={<ToneDot tone="indigo" />}
-          title="Rides I Posted"
+          title="Rides I posted"
           count={myTrips.length}
           right={pendingCount > 0 ? <ToneBadge tone="amber">{pendingCount} pending</ToneBadge> : null}
         />
@@ -201,7 +201,7 @@ export default function MyTrips({
                   <div className="mt-4 border-t border-border-muted pt-4">
                     <SectionHeader
                       leading={<ToneDot tone={requests.some((r) => r.status === "pending") ? "amber" : "zinc"} />}
-                      title="Join Requests"
+                      title="People who want to join"
                       count={requests.length}
                       className="mb-3"
                     />
@@ -259,7 +259,7 @@ export default function MyTrips({
 
       {/* Trips I Joined */}
       <section className="space-y-4">
-        <SectionHeader leading={<ToneDot tone="emerald" />} title="Rides I Requested" count={joinedTrips.length} />
+        <SectionHeader leading={<ToneDot tone="emerald" />} title="Rides I asked to join" count={joinedTrips.length} />
         {joinedTrips.length === 0 ? (
           <EmptyPanel
             icon={<Send className="h-7 w-7" />}

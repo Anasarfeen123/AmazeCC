@@ -504,7 +504,7 @@ function TrustPoints() {
       ))}
       <li className="pt-1 text-xs text-muted-foreground pl-11">
         <Link href="/friend-finder/disclaimer" className="text-primary underline hover:opacity-80 font-medium">
-          Read Sharing & Liability Disclaimer →
+          What gets shared →
         </Link>
       </li>
     </ul>
@@ -1181,8 +1181,8 @@ export default function FriendFinderTab({
           setIsProfileOpen(false);
           setConfirmingRemove(false);
         }}
-        title="Your Profile"
-        subtitle="Friend Finder status & settings"
+        title="Your profile"
+        subtitle="Your status and settings"
         icon={<Avatar person={{ handle: me.handle, name: me.name }} size="sm" />}
       >
         <div className="space-y-4 p-1">
@@ -1546,7 +1546,7 @@ export default function FriendFinderTab({
             </button>
           )}
           <p className="mt-3 text-center text-xs text-muted-foreground">
-            Sign in with Amaze ID to return to an existing enrollment, or use VTOP to verify and enroll this semester.
+            Joined before? Sign in with Amaze ID. New this semester? Use VTOP.
           </p>
           <button type="button" className={`${ACTION_BUTTON} w-full`} onClick={signInInteractive}>
             <LogIn className="w-3.5 h-3.5" /> Sign up or sign in with Amaze ID

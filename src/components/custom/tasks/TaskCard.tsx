@@ -32,7 +32,7 @@ export const KIND_CONFIG: Record<TaskKind, { label: string; badgeClass: string; 
     icon: AlertCircle,
   },
   "digital-assignment": {
-    label: "Digital Assignment",
+    label: "Assignment",
     badgeClass: "bg-warning-surface text-warning-foreground border-border-ink",
     icon: BookOpen,
   },
@@ -63,8 +63,9 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
       return d.toLocaleDateString("en-GB", {
         month: "short",
         day: "numeric",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
+        hour12: true,
       });
     } catch {
       return iso;

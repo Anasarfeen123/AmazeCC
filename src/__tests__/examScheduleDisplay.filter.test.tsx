@@ -109,7 +109,7 @@ describe("exam schedule filter spacing", () => {
     const [html, filename, options] = downloadSpy.mock.calls[0];
     expect(filename).toBe("Exam_Schedule_FFCS");
     expect(options).toEqual(expect.objectContaining({ format: "png" }));
-    expect(html).toContain("Exam Schedule");
+    expect(html).toContain("Exams");
     expect(html).toContain("German Level I");
     expect(html).toContain("Mathematics");
     expect(html).toContain("BAGER101");
@@ -162,8 +162,8 @@ describe("exam schedule filter spacing", () => {
       fireEvent.click(modalTrigger);
     });
 
-    expect(screen.getByText("Download Exam Schedule")).toBeTruthy();
-    expect(screen.getByText("Choose an exam series and file format")).toBeTruthy();
+    expect(screen.getByText("Download exams")).toBeTruthy();
+    expect(screen.getByText("Pick the exams and the file type")).toBeTruthy();
     expect(screen.getByText("PDF (Schedule)")).toBeTruthy();
     expect(screen.getByText("PNG (Image)")).toBeTruthy();
   });

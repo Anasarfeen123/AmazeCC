@@ -55,14 +55,14 @@ describe("FeedbackModal", () => {
 
   it("does not render when isFeedbackModalOpenAtom is false", () => {
     renderFeedbackModal(false);
-    expect(screen.queryByText("Share Feedback")).toBeNull();
+    expect(screen.queryByText("Share feedback")).toBeNull();
   });
 
   it("renders with categories and rating options when open", async () => {
     renderFeedbackModal(true);
 
     // The sheet waits for its screenshot of the page first.
-    expect(await screen.findByText("Share Feedback")).toBeDefined();
+    expect(await screen.findByText("Share feedback")).toBeDefined();
     expect(screen.getByText("Experience")).toBeDefined();
     expect(screen.getByText("Feature Request")).toBeDefined();
     expect(screen.getByText("Report Bug")).toBeDefined();

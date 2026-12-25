@@ -638,7 +638,7 @@ export default function SimplifiedAcademicsPage({
                   </p>
                   {grandWeightage.percentage !== null && grandWeightage.maxWeight !== 100 ? (
                     <p data-private="marks" className="mt-1 text-xs text-text-muted tabular-nums">
-                      {formatUpToTwoDecimals(grandWeightage.percentage)}%
+                      {Math.round(grandWeightage.percentage)}%
                     </p>
                   ) : null}
                 </div>

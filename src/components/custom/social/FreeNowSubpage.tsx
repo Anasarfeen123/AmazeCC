@@ -51,7 +51,7 @@ export default function FreeNowSubpage({
   };
 
   return (
-    <PageShell eyebrow="Campus" title="Free Right Now" onBack={onBack}>
+    <PageShell eyebrow="Campus" title="Free right now" onBack={onBack}>
       <SectionHeader icon={Clock} title={now ? now.label : "Outside class hours"} count={freeNow.length} />
 
       {loading ? (

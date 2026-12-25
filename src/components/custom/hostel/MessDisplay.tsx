@@ -1,11 +1,13 @@
 "use client";
 
+import { SegmentedControl } from "../shared/primitives";
+import { SettingBox } from "../header/settings/SettingBox";
 import { getCurrentWeekOfMonth, getSmartMenuText } from "@/lib/messMenu";
 import { useEffect, useState, useMemo } from "react";
 import { useAtomValue } from "jotai";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
-import { RefreshCcw, Clock, Sparkles, Utensils, Sun, Coffee, Moon, CalendarCheck } from "lucide-react";
+import { RefreshCcw, Utensils, Sun, Coffee, Moon } from "lucide-react";
 import { useIsMobile } from "../shared";
 import { WORKER_BASE } from "@/lib/workerBase";
 
@@ -92,15 +94,6 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
   const [activeDay, setActiveDay] = useState(today);
   const isMobile = useIsMobile();
 
-  const getInitialMeal = () => {
-    const hour = new Date().getHours();
-    if (hour < 10) return "Breakfast";
-    if (hour < 15) return "Lunch";
-    if (hour < 18) return "Snacks";
-    return "Dinner";
-  };
-
-  const [activeMealMobile, setActiveMealMobile] = useState(getInitialMeal());
   const shortDays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
   async function fetchMenuWithCache(g: string, t: string) {
@@ -203,8 +196,8 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
     return (
       <ul className="space-y-2">
         {cleanedLines.map((line, idx) => (
-          <li key={idx} className="flex items-start gap-2 text-xs font-medium text-text-primary leading-relaxed">
-            <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-secondary mt-1.5" />
+          <li key={idx} className="flex items-start gap-2 text-base text-text-primary leading-snug">
+            <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-primary mt-2" />
             <span className="flex-1">{line}</span>
           </li>
         ))}
@@ -214,65 +207,35 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
 
   return (
     <div className="space-y-6 relative">
-      {/* Header Bar */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-border-ink">
+      <div className="space-y-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[10px] text-xs font-bold uppercase tracking-wider bg-secondary text-secondary-foreground border border-border-ink mb-2 min-h-9">
-            <Utensils size={11} /> Hostel · Mess
-          </div>
-          <h1 className="font-title text-[28px] sm:text-[36px] font-extrabold text-text-heading tracking-tight leading-[1.05] break-words">
+          <h1 className="font-title text-[28px] sm:text-[36px] font-extrabold text-text-heading leading-[1.05]">
             Mess menu
           </h1>
-          <p className="text-xs text-text-muted mt-0.5 font-medium flex items-center gap-1.5">
-            <span>{currentMonth} Schedule</span>
-            <span>•</span>
-            {smartMode ? (
-              <span className="inline-flex items-center gap-1 text-success-foreground font-bold">
-                <CalendarCheck size={11} /> Smart Week {currentWeekNum} Active
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-text-muted font-bold">
-                <Sparkles size={11} className="text-primary" /> Standard Menu View
-              </span>
-            )}
+          <p className="mt-1 text-sm text-text-muted">
+            {smartMode ? `Week ${currentWeekNum} of ${currentMonth}` : `${currentMonth}, all weeks`}
           </p>
         </div>
-
-        {/* Unified Controls Cluster */}
-        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-          {/* Gender Segmented Control */}
-          <div className="flex p-1 bg-surface-secondary rounded-xl border-2 border-border-ink">
-            {["Male", "Female"].map((g) => (
-              <button
-                key={g}
-                onClick={() => setGender(g)}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  gender === g ? "bg-surface text-primary shadow-xs" : "text-text-muted hover:text-text-heading "
-                }`}
-              >
-                {g === "Male" ? "Men's" : "Women's"}
-              </button>
-            ))}
-          </div>
-
-          {/* Mess Type Control */}
-          <div className="flex p-1 bg-surface-secondary rounded-xl border-2 border-border-ink">
-            {[
-              { id: "Veg", label: "Veg" },
-              { id: "Non Veg", label: "Non-Veg" },
-              { id: "Special", label: "Special" },
-            ].map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setType(t.id)}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  type === t.id ? "bg-surface text-primary shadow-xs" : "text-text-muted hover:text-text-heading "
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <SegmentedControl
+            grow
+            value={gender}
+            onChange={setGender}
+            options={[
+              { value: "Male", label: "Men's" },
+              { value: "Female", label: "Women's" },
+            ]}
+          />
+          <SegmentedControl
+            grow
+            value={type}
+            onChange={setType}
+            options={[
+              { value: "Veg", label: "Veg" },
+              { value: "Non Veg", label: "Non-veg" },
+              { value: "Special", label: "Special" },
+            ]}
+          />
         </div>
       </div>
 
@@ -304,80 +267,25 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
       {/* Meals Cards Display */}
       {todayMenu ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between px-1">
-            <span className="font-label text-xs font-bold text-text-muted">
-              {activeDay} Menu ({gender} • {type})
-            </span>
-            {activeDay === today && currentActiveMealName && (
-              <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-success-surface text-success-foreground border border-border-ink flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-mint" />
-                Active: {currentActiveMealName}
-              </span>
-            )}
-          </div>
-
           {isMobile ? (
-            /* Mobile Tab Switcher & Single Active Meal View */
-            <div className="space-y-4">
-              <div className="flex bg-surface-secondary p-1 rounded-xl w-full border-2 border-border-ink">
-                {mealsList.map((meal) => {
-                  const isActive = activeMealMobile === meal.name;
-                  const isCurrentNow = activeDay === today && currentActiveMealName === meal.name;
-                  const MealIcon = meal.Icon;
-                  return (
-                    <button
-                      key={meal.name}
-                      onClick={() => setActiveMealMobile(meal.name)}
-                      className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
-                        isActive ? "bg-surface text-primary shadow-xs" : "text-text-muted hover:text-text-heading "
-                      }`}
-                    >
-                      <MealIcon size={13} className={isActive ? meal.accentColor : "text-text-muted"} />
-                      <span>{meal.name}</span>
-                      {isCurrentNow && <span className="w-1 h-1 rounded-full bg-mint" />}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Mobile Single Active Meal Card */}
-              {(() => {
-                const meal = mealsList.find((m) => m.name === activeMealMobile);
-                if (!meal) return null;
+            <div className="space-y-5">
+              {mealsList.map((meal) => {
                 const rawText = todayMenu[meal.key] || "";
-                const displayText = smartMode ? getSmartMenuText(rawText, currentWeekNum) : rawText;
-                const isCurrentNow = activeDay === today && currentActiveMealName === meal.name;
-                const MealIcon = meal.Icon;
-
+                const now = activeDay === today && currentActiveMealName === meal.name;
                 return (
-                  <div
-                    className={`card-surface border ${isCurrentNow ? "border-border-ink dark:border-border-ink" : "border-border-ink"} rounded-2xl p-5 shadow-xs space-y-4`}
+                  <SettingBox
+                    key={meal.name}
+                    name={now ? `${meal.name}, being served now` : meal.name}
+                    icon={meal.Icon}
+                    tone={now ? "amber" : "sky"}
+                    note={meal.time}
                   >
-                    <div className="flex items-center justify-between border-b border-border-ink pb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-surface-secondary flex items-center justify-center shrink-0">
-                          <MealIcon size={18} className={meal.accentColor} />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-bold text-text-heading text-sm font-outfit">{meal.name}</h3>
-                            {isCurrentNow && (
-                              <span className="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-success-surface text-success-foreground border border-border-ink">
-                                Serving Now
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-text-muted font-medium flex items-center gap-1 mt-0.5">
-                            <Clock size={10} /> {meal.time}
-                          </p>
-                        </div>
-                      </div>
+                    <div className="px-4 py-3.5">
+                      {renderMenuContent(smartMode ? getSmartMenuText(rawText, currentWeekNum) : rawText)}
                     </div>
-
-                    <div className="pt-1">{renderMenuContent(displayText)}</div>
-                  </div>
+                  </SettingBox>
                 );
-              })()}
+              })}
             </div>
           ) : (
             /* Desktop 4-Grid Card View */
@@ -422,9 +330,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
         </div>
       ) : (
         <div className="p-8 text-center card-surface border-2 border-border-ink rounded-2xl">
-          <p className="text-xs text-text-muted font-medium">
-            No menu found for {activeDay}. Please click reload if data is outdated.
-          </p>
+          <p className="text-base text-text-primary">No menu for {activeDay}.</p>
         </div>
       )}
     </div>

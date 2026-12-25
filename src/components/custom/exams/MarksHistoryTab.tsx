@@ -338,10 +338,10 @@ export default function MarksHistoryTab({
         // are this app's arithmetic, and the reader should know which it is.
         sub={
           cumulative.source === "marks" || cumulative.source === "grades"
-            ? "From VTOP, credit-weighted"
+            ? "From VTOP"
             : cumulative.source === "derived"
-              ? "Worked out from your grades"
-              : "Average of terms (not weighted)"
+              ? "From your grades"
+              : "Average of terms"
         }
       />
 
@@ -423,7 +423,7 @@ export default function MarksHistoryTab({
               >
                 <span
                   className={cn(
-                    "w-24 shrink-0 text-xs font-bold truncate",
+                    "w-32 shrink-0 text-sm font-semibold",
                     isActive ? "text-text-heading" : "text-text-muted",
                   )}
                 >
@@ -434,7 +434,7 @@ export default function MarksHistoryTab({
                 </span>
                 <span
                   data-private="cgpa"
-                  className="shrink-0 font-mono text-sm font-bold tracking-tight leading-none w-12 text-right text-text-heading"
+                  className="shrink-0 font-mono text-sm font-bold tracking-tight leading-none w-11 text-right text-text-heading"
                 >
                   {r.gpa > 0 ? r.gpa.toFixed(2) : "—"}
                 </span>

@@ -1432,14 +1432,15 @@ html[data-motion="reduced"] .brutal-press {
 /* Month cells: solid enough to read at a glance (feedback: the tints were
    "bare" and the holiday green vanished against white). Brand colours mixed
    into the card surface; holiday uses a deeper green than mint so it does not
-   read as a white cell. */
+   read as a white cell. Class days are most of the month, so they stay quiet and
+   exams and holidays stand out. */
 .calendar-day-cell.bg-danger-surface,
 .calendar-day-swatch.bg-danger-surface {
   background-color: color-mix(in oklab, #ff8a76 34%, var(--surface));
 }
 .calendar-day-cell.bg-warning-surface,
 .calendar-day-swatch.bg-warning-surface {
-  background-color: color-mix(in oklab, #f9bc60 40%, var(--surface));
+  background-color: color-mix(in oklab, #f9bc60 13%, var(--surface));
 }
 .calendar-day-cell.bg-success-surface,
 .calendar-day-swatch.bg-success-surface {
@@ -1452,7 +1453,7 @@ html[data-motion="reduced"] .brutal-press {
 }
 .dark .calendar-day-cell.bg-warning-surface,
 .dark .calendar-day-swatch.bg-warning-surface {
-  background-color: color-mix(in oklab, #f9bc60 26%, var(--surface));
+  background-color: color-mix(in oklab, #f9bc60 9%, var(--surface));
 }
 .dark .calendar-day-cell.bg-success-surface,
 .dark .calendar-day-swatch.bg-success-surface {

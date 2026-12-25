@@ -1,7 +1,8 @@
+import { SettingBox, SettingLink } from "../header/settings/SettingBox";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback } from "react";
 import { ChipTabs, EmptyPanel, PageShell, SelectField } from "../shared/primitives";
-import { LIST_ROW, LIST_SHELL, PRIMARY_BUTTON, SEARCH_FIELD, TEXT_CAPTION, TILE_INTERACTIVE_ROW } from "@/lib/uiTokens";
+import { LIST_ROW, LIST_SHELL, PRIMARY_BUTTON, SEARCH_FIELD, TEXT_CAPTION } from "@/lib/uiTokens";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { loadFrozenPastSemesters } from "@/lib/pastDataSync";
 import { BookOpen, Search, ChevronRight, GraduationCap, History, Sparkles } from "lucide-react";
@@ -676,7 +677,7 @@ export default function SimplifiedAcademicsPage({
     return (
       <PageShell
         eyebrow="Academics · History"
-        title="Previous Semester History"
+        title="Earlier semesters"
         subtitle={`${pastSemesters.length} ${pastSemesters.length === 1 ? "semester" : "semesters"}`}
         onBack={() => setShowPastSemestersView(false)}
         actions={
@@ -685,7 +686,7 @@ export default function SimplifiedAcademicsPage({
               value={selectedPastSemId}
               onChange={setSelectedPastSemId}
               options={[
-                { value: "all", label: "All Past Semesters" },
+                { value: "all", label: "All of them" },
                 ...pastSemesters.map((s) => ({ value: s.semesterId, label: s.semesterName })),
               ]}
               className="w-44"
@@ -700,8 +701,8 @@ export default function SimplifiedAcademicsPage({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search past course code or name..."
-            className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-9 pr-4 text-xs sm:text-sm`}
+            placeholder="Search past courses"
+            className={`${SEARCH_FIELD} pl-9 pr-4 text-base sm:text-sm`}
           />
         </div>
 
@@ -717,12 +718,10 @@ export default function SimplifiedAcademicsPage({
                   {/* Semester Header Strip */}
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs sm:text-sm font-bold text-text-heading font-outfit">
-                        {sem.semesterName}
-                      </span>
-                      <span className="text-xs font-bold text-text-muted">({filteredSemCourses.length} courses)</span>
+                      <span className="text-base font-bold text-text-heading font-outfit">{sem.semesterName}</span>
+                      <span className="text-sm text-text-muted">({filteredSemCourses.length})</span>
                     </div>
-                    {sem.gpa && <span className="text-xs font-bold text-primary font-outfit">GPA: {sem.gpa}</span>}
+                    {sem.gpa && <span className="text-sm font-bold text-primary">GPA {sem.gpa}</span>}
                   </div>
 
                   {/* Course Pills */}
@@ -758,7 +757,7 @@ export default function SimplifiedAcademicsPage({
     <PageShell
       syncedOps={["attendanceMarks"]}
       eyebrow="Academics"
-      title="Courses & Marks"
+      title="Courses and marks"
       subtitle={`${filteredCurrentCourses.length} ${filteredCurrentCourses.length === 1 ? "course" : "courses"}`}
     >
       {/* ── SEARCH & FILTER STRIP ── */}
@@ -774,9 +773,9 @@ export default function SimplifiedAcademicsPage({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search course code or name..."
+            placeholder="Search your courses"
             aria-label="Search your courses"
-            className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-9 pr-4 text-xs sm:text-sm`}
+            className={`${SEARCH_FIELD} pl-9 pr-4 text-base sm:text-sm`}
           />
         </div>
 
@@ -824,111 +823,40 @@ export default function SimplifiedAcademicsPage({
         )}
       </div>
 
-      {/* ── ACADEMIC EXPLORER NAVIGATION CARDS (CURRICULUM & GRADE HISTORY & MARKS PREDICTOR) ── */}
-      <div className="pt-3 border-t border-border-ink space-y-2.5">
-        {/* Marks Predictor Featured Hero Card */}
-        <button
+      <SettingBox name="More on your marks" icon={GraduationCap} tone="amber">
+        <SettingLink
+          icon={Sparkles}
+          tone="amber"
+          title="Grade predictor"
+          hint="Try marks and see the grade you need"
           onClick={() => setActiveSubTab?.("marks-predictor")}
-          className="w-full p-4 rounded-[14px] border border-border-ink shadow-2xs hover:shadow-xs flex items-center justify-between gap-3 group transition-all duration-200 cursor-pointer text-left"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-xs">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              {/* Wraps instead of truncating: the NEW badge was clipped to "NEI". */}
-              <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>Grade predictor</span>
-                <span className="shrink-0 px-1.5 rounded-md bg-primary text-primary-foreground text-xs font-bold uppercase">
-                  New
-                </span>
-              </p>
-              <p className="text-xs text-text-muted line-clamp-2">
-                Simulate what-if scores, calculate points lost & solve FAT targets
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
-            <span>Open</span>
-            <ChevronRight className="w-4 h-4" />
-          </div>
-        </button>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {/* Degree Curriculum Card */}
-          <button
-            onClick={() => setActiveSubTab?.("curriculum")}
-            className={`${TILE_INTERACTIVE_ROW} w-full p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
-                <BookOpen className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Degree Curriculum</p>
-                <p className="text-xs text-text-muted truncate">Program credits, baskets & distribution</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
-              <span>Curriculum</span>
-              <ChevronRight className="w-4 h-4" />
-            </div>
-          </button>
-
-          {/* Grade History Card */}
-          <button
-            onClick={() => setActiveSubTab?.("grades")}
-            className={`${TILE_INTERACTIVE_ROW} w-full p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
-                <GraduationCap className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Grade History</p>
-                <p className="text-xs text-text-muted truncate">Cumulative GPA & past semesters</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
-              <span>Grades</span>
-              <ChevronRight className="w-4 h-4" />
-            </div>
-          </button>
-        </div>
-
-        {/* ── PREVIOUS SEMESTERS SEPARATE PAGE PILL (ALWAYS VISIBLE & ACCESSIBLE) ── */}
-        <button
+        />
+        <SettingLink
+          icon={GraduationCap}
+          tone="emerald"
+          title="Grade history"
+          hint="CGPA and every term's grades"
+          onClick={() => setActiveSubTab?.("grades")}
+        />
+        <SettingLink
+          icon={BookOpen}
+          tone="sky"
+          title="Curriculum"
+          hint="Credits done and still to do"
+          onClick={() => setActiveSubTab?.("curriculum")}
+        />
+        <SettingLink
+          icon={History}
+          tone="violet"
+          title="Earlier semesters"
+          hint={pastSemesters.length > 0 ? "Courses and marks from before" : "Shown once your past marks are synced"}
+          value={pastSemesters.length > 0 ? String(pastSemesters.length) : undefined}
           onClick={() => {
-            if (pastSemesters.length > 0) {
-              setShowPastSemestersView(true);
-            } else if (setActiveSubTab) {
-              setActiveSubTab("grades");
-            } else {
-              setShowPastSemestersView(true);
-            }
+            if (pastSemesters.length > 0 || !setActiveSubTab) setShowPastSemestersView(true);
+            else setActiveSubTab("grades");
           }}
-          className={`${TILE_INTERACTIVE_ROW} w-full p-3.5 sm:p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
-              <History className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Previous semesters</p>
-              <p className="text-xs text-text-muted line-clamp-2">
-                {pastSemesters.length > 0
-                  ? `View archived courses and grades from ${pastSemesters.length} earlier semesters`
-                  : "View archived courses, GPA & grades from previous semesters"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
-            <span>{pastSemesters.length > 0 ? "View History" : "Grade History"}</span>
-            <ChevronRight className="w-4 h-4" />
-          </div>
-        </button>
-      </div>
+        />
+      </SettingBox>
     </PageShell>
   );
 }

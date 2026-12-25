@@ -33,7 +33,7 @@ import {
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
-import { LIST_ROW, MICRO_LABEL, TONE_BADGE } from "@/lib/uiTokens";
+import { LIST_ROW, TONE_BADGE } from "@/lib/uiTokens";
 import { storage } from "@/lib/storage";
 import { getAssetPath } from "@/lib/utils";
 import { useOverlayBack } from "@/lib/overlayStack";
@@ -118,23 +118,10 @@ interface MarksPredictorTabProps {
  * entry, so both places show the same numbers for the same course.
  */
 
-/**
- * The list's subtitle backs the type into the same line as the code, so the
- * catalogue jargon takes the shorthand the space deserves: "Embedded Theory"
- * is the theory half of a blended theory+lab pair — "ETL"; "Theory Only"
- * collapses to "TO" and "Lab Only" to "LO".
- */
 /** Stable empty default: a fresh `{}` each render would re-run the stats remap. */
 const EMPTY_MARKS_STATS: Record<string, any> = {};
 
 const isNonGradedCourse = (courseCode: string) => /N$/i.test(String(courseCode || "").trim());
-
-const typeLabel = (course: EnrolledCourseItem) => {
-  const type = course.courseType.toLowerCase();
-  if (type.includes("theory only")) return "TO";
-  if (type.includes("lab only")) return "LO";
-  return type.includes("embedded") ? "ETL" : course.courseType;
-};
 
 /** The standalone header's leading mark: the app logo, linking home. */
 function PredictorLogoLeading() {
@@ -677,7 +664,7 @@ export default function MarksPredictorTab({
                           </span>
                           <ListRowText
                             title={course.courseTitle}
-                            subtitle={`${course.courseCode} · ${typeLabel(course)} · ${course.credits} credits`}
+                            subtitle={`${course.courseCode} · ${isNonGraded ? "not in CGPA" : `${course.credits} ${course.credits === 1 ? "credit" : "credits"}`}`}
                           />
                           <span className="flex items-center gap-3 shrink-0">
                             {isNarrowDualPane || isIgnored ? null : allPosted ? (
@@ -689,14 +676,10 @@ export default function MarksPredictorTab({
                                 <span className="block text-sm font-bold font-outfit text-text-muted">
                                   {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
                                 </span>
-                                <span className={`block ${MICRO_LABEL}`}>pts lost</span>
+                                <span className="block text-sm text-text-muted">lost</span>
                               </span>
                             )}
-                            {isNonGraded ? (
-                              <ToneBadge tone="zinc" size="sm">
-                                Non-graded
-                              </ToneBadge>
-                            ) : isIgnored ? (
+                            {isIgnored && !isNonGraded ? (
                               // The pair no longer counts this course; the
                               // leading tile already carries the exclusion
                               // glyph, this names it. Small, so the row keeps
@@ -717,10 +700,9 @@ export default function MarksPredictorTab({
 
             {/* The page's explanations, kept at the bottom so the first screen
                 is just the pair and the subjects. */}
-            <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-text-muted">
+            <div className="space-y-1 px-1 pt-2 text-sm leading-relaxed text-text-muted">
               {semesterNote ? <p>{semesterNote}</p> : null}
-              <p>Sorted by where you have the most room to improve. Tap a subject to simulate it.</p>
-              <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>
+              <p>Sorted by where you have the most room to improve. Tap a subject to try different marks.</p>
             </div>
           </div>
           {viewMode === "course" ? (

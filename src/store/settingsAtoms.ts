@@ -175,7 +175,7 @@ export const defaultSettings: Settings = {
   autoSyncInterval: "off",
   lowDataMode: false,
   soundEnabled: true,
-  smartMessFilter: false,
+  smartMessFilter: true,
   timetablePillStyle: "compact",
   timetableViewMode: "auto",
   timetableCellDensity: "full",

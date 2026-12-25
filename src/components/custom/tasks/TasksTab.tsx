@@ -282,12 +282,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
   const openTone = overdueTasks.length > 0 ? "red" : openTasks.length > 0 ? "indigo" : "zinc";
 
   return (
-    <PageShell
-      eyebrow="Tools · Tasks"
-      title="Tasks & Schedule"
-      subtitle="Timetable-linked study sessions, homework & digital assignments"
-      onBack={onBack}
-    >
+    <PageShell eyebrow="Tools · Tasks" title="Tasks" subtitle="Homework, tests and study plans" onBack={onBack}>
       {/* ── ACTIONS ── */}
       <div className="flex items-center gap-2 flex-wrap">
         <Button onClick={() => handleOpenNewTask()} icon={<Plus className="w-4 h-4" aria-hidden="true" />}>
@@ -298,7 +293,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
           onClick={() => setIsMoodleModalOpen(true)}
           icon={<Download className="w-4 h-4" aria-hidden="true" />}
         >
-          Import LMS
+          From Moodle
         </Button>
       </div>
 
@@ -307,7 +302,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
         {/* CARD 1: OPEN TASKS */}
         <div className={CARD_BASE}>
           <div className="flex items-center justify-between gap-1">
-            <span className="font-label text-xs sm:text-xs font-bold text-text-muted truncate">Open tasks</span>
+            <span className="font-label text-xs sm:text-xs font-bold text-text-muted truncate">Open</span>
             <span
               className={`text-xs font-bold uppercase px-1 py-0 sm:px-2 sm:py-0.5 rounded-md shrink-0 border ${
                 TONE_BADGE[overdueTasks.length > 0 ? "red" : "emerald"]

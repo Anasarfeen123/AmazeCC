@@ -4,13 +4,13 @@ import { moduleTone } from "@/lib/uiTokens";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import { FEATURE_FLAGS, useShownFeatures, type SwitchedFeature } from "@/lib/featureSwitches";
 import CategoryBox from "../shared/primitives/CategoryBox";
+import CellGrid from "../shared/primitives/CellGrid";
 import TitleBlock from "../shared/primitives/TitleBlock";
 import {
   Users,
   Car,
   DoorOpen,
   Compass,
-  ChevronRight,
   Gauge,
   GraduationCap,
   Sparkles,
@@ -79,7 +79,7 @@ const GROUPS: Array<{ name: string; icon: LucideIcon; tone: string; tools: Tool[
   },
 ];
 
-/** Every tool, in the same boxes as the More menu. */
+/** Every tool as a button, in the same boxes as the More menu, so a phone shows them without scrolling. */
 export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
   const shownFeatures = useShownFeatures();
   const isShown = (id: string) => !(id in FEATURE_FLAGS) || shownFeatures.includes(id as SwitchedFeature);
@@ -94,33 +94,31 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
       <div className="grid items-start gap-5 md:grid-cols-2">
         {groups.map((group) => (
           <CategoryBox key={group.name} name={group.name} icon={group.icon} tone={group.tone} as="h2">
-            <ul className="divide-y-2 divide-border-ink">
-              {group.tools.map(({ id, title, text, icon: Icon }) => (
-                <li key={id}>
-                  <button
-                    type="button"
-                    onClick={() => (id === "ffcs" ? navigateToFFCSPlanner() : setActiveToolsSubTab(id))}
-                    className="group flex min-h-[76px] w-full cursor-pointer items-center gap-3.5 px-3.5 py-3 text-left transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-4 active:bg-surface-secondary"
+            <CellGrid
+              items={group.tools}
+              cell={({ id, title, text, icon: Icon }, wide) => (
+                <button
+                  type="button"
+                  onClick={() => (id === "ffcs" ? navigateToFFCSPlanner() : setActiveToolsSubTab(id))}
+                  className={`flex w-full min-w-0 cursor-pointer items-center bg-surface text-text-heading transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-4 active:bg-surface-secondary ${
+                    wide
+                      ? "min-h-20 gap-3 px-3.5 py-3 text-left"
+                      : "min-h-[116px] flex-col gap-2.5 px-1.5 pb-3 pt-4 text-center md:px-3"
+                  }`}
+                >
+                  <span
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border-2 !border-border-ink tone-fill ${moduleTone(id)}`}
                   >
-                    <span
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border-2 !border-border-ink tone-fill ${moduleTone(id)}`}
-                    >
-                      <Icon className="h-6 w-6 stroke-[2.2]" aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-title text-base font-bold leading-tight text-text-heading">
-                        {title}
-                      </span>
-                      <span className="mt-1 block text-sm leading-snug text-text-muted">{text}</span>
-                    </span>
-                    <ChevronRight
-                      className="h-5 w-5 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
-                      aria-hidden
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
+                    <Icon className="h-6 w-6 stroke-[2.2]" aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold leading-tight">{title}</span>
+                    {/* Phones get the short button menu; there is room to explain on a computer. */}
+                    <span className="mt-1 hidden text-xs leading-snug text-text-muted md:block">{text}</span>
+                  </span>
+                </button>
+              )}
+            />
           </CategoryBox>
         ))}
       </div>

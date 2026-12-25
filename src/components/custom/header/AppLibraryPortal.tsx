@@ -38,7 +38,6 @@ import { useSetAtom } from "jotai";
 import { feedbackModalCategoryAtom, isFeedbackModalOpenAtom } from "@/store/uiAtoms";
 import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
-import { useOverlayBack } from "@/lib/overlayStack";
 import config from "../../../../config.json";
 import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import {
@@ -162,7 +161,6 @@ const AppLibraryPortal = memo(
       return acquireBodyScrollLock();
     }, [open]);
 
-    useOverlayBack("app-library", open, onClose);
     const setFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
     const setFeedbackCategory = useSetAtom(feedbackModalCategoryAtom);
     // Close this sheet first, so the report's screenshot shows the page.
@@ -270,7 +268,11 @@ const AppLibraryPortal = memo(
           >
             <Icon className="h-[22px] w-[22px] stroke-[2.2]" aria-hidden />
           </span>
-          <span className={`min-w-0 text-xs font-bold leading-tight ${wide ? "flex-1" : "w-full"}`}>{label}</span>
+          <span
+            className={`min-w-0 hyphens-auto text-xs font-bold leading-tight [overflow-wrap:anywhere] ${wide ? "flex-1" : "w-full"}`}
+          >
+            {label}
+          </span>
           {external ? <ExternalLink className="absolute right-1.5 top-1.5 h-3.5 w-3.5 opacity-70" aria-hidden /> : null}
         </button>
       );

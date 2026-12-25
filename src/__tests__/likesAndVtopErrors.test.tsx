@@ -32,12 +32,12 @@ describe("liking a club post", () => {
       return { ok: true, json: async () => (path === "events" ? [] : { success: true, feed: [post] }) };
     });
     await show(<CommunityFeed IDs={{ VtopUsername: "25BCE0001" }} />);
-    const like = [...box.querySelectorAll("button")].find((b) => /3 Promotes/.test(b.textContent ?? ""));
+    const like = [...box.querySelectorAll("button")].find((b) => /3 likes/.test(b.textContent ?? ""));
     expect(like).toBeTruthy();
     await act(async () => like!.click());
     const call = api.mock.calls.find(([path]) => path === "club-admin/feed/promote");
     expect(call?.[1]).toMatchObject({ auth: "vtop", body: { post_id: "p1" } });
-    expect(box.textContent).toMatch(/4 Promotes/);
+    expect(box.textContent).toMatch(/4 likes/);
   });
 });
 
@@ -48,5 +48,27 @@ describe("bus registration", () => {
     expect(box.textContent).not.toMatch(/No bus registration/);
     await show(<TransportRegistration data={{ hasRegistration: false }} loading={false} />);
     expect(box.textContent).toMatch(/No bus registration/);
+  });
+});
+
+describe("a club post", () => {
+  it("names the club once, names links without a title, and skips unsafe ones", async () => {
+    const odd = {
+      id: "p2",
+      club_id: "LINUX CLUB",
+      content: "Hi",
+      created_at: "2026-12-01",
+      promote_count: 1,
+      links: [{ url: "https://www.example.com/a" }, { title: "Bad", url: "javascript:alert(1)" }],
+    };
+    api.mockImplementation(async (path: string) => ({
+      ok: true,
+      json: async () => (path === "events" ? [] : { success: true, feed: [odd] }),
+    }));
+    await show(<CommunityFeed IDs={{ VtopUsername: "25BCE0001" }} />);
+    expect(box.querySelector("h3")?.textContent).toBe("LINUX CLUB");
+    expect([...box.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["example.com"]);
+    expect(box.textContent).toMatch(/1 like(?!s)/);
+    expect(box.textContent).toMatch(/1 post from 1 club/);
   });
 });

@@ -321,6 +321,7 @@ function NavigationTabs({
 
   // System back (incl. Android predictive back) dismisses the App Library
   // directly, before screen navigation does
+  // Here only: the sheet used to register too, so each opening counted twice.
   useOverlayBack("app-library", isAppLibraryOpen, () => setIsAppLibraryOpen(false));
 
   // Theme settings (next-themes)

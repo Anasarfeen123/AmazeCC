@@ -47,7 +47,7 @@ export default function FreeDayCard({
   return (
     <section
       aria-label={title}
-      className="overflow-hidden rounded-[14px] border-2 border-border-ink bg-surface shadow-brutal-sm"
+      className="overflow-hidden rounded-[14px] border-2 !border-border-ink bg-surface shadow-brutal-sm"
     >
       <div className="flex items-center gap-3 p-3">
         <span

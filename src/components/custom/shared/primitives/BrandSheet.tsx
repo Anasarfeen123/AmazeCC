@@ -98,9 +98,13 @@ export function BrandSheet({
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", y }}
           >
             {/* Grabber + header: drag down to close. */}
-            <div className="shrink-0 cursor-grab touch-none active:cursor-grabbing" onPointerDown={startDrag}>
+            {/* Deep teal, like the sidebar on wide screens. */}
+            <div
+              className="shrink-0 cursor-grab touch-none bg-teal text-cream active:cursor-grabbing"
+              onPointerDown={startDrag}
+            >
               <div className="flex w-full shrink-0 justify-center pt-2.5" aria-hidden>
-                <div className="h-1.5 w-12 rounded-full bg-border-muted" />
+                <div className="h-1.5 w-12 rounded-full bg-cream/40" />
               </div>
 
               <div className={`shrink-0 px-4 pt-2 ${onSearchChange ? "" : "border-b-2 border-border-ink pb-3"}`}>
@@ -117,10 +121,8 @@ export function BrandSheet({
                       </button>
                     )}
                     <div className="min-w-0">
-                      <h2 className="truncate font-title text-2xl font-extrabold leading-none text-text-heading">
-                        {title}
-                      </h2>
-                      {subtitle && <p className="mt-1 font-mono text-xs text-text-muted">{subtitle}</p>}
+                      <h2 className="truncate font-title text-2xl font-extrabold leading-none text-cream">{title}</h2>
+                      {subtitle && <p className="mt-1 font-mono text-xs text-sage">{subtitle}</p>}
                     </div>
                   </div>
                   {headerRight}
@@ -137,7 +139,7 @@ export function BrandSheet({
             </div>
 
             {onSearchChange && (
-              <div className="shrink-0 border-b-2 border-border-ink px-4 py-3">
+              <div className="shrink-0 border-b-2 border-border-ink bg-teal px-4 pb-4 pt-3">
                 <label className="flex min-h-11 items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface pl-3 pr-1">
                   <Search className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
                   <input

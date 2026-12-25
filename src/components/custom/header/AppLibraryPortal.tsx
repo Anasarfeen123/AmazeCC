@@ -14,6 +14,7 @@ import SelectField from "../shared/primitives/SelectField";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import {
+  BedDouble,
   Bug,
   Building2,
   CalendarRange,
@@ -46,49 +47,65 @@ import {
   type NavContext,
 } from "@/lib/navigation/registry";
 
-const groupOrder = ["Study", "Campus", "Tools", "Account"] as const;
-
 const GROUP_FALLBACK: Record<string, ToneName> = {
   Study: "ochre",
   Campus: "apricot",
+  Hostel: "apricot",
   Tools: "sea",
   Account: "neutral",
 };
 
-/** Hostel pages sit among the Campus tiles, so their names must stand alone. */
+/** Names that must make sense on their own in a cell. */
 const TILE_LABEL: Record<string, string> = {
   "hostel-overview": "Hostel Hub",
   "hostel-counselling": "Room Counselling",
 };
 
-const TILE_GRID = "grid grid-cols-4 gap-y-2 min-[360px]:gap-x-1 sm:grid-cols-6";
-const SECTION_TITLE = "px-1 font-title text-base font-extrabold text-text-heading";
-
 const GROUP_STYLE: Record<string, { icon: LucideIcon; tone: string }> = {
   Study: { icon: GraduationCap, tone: "amber" },
   Campus: { icon: Building2, tone: "red" },
+  Hostel: { icon: BedDouble, tone: "apricot" },
   Tools: { icon: Wrench, tone: "emerald" },
-  Account: { icon: User, tone: "sky" },
-  "Quick settings": { icon: SlidersHorizontal, tone: "apricot" },
+  Account: { icon: User, tone: "blue" },
+  "Quick settings": { icon: SlidersHorizontal, tone: "indigo" },
 };
 
+const BOX = "overflow-hidden rounded-[16px] border-2 !border-border-ink bg-surface shadow-brutal-sm";
+
 /** One category: a box with a solid colour title bar (owner, 2026-12-25). */
-function GroupBox({ name, note, children }: { name: string; note?: string; children: ReactNode }) {
+function GroupBox({ name, children }: { name: string; children: ReactNode }) {
   const { icon: Icon, tone } = GROUP_STYLE[name];
   return (
-    <section
-      aria-label={name}
-      className="overflow-hidden rounded-[16px] border-2 border-border-ink bg-surface shadow-brutal-sm"
-    >
+    <section aria-label={name} className={BOX}>
       <div
-        className={`flex min-h-11 items-center gap-2.5 border-b-2 !border-border-ink px-3 tone-fill ${TONE_ICON_TILE[tone]}`}
+        className={`flex min-h-11 items-center gap-2.5 border-b-2 !border-border-ink px-3.5 tone-fill ${TONE_ICON_TILE[tone]}`}
       >
         <Icon className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden />
         <h3 className="font-title text-lg font-extrabold leading-none">{name}</h3>
-        {note ? <span className="ml-auto text-xs font-bold">{note}</span> : null}
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Cells three across, ruled by the gaps between them. The last row stretches to
+ * fill the box, so there is never a hole: one page left over spans it, two
+ * split it.
+ */
+function CellGrid({ items, cell }: { items: ModuleEntry[]; cell: (e: ModuleEntry, wide: boolean) => ReactNode }) {
+  const over = items.length % 3;
+  return (
+    <div className="grid grid-cols-6 gap-0.5 bg-border-ink">
+      {items.map((e, i) => {
+        const wide = i >= items.length - over;
+        return (
+          <div key={e.id} className={`flex min-w-0 ${!wide ? "col-span-2" : over === 1 ? "col-span-6" : "col-span-3"}`}>
+            {cell(e, wide)}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -97,7 +114,7 @@ function RowLabel({ icon: Icon, tone, children }: { icon: LucideIcon; tone: stri
   return (
     <>
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border-2 dark:border !border-border-ink ${TONE_ICON_TILE[tone]}`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border-2 !border-border-ink tone-fill ${TONE_ICON_TILE[tone]}`}
       >
         <Icon className="h-4 w-4" aria-hidden />
       </span>
@@ -198,19 +215,17 @@ const AppLibraryPortal = memo(
       onClose();
     };
 
-    // One flat list per group: a section (Academics, Hostel) is replaced by its
-    // pages, so every group is a single even grid.
+    // A section (Academics, Hostel) is replaced by its pages. Academics is what
+    // Study is about; Hostel gets a box of its own.
     const groups = useMemo(() => {
-      const pagesOf = (e: ModuleEntry) => {
-        if (e.target.kind !== "panel") return [e];
-        const section = e.target.panel === "academics" ? "Academics" : "Hostel";
-        return registry.filter((x) => x.searchGroup === section && x.surfaces.appLibrarySearch);
-      };
-      return groupOrder
-        .map((name) => ({
-          name,
-          items: registry.filter((e) => e.surfaces.appLibraryPrimary && e.group === name).flatMap(pagesOf),
-        }))
+      const pages = (section: string) =>
+        registry.filter((e) => e.searchGroup === section && e.surfaces.appLibrarySearch && e.target.kind !== "panel");
+      const inGroup = (name: string) =>
+        registry
+          .filter((e) => e.surfaces.appLibraryPrimary && e.group === name)
+          .flatMap((e) => (e.target.kind !== "panel" ? [e] : e.target.panel === "academics" ? pages("Academics") : []));
+      return ["Study", "Campus", "Hostel", "Tools", "Account"]
+        .map((name) => ({ name, items: name === "Hostel" ? pages("Hostel") : inGroup(name) }))
         .filter((g) => g.items.length > 0);
     }, [registry]);
 
@@ -233,9 +248,9 @@ const AppLibraryPortal = memo(
       });
     }, [query, registry]);
 
-    // Launcher tile (phone home-screen style): colour icon + short label.
-    // Colours come from MODULE_TONE so a page looks the same everywhere.
-    const renderTile = (item: ModuleEntry) => {
+    // One page: a solid icon chip and its name. Colours come from MODULE_TONE,
+    // so a page looks the same everywhere.
+    const renderCell = (item: ModuleEntry, wide: boolean) => {
       const Icon = item.icon || Home;
       const label = TILE_LABEL[item.id] ?? item.label;
       const tone = moduleTone(item.pinId ?? item.id, GROUP_FALLBACK[item.group] ?? "teal");
@@ -243,33 +258,25 @@ const AppLibraryPortal = memo(
       const current = item.id === currentId;
       return (
         <button
-          key={item.id}
           type="button"
           onClick={() => runEntry(item)}
           aria-current={current ? "page" : undefined}
           aria-label={external ? `${label} (opens in a new tab)` : label}
-          className={`group/tile flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border-2 pb-1.5 pt-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2 ${
-            current ? "!border-border-ink bg-highlight" : "border-transparent"
+          className={`relative flex w-full min-w-0 cursor-pointer items-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 ${
+            wide ? "min-h-16 gap-2.5 px-3 py-2 text-left" : "min-h-[92px] flex-col gap-2 px-1 pb-2 pt-3 text-center"
+          } ${
+            current
+              ? "bg-highlight text-highlight-foreground"
+              : "bg-surface text-text-heading hover:bg-surface-secondary active:bg-surface-secondary"
           }`}
         >
           <span
-            className={`relative flex h-14 w-14 items-center justify-center rounded-[16px] border-2 dark:border !border-border-ink transition-transform duration-150 motion-safe:group-hover/tile:-translate-y-0.5 motion-safe:group-active/tile:translate-y-0.5 ${tone}`}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border-2 !border-border-ink tone-fill ${tone}`}
           >
-            <Icon className="h-6 w-6 stroke-[2.2]" aria-hidden />
-            {external ? (
-              <ExternalLink
-                className="absolute -right-1 -top-1 h-4 w-4 rounded-full border-2 border-border-ink bg-surface p-0.5 text-text-muted"
-                aria-hidden
-              />
-            ) : null}
+            <Icon className="h-[22px] w-[22px] stroke-[2.2]" aria-hidden />
           </span>
-          <span
-            className={`line-clamp-3 w-full text-xs leading-tight ${
-              current ? "font-bold text-highlight-foreground" : "font-semibold text-text-heading"
-            }`}
-          >
-            {label}
-          </span>
+          <span className={`min-w-0 text-xs font-bold leading-tight ${wide ? "flex-1" : "w-full"}`}>{label}</span>
+          {external ? <ExternalLink className="absolute right-1.5 top-1.5 h-3.5 w-3.5 opacity-70" aria-hidden /> : null}
         </button>
       );
     };
@@ -306,18 +313,21 @@ const AppLibraryPortal = memo(
               </button>
             </div>
           ) : (
-            <section aria-label="Search results" className="space-y-2">
-              <h3 className={SECTION_TITLE} role="status">
+            <section aria-label="Search results" className={BOX}>
+              <h3
+                className="border-b-2 border-border-ink bg-surface-secondary px-3.5 py-2.5 font-title text-base font-extrabold leading-none text-text-heading"
+                role="status"
+              >
                 {results.length} {results.length === 1 ? "page" : "pages"} found
               </h3>
-              <div className={TILE_GRID}>{results.map(renderTile)}</div>
+              <CellGrid items={results} cell={renderCell} />
             </section>
           )
         ) : (
           <>
             {groups.map((group) => (
-              <GroupBox key={group.name} name={group.name} note={`${group.items.length} pages`}>
-                <div className={`${TILE_GRID} px-1 py-2 min-[360px]:px-2`}>{group.items.map(renderTile)}</div>
+              <GroupBox key={group.name} name={group.name}>
+                <CellGrid items={group.items} cell={renderCell} />
               </GroupBox>
             ))}
 

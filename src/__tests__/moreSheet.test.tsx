@@ -37,11 +37,12 @@ beforeEach(() => void installLocalStorage().clear());
 afterEach(cleanup);
 
 describe("the phone's More sheet", () => {
-  it("lists every page in four groups, before the quick settings", () => {
+  it("lists every page in its category, before the quick settings", () => {
     show();
     expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual([
       "Study",
       "Campus",
+      "Hostel",
       "Tools",
       "Account",
       "Quick settings",
@@ -54,13 +55,13 @@ describe("the phone's More sheet", () => {
       "Grade History",
       "Curriculum",
     ]);
-    expect(tiles("Campus")).toEqual(expect.arrayContaining(["Hostel Hub", "Mess Menu", "Room Counselling"]));
+    expect(tiles("Hostel")).toEqual(["Hostel Hub", "Mess Menu", "Laundry", "Leave / Gatepass", "Room Counselling"]);
   });
 
   it("shows buses instead of hostel pages to day scholars", () => {
     show({ isHosteller: false });
     expect(tiles("Campus")).toContain("Transport");
-    expect(tiles("Campus")).not.toContain("Mess Menu");
+    expect(screen.queryByRole("region", { name: "Hostel" })).toBeNull();
   });
 
   it.each([

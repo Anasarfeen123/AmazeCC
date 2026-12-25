@@ -241,18 +241,17 @@ const AppLibraryPortal = memo(
           onClick={() => runEntry(item)}
           aria-current={current ? "page" : undefined}
           aria-label={external ? `${label} (opens in a new tab)` : label}
-          className={`relative flex min-h-[72px] min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] px-0.5 pb-1 pt-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 ${
-            current
-              ? "bg-highlight text-highlight-foreground"
-              : "text-text-heading hover:bg-surface-secondary active:bg-surface-secondary"
-          }`}
+          className="relative flex min-h-[72px] min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] px-0.5 pb-1 pt-1.5 text-center text-text-heading transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 active:bg-surface-secondary"
         >
+          {/* The page you are on: its icon with the colours swapped, and a bolder name. */}
           <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border-2 !border-border-ink tone-fill ${tone}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border-2 ${
+              current ? "!border-ink bg-ink text-surface" : `!border-border-ink tone-fill ${tone}`
+            }`}
           >
             <Icon className="h-5 w-5 stroke-[2.2]" aria-hidden />
           </span>
-          <span className="w-full min-w-0 text-xs font-semibold leading-tight">
+          <span className={`w-full min-w-0 text-xs leading-tight ${current ? "font-extrabold" : "font-semibold"}`}>
             {/* The one name wider than a cell on some phones: it may break there. */}
             {label.replace("Announcements", "Announce\u00ADments")}
           </span>

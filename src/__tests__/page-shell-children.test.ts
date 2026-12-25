@@ -49,7 +49,7 @@ const EXPECTED: ReadonlyArray<{
     shells: [
       // Previous Semester History
       ["div:div", "div:stack"],
-      // My Courses & Marks — three siblings under the shell.
+      // Courses & Marks — three siblings under the shell.
       // A single `div:row` here means a section got trapped in the
       // search/filter row, which is exactly the bug this test exists for.
       ["div:stack", "div:stack", "div:stack"],

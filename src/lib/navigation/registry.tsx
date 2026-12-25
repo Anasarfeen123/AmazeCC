@@ -208,7 +208,7 @@ export const moduleRegistry: ModuleEntry[] = [
   // Academics drill-in
   {
     id: "academics-courses",
-    label: "My Courses & Marks",
+    label: "Courses & Marks",
     description: "Course marks & assessments overview",
     icon: NotebookText,
     group: "Academics",

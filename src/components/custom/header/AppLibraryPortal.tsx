@@ -11,6 +11,7 @@ import { moduleTone, TONE_ICON_TILE, type ToneName } from "@/lib/uiTokens";
 import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
+import TwoLineName from "../shared/primitives/TwoLineName";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import {
@@ -67,7 +68,7 @@ const GROUP_TONE: Record<string, string> = {
 
 const BOX = "rounded-[16px] border-2 !border-border-ink bg-surface";
 /** Four across; three on the narrowest phones, where the names need the room. */
-const GRID = "grid grid-cols-4 px-1.5 pb-1.5 max-[359px]:grid-cols-3";
+const GRID = "grid grid-cols-4 gap-x-1 gap-y-2.5 px-2.5 pb-3.5 pt-1 max-[359px]:grid-cols-3";
 
 /**
  * One category. A dot and a title, not a solid colour bar like `CategoryBox`:
@@ -241,19 +242,22 @@ const AppLibraryPortal = memo(
           onClick={() => runEntry(item)}
           aria-current={current ? "page" : undefined}
           aria-label={external ? `${label} (opens in a new tab)` : label}
-          className="relative flex min-h-[72px] min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] px-0.5 pb-1 pt-1.5 text-center text-text-heading transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 active:bg-surface-secondary"
+          className={`relative flex min-h-[84px] min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border-2 pb-2 pt-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 ${
+            current
+              ? "!border-border-ink bg-highlight text-highlight-foreground shadow-brutal-sm"
+              : "border-transparent text-text-heading hover:bg-surface-secondary active:bg-surface-secondary"
+          }`}
         >
-          {/* The page you are on: its icon with the colours swapped, and a bolder name. */}
+          {/* The page you are on is a raised button, with a plain icon tile so the two colours never clash. */}
           <span
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border-2 ${
-              current ? "!border-ink bg-ink text-surface" : `!border-border-ink tone-fill ${tone}`
+              current ? "!border-obsidian bg-cream text-obsidian" : `!border-border-ink tone-fill ${tone}`
             }`}
           >
             <Icon className="h-5 w-5 stroke-[2.2]" aria-hidden />
           </span>
-          <span className={`w-full min-w-0 text-xs leading-tight ${current ? "font-extrabold" : "font-semibold"}`}>
-            {/* The one name wider than a cell on some phones: it may break there. */}
-            {label.replace("Announcements", "Announce\u00ADments")}
+          <span className={`w-full min-w-0 text-xs leading-tight ${current ? "font-extrabold" : "font-bold"}`}>
+            <TwoLineName name={label} />
           </span>
           {external ? <ExternalLink className="absolute right-1 top-1 h-3.5 w-3.5 opacity-70" aria-hidden /> : null}
         </button>

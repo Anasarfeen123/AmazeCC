@@ -51,7 +51,7 @@ describe("the phone's More sheet", () => {
     expect(tiles("Study")).toEqual([
       "Calendar",
       "Skip plan",
-      "My Courses & Marks",
+      "Courses & Marks",
       "Exam Schedule",
       "Grade History",
       "Curriculum",

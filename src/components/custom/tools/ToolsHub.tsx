@@ -5,6 +5,7 @@ import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import { FEATURE_FLAGS, useShownFeatures, type SwitchedFeature } from "@/lib/featureSwitches";
 import CategoryBox from "../shared/primitives/CategoryBox";
 import CellGrid from "../shared/primitives/CellGrid";
+import TwoLineName from "../shared/primitives/TwoLineName";
 import TitleBlock from "../shared/primitives/TitleBlock";
 import {
   Users,
@@ -103,7 +104,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
                   className={`flex w-full min-w-0 cursor-pointer items-center bg-surface text-text-heading transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-4 active:bg-surface-secondary ${
                     wide
                       ? "min-h-20 gap-3 px-3.5 py-3 text-left"
-                      : "min-h-[116px] flex-col gap-2.5 px-1.5 pb-3 pt-4 text-center md:px-3"
+                      : "min-h-[116px] flex-col gap-2.5 px-1.5 pb-4 pt-4 text-center md:px-3"
                   }`}
                 >
                   <span
@@ -112,7 +113,9 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
                     <Icon className="h-6 w-6 stroke-[2.2]" aria-hidden />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-bold leading-tight">{title}</span>
+                    <span className="block text-sm font-bold leading-tight">
+                      {wide ? title : <TwoLineName name={title} />}
+                    </span>
                     {/* Phones get the short button menu; there is room to explain on a computer. */}
                     <span className="mt-1 hidden text-xs leading-snug text-text-muted md:block">{text}</span>
                   </span>

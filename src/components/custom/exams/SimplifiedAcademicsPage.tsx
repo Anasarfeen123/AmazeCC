@@ -763,7 +763,7 @@ export default function SimplifiedAcademicsPage({
     <PageShell
       syncedOps={["attendanceMarks"]}
       eyebrow="Academics"
-      title="My Courses & Marks"
+      title="Courses & Marks"
       subtitle={`${filteredCurrentCourses.length} ${filteredCurrentCourses.length === 1 ? "course" : "courses"}`}
     >
       {/* ── SEARCH & FILTER STRIP ── */}

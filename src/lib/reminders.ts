@@ -1,7 +1,7 @@
 /**
  * Encrypted class and exam reminders ("option B").
  *
- * The phone works out the coming week's reminders, encrypts each one with an
+ * The phone works out the next two weeks' reminders, encrypts each one with an
  * AES-GCM key that never leaves this device, and sends the server only
  * `(time, ciphertext)`. At that time the server pushes the ciphertext and the
  * service worker (sw.ts) decrypts it with the same key and shows it. The
@@ -71,7 +71,8 @@ export interface PlanInput {
 export function planReminders(input: PlanInput): PlannedReminder[] {
   const now = input.now ?? new Date();
   const lead = input.leadMinutes ?? 10;
-  const days = input.days ?? 7;
+  // Two weeks, so reminders keep coming if AmazeCC is not opened for a while.
+  const days = input.days ?? 14;
   const out: PlannedReminder[] = [];
 
   for (let i = 0; i < days; i++) {
@@ -196,8 +197,8 @@ export async function uploadReminders(plan: PlannedReminder[], silent = false): 
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || !crypto?.subtle) return "unsupported";
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager?.getSubscription();
-  const json = sub?.toJSON() as { endpoint?: string; keys?: { auth?: string } } | undefined;
-  if (!json?.endpoint || !json.keys?.auth) return "no-subscription";
+  const json = sub?.toJSON() as { endpoint?: string; keys?: { auth?: string; p256dh?: string } } | undefined;
+  if (!json?.endpoint || !json.keys?.auth || !json.keys.p256dh) return "no-subscription";
   const key = await reminderKey();
   const reminders = await Promise.all(
     plan.map(async (r) => ({
@@ -215,7 +216,7 @@ export async function uploadReminders(plan: PlannedReminder[], silent = false): 
     const { apiRequest } = await import("./sync-engine/request-layer");
     await apiRequest("notifications/reminders", {
       method: "POST",
-      body: { endpoint: json.endpoint, auth: json.keys.auth, reminders },
+      body: { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth, reminders },
     });
     return "sent";
   } catch (e) {

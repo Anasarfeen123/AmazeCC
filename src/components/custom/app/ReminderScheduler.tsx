@@ -53,11 +53,13 @@ export default function ReminderScheduler() {
   const silent = settings?.pushSoundEnabled === false;
   const quietStart = settings?.pushQuietHoursEnabled ? settings.pushQuietHoursStart || "22:00" : "";
   const quietEnd = settings?.pushQuietHoursEnabled ? settings.pushQuietHoursEnd || "07:00" : "";
+  // Turning notifications on uploads straight away.
+  const pushOn = !!settings?.pushNotificationsEnabled;
   const target = Number(settings?.targetAttendance || 75);
 
   const timetable = useMemo(() => (Array.isArray(list) ? buildAttendanceDayCardsMap(list) : {}), [list]);
 
-  // Upload the coming week's reminders.
+  // Upload the next two weeks' reminders.
   useEffect(() => {
     if (demo || !Array.isArray(list)) return;
     const sig = JSON.stringify([
@@ -70,6 +72,7 @@ export default function ReminderScheduler() {
       silent,
       quietStart,
       quietEnd,
+      pushOn,
     ]);
     const prev = last.current;
     if (prev && prev.sig === sig && Date.now() - prev.at < 6 * 3_600_000) return;
@@ -92,7 +95,7 @@ export default function ReminderScheduler() {
       });
     }, 4000);
     return () => window.clearTimeout(id);
-  }, [demo, list, timetable, schedule, calendar, classes, exams, lead, silent, quietStart, quietEnd]);
+  }, [demo, list, timetable, schedule, calendar, classes, exams, lead, silent, quietStart, quietEnd, pushOn]);
 
   // One timer for the next reminder the server is not sending.
   useEffect(() => {

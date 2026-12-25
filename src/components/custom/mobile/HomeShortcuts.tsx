@@ -183,7 +183,7 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
             </ul>
           </>
         ) : (
-          <ul className="grid grid-cols-4 gap-2">
+          <ul className="grid grid-cols-4 gap-1.5 min-[375px]:gap-2">
             {pinned.slice(0, 3).map(({ key, label, Icon, onClick }) => (
               <li key={key} className="min-w-0">
                 {/* Solid brand colour per module (user: "something
@@ -192,10 +192,13 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
                   type="button"
                   onClick={onClick}
                   aria-label={label}
-                  className={`flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-border-ink px-1 shadow-brutal-sm brutal-press tone-fill ${tone(key)}`}
+                  className={`flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-border-ink px-0 shadow-brutal-sm brutal-press tone-fill ${tone(key)}`}
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
-                  <span aria-hidden className="w-full truncate text-center text-xs font-bold leading-none">
+                  <span
+                    aria-hidden
+                    className="w-full truncate text-center text-xs font-bold leading-none max-[374px]:tracking-tight"
+                  >
                     {SHORT_LABEL[key] ?? label}
                   </span>
                 </button>
@@ -211,10 +214,10 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
                 }}
                 aria-haspopup="dialog"
                 aria-expanded={open}
-                className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-border-ink bg-surface px-1 text-text-primary shadow-brutal-sm brutal-press"
+                className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-border-ink bg-surface px-0 text-text-primary shadow-brutal-sm brutal-press"
               >
                 <LayoutGrid className="h-[18px] w-[18px] shrink-0" aria-hidden />
-                <span className="text-xs font-bold leading-none">Shortcuts</span>
+                <span className="text-xs font-bold leading-none max-[374px]:tracking-tight">Shortcuts</span>
               </button>
             </li>
           </ul>

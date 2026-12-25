@@ -43,12 +43,12 @@ describe("features behind a switch", () => {
     const { default: ToolsHub } = await import("../components/custom/tools/ToolsHub");
     render(<ToolsHub setActiveToolsSubTab={() => {}} />);
     expect(screen.queryByText("Cab Share")).toBeNull();
-    expect(screen.queryByText("Social & Friends")).toBeNull();
+    expect(screen.queryByText("With friends")).toBeNull();
     act(() => flagsLoaded!(["show-social", "something-else"]));
-    expect(screen.getByText("Social & Friends")).toBeTruthy();
+    expect(screen.getByText("With friends")).toBeTruthy();
     expect(screen.queryByText("Cab Share")).toBeNull();
     act(() => flagsLoaded!([]));
-    expect(screen.queryByText("Social & Friends")).toBeNull();
+    expect(screen.queryByText("With friends")).toBeNull();
     expect(screen.getByText("Question Bank")).toBeTruthy();
   });
 });

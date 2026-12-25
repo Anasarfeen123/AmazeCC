@@ -7,6 +7,7 @@
  * and the command palette.
  */
 
+import CategoryBox, { CATEGORY_BOX } from "../shared/primitives/CategoryBox";
 import { moduleTone, TONE_ICON_TILE, type ToneName } from "@/lib/uiTokens";
 import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -70,21 +71,12 @@ const GROUP_STYLE: Record<string, { icon: LucideIcon; tone: string }> = {
   "Quick settings": { icon: SlidersHorizontal, tone: "indigo" },
 };
 
-const BOX = "overflow-hidden rounded-[16px] border-2 !border-border-ink bg-surface shadow-brutal-sm";
-
-/** One category: a box with a solid colour title bar (owner, 2026-12-25). */
+/** A More category in the shared box, with its own icon and colour. */
 function GroupBox({ name, children }: { name: string; children: ReactNode }) {
-  const { icon: Icon, tone } = GROUP_STYLE[name];
   return (
-    <section aria-label={name} className={BOX}>
-      <div
-        className={`flex min-h-11 items-center gap-2.5 border-b-2 !border-border-ink px-3.5 tone-fill ${TONE_ICON_TILE[tone]}`}
-      >
-        <Icon className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden />
-        <h3 className="font-title text-lg font-extrabold leading-none">{name}</h3>
-      </div>
+    <CategoryBox name={name} {...GROUP_STYLE[name]}>
       {children}
-    </section>
+    </CategoryBox>
   );
 }
 
@@ -313,7 +305,7 @@ const AppLibraryPortal = memo(
               </button>
             </div>
           ) : (
-            <section aria-label="Search results" className={BOX}>
+            <section aria-label="Search results" className={CATEGORY_BOX}>
               <h3
                 className="border-b-2 border-border-ink bg-surface-secondary px-3.5 py-2.5 font-title text-base font-extrabold leading-none text-text-heading"
                 role="status"

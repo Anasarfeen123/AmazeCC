@@ -1,3 +1,4 @@
+import { courseCredits } from "@/lib/credits";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback } from "react";
 import { ChipTabs, EmptyPanel, PageShell, SelectField } from "../shared/primitives";
@@ -576,6 +577,7 @@ export default function SimplifiedAcademicsPage({
     const displayCode = norm.baseCode || norm.code || course.courseCode;
     const displayTitle = norm.title || course.courseTitle;
 
+    const credits = courseCredits(course);
     const grandWeightage = calculateGrandWeightage(course);
 
     return (
@@ -611,7 +613,7 @@ export default function SimplifiedAcademicsPage({
                   // Short forms students know from VTOP (team review: "TH or
                   // ETL", "4 cr instead of 4 credits"); the full word is in the title.
                   isEmbedded ? "ETL" : course.lab ? "LO" : "TH",
-                  (norm.credits ?? course.credits) > 0 ? `${norm.credits ?? course.credits} cr` : "",
+                  credits > 0 ? `${credits} cr` : "",
                 ]
                   .filter(Boolean)
                   .join(" · ")}

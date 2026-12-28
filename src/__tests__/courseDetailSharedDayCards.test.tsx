@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import CourseDetailSubpage from "../components/custom/exams/CourseDetailSubpage";
 
 /**
@@ -59,6 +59,7 @@ const LAB_ROW = {
   viewLink: [],
 };
 
+afterEach(cleanup);
 beforeEach(() => {
   buildSpy.mockClear();
 });
@@ -73,7 +74,7 @@ function renderPage() {
       selectedCode="CSE201"
       initialTab="attendance"
       onBack={() => {}}
-    />
+    />,
   );
 }
 
@@ -97,7 +98,30 @@ describe("course detail day map", () => {
 
     // The Predictor/Log pages render their sections from the same component;
     // if the swap broke the render, nothing below would land.
-    expect(await screen.findByText("Heatmap")).toBeDefined();
+    expect(await screen.findByText("Log")).toBeDefined();
     expect(screen.getByText("Margin")).toBeDefined();
+  });
+
+  it("opens on content with every tab one tap away, and back leaves the course", () => {
+    const onBack = vi.fn();
+    render(
+      <CourseDetailSubpage
+        marksData={{}}
+        attendanceData={{ attendance: [THEORY_ROW, LAB_ROW] }}
+        loginToVTOP={() => Promise.resolve({} as any)}
+        setActiveSubTab={() => {}}
+        selectedCode="CSE201"
+        initialTab="auto"
+        onBack={onBack}
+      />,
+    );
+    // No marks yet, so attendance is what is useful.
+    expect(screen.getByText("Margin")).toBeDefined();
+    expect(screen.queryByText("Course sections")).toBeNull();
+    fireEvent.click(screen.getByText("Marks"));
+    expect(screen.queryByText("Margin")).toBeNull();
+    expect(screen.getByText("Total Score")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /back/i }));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

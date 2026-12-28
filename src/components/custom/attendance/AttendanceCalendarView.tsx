@@ -30,7 +30,7 @@ export default function AttendanceCalendarView({
   isODTracker = false,
   compact = false,
 }: AttendanceCalendarViewProps) {
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [pickedIdx, setActiveIdx] = useState<number | null>(null);
   const [selectedOverallDate, setSelectedOverallDate] = useState(null);
 
   const safeCalendars = useMemo(() => {
@@ -38,6 +38,20 @@ export default function AttendanceCalendarView({
     return analyzeCalendars;
   }, [analyzeCalendars]);
 
+  // Opens on this month, or the first one when today is outside the semester.
+  const openIdx = useMemo(() => {
+    const today = new Date();
+    const name = today.toLocaleString("en-US", { month: "long" }).toLowerCase();
+    const i = safeCalendars.findIndex(
+      (c) =>
+        String(c?.month ?? "")
+          .toLowerCase()
+          .includes(name) &&
+        (!c.year || Number(c.year) === today.getFullYear()),
+    );
+    return i === -1 ? 0 : i;
+  }, [safeCalendars]);
+  const activeIdx = pickedIdx ?? openIdx;
   const activeMonth = safeCalendars[activeIdx];
   // Mon-first weekday headers from the canonical day order/labels.
   const weekdays = DAY_ORDER.map((d) => DAY_LABELS[d].slice(0, 3));
@@ -145,6 +159,11 @@ export default function AttendanceCalendarView({
           {safeCalendars.map((cal, idx) => (
             <button
               key={idx}
+              // Bring the open month into view without moving the page.
+              ref={(el) => {
+                if (el && idx === activeIdx && el.parentElement)
+                  el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.offsetLeft;
+              }}
               onClick={() => setActiveIdx(idx)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 idx === activeIdx
@@ -157,8 +176,7 @@ export default function AttendanceCalendarView({
           ))}
         </div>
 
-        {/* Compact date grid. The weekday header lives inside the same grid, so
-            it scrolls with the cells instead of staying pinned over them. */}
+        {/* Compact date grid: all seven days fit a phone. */}
         <div className="w-full overflow-x-auto hide-scrollbar">
           <AnimatePresence mode="wait">
             <m.div
@@ -167,7 +185,7 @@ export default function AttendanceCalendarView({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -10 }}
               transition={{ duration: 0.2 }}
-              className="w-full min-w-[420px] grid grid-cols-7 gap-1 text-center"
+              className="grid w-full grid-cols-7 gap-1 text-center"
             >
               {weekdays.map((day) => (
                 <div key={day} className="text-xs font-bold uppercase tracking-wider text-text-muted py-1">

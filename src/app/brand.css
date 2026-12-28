@@ -313,10 +313,13 @@
 /* A solid ochre slab glows on black: in Dark the loud stat card is black with
    an ochre number and bar. Red still marks being below the goal. */
 .dark .stat-loud {
-  --highlight: var(--surface);
   --highlight-foreground: var(--text-primary);
+  color: var(--text-primary);
 }
-.dark .stat-loud .font-display {
+.dark .stat-loud .text-highlight-foreground {
+  color: var(--text-primary);
+}
+.dark .stat-loud .font-display.font-display {
   color: var(--hero-number);
 }
 .dark .stat-loud [role="meter"] {
@@ -339,8 +342,8 @@
   letter-spacing: normal;
 }
 
-/* Search boxes use a see-through sage, which turns light grey on black. */
-.dark input.bg-secondary\/25:not(:focus) {
+/* Search boxes and pickers use a see-through sage, which turns light grey on black. */
+.dark :is(.bg-secondary\/25, .bg-secondary\/40):not(:focus) {
   background-color: var(--surface-secondary);
 }
 
@@ -480,19 +483,20 @@
    the page's one loud card, ochre with ink, like Home's attendance card.
    Add `summary-row` to the grid. Children with their own fill (badges,
    carousel dots) keep their colours; all other text takes the ink. */
-.summary-row > :first-child {
+/* Light only: on black the first tile is a plain card with an ochre number. */
+html:not(.dark) .summary-row > :first-child {
   background-color: var(--highlight) !important;
   color: var(--highlight-foreground);
 }
 /* A tile inside a plain button (Events): the tile is the card, so it takes the
    fill. On the square button it only showed as ochre corners. */
-.summary-row > button:first-child:not([class*="border"]) {
+html:not(.dark) .summary-row > button:first-child:not([class*="border"]) {
   background-color: transparent !important;
 }
-.summary-row > button:first-child:not([class*="border"]) > :first-child {
+html:not(.dark) .summary-row > button:first-child:not([class*="border"]) > :first-child {
   background-color: var(--highlight) !important;
 }
-.summary-row > :first-child :not([class*="bg-"]):not(.crayon-hide):not(.crayon-hide *) {
+html:not(.dark) .summary-row > :first-child :not([class*="bg-"]):not(.crayon-hide):not(.crayon-hide *) {
   /* [data-private] values are NOT excluded: the attribute is on every
      maskable value, hidden or not, and excluding it left unhidden numbers in
      their own colour (ochre on ochre in dark = invisible, e.g. Bus Routes

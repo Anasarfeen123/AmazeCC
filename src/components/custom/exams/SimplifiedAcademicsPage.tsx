@@ -563,7 +563,7 @@ export default function SimplifiedAcademicsPage({
     } else if (setActiveSubTab) {
       try {
         setTypedStorageItem("course_dashboard_target", cleanCode);
-        setTypedStorageItem("course_dashboard_tab", "marks");
+        setTypedStorageItem("course_dashboard_tab", "auto");
       } catch {}
       setActiveSubTab("course-dashboard");
     }

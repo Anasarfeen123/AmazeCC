@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { downloadCourseMaterialProxy } from "@/lib/courseMaterials";
 import { api } from "@/lib/sync-engine";
 import { assessmentStatsKey, remapCohortStats } from "@/lib/marksSync";
-import { BackButton } from "../shared";
+import BrandBackButton from "../shared/primitives/BrandBackButton";
 import {
   EmptyPanel,
   InsightCarousel,
@@ -18,27 +18,16 @@ import {
   StatTile,
   TitleBlock,
   ToneBadge,
-  ToneLegend,
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
-import {
-  LIST_ROW,
-  TILE_CARD,
-  TONE_BADGE,
-  TONE_ICON_TILE,
-  TONE_TEXT,
-  ICON_WELL,
-  TEXT_BLOCK,
-  SPINNER_ICON,
-} from "@/lib/uiTokens";
+import { LIST_ROW, TILE_CARD, TONE_BADGE, TONE_ICON_TILE, TONE_TEXT, TEXT_BLOCK, SPINNER_ICON } from "@/lib/uiTokens";
 import { toneForGrade, gradePoints } from "@/lib/gradeHistory";
 import { buildAttendanceDayCardsMap, ATTENDANCE_DAYS } from "@/lib/attendanceTimetable";
 import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 import {
   XCircle,
   BookOpen,
-  Target,
   Clock,
   Activity,
   ChevronRight,
@@ -46,12 +35,9 @@ import {
   Calendar,
   Calendar as CalendarIcon,
   MessageSquare,
-  Grid3x3,
   CheckCircle2,
   Gauge,
   FileText as FileTextIcon,
-  Sparkles,
-  ClipboardList,
   StickyNote,
   Download,
   FileDown,
@@ -87,7 +73,6 @@ import { AnimatePresence, m } from "framer-motion";
 import { useOverlayBack } from "@/lib/overlayStack";
 import { analyzeAllCalendars } from "@/lib/analyzeCalendar";
 import { countRemainingClasses, UpcomingClassesList } from "@/lib/attendanceRemainingClasses";
-import HeatMap from "@uiw/react-heat-map";
 import dynamic from "next/dynamic";
 import CoursePredictorPage from "./marks-predictor/CoursePredictorPage";
 import CourseGradeInsightCard from "./marks-predictor/CourseGradeInsightCard";
@@ -139,6 +124,14 @@ const SCOPE_TONE: Record<"Theory" | "Lab", string> = {
   Lab: "emerald",
 };
 
+/** Tab names other screens and older links use, mapped to today's four tabs. */
+function tabFromLink(tab?: string): string | null {
+  if (!tab) return null;
+  if (tab === "grades") return "marks";
+  if (tab === "attendance" || /^(theory|lab)-(log|predictor)$/.test(tab)) return "attendance";
+  return ["marks", "grade-predictor", "plan", "vtop"].includes(tab) ? tab : null;
+}
+
 export default function CourseDetailSubpage({
   marksData,
   attendanceData,
@@ -158,7 +151,9 @@ export default function CourseDetailSubpage({
   const credsRef = useRef<Creds | null>(null);
   /** DOM slot in the back-button row; the predictor page portals its controls here. */
   const courseActionsRef = useRef<HTMLDivElement>(null);
-  const [innerTab, setInnerTab] = useState(initialTab || "overview");
+  // The tab the student tapped; null = the one this page opened on.
+  const [pickedTab, setInnerTab] = useState<string | null>(null);
+  const [attScope, setAttScope] = useState<"theory" | "lab" | null>(null);
   const [viewDetail, setViewDetail] = useState<any>(null);
   const [viewLoading, setViewLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -432,26 +427,17 @@ export default function CourseDetailSubpage({
     } catch {}
   }, []);
 
-  // Overview hero carousels: reset on course/tab change (auto-advance wired after marks helpers)
+  // A different course (or a link to another tab) starts fresh.
   useEffect(() => {
-    ovActiveCarousel.reset();
-    ovAttCarousel.reset();
     coursePlanCarousel.reset();
-    setInnerTab(initialTab || "overview");
+    setInnerTab(null);
+    setAttScope(null);
     // `reset` is a stable useCallback, so it is intentionally not a dep here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCode, initialTab]);
 
-  // System back (incl. Android predictive back) walks the in-course hierarchy —
-  // subtab -> overview -> course list — instead of falling through to screen
-  // history and landing on home. Mirrors the in-app BackButton order.
-  useOverlayBack("course-subpage", innerTab === "overview", onBack);
-  useOverlayBack("course-subpage-tab", innerTab !== "overview", () => {
-    ovActiveCarousel.reset();
-    ovAttCarousel.reset();
-    coursePlanCarousel.reset();
-    setInnerTab("overview");
-  });
+  // Tabs are side by side, so back always returns to where the course was opened.
+  useOverlayBack("course-subpage", true, onBack);
 
   // Before VTOP publishes the first attendance of a semester, the FFCS
   // registered courses stand in, so the course and its weekly slots still open.
@@ -836,7 +822,6 @@ export default function CourseDetailSubpage({
   // Attendance sub-tabs resolve straight to a component — no shared scope.
   // Legacy "attendance" deep-links land on the default component's log.
   const defaultAttScope = labAttItem && !theoryAttItem ? "lab" : "theory";
-  const effectiveTab = innerTab === "attendance" ? `${defaultAttScope}-log` : innerTab;
 
   // Derived attendance data for full Attendance tab replication.
   //
@@ -1110,16 +1095,6 @@ export default function CourseDetailSubpage({
   }, [selectedCode]);
 
   // Hierarchical back: subtab -> overview -> course list (never straight home)
-  const handleBack = () => {
-    if (innerTab !== "overview") {
-      ovActiveCarousel.reset();
-      ovAttCarousel.reset();
-      coursePlanCarousel.reset();
-      setInnerTab("overview");
-      return;
-    }
-    onBack();
-  };
 
   const isEmbedded = selectedGroup?.theory && selectedGroup?.lab;
 
@@ -1292,60 +1267,6 @@ export default function CourseDetailSubpage({
   const theoryData = useScopeAttendance(theoryAttItem, attFilter, notesTracker);
   const labData = useScopeAttendance(labAttItem, attFilter, notesTracker);
 
-  const heatmapStartDate = useMemo(() => {
-    if (analyzeCalendars && analyzeCalendars.length > 0) {
-      const firstMonth = analyzeCalendars[0];
-      const mIndex = [
-        "january",
-        "february",
-        "march",
-        "april",
-        "may",
-        "june",
-        "july",
-        "august",
-        "september",
-        "october",
-        "november",
-        "december",
-      ].findIndex((m: string) =>
-        String(firstMonth.month ?? "")
-          .toLowerCase()
-          .includes(m),
-      );
-      if (mIndex !== -1) return new Date(firstMonth.year, mIndex, 1);
-    }
-    const date = new Date();
-    date.setMonth(date.getMonth() - 5);
-    return date;
-  }, [analyzeCalendars]);
-
-  const heatmapEndDate = useMemo(() => {
-    if (analyzeCalendars && analyzeCalendars.length > 0) {
-      const lastMonth = analyzeCalendars[analyzeCalendars.length - 1];
-      const mIndex = [
-        "january",
-        "february",
-        "march",
-        "april",
-        "may",
-        "june",
-        "july",
-        "august",
-        "september",
-        "october",
-        "november",
-        "december",
-      ].findIndex((m: string) =>
-        String(lastMonth.month ?? "")
-          .toLowerCase()
-          .includes(m),
-      );
-      if (mIndex !== -1) return new Date(lastMonth.year, mIndex + 1, 0);
-    }
-    return new Date();
-  }, [analyzeCalendars]);
-
   /* ---- MARKS TAB HELPERS ---- */
   const courseTypeLabel = isEmbedded ? "Embedded" : mainCourse?.courseType;
   const isRelative = checkIsRelative(mainCourse?.courseSystem, courseTypeLabel);
@@ -1373,179 +1294,24 @@ export default function CourseDetailSubpage({
     if (found) selectedPastGrade = found.grade || found.courseGrade;
   }
 
-  // ---- OVERVIEW HERO DERIVED DATA (SimplifiedMobileHome + OD page pattern) ----
-  const ovTheoryTotals = getAssessmentTotals(selectedGroup?.theory?.assessments || []);
-  const ovLabTotals = getAssessmentTotals(selectedGroup?.lab?.assessments || []);
-  const ovTheoryPct =
-    ovTheoryTotals.weightPercent > 0
-      ? (ovTheoryTotals.weighted / ovTheoryTotals.weightPercent) * 100
-      : ovTheoryTotals.max > 0
-        ? (ovTheoryTotals.scored / ovTheoryTotals.max) * 100
-        : null;
-  const ovLabPct =
-    ovLabTotals.weightPercent > 0
-      ? (ovLabTotals.weighted / ovLabTotals.weightPercent) * 100
-      : ovLabTotals.max > 0
-        ? (ovLabTotals.scored / ovLabTotals.max) * 100
-        : null;
-  const ovMarksSlides = useMemo(() => {
-    if (!selectedGroup) return [];
-    if (isSelectedPastSemester && selectedPastGrade) {
-      return [
-        {
-          id: "grade",
-          title: "Grades",
-          headline: `Grade ${selectedPastGrade}`,
-          subline: "Published grade",
-          badge: "Final",
-          badgeColor: TONE_BADGE.emerald,
-          headlineColor: TONE_TEXT.emerald,
-        },
-      ];
-    }
-    const slides: any[] = [];
-    const hasTheory = (selectedGroup?.theory?.assessments?.length || 0) > 0;
-    const hasLab = (selectedGroup?.lab?.assessments?.length || 0) > 0;
-    if (selectedGroup?.theory && selectedGroup?.lab) {
-      slides.push({
-        id: "combined",
-        title: "Marks",
-        headline: String(courseTotalString),
-        subline: `Projected ${courseStats.projected}% · Max ${formatNumber(courseStats.maxPossible)}%`,
-        badge: "Overall",
-      });
-      slides.push({
-        id: "theory",
-        title: "Marks",
-        headline: hasTheory
-          ? `${formatNumber(ovTheoryTotals.weighted)} / ${formatNumber(ovTheoryTotals.weightPercent)}`
-          : "—",
-        subline: ovTheoryPct !== null ? `${formatNumber(ovTheoryPct)}% scored` : "No theory marks yet",
-        badge: "Theory",
-        badgeColor: TONE_BADGE.blue,
-      });
-      slides.push({
-        id: "lab",
-        title: "Marks",
-        headline: hasLab ? `${formatNumber(ovLabTotals.weighted)} / ${formatNumber(ovLabTotals.weightPercent)}` : "—",
-        subline: ovLabPct !== null ? `${formatNumber(ovLabPct)}% scored` : "No lab marks yet",
-        badge: "Lab",
-        badgeColor: TONE_BADGE.emerald,
-      });
-    } else {
-      const t = selectedGroup?.lab ? ovLabTotals : ovTheoryTotals;
-      const pct = selectedGroup?.lab ? ovLabPct : ovTheoryPct;
-      const has = hasTheory || hasLab;
-      slides.push({
-        id: "total",
-        title: "Marks",
-        headline: has ? `${formatNumber(t.weighted)} / ${formatNumber(t.weightPercent)}` : "—",
-        subline:
-          pct !== null
-            ? `${formatNumber(pct)}% scored · Max ${formatNumber(courseStats.maxPossible)}%`
-            : "No marks yet",
-        badge: selectedGroup?.lab ? "Lab" : "Theory",
-        badgeColor: selectedGroup?.lab ? TONE_BADGE.emerald : TONE_BADGE.blue,
-      });
-    }
-    return slides;
-  }, [
-    selectedGroup,
-    isSelectedPastSemester,
-    selectedPastGrade,
-    courseTotalString,
-    courseStats,
-    ovTheoryTotals,
-    ovLabTotals,
-    ovTheoryPct,
-    ovLabPct,
-  ]);
-  const ovSlideCount = innerTab === "overview" && selectedCode ? ovMarksSlides.length : 0;
-  // Attendance hero carousel slides (theory + lab rotate on their own, like the marks card)
-  const ovAttSlides = useMemo(() => {
-    const toSlide = (item: any, badge: string, badgeColor?: string) => {
-      const pct = Number(item?.attendancePercentage) || 0;
-      const attended = Number(item?.attendedClasses) || 0;
-      const total = Number(item?.totalClasses) || 0;
-      const status =
-        total === 0 ? "N/A" : pct >= thresholdPct + 5 ? "Safe" : pct >= thresholdPct ? "Warning" : "Critical";
-      return {
-        id: badge.toLowerCase(),
-        title: "Attendance",
-        headline: total > 0 ? `${formatPercent(pct, decimalValues)}%` : "—",
-        subline:
-          total > 0 ? `${attended}/${total}${item?.slotVenue ? ` · ${item.slotVenue}` : ""}` : "No attendance data",
-        badge,
-        badgeColor,
-        status,
-        pct,
-        attended,
-        total,
-      };
-    };
-    if (theoryAttItem && labAttItem) {
-      return [toSlide(theoryAttItem, "Theory", TONE_BADGE.blue), toSlide(labAttItem, "Lab", TONE_BADGE.emerald)];
-    }
-    const item = theoryAttItem || labAttItem;
-    return [
-      toSlide(
-        item,
-        item
-          ? String(item.courseCode || "").endsWith("(L)") || String(item.courseCode || "").endsWith("(P)")
-            ? "Lab"
-            : "Theory"
-          : "Theory",
-      ),
-    ];
-  }, [theoryAttItem, labAttItem, thresholdPct]);
-  const ovAttSlideCount = innerTab === "overview" && selectedCode ? ovAttSlides.length : 0;
-  const ovAttCarousel = useCarousel(ovAttSlideCount);
-  const ovActiveCarousel = useCarousel(ovSlideCount);
-  // Attendance status -> tone, so the tile colours itself instead of the
-  // caller hand-rolling a four-way class ternary.
-  const ovAttInsightSlides = useMemo<InsightSlide[]>(
-    () =>
-      ovAttSlides.map((s: any) => ({
-        id: s.id,
-        label: s.title,
-        value: s.headline,
-        sub: s.subline,
-        // The tile's pill showed the attendance status, not Theory/Lab.
-        badge: s.status,
-        privacyCategory: "attendance",
-        subPrivacyCategory: "attendance",
-        badgePrivacyCategory: "attendance",
-        dotLabel: `${s.badge} attendance`,
-        valueClassName: TONE_TEXT[ATT_TONE[s.status] ?? "red"],
-        tone: ATT_TONE[s.status],
-        onClick: () => setInnerTab(`${defaultAttScope}-log`),
-      })),
-    [ovAttSlides, defaultAttScope],
+  // ---- WHICH TAB ----
+  // A course opens straight on its content (students: "don't make me pick
+  // where to go"): marks from Academics, attendance from a class on Home. With
+  // no marks yet, attendance is the useful one.
+  const hasAttendance = Boolean(theoryAttItem || labAttItem);
+  const hasMarks = Boolean(
+    selectedGroup?.theory?.assessments?.length || selectedGroup?.lab?.assessments?.length || selectedPastGrade,
   );
-  const ovGo = useCallback(
-    (id: string) => {
-      ovActiveCarousel.reset();
-      setInnerTab(id);
-    },
-    [ovActiveCarousel.reset, setInnerTab],
-  );
-  const ovMarksInsightSlides = useMemo<InsightSlide[]>(
-    () =>
-      ovMarksSlides.map((s: any) => ({
-        id: s.id,
-        label: s.title,
-        value: s.headline,
-        sub: s.subline,
-        privacyCategory: "marks",
-        subPrivacyCategory: "marks",
-        badge: s.badge,
-        dotLabel: typeof s.title === "string" ? s.title : s.id,
-        badgeClassName: s.badgeColor,
-        valueClassName: s.headlineColor,
-        onClick: () => ovGo("marks"),
-      })),
-    [ovMarksSlides, ovGo],
-  );
+  const openTab = tabFromLink(initialTab) ?? (hasMarks || !hasAttendance ? "marks" : "attendance");
+  const wantedTab = pickedTab ?? openTab;
+  const innerTab = wantedTab === "attendance" && !hasAttendance ? "marks" : wantedTab;
+  const scope = attScope ?? (initialTab?.startsWith("lab") && labAttItem ? "lab" : defaultAttScope);
+  const tabs = [
+    { value: "marks", label: selectedPastGrade ? "Grade" : "Marks" },
+    ...(hasAttendance ? [{ value: "attendance", label: "Attendance" }] : []),
+    ...(selectedPastGrade ? [] : [{ value: "grade-predictor", label: "Predictor" }]),
+    { value: "plan", label: "Details" },
+  ];
 
   const totalCredits = useMemo(() => {
     const thCreds = selectedGroup?.theory
@@ -1787,62 +1553,6 @@ export default function CourseDetailSubpage({
       </div>
     );
   };
-  // Heatmap status colors, shared by the panel and the rectRender override.
-  // (0 = no class, 1 = present, 2 = absent, 3 = on duty)
-  const HEAT_STATUS_COLORS: Record<number, string> = {
-    0: "rgba(156, 163, 175, 0.1)",
-    1: "#10B981",
-    2: "#EF4444",
-    3: "#EAB308",
-  };
-  // Shared status tones for attendance heroes, rows and pages. The colour half
-  // of these used to be four hand-rolled maps declared inside the component,
-  // which is exactly what `TONE_TEXT` / `TONE_BADGE` in `@/lib/uiTokens` exist
-  // to stop — `ATT_TONE` above is the only lookup this file owns now.
-  const scopeAccent = (badge: "Theory" | "Lab") => `${ICON_WELL} ${TONE_ICON_TILE[SCOPE_TONE[badge]]}`;
-
-  const renderLogRow = (item: any, d: any, badge: "Theory" | "Lab") => (
-    <button onClick={() => setInnerTab(`${badge.toLowerCase()}-log`)} className={LIST_ROW}>
-      <div className={scopeAccent(badge)}>
-        <Clock className="w-5 h-5" />
-      </div>
-      <ListRowText
-        title={`${badge} Log`}
-        subtitle={
-          d.total > 0 ? (
-            <span data-private="attendance">{`${d.attended}/${d.total}${item?.slotVenue ? ` · ${item.slotVenue}` : ""}`}</span>
-          ) : (
-            "No attendance data"
-          )
-        }
-      />
-      <div className="flex items-center gap-2 shrink-0">
-        <span
-          data-private="attendance"
-          className={`text-base font-bold font-outfit tracking-tight leading-none ${TONE_TEXT[ATT_TONE[d.status] ?? "zinc"]}`}
-        >
-          {d.total > 0 ? `${formatPercent(d.pct, decimalValues)}%` : "—"}
-        </span>
-        <ChevronRight className="w-4 h-4 text-text-muted" />
-      </div>
-    </button>
-  );
-
-  const renderPredictorRow = (item: any, d: any, badge: "Theory" | "Lab") => (
-    <button onClick={() => setInnerTab(`${badge.toLowerCase()}-predictor`)} className={LIST_ROW}>
-      <div className={scopeAccent(badge)}>
-        <Target className="w-5 h-5" />
-      </div>
-      <ListRowText title={`${badge} skip plan`} subtitle={<span data-private="attendance">{d.marginSubline}</span>} />
-      <div className="flex items-center gap-2 shrink-0">
-        <span className={`text-base font-bold font-outfit tracking-tight leading-none ${TONE_TEXT[d.marginTone]}`}>
-          {d.upcomingTotal > 0 ? `${d.upcomingTotal}` : "—"}
-        </span>
-        <ChevronRight className="w-4 h-4 text-text-muted" />
-      </div>
-    </button>
-  );
-
   const renderAttHeroes = (d: any) => (
     <div className="grid grid-cols-2 gap-3 sm:gap-4">
       <StatTile
@@ -1862,7 +1572,7 @@ export default function CourseDetailSubpage({
       <StatTile
         label="Margin"
         value={d.marginHeadline}
-        badge={<span data-private="attendance">{d.status}</span>}
+        wrapSub
         tone={d.marginTone}
         privacyCategory="attendance"
         sub={<span data-private="attendance">{d.marginSubline}</span>}
@@ -1876,6 +1586,37 @@ export default function CourseDetailSubpage({
     { key: "MIDSEM", label: "Classes before Mid Term Test", data: d.classesTillMidSem },
     { key: "LID", label: "Classes before FAT", data: d.classesTillLID },
   ];
+
+  const renderSkipPlan = (item: any, d: any) => {
+    const blocks = milestoneBlocks(d).filter((b) => Array.isArray(b.data) && b.data.length > 0);
+    if (blocks.length === 0) return null;
+    return (
+      <div className="space-y-4">
+        <SectionHeader icon={Activity} title="Skip plan" count={d.upcomingTotal} />
+        <div className="space-y-2.5">
+          {blocks.map(({ key, label, data }) => (
+            <div key={key} className={TILE_CARD}>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h3 className="font-label text-xs font-bold text-text-heading flex items-center gap-2">
+                  <CalendarIcon size={16} className="text-primary" />
+                  <span>{label}</span>
+                </h3>
+                <ToneBadge tone="blue">{data.length} left</ToneBadge>
+              </div>
+              <UpcomingClassesList
+                classes={data}
+                attendedClasses={item.attendedClasses}
+                totalClasses={item.totalClasses}
+                isLab={item.courseCode?.endsWith("(L)") || false}
+                impDates={impDates}
+                isDayscholarWithBus={isDayscholarWithBus}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   const renderLogPage = (item: any, d: any, badge: "Theory" | "Lab") => {
     if (!item) {
@@ -1899,57 +1640,7 @@ export default function CourseDetailSubpage({
             />
           </div>
         </div>
-        <div className="space-y-3">
-          <SectionHeader icon={Grid3x3} title="Heatmap" />
-          <div className={TILE_CARD}>
-            <div className="flex justify-start w-full overflow-x-auto hide-scrollbar" style={{ direction: "rtl" }}>
-              <div style={{ direction: "ltr", minWidth: "500px" }} className="flex flex-col items-center">
-                <HeatMap
-                  value={d.heatmapData}
-                  startDate={heatmapStartDate}
-                  endDate={heatmapEndDate}
-                  width={550}
-                  rectSize={15}
-                  space={3}
-                  legendCellSize={0}
-                  rectProps={{ rx: 4, ry: 4 }}
-                  rectRender={(props: any, dayData: any) => {
-                    const data = dayData as any;
-                    const status =
-                      data.count === 1
-                        ? "Present"
-                        : data.count === 2
-                          ? "Absent"
-                          : data.count === 3
-                            ? "On Duty"
-                            : "No Class";
-                    // NB: the library resolves discrete count maps to the NEXT
-                    // bucket's color (off-by-one), so set the fill explicitly.
-                    const fill =
-                      typeof data?.count === "number" && HEAT_STATUS_COLORS[data.count]
-                        ? HEAT_STATUS_COLORS[data.count]
-                        : (props as any).fill;
-                    return (
-                      <rect {...props} fill={fill}>
-                        <title>{`${data.date}: ${status}`}</title>
-                      </rect>
-                    );
-                  }}
-                  panelColors={HEAT_STATUS_COLORS}
-                />
-                <div className="mt-4">
-                  <ToneLegend
-                    items={[
-                      { tone: "emerald", label: "Present" },
-                      { tone: "red", label: "Absent" },
-                      { tone: "amber", label: "On Duty" },
-                    ]}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        {renderSkipPlan(item, d)}
         <LogGap />
         <div className="space-y-3" style={{ marginBlockStart: 0 }}>
           <SectionHeader
@@ -2022,46 +1713,6 @@ export default function CourseDetailSubpage({
     );
   };
 
-  const renderPredictorPage = (item: any, d: any, badge: "Theory" | "Lab") => {
-    if (!item) {
-      return <EmptyPanel variant="dashed" title="No attendance data available for this course." />;
-    }
-    const blocks = milestoneBlocks(d).filter((b) => Array.isArray(b.data) && b.data.length > 0);
-    return (
-      <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-        {renderAttHeroes(d)}
-        <div className="space-y-4">
-          <SectionHeader icon={Activity} title="Skip plan" count={d.upcomingTotal} />
-          {blocks.length === 0 ? (
-            <EmptyPanel variant="dashed" title="No upcoming milestones to simulate." />
-          ) : (
-            <div className="space-y-2.5">
-              {blocks.map(({ key, label, data }) => (
-                <div key={key} className={TILE_CARD}>
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <h3 className="font-label text-xs font-bold text-text-heading flex items-center gap-2">
-                      <CalendarIcon size={16} className="text-primary" />
-                      <span>{label}</span>
-                    </h3>
-                    <ToneBadge tone="blue">{data.length} left</ToneBadge>
-                  </div>
-                  <UpcomingClassesList
-                    classes={data}
-                    attendedClasses={item.attendedClasses}
-                    totalClasses={item.totalClasses}
-                    isLab={item.courseCode?.endsWith("(L)") || false}
-                    impDates={impDates}
-                    isDayscholarWithBus={isDayscholarWithBus}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  };
-
   const courseGradeHistory = useMemo(() => {
     if (!selectedGroup || !allGradesData?.grades) return [];
     let history: any[] = [];
@@ -2113,7 +1764,6 @@ export default function CourseDetailSubpage({
     if (!assessments || assessments.length === 0) return null;
     const totals = getAssessmentTotals(assessments);
     const tone = SCOPE_TONE[typeLabel as "Theory" | "Lab"] ?? "indigo";
-    const remaining = 100 - (totals.weightPercent - totals.weighted);
     return (
       <div className="space-y-3">
         <SectionHeader
@@ -2126,10 +1776,6 @@ export default function CourseDetailSubpage({
             </ToneBadge>
           }
         />
-        <p className="px-1 -mt-1 text-xs text-text-secondary dark:text-text-muted font-medium">
-          {formatNumber(remaining)} weightage points still available across these {assessments.length} assessment
-          {assessments.length === 1 ? "" : "s"}.
-        </p>
         <ListShell>
           {assessments.map((detail: any, idx: number) => {
             const statKey = assessmentStatsKey(typeLabel.toLowerCase(), String(detail.title ?? ""));
@@ -2154,7 +1800,7 @@ export default function CourseDetailSubpage({
       {/* ── HEADER (OD hours page arrangement) ── */}
       <div className="px-1">
         <div className="mb-5 flex items-start justify-between gap-3">
-          <BackButton onClick={handleBack} className="self-start" />
+          <BrandBackButton onClick={onBack} className="self-start" />
           {innerTab === "grade-predictor" && selectedGroup ? (
             // Slot for the predictor page's square controls — the curriculum
             // page's toolbar arrangement, on the same row as the back button.
@@ -2162,16 +1808,13 @@ export default function CourseDetailSubpage({
           ) : null}
         </div>
         <TitleBlock
-          eyebrow={
-            <>
-              {innerTab === "vtop" ? "VTOP Course Page" : innerTab === "plan" ? "Course Details" : "Academics"} &middot;{" "}
-              {selectedGroup?.semesterSubId && selectedGroup.semesterSubId !== "Current"
-                ? formatSemesterName(selectedGroup.semesterSubId)
-                : "Current Semester"}
-            </>
-          }
-          title={selectedCode}
-          subtitle={selectedGroup?.courseTitle || ""}
+          wrap
+          title={selectedGroup?.courseTitle || selectedCode}
+          subtitle={`${selectedGroup?.courseTitle ? `${selectedCode} · ` : ""}${
+            selectedGroup?.semesterSubId && selectedGroup.semesterSubId !== "Current"
+              ? formatSemesterName(selectedGroup.semesterSubId)
+              : "This semester"
+          }`}
         />
       </div>
 
@@ -2181,160 +1824,12 @@ export default function CourseDetailSubpage({
         </div>
       )}
 
-      {/* OVERVIEW — SimplifiedMobileHome + OD page vibe */}
-      {innerTab === "overview" && (
-        <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {/* ── HERO STATS ── */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            {/* CARD 1: ATTENDANCE CAROUSEL (theory + lab rotate on their own) */}
-            <InsightCarousel
-              slides={ovAttInsightSlides}
-              carousel={ovAttCarousel}
-              height="min-h-36 sm:min-h-40"
-              ariaLabel="Attendance insights"
-            />
-
-            {/* CARD 2: MARKS CAROUSEL (combined + theory + lab) */}
-            <InsightCarousel
-              slides={ovMarksInsightSlides}
-              carousel={ovActiveCarousel}
-              headlineSize="lg"
-              height="min-h-36 sm:min-h-40"
-              interactiveDots
-              ariaLabel="Marks insights"
-            />
-          </div>
-
-          {/* ── COURSE SECTIONS (joined grouped list) ── */}
-          <div className="space-y-4">
-            <SectionHeader
-              icon={BookOpen}
-              title="Course sections"
-              count={(isEmbedded && theoryAttItem && labAttItem ? 8 : 6) + 1}
-            />
-            {/* Joined grouped list: single shell, dividers, curves only on outer top/bottom */}
-            <ListShell>
-              {/* Log + Predictor — split per component when embedded */}
-              {isEmbedded && theoryAttItem && labAttItem ? (
-                <>
-                  {renderLogRow(theoryAttItem, theoryData, "Theory")}
-                  {renderLogRow(labAttItem, labData, "Lab")}
-                  {renderPredictorRow(theoryAttItem, theoryData, "Theory")}
-                  {renderPredictorRow(labAttItem, labData, "Lab")}
-                </>
-              ) : (
-                <>
-                  {renderLogRow(
-                    theoryAttItem || labAttItem,
-                    theoryAttItem ? theoryData : labData,
-                    theoryAttItem ? "Theory" : "Lab",
-                  )}
-                  {renderPredictorRow(
-                    theoryAttItem || labAttItem,
-                    theoryAttItem ? theoryData : labData,
-                    theoryAttItem ? "Theory" : "Lab",
-                  )}
-                </>
-              )}
-              {/* Grades out: the grade row; until then: marks and the predictor
-                  (owner: grade entry once released, else this term's marks). */}
-              {!selectedPastGrade && (
-                <>
-                  {/* Marks */}
-                  <button onClick={() => ovGo("marks")} className={LIST_ROW}>
-                    <span
-                      className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.amber}`}
-                    >
-                      <ClipboardList className="w-5 h-5" />
-                    </span>
-                    <ListRowText
-                      title="Marks"
-                      subtitle={
-                        <span data-private="marks">
-                          {isEmbedded
-                            ? `Theory ${formatNumber(ovTheoryTotals.weighted)}/${formatNumber(ovTheoryTotals.weightPercent)} · Lab ${formatNumber(ovLabTotals.weighted)}/${formatNumber(ovLabTotals.weightPercent)}`
-                            : String(courseTotalString)}
-                        </span>
-                      }
-                    />
-                    <span className="flex items-center gap-2 shrink-0">
-                      <span
-                        data-private="marks"
-                        className="text-base font-bold font-outfit tracking-tight leading-none text-primary"
-                      >
-                        {isSelectedPastSemester && selectedPastGrade
-                          ? `Grade ${selectedPastGrade}`
-                          : `${courseStats.projected}%`}
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-text-muted" />
-                    </span>
-                  </button>
-                  {/* Grade Predictor */}
-                  <button onClick={() => ovGo("grade-predictor")} className={LIST_ROW}>
-                    <span
-                      className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.violet}`}
-                    >
-                      <Sparkles className="w-5 h-5" />
-                    </span>
-                    <ListRowText
-                      title="Grade predictor"
-                      subtitle="Simulate what-if scores and see what the FAT needs"
-                    />
-                    <span className="flex items-center gap-2 shrink-0">
-                      <span className="text-base font-bold font-outfit tracking-tight leading-none text-primary">
-                        {selectedGroup?.theory?.assessments?.length || selectedGroup?.lab?.assessments?.length
-                          ? `${(selectedGroup?.theory?.assessments?.length || 0) + (selectedGroup?.lab?.assessments?.length || 0)} tests`
-                          : "—"}
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-text-muted" />
-                    </span>
-                  </button>
-                </>
-              )}
-              {selectedPastGrade ? (
-                <button onClick={() => ovGo("grades")} className={LIST_ROW}>
-                  <span
-                    className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.emerald}`}
-                  >
-                    <CheckCircle2 className="w-5 h-5" />
-                  </span>
-                  <ListRowText
-                    title="Grades"
-                    subtitle={`${isRelative ? "Relative grading" : "Absolute grading"}${courseGradeHistory.length > 0 ? ` · ${courseGradeHistory.length} record${courseGradeHistory.length === 1 ? "" : "s"}` : ""}`}
-                  />
-                  <span className="flex items-center gap-2 shrink-0">
-                    <span
-                      data-private="marks"
-                      className="text-base font-bold font-outfit tracking-tight leading-none text-text-heading"
-                    >
-                      {selectedPastGrade ? `Grade ${selectedPastGrade}` : `${courseStats.projected}%`}
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-text-muted" />
-                  </span>
-                </button>
-              ) : null}
-              {/* Course Plan */}
-              <button onClick={() => ovGo("plan")} className={LIST_ROW}>
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.amber}`}
-                >
-                  <FileText className="w-5 h-5" />
-                </span>
-                <ListRowText
-                  title="Course page"
-                  subtitle={`Details and VTOP materials${totalUploaded > 0 ? ` · ${totalUploaded} file${totalUploaded === 1 ? "" : "s"}` : ""}`}
-                />
-                <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-bold font-outfit tracking-tight leading-none text-text-heading truncate max-w-24">
-                    {mainCourse?.slot || "—"}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-text-muted" />
-                </span>
-              </button>
-            </ListShell>
-          </div>
-        </div>
-      )}
+      <SegmentedControl
+        grow
+        value={innerTab === "vtop" ? "plan" : innerTab}
+        onChange={(v) => setInnerTab(v)}
+        options={tabs}
+      />
 
       {/* MARKS */}
       {innerTab === "marks" && (
@@ -2373,29 +1868,6 @@ export default function CourseDetailSubpage({
               </>
             )}
           </div>
-
-          {!isSelectedPastSemester && (
-            <button
-              type="button"
-              onClick={() => ovGo("grade-predictor")}
-              className={`${TILE_CARD} w-full flex items-center gap-3 text-left cursor-pointer hover:border-border-strong dark:hover:border-border transition-colors`}
-            >
-              <span
-                className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.violet}`}
-              >
-                <Sparkles className="h-4.5 w-4.5" />
-              </span>
-              <span className={TEXT_BLOCK}>
-                <span className="block text-sm font-bold text-text-heading font-outfit tracking-tight">
-                  Simulate marks &amp; regimen
-                </span>
-                <span className="block text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5 truncate">
-                  What-if scores, points lost and the exact FAT target
-                </span>
-              </span>
-              <ChevronRight className="h-4 w-4 text-text-muted shrink-0" />
-            </button>
-          )}
 
           {renderAssessmentTable(selectedGroup?.theory?.assessments, "Theory")}
           {renderAssessmentTable(selectedGroup?.lab?.assessments, "Lab")}
@@ -2451,17 +1923,24 @@ export default function CourseDetailSubpage({
         />
       )}
 
-      {/* THEORY LOG — OD-hours style dedicated page */}
-      {effectiveTab === "theory-log" && renderLogPage(theoryAttItem, theoryData, "Theory")}
-
-      {/* LAB LOG */}
-      {effectiveTab === "lab-log" && renderLogPage(labAttItem, labData, "Lab")}
-
-      {/* THEORY PREDICTOR */}
-      {effectiveTab === "theory-predictor" && renderPredictorPage(theoryAttItem, theoryData, "Theory")}
-
-      {/* LAB PREDICTOR */}
-      {effectiveTab === "lab-predictor" && renderPredictorPage(labAttItem, labData, "Lab")}
+      {/* ATTENDANCE: one page; embedded courses switch theory/lab in place */}
+      {innerTab === "attendance" && (
+        <div className="space-y-4">
+          {theoryAttItem && labAttItem ? (
+            <SegmentedControl
+              value={scope}
+              onChange={(v) => setAttScope(v as "theory" | "lab")}
+              options={[
+                { value: "theory", label: "Theory" },
+                { value: "lab", label: "Lab" },
+              ]}
+            />
+          ) : null}
+          {scope === "lab"
+            ? renderLogPage(labAttItem, labData, "Lab")
+            : renderLogPage(theoryAttItem, theoryData, "Theory")}
+        </div>
+      )}
 
       {/* COURSE DETAILS — hero, official documents, faculty, weekly timetable, QCM */}
       {/* One course page, two parts (owner: the two rows were the same place). */}
@@ -2900,7 +2379,7 @@ export default function CourseDetailSubpage({
 
       {/* GRADES HISTORY — same grammar as the overall Grade History page: hero
     tiles, an across-terms list, and the open term's assessments + scale. */}
-      {innerTab === "grades" && (
+      {innerTab === "marks" && selectedPastGrade && (
         <div className="mt-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
           <SectionHeader icon={BookOpen} title="Grade history" count={courseGradeHistory.length} />
           {courseGradeHistory.length === 0 ? (

@@ -36,12 +36,12 @@ export default function CourseDashboard({
   resetKey?: number;
 }) {
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
-  const [initialTab, setInitialTab] = useState("overview");
+  const [initialTab, setInitialTab] = useState("auto");
 
   useEffect(() => {
     if (resetKey !== undefined && resetKey > 0) {
       setSelectedCode(null);
-      setInitialTab("overview");
+      setInitialTab("auto");
       onClearTarget?.();
     }
   }, [resetKey, onClearTarget]);
@@ -64,7 +64,7 @@ export default function CourseDashboard({
       const rawTab = getTypedStorageItem("course_dashboard_tab");
       if (rawTarget) {
         let code = String(rawTarget);
-        let tab = rawTab || "overview";
+        let tab = rawTab || "auto";
         if (typeof rawTarget === "string" && rawTarget.startsWith("{")) {
           try {
             const parsed = JSON.parse(rawTarget);
@@ -85,7 +85,7 @@ export default function CourseDashboard({
 
   const handleSelectCourse = (code: string) => {
     setSelectedCode(code);
-    setInitialTab("overview");
+    setInitialTab("auto");
   };
 
   // ---- LANDING VIEW: ALL COURSES & MARKS ----

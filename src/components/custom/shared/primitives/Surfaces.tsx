@@ -117,7 +117,7 @@ export function StatTile({
           : (TONE_TEXT[tone] ?? "text-hero");
   const surface =
     variant === "highlight"
-      ? "stat-loud !bg-highlight text-highlight-foreground"
+      ? "stat-loud !bg-highlight dark:!bg-surface text-highlight-foreground"
       : variant === "primary"
         ? "!bg-teal text-cream dark:!bg-surface-tertiary dark:text-text-primary"
         : "";

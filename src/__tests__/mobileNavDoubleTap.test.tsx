@@ -92,10 +92,10 @@ describe("mobile bottom nav double tap linkers", () => {
       );
     }
 
-    const { getByText, queryByText } = render(<TestWrapper />);
+    const { getByText, queryAllByText } = render(<TestWrapper />);
 
     // Initially, targeted course is displayed
-    expect(queryByText(/CSE1001/i)).toBeTruthy();
+    expect(queryAllByText(/CSE1001/i).length).toBeGreaterThan(0);
 
     // Trigger double tap (increments resetKey)
     act(() => {

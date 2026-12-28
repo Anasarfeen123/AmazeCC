@@ -80,12 +80,7 @@ import {
   SegmentedControl,
 } from "../shared/primitives";
 import { useSetAtom, useAtomValue } from "jotai";
-import {
-  demoModeAtom,
-  predictorStartCourseAtom,
-  unifiedIdentityAtom,
-  unifiedAcademicsAtom,
-} from "@/store";
+import { demoModeAtom, predictorStartCourseAtom, unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import type { NormalizedCourse, UnifiedUserIdentity } from "@/types";
 import { weekStripExamNote, weekStripTitle } from "@/lib/weekStrip";
@@ -508,7 +503,7 @@ export default function SimplifiedMobileHome({
       if (isAlreadySelected) {
         try {
           setTypedStorageItem("course_dashboard_target", cleanCode);
-          setTypedStorageItem("course_dashboard_tab", "overview");
+          setTypedStorageItem("course_dashboard_tab", "attendance");
         } catch {}
         setActiveTab("academics");
         setActiveSubTab("course-dashboard");
@@ -519,7 +514,7 @@ export default function SimplifiedMobileHome({
       // Mobile mode: directly navigate to course dashboard
       try {
         setTypedStorageItem("course_dashboard_target", cleanCode);
-        setTypedStorageItem("course_dashboard_tab", "overview");
+        setTypedStorageItem("course_dashboard_tab", "attendance");
       } catch {}
       setActiveTab("academics");
       setActiveSubTab("course-dashboard");
@@ -2360,7 +2355,7 @@ export default function SimplifiedMobileHome({
                       .trim();
                     try {
                       setTypedStorageItem("course_dashboard_target", cleanCode);
-                      setTypedStorageItem("course_dashboard_tab", "overview");
+                      setTypedStorageItem("course_dashboard_tab", "attendance");
                     } catch {}
                     setActiveTab("academics");
                     setActiveSubTab("course-dashboard");
@@ -2477,7 +2472,7 @@ export default function SimplifiedMobileHome({
                     .trim();
                   try {
                     setTypedStorageItem("course_dashboard_target", cleanCode);
-                    setTypedStorageItem("course_dashboard_tab", "overview");
+                    setTypedStorageItem("course_dashboard_tab", "attendance");
                   } catch {}
                   setActiveTab("academics");
                   setActiveSubTab("course-dashboard");

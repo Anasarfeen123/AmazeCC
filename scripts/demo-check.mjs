@@ -33,7 +33,8 @@ const PAGES = [
   ["Circulars", "/?tab=circulars", []],
   ["Skip predictor", "/?tab=tools-attendance-predictor", []],
   ["Mess Menu", "/?tab=hostel-mess", []],
-  ["Laundry", "/?tab=hostel-laundry", []],
+  // The sample room is not on the laundry list.
+  ["Laundry", "/?tab=hostel-laundry", [/No matching dates/i]],
   ["Clubs", "/?tab=clubs", []],
   ["Free classrooms", "/?tab=free-class", []],
   ["Faculty schedule", "/?tab=faculty-schedule", []],

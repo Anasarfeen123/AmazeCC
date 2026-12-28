@@ -398,7 +398,6 @@ export default function PaperScannerPage({ onBack }: PaperScannerPageProps) {
 
   return (
     <PageShell
-      eyebrow="Tools"
       title="Paper Scanner"
       subtitle="Scan papers into clean PDFs, extract their text, and keep them on this device"
       onBack={handleBack}

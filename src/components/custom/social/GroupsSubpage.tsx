@@ -75,7 +75,7 @@ export default function GroupsSubpage({ onBack }: { onBack: () => void }) {
   );
 
   return (
-    <PageShell eyebrow="Campus" title="Groups" onBack={onBack} actions={headerActions}>
+    <PageShell title="Groups" onBack={onBack} actions={headerActions}>
       <SectionHeader icon={FolderPlus} title="Your groups" />
 
       {summaries.length === 0 ? (

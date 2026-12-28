@@ -84,7 +84,7 @@ export default function PairsSubpage({ onBack, onAddPeer }: { onBack: () => void
   );
 
   return (
-    <PageShell eyebrow="Campus" title="Pairs" onBack={onBack} actions={headerActions}>
+    <PageShell title="Pairs" onBack={onBack} actions={headerActions}>
       <SectionHeader icon={Link2} title="Active pairings" count={grants.length} />
 
       {error && (

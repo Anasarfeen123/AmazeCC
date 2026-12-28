@@ -677,7 +677,6 @@ export default function SimplifiedAcademicsPage({
 
     return (
       <PageShell
-        eyebrow="Academics · History"
         title="Previous Semester History"
         subtitle={`${pastSemesters.length} ${pastSemesters.length === 1 ? "semester" : "semesters"}`}
         onBack={() => setShowPastSemestersView(false)}
@@ -759,7 +758,6 @@ export default function SimplifiedAcademicsPage({
   return (
     <PageShell
       syncedOps={["attendanceMarks"]}
-      eyebrow="Academics"
       title="My Courses & Marks"
       subtitle={`${filteredCurrentCourses.length} ${filteredCurrentCourses.length === 1 ? "course" : "courses"}`}
     >

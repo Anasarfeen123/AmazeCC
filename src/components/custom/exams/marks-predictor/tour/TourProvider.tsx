@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { storage } from "@/lib/storage";
 import { track } from "@/lib/analytics";
 import { useOverlayBack } from "@/lib/overlayStack";
@@ -21,19 +21,11 @@ export { usePredictorTour, type TourContextValue } from "./tourContext";
  * page's hook order — including its early return — stays untouched, and the
  * spotlight renders once above whatever the page shows.
  *
- * One run per {@link TOUR_VERSION}, remembered in `predictor_tour_seen` —
- * finishing and skipping both count as "seen". Unlike the FFCS tour there is
- * no settings switch and no phone suppression: this page is exactly where
- * first-time users get lost, and phones are where most of them read it. The
- * header's "?" control replays the run at any time.
+ * It never opens by itself; the header's "?" button starts it.
  */
-
-/** Delay before an auto-start, so the first layout pass has settled. */
-const AUTO_START_MS = 600;
 
 export function PredictorTourProvider({ children }: { children: React.ReactNode }) {
   const [stepIndex, setStepIndex] = useState<number | null>(null);
-  const autoStartedRef = useRef(false);
 
   const markSeen = useCallback(() => {
     storage.predictorTourSeen.set(String(TOUR_VERSION));
@@ -64,14 +56,6 @@ export function PredictorTourProvider({ children }: { children: React.ReactNode 
   const prev = useCallback(() => {
     setStepIndex((i) => (i === null ? null : Math.max(0, i - 1)));
   }, []);
-
-  useEffect(() => {
-    if (autoStartedRef.current) return;
-    if (storage.predictorTourSeen.get() === String(TOUR_VERSION)) return;
-    autoStartedRef.current = true;
-    const timer = setTimeout(start, AUTO_START_MS);
-    return () => clearTimeout(timer);
-  }, [start]);
 
   // A system back gesture dismisses the tour, not the page behind it.
   useOverlayBack("predictor-tour", stepIndex !== null, stop);

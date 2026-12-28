@@ -79,30 +79,22 @@ afterEach(() => {
 });
 
 describe("the predictor tour", () => {
-  it("auto-starts once per version, and never again after a finish", () => {
-    const first = render(<TourHost />);
-    passAutoStartDelay();
-    expect(screen.getByRole("dialog")).toBeTruthy();
-
-    // Walk it to the end, however many steps the script has.
-    for (let step = 1; step <= TOUR_STEPS.length; step++) {
-      click(/finish|next/i);
-    }
-
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(store.getItem("predictor_tour_seen")).toBe(String(TOUR_VERSION));
-
-    first.unmount();
-
-    // A later visit: the memory holds, so the page is left alone.
+  it("never opens by itself", () => {
     render(<TourHost />);
     passAutoStartDelay();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("runs to the end from the ? button and then closes", () => {
+    render(<TourHost />);
+    click("Start tour");
+    for (let step = 1; step <= TOUR_STEPS.length; step++) click(/finish|next/i);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("treats a skip as seen too", () => {
     render(<TourHost />);
-    passAutoStartDelay();
+    click("Start tour");
     expect(screen.getByRole("dialog")).toBeTruthy();
 
     click(/skip/i);
@@ -126,7 +118,7 @@ describe("the predictor tour", () => {
 
   it("shows a centred card even when the anchor is gone", () => {
     render(<TourHost anchors={["a-target-that-was-deleted"]} />);
-    passAutoStartDelay();
+    click("Start tour");
 
     const card = screen.getByRole("dialog");
     expect(card.getAttribute("aria-label")).toContain(`of ${TOUR_STEPS.length}`);
@@ -134,7 +126,7 @@ describe("the predictor tour", () => {
 
   it("keeps Back disabled on the first step", () => {
     render(<TourHost />);
-    passAutoStartDelay();
+    click("Start tour");
 
     const back = screen.getByRole("button", { name: "Previous step" }) as HTMLButtonElement;
     expect(back.disabled).toBe(true);
@@ -146,7 +138,7 @@ describe("the predictor tour", () => {
 
   it("swallows keys while a step is up", () => {
     render(<TourHost />);
-    passAutoStartDelay();
+    click("Start tour");
 
     // The spotlight eats keys in capture so nothing behind the dim acts on
     // them while the tour covers the page.

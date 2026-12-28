@@ -12,7 +12,7 @@ import CabShareAuthModal from "./CabShareAuthModal";
 import { api } from "@/lib/sync-engine";
 import { readJsonResponse } from "./cabShareFallback";
 import { PageShell, ChipTabs, ListSkeleton, SectionHeader, StatTile, ToneBadge } from "../../shared/primitives";
-import {   TILE_INTERACTIVE_ROW, TILE_CARD } from "@/lib/uiTokens";
+import { TILE_INTERACTIVE_ROW, TILE_CARD } from "@/lib/uiTokens";
 
 const TABS = [
   { value: "search", label: "Find Ride" },
@@ -64,13 +64,7 @@ export default function CabShareTab({ onBack }: { onBack?: () => void }) {
 
   if (loading) {
     return (
-      <PageShell
-        eyebrow="Hostel"
-        title="Cab Share"
-        subtitle="Find students heading the same way."
-        selectable
-        onBack={onBack}
-      >
+      <PageShell title="Cab Share" subtitle="Find students heading the same way." selectable onBack={onBack}>
         <ListSkeleton rows={4} />
       </PageShell>
     );
@@ -78,7 +72,6 @@ export default function CabShareTab({ onBack }: { onBack?: () => void }) {
 
   return (
     <PageShell
-      eyebrow="Hostel"
       title="Cab Share"
       subtitle="Find students heading the same way."
       // Host names, ride notes and phone numbers are the page's content, and a

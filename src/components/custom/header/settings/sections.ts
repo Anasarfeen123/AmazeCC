@@ -75,7 +75,7 @@ export const SECTIONS: SectionConfig[] = [
   {
     id: "preferences",
     label: "Appearance",
-    subtitle: "Theme, sounds, number format, timetable look",
+    subtitle: "Theme, text size, sounds, number format",
     group: "App",
     icon: Palette,
     iconBg: "bg-secondary",
@@ -93,7 +93,7 @@ export const SECTIONS: SectionConfig[] = [
   {
     id: "academic",
     label: "Semester & campus",
-    subtitle: "Semester, attendance goal, hostel or day scholar, focus timer",
+    subtitle: "Semester, attendance goal, hostel or day scholar",
     group: "Study",
     icon: GraduationCap,
     iconBg: "bg-secondary",
@@ -103,7 +103,6 @@ export const SECTIONS: SectionConfig[] = [
     id: "sync",
     label: "Sync",
     subtitle: "When and what AmazeCC pulls from VTOP, data saver",
-    group: "Data",
     icon: RefreshCcw,
     iconBg: "bg-success-surface",
     iconColor: "text-success-foreground",
@@ -128,7 +127,7 @@ export const SECTIONS: SectionConfig[] = [
   {
     id: "advanced",
     label: "Advanced",
-    subtitle: "Server, backup and restore, data on this device, app icon",
+    subtitle: "Sync options, timetable layout, backup, server, app icon",
     group: "Data",
     icon: Shield,
     iconBg: "bg-danger-surface",

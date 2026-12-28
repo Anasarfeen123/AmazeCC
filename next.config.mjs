@@ -32,10 +32,9 @@ const basePath = (process.env.PAGES_BASE_PATH || "").replace(/\/+$/, "");
 const nextConfig = {
   experimental: {
     agentUpgrade: "security",
-    // Styles arrive with the HTML instead of as a render-blocking <link>
-    // (Lighthouse flagged the stylesheet). The service worker caches pages,
-    // so returning visitors do not re-download it on every visit either.
-    inlineCss: true,
+    // No `inlineCss`: it put the 350 KB stylesheet in every page three times
+    // (1.1 MB of HTML to parse on each open). As a linked file it is fetched
+    // once and kept by the browser.
   },
   output: "export",
   basePath: basePath,

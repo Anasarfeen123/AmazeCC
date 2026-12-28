@@ -129,7 +129,6 @@ export default function TermsOfServicePage() {
   return (
     <LegalLayout
       active="terms"
-      eyebrow="Terms"
       title="Terms of service"
       updated="20 Nov 2026"
       summary={[

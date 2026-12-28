@@ -27,7 +27,6 @@ export interface LegalSection {
  */
 export default function LegalLayout({
   active,
-  eyebrow,
   title,
   updated,
   summary,
@@ -35,7 +34,6 @@ export default function LegalLayout({
   children,
 }: {
   active: LegalTab;
-  eyebrow: string;
   title: string;
   updated: string;
   /** Three to six plain-language points shown above the full text. */
@@ -87,10 +85,7 @@ export default function LegalLayout({
       </header>
 
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6 sm:pt-12">
-        <p className="w-fit rounded-[6px] border-2 border-border-ink bg-secondary px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-secondary-foreground">
-          {eyebrow}
-        </p>
-        <h1 className="mt-3 font-title text-[30px] font-extrabold leading-[1.05] text-text-heading sm:text-[44px]">
+        <h1 className="font-title text-[30px] font-extrabold leading-[1.05] text-text-heading sm:text-[44px]">
           {title}
         </h1>
         <p className="mt-2 font-label text-xs text-text-muted">Last updated {updated}</p>

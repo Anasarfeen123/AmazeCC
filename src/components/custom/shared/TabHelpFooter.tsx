@@ -358,7 +358,9 @@ export default function TabHelpFooter({ tabId }: { tabId: string }) {
 
   // Guide registers itself for system back via BottomSheet.
 
-  const guide = TAB_GUIDES[tabId] || TAB_GUIDES.home;
+  // No guide for this page: no button (it used to offer the Home guide).
+  const guide = TAB_GUIDES[tabId];
+  if (!guide) return null;
 
   return (
     <div className="flex justify-center pt-4 pb-2">

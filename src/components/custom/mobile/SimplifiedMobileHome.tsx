@@ -1,18 +1,15 @@
 "use client";
 
 import { formatPercent } from "@/lib/percent";
-import { totalCreditsEarned } from "@/lib/credits";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { lastInstructionalDay, type ExamPaper, type SemesterDay } from "@/lib/ics";
 import { CalendarExportSheet, ShareImageSheet } from "./TimetableExportSheets";
-import HomeShortcuts from "./HomeShortcuts";
 import ExamWeekCard from "./ExamWeekCard";
 import { examWeek } from "@/lib/examPrep";
 import { isMacPlatform } from "@/lib/shortcuts";
 import { courseDisplayName } from "./courseDisplayName";
 import PullToRefresh from "../shared/PullToRefresh";
 import MessToday from "./MessToday";
-import HomeNudge from "./HomeNudge";
 import config from "../../../../config.json";
 import { LAST_SYNC_EVENT, readLastSyncAt, useSyncSession } from "@/lib/sync-engine/sync-session";
 import { getSyncFailures, getSyncTimes, openFailure, STALE_AFTER_MS, subscribeSyncTimes } from "@/lib/syncTimes";
@@ -20,7 +17,7 @@ import { useAppBadge } from "@/lib/useAppBadge";
 import WeekView, { type WeekPlan } from "../timetable/WeekView";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
-import React, { Fragment, useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
+import React, { Fragment, useState, useEffect, useMemo, useCallback, useSyncExternalStore } from "react";
 import {
   Clock,
   MapPin,
@@ -30,7 +27,6 @@ import {
   CheckCircle2,
   Calendar as CalendarIcon,
   Search,
-  Bug,
   UserSearch,
   Sun,
   Building,
@@ -40,17 +36,10 @@ import {
   ChevronDown,
   CalendarDays,
   PenLine,
-  Gauge,
-  BadgeCheck,
   ArrowLeft,
-  BarChart3,
-  Utensils,
   CalendarPlus,
   Share2,
-  Fingerprint,
-  GraduationCap,
 } from "lucide-react";
-import { getAssetPath } from "@/lib/utils";
 
 import { AnimatePresence, m } from "framer-motion";
 import {
@@ -76,32 +65,24 @@ import { isLabFatMarked, labFatPapersByDate, labSlotTokens, type LabFatPaper } f
 import { TEXT_BLOCK } from "@/lib/uiTokens";
 import { cn } from "@amazecontinuityprojects/amazeui";
 import { ICON_BUTTON, TONE_BADGE, TONE_ICON_TILE } from "@/lib/uiTokens";
-import { facultyDisplayName, facultyTitleCase, greetingName, shortCourseName } from "@/lib/displayNames";
+import { facultyDisplayName, facultyTitleCase, greetingName } from "@/lib/displayNames";
 import { privacyCategories, type PrivacyCategory } from "@/lib/privacyMode";
 import BrandLogo from "../shared/BrandLogo";
 import DesktopCourseDetail from "../attendance/DesktopCourseDetail";
-import BiometricLogSubpage from "./BiometricLogSubpage";
 import BottomSheet from "../shared/BottomSheet";
 import { useSyncTrigger } from "../shared/useSyncTrigger";
-import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
 import {
   EmptyPanel,
   IconButton,
-  InsightCarousel,
   StatTile,
-  useCarousel,
   useHorizontalSwipe,
-  type InsightSlide,
   OptionPicker,
   SegmentedControl,
 } from "../shared/primitives";
 import { useSetAtom, useAtomValue } from "jotai";
-import PwaInstallCard from "@/components/custom/shared/PwaInstallCard";
 import {
   demoModeAtom,
-  isFeedbackModalOpenAtom,
   predictorStartCourseAtom,
-  feedbackModalCategoryAtom,
   unifiedIdentityAtom,
   unifiedAcademicsAtom,
 } from "@/store";
@@ -352,27 +333,6 @@ function LiveClassProgress({
   );
 }
 
-const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: { slides: readonly InsightSlide[] }) {
-  // A shortage leads the slides; it stays until swiped (critique
-  // 2026-11-22: "am I short anywhere?" showed only a third of the time).
-  const holdShortage = slides[0]?.id === "alerts";
-  const autoplayMs = useCarouselAutoplayPolicy();
-  const carousel = useCarousel(slides.length, holdShortage ? 0 : autoplayMs);
-  return (
-    <InsightCarousel
-      slides={slides}
-      carousel={carousel}
-      ariaLabel="Rotating insights"
-      // Tighter than the old 144px card (team review: padding excessive).
-      className="min-w-0 !p-3 sm:!p-3.5 !shadow-brutal-sm"
-      height="h-32"
-      compactDots
-      fixedFooter
-      wrapSub
-    />
-  );
-});
-
 const dayNames: AttendanceDay[] = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
 /** Monday to Sunday of the week `offset` weeks from now. */
@@ -408,8 +368,6 @@ export default function SimplifiedMobileHome({
   setODhoursIsOpen,
 }: SimplifiedMobileHomeProps) {
   const [isSpinning, setIsSpinning] = useState(false);
-  const setIsFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
-  const setFeedbackCategory = useSetAtom(feedbackModalCategoryAtom);
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const isDemoMode = useAtomValue(demoModeAtom);
@@ -428,7 +386,6 @@ export default function SimplifiedMobileHome({
    */
   const [weekSlideDir, setWeekSlideDir] = useState<1 | -1>(1);
   const [showTimetableModal, setShowTimetableModal] = useState(false);
-  const [showBiometricLog, setShowBiometricLog] = useState(false);
 
   // Timetable sheet registers itself for system back via BottomSheet.
 
@@ -517,10 +474,6 @@ export default function SimplifiedMobileHome({
     },
     [facultyErpLookup],
   );
-
-  const handleOpenFreeClassrooms = () => {
-    setActiveTab("free-class");
-  };
 
   const handleOpenFacultySchedule = (facultyNameOrErp?: string | React.MouseEvent) => {
     if (typeof facultyNameOrErp === "string" && facultyNameOrErp.trim()) {
@@ -700,11 +653,6 @@ export default function SimplifiedMobileHome({
   );
 
   // Approved OD Hours
-  const totalODHours = useMemo(() => {
-    if (!ODhoursData || ODhoursData.length === 0 || !ODhoursData[0]?.courses) return 0;
-    return ODhoursData.reduce((sum: number, day: any) => sum + (Number(day?.total) || 0), 0);
-  }, [ODhoursData]);
-
   // Critical Courses count (< target attendance)
   const criticalCount = useMemo(() => {
     if (!attendanceList || !Array.isArray(attendanceList)) return 0;
@@ -725,23 +673,6 @@ export default function SimplifiedMobileHome({
 
   // The course furthest below the line, named on the shortage tile
   // (critique #11: "3 Low" said nothing about which course to attend).
-  const worstCourse = useMemo(() => {
-    if (!Array.isArray(attendanceList)) return null;
-    let worst: { title: string; pct: number } | null = null;
-    for (const c of attendanceList) {
-      if (!c) continue;
-      const slot = String(c.slotName || "")
-        .trim()
-        .toUpperCase();
-      const total = parseInt(c.totalClasses, 10) || 0;
-      if (slot.includes("NULL") || slot === "NIL" || total === 0) continue;
-      const pct = parseFloat(c.attendancePercentage);
-      if (isNaN(pct) || pct >= targetAttendancePct) continue;
-      if (!worst || pct < worst.pct) worst = { title: String(c.courseTitle || c.courseCode || ""), pct };
-    }
-    return worst;
-  }, [attendanceList, targetAttendancePct]);
-
   // Installed app: the number of low-attendance courses on the app icon
   // (cleared when none are low, and in demo mode).
   useAppBadge(isDemoMode ? 0 : criticalCount);
@@ -782,188 +713,6 @@ export default function SimplifiedMobileHome({
   // Exam week (backlog #40) and revision tasks (#44).
   const examWeekInfo = useMemo(() => examWeek(scheduleRows, minuteNow), [scheduleRows, minuteNow]);
   // Next upcoming moodle deadline
-  const nextMoodleDeadline = useMemo(() => {
-    if (!moodleData || moodleData.length === 0) return null;
-    const now = new Date().getTime();
-    const sorted = [...moodleData]
-      .filter((t: any) => t.dueDate && !t.hidden)
-      .map((t: any) => ({ ...t, timestamp: new Date(t.dueDate).getTime() }))
-      .filter((t: any) => t.timestamp > now)
-      .sort((a: any, b: any) => a.timestamp - b.timestamp);
-    return sorted[0] || null;
-  }, [moodleData]);
-
-  // Dynamic Insight Slides for the right cycling card (spacious and minimal)
-  const insightSlides = useMemo(() => {
-    const slides: Array<{
-      id: string;
-      title: string;
-      headline: string;
-      subline: React.ReactNode;
-      badge?: string;
-      badgeColor?: string;
-      onClick: () => void;
-    }> = [];
-
-    // Slide 1: CGPA
-    if (shouldDisplayGpa) {
-      const cgpaVal = marksData?.cgpa?.cgpa ?? unifiedAcademics?.cgpa;
-      const cgpaNum = Number(cgpaVal);
-      slides.push({
-        id: "cgpa",
-        title: "CGPA",
-        headline:
-          cgpaVal !== undefined && cgpaVal !== null && cgpaVal !== "" && Number.isFinite(cgpaNum)
-            ? cgpaNum.toFixed(2)
-            : "—",
-        subline: "From VTOP",
-        badge: "Academic",
-        onClick: () => {
-          if (setGradesDisplayIsOpen) setGradesDisplayIsOpen(true);
-          else {
-            setActiveTab("academics");
-            setActiveSubTab("overview");
-          }
-        },
-      });
-    }
-
-    // Slide 2: Credits
-    const creditsVal = totalCreditsEarned(marksData?.cgpa ?? (unifiedAcademics?.grades as any)?.cgpa);
-    slides.push({
-      id: "credits",
-      title: "Credits",
-      headline: creditsVal !== null ? `${creditsVal} cr` : "—",
-      subline: "Earned so far", // short: a 2-line caption crowded the dots (team review)
-      badge: "Degree",
-      onClick: () => {
-        setActiveTab("academics");
-        setActiveSubTab("curriculum");
-      },
-    });
-
-    // Slide 3: OD Hours or Alert
-    if (criticalCount > 0) {
-      // Leads the carousel (unshift) so the shortage is what shows first.
-      slides.unshift({
-        id: "alerts",
-        title: "At risk",
-        headline: `${criticalCount} ${criticalCount === 1 ? "course" : "courses"}`,
-        // Allow the supporting line to wrap so the course name remains readable.
-        subline: worstCourse ? (
-          // One run of text over the two reserved lines: the % leads, the name
-          // fills the rest and is clamped by the footer, never the card.
-          <span title={worstCourse.title} aria-label={`Lowest: ${Math.floor(worstCourse.pct)}%, ${worstCourse.title}`}>
-            <span className="font-bold">Lowest {Math.floor(worstCourse.pct)}%</span> ·{" "}
-            {courseDisplayName(worstCourse.title)}
-          </span>
-        ) : (
-          "Attend the next classes"
-        ),
-        // No WARNING badge: the label and the red count already say it (critique).
-        onClick: () => {
-          setActiveTab("academics");
-          setActiveSubTab("courses-simplified");
-        },
-      });
-    }
-    // OD always has a slide now (it used to vanish whenever a shortage
-    // alert took its place; critique #13).
-    {
-      slides.push({
-        id: "od",
-        title: "On-Duty",
-        headline: `${totalODHours} hrs`,
-        subline: "Approved so far",
-        badge: "OD",
-        onClick: () => {
-          setActiveTab("od");
-        },
-      });
-    }
-
-    // Slide 4: Upcoming Exam (if exists)
-    if (nextUpcomingExam) {
-      slides.push({
-        id: "exam",
-        title: "Next Exam",
-        // The course name, not the code (user): codes mean little at a glance.
-        headline: shortCourseName(nextUpcomingExam.raw.courseTitle, 14) || nextUpcomingExam.raw.courseCode,
-        subline: [
-          nextUpcomingExam.raw.courseTitle ? nextUpcomingExam.raw.courseCode : "",
-          // "09-Dec-2026" -> "9 Dec": the year and leading zero made the line
-          // wrap out of the tile (owner screenshot).
-          String(nextUpcomingExam.raw.examDate || "").replace(/^0?(\d{1,2})-([A-Za-z]{3})-\d{4}$/, "$1 $2"),
-          nextUpcomingExam.raw.examTime?.split("-")[0]?.trim(),
-        ]
-          .filter(Boolean)
-          .join(" · "),
-        badge: nextUpcomingExam.examType || "Exam",
-        badgeColor: "bg-success-surface text-success-foreground border-border-ink",
-        onClick: () => {
-          setActiveTab("calendar");
-        },
-      });
-    }
-
-    // Slide 5: Upcoming Deadline (if exists)
-    if (nextMoodleDeadline) {
-      const daysLeft = Math.ceil((nextMoodleDeadline.timestamp - new Date().getTime()) / 86400000);
-      slides.push({
-        id: "moodle",
-        title: "Assignment Due",
-        headline: nextMoodleDeadline.name ? String(nextMoodleDeadline.name).slice(0, 14) : "Task Due",
-        subline: `Due in ${daysLeft} day${daysLeft > 1 ? "s" : ""}`,
-        badge: "Moodle",
-        onClick: () => {
-          setActiveTab("academics");
-          setActiveSubTab("moodle");
-        },
-      });
-    }
-
-    return slides;
-  }, [
-    shouldDisplayGpa,
-    marksData,
-    criticalCount,
-    worstCourse,
-    targetAttendancePct,
-    totalODHours,
-    nextUpcomingExam,
-    nextMoodleDeadline,
-    setActiveTab,
-    setActiveSubTab,
-    setGradesDisplayIsOpen,
-  ]);
-
-  const statsContainerRef = useRef<HTMLDivElement>(null);
-  const [statTileCount, setStatTileCount] = useState(2);
-
-  useEffect(() => {
-    const container = statsContainerRef.current;
-    if (!container) return;
-
-    const updateCount = (width: number) => {
-      if (width > 0) {
-        // Fits tiles of ~220px + 12px gap
-        const count = Math.max(2, Math.floor((width + 12) / (220 + 12)));
-        setStatTileCount(count);
-      }
-    };
-
-    updateCount(container.getBoundingClientRect().width);
-    if (typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(([entry]) => updateCount(entry.contentRect.width));
-      observer.observe(container);
-      return () => observer.disconnect();
-    }
-
-    const handleResize = () => updateCount(container.getBoundingClientRect().width);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
   const attendanceTile = useMemo(
     () => ({
       id: "attendance",
@@ -979,6 +728,11 @@ export default function SimplifiedMobileHome({
               <span className="font-bold tabular-nums">
                 {overallAttendance.attended}/{overallAttendance.total}
               </span>
+              {criticalCount > 0 ? (
+                <span className="block">
+                  {criticalCount} {criticalCount === 1 ? "course" : "courses"} below {targetAttendancePct}%
+                </span>
+              ) : null}
             </>
           ) : (
             <span className="block">No attendance yet</span>
@@ -1000,91 +754,31 @@ export default function SimplifiedMobileHome({
         setActiveTab("predictor");
       },
     }),
-    [overallAttendance, settings?.decimalValues, setActiveTab, targetAttendancePct],
+    [overallAttendance, criticalCount, settings?.decimalValues, setActiveTab, targetAttendancePct],
   );
 
-  const secondaryTiles = useMemo(
-    () =>
-      insightSlides
-        // Privacy Mode hiding CGPA removes the CGPA card from Home entirely
-        // (Settings > Appearance & Privacy, on by default) instead of
-        // covering it.
-        .filter(
-          (s) =>
-            !(
-              s.id === "cgpa" &&
-              privacyCategories(settings).includes("cgpa") &&
-              settings?.privacyRemoveCgpaCard !== false
-            ),
-        )
-        .map((s) => ({
-          id: s.id,
-          label: s.title,
-          value: s.headline,
-          sub: s.subline,
-          badge: s.badge,
-          badgeColor: s.badgeColor,
-          tone:
-            s.id === "alerts"
-              ? "red"
-              : s.id === "cgpa"
-                ? "indigo"
-                : s.id === "credits"
-                  ? "blue"
-                  : s.id === "exam"
-                    ? "emerald"
-                    : s.id === "od"
-                      ? "emerald"
-                      : "amber",
-          blur: s.id === "cgpa" && privacyCategories(settings).includes("cgpa") ? "crayon-hide" : undefined,
-          privacyCategory: (s.id === "cgpa"
-            ? "cgpa"
-            : s.id === "credits"
-              ? "credits"
-              : s.id === "attendance"
-                ? "attendance"
-                : undefined) as PrivacyCategory | undefined,
-          onClick: s.onClick,
-        })),
-    [
-      insightSlides,
-      settings,
-      settings?.CGPAHidden,
-      settings?.blurGrades,
-      settings?.privacyMode,
-      settings?.privacyCategories,
-      settings?.privacyRemoveCgpaCard,
-    ],
-  );
-
-  const allStatTiles = useMemo(() => [attendanceTile, ...secondaryTiles], [attendanceTile, secondaryTiles]);
-
-  const hasStatOverflow = allStatTiles.length > statTileCount;
-  const directTileCount = hasStatOverflow ? Math.max(1, statTileCount - 1) : allStatTiles.length;
-  const directTiles = useMemo(() => allStatTiles.slice(0, directTileCount), [allStatTiles, directTileCount]);
-  const directStatIds = useMemo(() => new Set(directTiles.map((t) => t.id)), [directTiles]);
-
-  const overflowSlides = useMemo<InsightSlide[]>(
-    () =>
-      allStatTiles
-        .filter((tile) => !directStatIds.has(tile.id))
-        .map((tile) => ({
-          id: tile.id,
-          label: tile.label,
-          value: tile.value,
-          sub: tile.sub,
-          badge: tile.badge,
-          badgeClassName: tile.badgeColor,
-          valueClassName: tile.id === "alerts" ? "text-xl sm:text-[26px]" : undefined,
-          tone: tile.tone,
-          blur: tile.blur,
-          privacyCategory: tile.privacyCategory,
-          onClick: tile.onClick,
-        })),
-    [allStatTiles, directStatIds],
-  );
-
-  const statColumnCount = directTiles.length + (overflowSlides.length > 0 ? 1 : 0);
+  // CGPA is off unless the student turned it on (Settings > Home & privacy).
+  const showCgpaTile =
+    shouldDisplayGpa && !(privacyCategories(settings).includes("cgpa") && settings?.privacyRemoveCgpaCard !== false);
+  const cgpaNumber = Number(marksData?.cgpa?.cgpa ?? unifiedAcademics?.cgpa ?? NaN);
+  const cgpaTile = {
+    id: "cgpa",
+    label: "CGPA",
+    value: Number.isFinite(cgpaNumber) ? cgpaNumber.toFixed(2) : "—",
+    sub: "From VTOP" as React.ReactNode,
+    badge: undefined as string | undefined,
+    privacyCategory: "cgpa" as PrivacyCategory,
+    tone: "indigo",
+    blur: privacyCategories(settings).includes("cgpa") ? "crayon-hide" : undefined,
+    onClick: () => {
+      if (setGradesDisplayIsOpen) setGradesDisplayIsOpen(true);
+      else {
+        setActiveTab("academics");
+        setActiveSubTab("overview");
+      }
+    },
+  };
+  const statTiles = showCgpaTile ? [attendanceTile, cgpaTile] : [attendanceTile];
 
   // All weekly timetable cards map
   const timetableMap = useMemo(() => {
@@ -1523,80 +1217,6 @@ export default function SimplifiedMobileHome({
   };
   // The answer first (Home critique P2): today's live or next class as a card
   // above the stat tiles — course, time, room and how long until it starts.
-  // ── Top shortcuts (owner: "add some important buttons to the top"). One
-  // row under the greeting on every screen size; it replaces the four big
-  // quick-action tiles that sat at the bottom of the page.
-  const homeShortcuts = [
-    { key: "timetable", label: "Timetable", Icon: CalendarDays, onClick: () => setShowTimetableModal(true) },
-    {
-      key: "exams",
-      label: "Exams",
-      Icon: PenLine,
-      onClick: () => {
-        setActiveTab("academics");
-        setActiveSubTab("schedule");
-      },
-    },
-    {
-      key: "predictor",
-      label: "Skip plan",
-      Icon: Gauge,
-      onClick: () => {
-        setActiveTab("tools");
-        setActiveToolsSubTab?.("attendance-predictor");
-      },
-    },
-    { key: "rooms", label: "Free rooms", Icon: DoorOpen, onClick: handleOpenFreeClassrooms },
-    {
-      key: "od",
-      label: "On-duty",
-      Icon: BadgeCheck,
-      onClick: () => {
-        setActiveTab("od");
-      },
-    },
-    { key: "faculty", label: "Faculty", Icon: UserSearch, onClick: () => handleOpenFacultySchedule() },
-    {
-      key: "marks",
-      label: "Marks",
-      Icon: BarChart3,
-      onClick: () => {
-        setActiveTab("academics");
-        setActiveSubTab("courses-simplified");
-      },
-    },
-    {
-      key: "calendar",
-      label: "Calendar",
-      Icon: CalendarIcon,
-      onClick: () => {
-        setActiveTab("calendar");
-      },
-    },
-    {
-      key: "biometric",
-      label: "Biometric log",
-      Icon: Fingerprint,
-      onClick: () => setShowBiometricLog(true),
-    },
-    {
-      // The standalone /predictor route reads the same saved session as this shell.
-      key: "grades",
-      label: "Grade predictor",
-      Icon: GraduationCap,
-      onClick: () => window.location.assign(getAssetPath("/predictor/")),
-    },
-    {
-      key: "mess",
-      label: "Mess menu",
-      Icon: Utensils,
-      onClick: () => {
-        setActiveTab("hostel");
-        setHostelActiveSubTab?.("mess");
-      },
-    },
-  ];
-
   // ── "Your day" panel data (wide screens): today's class span and what is left.
   const todayFollows = thisWeekPlan[todayDayCode]?.follows;
   const todayClassList: any[] = (todayFollows && timetableMap[todayFollows]) || [];
@@ -1668,10 +1288,6 @@ export default function SimplifiedMobileHome({
       ?.trim();
     return `Next: ${title}${start ? ` at ${start}` : ""}${room}`;
   })();
-
-  if (showBiometricLog) {
-    return <BiometricLogSubpage onBack={() => setShowBiometricLog(false)} />;
-  }
 
   return (
     <div className="w-full max-w-4xl lg:max-w-none mx-auto lg:mx-0 pt-3 sm:pt-5 md:pb-8 animate-in fade-in duration-300">
@@ -1781,19 +1397,6 @@ export default function SimplifiedMobileHome({
                     {!isDemoMode ? <SyncTimestamp id="home-sync-status-desktop" /> : null}
                   </button>
                 ) : null}
-
-                {/* Bug Report Top-Right Button */}
-                <button
-                  onClick={() => {
-                    setFeedbackCategory("bug");
-                    setIsFeedbackOpen(true);
-                  }}
-                  className={ICON_BUTTON}
-                  title="Report a Bug / Glitch"
-                  aria-label="Report a Bug / Glitch"
-                >
-                  <Bug className="w-4 h-4" aria-hidden />
-                </button>
               </div>
               {/* Semester selector stays below the greeting on phones. */}
               <div className="mt-1 flex w-full flex-wrap items-center gap-x-2 gap-y-0">
@@ -1811,16 +1414,6 @@ export default function SimplifiedMobileHome({
                 </div>
               </div>
             </div>
-
-            {/* Small dismissible notice: switch to the current semester, or add
-              to the home screen (one at a time; snoozed for days). */}
-            {!isDemoMode ? (
-              <HomeNudge
-                semesterIds={config.semesterIDs}
-                viewingSemesterId={settings?.currSemesterID ?? null}
-                onSwitchSemester={(id) => void handleReloadRequest(id)}
-              />
-            ) : null}
 
             {examWeekInfo ? (
               <ExamWeekCard
@@ -1883,15 +1476,10 @@ export default function SimplifiedMobileHome({
                 </button>
               </div>
             ) : null}
-            {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
-            <div
-              ref={statsContainerRef}
-              className="grid gap-3 sm:gap-4 text-left"
-              style={{
-                gridTemplateColumns: `repeat(${statColumnCount}, minmax(0, 1fr))`,
-              }}
-            >
-              {directTiles.map((tile) => (
+            {/* Attendance, plus CGPA for students who turned it on. Credits,
+                on-duty, exams and assignments have their own pages. */}
+            <div className={cn("grid gap-3 text-left sm:gap-4", statTiles.length > 1 && "grid-cols-2")}>
+              {statTiles.map((tile) => (
                 <div
                   key={tile.id}
                   {...clickable(tile.onClick)}
@@ -1917,15 +1505,10 @@ export default function SimplifiedMobileHome({
                         : undefined
                     }
                     privacyCategory={tile.privacyCategory}
-                    className={cn(
-                      (tile.id === "attendance" || tile.id === "alerts") && "!p-3 sm:!p-3.5 !shadow-brutal-sm",
-                      tile.onClick && "brutal-press group",
-                    )}
+                    className={cn("!p-3 sm:!p-3.5 !shadow-brutal-sm", tile.onClick && "brutal-press group")}
                   />
                 </div>
               ))}
-
-              {overflowSlides.length > 0 && <HomeInsightCarousel slides={overflowSlides} />}
             </div>
           </div>
 
@@ -2746,11 +2329,6 @@ export default function SimplifiedMobileHome({
                 ))}
               </div>
             )}
-            {/* Phones: pins after the timetable (team feedback: students want
-                their first classes visible on open; the pins come after). */}
-            <div className="xl:hidden">
-              <HomeShortcuts all={homeShortcuts} />
-            </div>
           </div>
 
           <section
@@ -2815,7 +2393,8 @@ export default function SimplifiedMobileHome({
                 ))}
               </div>
 
-              {/* Next exam with where to sit. */}
+              {/* Next exam with where to sit. In exam week the exam card at the
+                  top already says it, so phones skip this one. */}
               {nextUpcomingExam ? (
                 <button
                   type="button"
@@ -2823,7 +2402,10 @@ export default function SimplifiedMobileHome({
                     setActiveTab("academics");
                     setActiveSubTab("schedule");
                   }}
-                  className="hidden w-full cursor-pointer items-center gap-3 rounded-[12px] border-2 border-border-ink bg-surface p-3 text-left shadow-brutal-sm brutal-press xl:flex"
+                  className={cn(
+                    "w-full cursor-pointer items-center gap-3 rounded-[12px] border-2 border-border-ink bg-surface p-3 text-left shadow-brutal-sm brutal-press xl:flex",
+                    examWeekInfo ? "hidden" : "flex",
+                  )}
                 >
                   <span
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border ${TONE_ICON_TILE.red}`}
@@ -2855,18 +2437,6 @@ export default function SimplifiedMobileHome({
                   <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
                 </button>
               ) : null}
-              {/* Install offer, phones only (it lived only in Settings, where
-                few found it). Hides itself once installed or dismissed. */}
-              {!isDemoMode && (
-                <div className="md:hidden">
-                  <PwaInstallCard />
-                </div>
-              )}
-
-              {/* ── QUICK ACTIONS ──
-                One uniform grid instead of five full-width buttons in five
-                colours (the main source of clutter on the old home). Bug
-                reports already have a button in the header. */}
               {/* Hostellers only (user): the next meal, one tap to the menu. */}
               {(hostelData as any)?.hostelInfo?.isHosteller && settings?.residentialStatus !== "dayscholar" ? (
                 <MessToday
@@ -2877,11 +2447,6 @@ export default function SimplifiedMobileHome({
                   }}
                 />
               ) : null}
-
-              {/* Wide screens keep the same compact shortcuts in the side panel. */}
-              <div className="hidden xl:block">
-                <HomeShortcuts all={homeShortcuts} layout="panel" />
-              </div>
             </div>
           </section>
         </div>

@@ -16,7 +16,9 @@ import {
   Sparkles,
   Gauge,
   BadgeCheck,
+  Fingerprint,
 } from "lucide-react";
+import BiometricLogSubpage from "../mobile/BiometricLogSubpage";
 import {
   AvatarDot,
   EmptyPanel,
@@ -247,6 +249,7 @@ export default function CalendarSubpage({
   const [selected, setSelected] = useState<CalendarDayModel | null>(null);
   const [notes, setNotes] = useState<Record<string, Record<string, boolean>>>({});
   const [isMoodleOpen, setMoodleOpen] = useState(false);
+  const [showBiometric, setShowBiometric] = useState(false);
 
   // Legacy `customHomework` entries become real tasks once, then live in the
   // task store forever. The old page kept re-reading localStorage on every
@@ -569,6 +572,10 @@ export default function CalendarSubpage({
         <FileText className="h-4 w-4" aria-hidden />
         Circulars
       </button>
+      <button type="button" onClick={() => setShowBiometric(true)} title="Biometric log" className={HEADER_BTN}>
+        <Fingerprint className="h-4 w-4" aria-hidden />
+        Biometric log
+      </button>
       {!isMoodleConnected ? (
         <button type="button" onClick={() => setMoodleOpen(true)} title="Connect Moodle" className={HEADER_BTN}>
           <BookOpen className="h-4 w-4" aria-hidden />
@@ -589,7 +596,6 @@ export default function CalendarSubpage({
 
   const shellProps = {
     syncedOps: ["calendar"],
-    eyebrow: "Attendance",
     title: "Calendar",
     subtitle: [CALENDAR_TYPES[type], currSemesterID ? formatSemesterName(currSemesterID) : null]
       .filter(Boolean)
@@ -597,6 +603,8 @@ export default function CalendarSubpage({
     actions,
     onBack,
   };
+
+  if (showBiometric) return <BiometricLogSubpage onBack={() => setShowBiometric(false)} />;
 
   // ---- Empty state -------------------------------------------------------
 

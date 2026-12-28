@@ -763,7 +763,6 @@ export default function FacultyScheduleTab({
     <>
       <PageShell
         onBack={onBack}
-        eyebrow="Faculty Schedule"
         title="Faculty"
         subtitle="Your professors, or search anyone: classes, where they are now, contact."
         selectable

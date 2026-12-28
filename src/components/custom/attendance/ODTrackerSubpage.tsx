@@ -8,7 +8,7 @@ import { normalizeCourse, normalizeSlots } from "@/lib/courseNormalizer";
 import { AnimatePresence, m } from "framer-motion";
 import { Award, Calendar, CheckCircle2, ChevronRight, Clock, FileText, ShieldAlert } from "lucide-react";
 import { cn } from "@amazecontinuityprojects/amazeui";
-import { LIST_ROW, TILE,   TEXT_BLOCK } from "@/lib/uiTokens";
+import { LIST_ROW, TILE, TEXT_BLOCK } from "@/lib/uiTokens";
 import {
   EmptyPanel,
   InsightCarousel,
@@ -358,7 +358,6 @@ export default function ODTrackerSubpage({
     <PageShell
       syncedOps={["officialOd", "attendanceMarks"]}
       selectable
-      eyebrow="Attendance · On-Duty"
       title="On-Duty hours"
       subtitle="Approved leave, matched against VTOP records."
       onBack={onBack}

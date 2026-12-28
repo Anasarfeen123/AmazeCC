@@ -10,7 +10,6 @@ export default function FriendFinderDisclaimerView() {
   return (
     <LegalLayout
       active="friend-finder"
-      eyebrow="Friend Finder"
       title="Friend Finder disclaimer"
       updated="June 2026"
       summary={[

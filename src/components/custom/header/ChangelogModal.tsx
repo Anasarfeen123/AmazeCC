@@ -126,7 +126,6 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
 
   return (
     <PageShell
-      eyebrow="About"
       title="Live Changelog"
       subtitle="Straight from the repository's commit history"
       onBack={handleClose}

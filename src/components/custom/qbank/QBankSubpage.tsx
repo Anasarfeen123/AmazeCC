@@ -180,7 +180,6 @@ export default function QBankSubpage({
   if (stack.isRoot) {
     return (
       <PageShell
-        eyebrow="Tools · Question Bank"
         title="Question Bank"
         subtitle="Past papers and extracted questions, by course."
         onBack={setActiveSubTab ? () => setActiveSubTab("overview") : undefined}
@@ -258,7 +257,6 @@ export default function QBankSubpage({
   // ─── Course detail ───
   return (
     <PageShell
-      eyebrow="Question Bank"
       title={selectedCourse?.code || ""}
       subtitle={selectedCourse?.title}
       wrap

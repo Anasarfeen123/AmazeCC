@@ -280,12 +280,7 @@ export default function MarksHistoryTab({
   // arrived empty, and only the second is something to offer the reader.
   if (!data && refreshing) {
     return (
-      <PageShell
-        eyebrow="Academics · Grades"
-        title="Grade History"
-        subtitle="Every term's results in one place."
-        onBack={onBack}
-      >
+      <PageShell title="Grade History" subtitle="Every term's results in one place." onBack={onBack}>
         <ListSkeleton rows={5} leading="dot" trailing />
       </PageShell>
     );
@@ -293,13 +288,7 @@ export default function MarksHistoryTab({
 
   if (rows.length === 0) {
     return (
-      <PageShell
-        eyebrow="Academics · Grades"
-        title="Grade History"
-        subtitle="Every term's results in one place."
-        onBack={onBack}
-        selectable
-      >
+      <PageShell title="Grade History" subtitle="Every term's results in one place." onBack={onBack} selectable>
         <EmptyPanel
           icon={<GraduationCap className="h-7 w-7" />}
           title="No grades yet"
@@ -748,7 +737,6 @@ export default function MarksHistoryTab({
   return (
     <PageShell
       syncedOps={["all-grades"]}
-      eyebrow="Academics · Grades"
       title={title}
       subtitle={subtitle}
       wrap

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
-import { RefreshCcw, Sparkles, Info, Clock, CheckCircle2, Search, CalendarDays } from "lucide-react";
+import { RefreshCcw, Info, Clock, CheckCircle2, Search, CalendarDays } from "lucide-react";
 import { WORKER_BASE } from "@/lib/workerBase";
 import { FOCUS_RING } from "@/lib/uiTokens";
 
@@ -49,6 +49,9 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
   const [hostel, setHostel] = useState("");
   const [schedule, setSchedule] = useState<any[]>([]);
   const [searchRoom, setSearchRoom] = useState("");
+  // Opens on the student's own block; the pickers show only after "Change",
+  // or when VTOP's block has no laundry list.
+  const [picking, setPicking] = useState(false);
 
   // Interactive calendar selection state
   const today = new Date().getDate();
@@ -70,6 +73,8 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
     setHostel(blockName);
     setSearchRoom(roomNo);
   }, [hostelData.hostelInfo]);
+
+  const known = Boolean(gender && hostelOptions[gender]?.includes(hostel));
 
   async function fetchLaundryWithCache(g: string, h: string) {
     if (!LaundryLinks[g] || !LaundryLinks[g][h]) return;
@@ -166,22 +171,29 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
       {/* Header layout */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-border-muted">
         <div>
-          <p className="inline-flex items-center rounded-[6px] border-2 border-border-ink bg-secondary px-2 py-0.5 mb-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-secondary-foreground leading-none">
-            Hostel · Laundry
-          </p>
           <h1 className="font-title text-[28px] sm:text-[36px] font-extrabold text-text-heading tracking-tight leading-[1.05] break-words">
             Laundry
           </h1>
           <div className="flex flex-wrap items-center gap-2 mt-1">
-            <span className="text-xs text-text-muted font-semibold">Block {hostel} Schedule</span>
-            <span className="text-xs bg-secondary text-secondary-foreground px-2 py-0.5 rounded-[6px] font-bold flex items-center gap-1">
-              <Sparkles size={10} /> Data from unmessify
+            <span className="text-sm font-semibold text-text-secondary">
+              {known ? `Block ${hostel}` : "Pick your block"}
             </span>
+            {known ? (
+              <button
+                type="button"
+                onClick={() => setPicking((v) => !v)}
+                aria-expanded={picking}
+                className="hit-expand relative cursor-pointer text-sm font-semibold text-primary underline underline-offset-4"
+              >
+                {picking ? "Done" : "Change"}
+              </button>
+            ) : null}
+            <span className="text-xs text-text-muted">Data from unmessify</span>
           </div>
         </div>
 
         {/* Controls: Segmented toggles */}
-        {gender && (
+        {gender && (picking || !known) && (
           <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
             {/* Gender Segmented */}
             <div className="flex rounded-lg bg-surface-secondary p-1 shrink-0">

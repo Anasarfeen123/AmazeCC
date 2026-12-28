@@ -283,7 +283,6 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
 
   return (
     <PageShell
-      eyebrow="Tools · Tasks"
       title="Tasks & Schedule"
       subtitle="Timetable-linked study sessions, homework & digital assignments"
       onBack={onBack}

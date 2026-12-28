@@ -480,7 +480,6 @@ export default function MarksPredictorTab({
 
   return (
     <PageShell
-      eyebrow="Academics · Simulator"
       title={title}
       subtitle={subtitle}
       width={fullWidth ? "full" : isWideDualPane ? "wide" : "default"}
@@ -545,11 +544,8 @@ export default function MarksPredictorTab({
                 this pair; the list column is an index and keeps only rows. */}
             {isNarrowDualPane ? null : (
               <div className="grid grid-cols-2 items-stretch gap-2.5 sm:gap-3">
-                {/* SGPA leads the pair. CGPA's badge already reads "Projected"
-                  (or "VTOP" while the anchor stands untouched), so its label is
-                  just "CGPA" — repeating the badge truncated it on a phone.
-                  Optimal still leads inside each tile; the maximisable reading
-                  — semester SGPA if everything were maxed — quotes beneath. */}
+                {/* SGPA leads the pair. Optimal leads inside each tile; the best
+                  possible reading quotes beneath. */}
                 <button
                   type="button"
                   onClick={() => setGpaSheet("sgpa")}
@@ -559,9 +555,8 @@ export default function MarksPredictorTab({
                   {/* Short label and sub so the badge stays on the label's line
                       and nothing truncates in a narrow column (owner). */}
                   <StatTile
-                    label="SGPA"
+                    label="Projected SGPA"
                     value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
-                    badge="Projected"
                     tone="indigo"
                     height="h-full min-h-28"
                     wrapSub
@@ -579,9 +574,8 @@ export default function MarksPredictorTab({
                   className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
                 >
                   <StatTile
-                    label="CGPA"
+                    label={gpa.optimalCgpa == null || gpa.optimalCgpaIsAnchor ? "CGPA" : "Projected CGPA"}
                     value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
-                    badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
                     tone="cyan"
                     height="h-full min-h-28"
                     wrapSub

@@ -1,43 +1,69 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import {
-  applyTaskCleanup,
-  archiveSemester,
-  courseCodesFrom,
-  currentTermOf,
-  dismiss,
-  isDismissed,
-  newerSemester,
-  planTaskCleanup,
-} from "../lib/semesterRollover";
-import type { Task } from "../types/tasks";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { createElement } from "react";
+import { getDefaultStore } from "jotai";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import AutoSemesterSwitch from "../components/custom/app/AutoSemesterSwitch";
+import { archiveSemester, autoSwitchTarget, markAutoSwitched } from "../lib/semesterRollover";
+import { defaultSettings, settingsAtom } from "../store/settingsAtoms";
 
 const KNOWN = ["CH20252605", "CH20252607", "CH20262701", "CH20262705"];
+const DEC = new Date(2026, 11, 28);
 
-describe("which semester to move to", () => {
-  it("targets the app's current term (second to last), not the upcoming one", () => {
-    expect(currentTermOf(KNOWN)).toBe("CH20262701");
-    expect(newerSemester("CH20252605", KNOWN)).toBe("CH20262701");
-    expect(newerSemester("CH20252607", KNOWN)).toBe("CH20262701");
+describe("autoSwitchTarget", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("moves forward to the term that has started", () => {
+    expect(autoSwitchTarget("CH20262701", KNOWN, DEC)).toBe("CH20262705");
+    expect(autoSwitchTarget("CH20252605", KNOWN, new Date(2026, 7, 1))).toBe("CH20262701");
   });
 
-  it("does nothing when already on or past the current term", () => {
-    expect(newerSemester("CH20262701", KNOWN)).toBeNull();
-    expect(newerSemester("CH20262705", KNOWN)).toBeNull();
+  it("never moves backwards, off a term it does not know, or to summer", () => {
+    expect(autoSwitchTarget("CH20262705", KNOWN, new Date(2026, 9, 1))).toBeNull();
+    expect(autoSwitchTarget("CH20262705", KNOWN, DEC)).toBeNull();
+    expect(autoSwitchTarget("CH19990101", KNOWN, DEC)).toBeNull();
+    expect(autoSwitchTarget("", KNOWN, DEC)).toBeNull();
+    expect(autoSwitchTarget("CH20252605", KNOWN, new Date(2026, 5, 10))).toBeNull();
   });
 
-  it("does nothing without a known baseline", () => {
-    expect(newerSemester("", KNOWN)).toBeNull();
-    expect(newerSemester("CH19990101", KNOWN)).toBeNull();
-    expect(newerSemester("CH20252605", [])).toBeNull();
+  it("happens once per term, so going back to an older one sticks", () => {
+    markAutoSwitched("CH20262705");
+    expect(autoSwitchTarget("CH20262701", KNOWN, DEC)).toBeNull();
   });
 });
 
-describe("dismissal", () => {
-  beforeEach(() => localStorage.clear());
-  it("is remembered per target semester", () => {
-    dismiss("CH20262701");
-    expect(isDismissed("CH20262701")).toBe(true);
-    expect(isDismissed("CH20262705")).toBe(false);
+describe("AutoSemesterSwitch", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers({ now: DEC });
+    localStorage.setItem("attendance", JSON.stringify({ attendance: [{ courseCode: "BCSE101E" }] }));
+    getDefaultStore().set(settingsAtom, { ...defaultSettings, currSemesterID: "CH20262701" });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("switches by itself, keeps last term's data and says so", () => {
+    const onSwitch = vi.fn();
+    render(createElement(AutoSemesterSwitch, { enabled: true, onSwitch }));
+    expect(onSwitch).toHaveBeenCalledTimes(1);
+    expect(onSwitch).toHaveBeenCalledWith("CH20262705");
+    expect(localStorage.getItem("frozen_att_CH20262701")).toContain("BCSE101E");
+    expect(screen.getByRole("status").textContent).toContain("Winter");
+  });
+
+  it("does nothing signed out, and waits for a connection when offline", () => {
+    const onSwitch = vi.fn();
+    const off = render(createElement(AutoSemesterSwitch, { enabled: false, onSwitch }));
+    expect(onSwitch).not.toHaveBeenCalled();
+    off.unmount();
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    render(createElement(AutoSemesterSwitch, { enabled: true, onSwitch }));
+    expect(onSwitch).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(onSwitch).toHaveBeenCalledWith("CH20262705");
   });
 });
 
@@ -59,32 +85,5 @@ describe("archiveSemester", () => {
     expect(archiveSemester("CH20252607")).toEqual({ attendance: false, marks: false });
     expect(localStorage.getItem("frozen_att_CH20252607")).toBe("KEEP");
     expect(localStorage.getItem("frozen_marks_CH20252607")).toBeNull();
-  });
-});
-
-describe("task cleanup", () => {
-  const t = (id: string, status: Task["status"], courseCode: string) => ({ id, status, courseCode }) as Task;
-  const tasks = [
-    t("1", "done", "BCSE101E"),
-    t("2", "pending", "BCSE101E"),
-    t("3", "pending", "BMAT201L"),
-    t("4", "done", ""),
-  ];
-  const old = courseCodesFrom({ attendance: [{ courseCode: "BCSE101E" }] });
-
-  it("finds finished tasks and open tasks for last term's courses", () => {
-    const plan = planTaskCleanup(tasks, old);
-    expect(plan.done.map((x) => x.id)).toEqual(["1", "4"]);
-    expect(plan.oldCourse.map((x) => x.id)).toEqual(["2"]);
-  });
-
-  it("removes only what was chosen", () => {
-    const plan = planTaskCleanup(tasks, old);
-    expect(applyTaskCleanup(tasks, plan, { removeDone: true, removeOldCourse: false }).map((x) => x.id)).toEqual([
-      "2",
-      "3",
-    ]);
-    expect(applyTaskCleanup(tasks, plan, { removeDone: true, removeOldCourse: true }).map((x) => x.id)).toEqual(["3"]);
-    expect(applyTaskCleanup(tasks, plan, { removeDone: false, removeOldCourse: false })).toHaveLength(4);
   });
 });

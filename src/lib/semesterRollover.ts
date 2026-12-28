@@ -1,56 +1,39 @@
-import type { Task } from "@/types/tasks";
-import { sanitizeCourseCode } from "./taskMatch";
+import { semesterIdForDate } from "./semesterDate";
+
+/** Moving to a new semester: when to do it, and keeping last term's data. */
+
+const DONE_KEY = "semester_auto_switched";
 
 /**
- * Moving to a new semester.
+ * The semester to move a student to by itself, or null to leave them alone.
  *
- * Changing the semester in settings already re-syncs, but it leaves the old
- * term's tasks around and relies on the past-semester backfill to keep last
- * term's attendance and marks. The new-semester wizard does the changeover in
- * one go; these are its pure parts.
+ * Only ever forwards, and only once per term, so going back to an older
+ * semester sticks. Summer is left to the student: most don't take courses
+ * then, and moving them would empty their app.
  */
-
-export const DISMISS_KEY = "semester_wizard_dismissed";
-export const OPEN_EVENT = "amazecc:open-semester-wizard";
-
-/**
- * The semester the app treats as current: the second-to-last entry of
- * config.json's semesterIDs. The last entry is the upcoming term, added early
- * for FFCS registration; settings defaults and fresh sign-ins use this same
- * rule (settingsAtoms.ts, useAppDataActions.ts).
- */
-export function currentTermOf(known: readonly string[]): string | null {
-  if (known.length === 0) return null;
-  return known.length >= 2 ? known[known.length - 2] : known[0];
-}
-
-/**
- * The semester to move a student to, or null when they are already on it (or
- * later). Unknown or empty current semesters return null: without a baseline
- * we would only be guessing.
- */
-export function newerSemester(current: string | null | undefined, known: readonly string[]): string | null {
-  const target = currentTermOf(known);
-  if (!current || !target) return null;
-  const i = known.indexOf(current);
-  if (i === -1) return null;
-  return i < known.indexOf(target) ? target : null;
-}
-
-export function isDismissed(latest: string, store: Pick<Storage, "getItem"> = localStorage): boolean {
+export function autoSwitchTarget(
+  current: string | null | undefined,
+  known: readonly string[],
+  now: Date,
+  store: Pick<Storage, "getItem"> = localStorage,
+): string | null {
+  const target = semesterIdForDate(now);
+  if (!current || !target || target.endsWith("07")) return null;
+  const from = known.indexOf(current);
+  if (from === -1 || from >= known.indexOf(target)) return null;
   try {
-    return store.getItem(DISMISS_KEY) === latest;
+    // Storage blocked: we could not remember it, so never move on our own.
+    if (store.getItem(DONE_KEY) === target) return null;
   } catch {
-    return false;
+    return null;
   }
+  return target;
 }
 
-export function dismiss(latest: string, store: Pick<Storage, "setItem"> = localStorage): void {
+export function markAutoSwitched(semesterId: string, store: Pick<Storage, "setItem"> = localStorage): void {
   try {
-    store.setItem(DISMISS_KEY, latest);
-  } catch {
-    /* storage blocked: the prompt comes back next visit */
-  }
+    store.setItem(DONE_KEY, semesterId);
+  } catch {}
 }
 
 /**
@@ -83,40 +66,4 @@ export function archiveSemester(
   );
   out.marks = copy("marks", `frozen_marks_${semesterId}`, (v) => Array.isArray(v?.courses) && v.courses.length > 0);
   return out;
-}
-
-/** Course codes of the outgoing term, from its attendance, in task form. */
-export function courseCodesFrom(
-  attendance: { attendance?: { courseCode?: string }[] } | null | undefined,
-): Set<string> {
-  const codes = new Set<string>();
-  for (const c of attendance?.attendance ?? []) {
-    const code = sanitizeCourseCode(c?.courseCode ?? "");
-    if (code) codes.add(code);
-  }
-  return codes;
-}
-
-export interface TaskCleanup {
-  done: Task[];
-  oldCourse: Task[];
-}
-
-/** Which tasks the wizard offers to clear: finished ones, and open ones for last term's courses. */
-export function planTaskCleanup(tasks: readonly Task[], oldCourses: ReadonlySet<string>): TaskCleanup {
-  const done = tasks.filter((t) => t.status === "done");
-  const oldCourse = tasks.filter((t) => t.status !== "done" && t.courseCode && oldCourses.has(t.courseCode));
-  return { done, oldCourse };
-}
-
-export function applyTaskCleanup(
-  tasks: readonly Task[],
-  plan: TaskCleanup,
-  opts: { removeDone: boolean; removeOldCourse: boolean },
-): Task[] {
-  const drop = new Set<string>([
-    ...(opts.removeDone ? plan.done.map((t) => t.id) : []),
-    ...(opts.removeOldCourse ? plan.oldCourse.map((t) => t.id) : []),
-  ]);
-  return tasks.filter((t) => !drop.has(t.id));
 }

@@ -62,7 +62,7 @@ export default function PeopleSubpage({
   );
 
   return (
-    <PageShell eyebrow="Campus" title="People" onBack={onBack} actions={headerActions}>
+    <PageShell title="People" onBack={onBack} actions={headerActions}>
       {peers.length > 0 && (
         <div className="relative px-1">
           <Search className="w-4 h-4 text-text-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />

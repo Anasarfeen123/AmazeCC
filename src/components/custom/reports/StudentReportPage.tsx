@@ -856,7 +856,6 @@ export default function StudentReportPage() {
   return (
     <div className="min-h-screen px-4 pb-12">
       <PageShell
-        eyebrow="Academics · Reports"
         title="Student academic report"
         subtitle="Choose an export format, then tailor the report sections to include. Your report data stays on this device."
         selectable

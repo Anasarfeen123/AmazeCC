@@ -23,27 +23,17 @@
 @theme {
   /* Display face for titles and hero numbers. `font-outfit` was the old
      heading alias (DM Sans) and is used on ~470 headings, so it follows. */
-  /* Space Mono bold for titles/numbers and Space Mono for labels, as in the
-     user's reference mocks (2026-11-19). Space Grotesk stays loaded as the
-     fallback for glyphs Space Mono lacks. */
-  --font-display: var(--font-space-mono), var(--font-space-grotesk), ui-monospace, monospace;
-  /* Card titles, class names and section headings (font-outfit, ~470
-     uses) are Space Grotesk, not Space Mono: with every heading in the
-     blocky mono, card-heavy screens had no contrast (teammate feedback,
-     2026-11-21). Mono stays for page titles and numbers (font-display),
-     labels, buttons and nav (font-mono). */
-  --font-outfit: var(--font-space-grotesk), var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-space-mono), var(--font-geist-mono), ui-monospace, monospace;
-  /* Font roles (owner, 2026-11-28: "add more text fonts to keep it from
-     being too monotonous"). Space Mono had every job; now each face has one:
-     - font-title: page titles and the Home greeting (Bricolage Grotesque);
-     - font-display: hero numbers (Space Mono, the brand signature);
-     - font-outfit: card and course titles (Space Grotesk);
-     - font-label: small section and stat labels, sentence case (DM Sans);
-     - font-mono: badges, chips, codes, metadata (Space Mono);
-     - font-hand: handwritten accents, sparingly (Caveat). */
-  --font-title: var(--font-bricolage), var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-label: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Two faces plus one accent (owner, 2026-12-28: mono used as decoration
+     and six fonts read as "slop"):
+     - Bricolage Grotesque: titles, card names and big numbers;
+     - DM Sans: everything else, codes and times included (even-width digits);
+     - Caveat: the handwritten greeting only.
+     The older class names stay and point at one of these. */
+  --font-title: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-title);
+  --font-outfit: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-outfit);
+  --font-mono: var(--font-outfit);
   --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
 
   /* Label floor. Phones use a 13-14px root (Display size), so the stock
@@ -258,37 +248,27 @@
   color-scheme: light;
 }
 
+/* Dark is a true AMOLED black (owner, 2026-12-28: "people love the full amoled
+   black version"): the page is #000, so those pixels are off. Cards are a step
+   above black with a quiet edge, and colour is kept for things that mean
+   something: the live class, the attendance number, buttons, course colours. */
 .dark {
-  /* Dark follows the user's reference mock (2026-11-19): obsidian teal page,
-     mid-teal cards, bright teal edges, hard black shadows, and saturated
-     fills doing the talking — ochre hero cards and primary buttons, sage
-     chips/selection, coral danger. Earlier attempts (lifted teal, warm
-     charcoal, neutral black) were rejected as bland: the vibrancy comes from
-     the fills, not the page colour. Checked by scripts/redesign/contrast.py. */
-  --background: #001e1d;
-  --foreground: #f7f1e6;
-  /* Cards one clear step above the page (was #002b29, nearly the page
-     colour), like light's white cards on cream. */
-  --surface: #003431;
-  --surface-raised: #003c39;
-  --surface-secondary: #00423e;
-  --surface-tertiary: #004b46;
-  --surface-hover: #003532;
-
-  --text-heading: #f7f1e6;
-  --text-primary: #f2ece0;
-  --text-secondary: #d2e4dd;
-  --text-muted: #8fb5aa;
-  --text-disabled: #5a8279;
-
-  --border-ink: #3f8f84;
-  /* Same colour as the border, like light mode (ink border + ink shadow), so
-     cards read as solid cut-outs. The old near-black (#000807) vanished on
-     the dark page and made dark look flat next to light (user, 2026-11-20). */
-  --shadow-ink: #0e4a44; /* deep teal: visible offset, not glowing (user: too bright) */
-  --border-muted: color-mix(in oklab, #2f7369 55%, transparent);
-  --border-strong: #3f8f84;
-
+  --background: #000000;
+  --foreground: #f4f1ea;
+  --surface: #090c0c;
+  --surface-raised: #0e1212;
+  --surface-secondary: #131818;
+  --surface-tertiary: #1b2221;
+  --surface-hover: #111616;
+  --text-heading: #f7f4ed;
+  --text-primary: #ece8df;
+  --text-secondary: #c3cfca;
+  --text-muted: #93a8a2;
+  --text-disabled: #64756f;
+  --border-ink: #33675f;
+  --shadow-ink: #14302c;
+  --border-muted: #1c2928;
+  --border-strong: #3a8f84;
   --primary: #f9bc60;
   --primary-foreground: #001e1d;
   --secondary: #abd1c6;
@@ -297,76 +277,71 @@
   --highlight-foreground: #001e1d;
   --hero-number: #f9bc60;
   --ring: #f9bc60;
-
   --success: #7fd6a5;
   --success-foreground: #8fe0b3;
-  --success-surface: color-mix(in oklab, #7fd6a5 16%, #003431);
+  --success-surface: color-mix(in oklab, #7fd6a5 13%, #090c0c);
   --warning: #f9bc60;
   --warning-foreground: #f9c97f;
-  --warning-surface: color-mix(in oklab, #f9bc60 18%, #003431);
+  --warning-surface: color-mix(in oklab, #f9bc60 14%, #090c0c);
   --danger: #ff9b8a;
   --danger-foreground: #ffb4a8;
-  --danger-surface: color-mix(in oklab, #ff9b8a 18%, #003431);
+  --danger-surface: color-mix(in oklab, #ff9b8a 15%, #090c0c);
   --info: #abd1c6;
   --info-foreground: #bfe0d6;
-  --info-surface: color-mix(in oklab, #abd1c6 14%, #003431);
-
-  --sidebar: #00211f;
+  --info-surface: color-mix(in oklab, #abd1c6 11%, #090c0c);
+  --sidebar: #000000;
   --sidebar-foreground: #f2ece0;
-  --sidebar-border: #3f8f84;
+  --sidebar-border: #33675f;
   --sidebar-accent: #abd1c6;
   --sidebar-accent-foreground: #001e1d;
   --sidebar-primary: #f9bc60;
   --sidebar-primary-foreground: #001e1d;
   --sidebar-ring: #f9bc60;
-
   --chart-1: #f9bc60;
   --chart-2: #abd1c6;
   --chart-3: #ff9b8a;
   --chart-4: #e66a2c;
   --chart-5: #f7f1e6;
-
-  --color-brand-700: #00443f;
-  --color-brand-800: #003a37;
-  --color-brand-900: #002b29;
-  --color-brand-950: #00211f;
-
-  --theme-accent: #f9bc60;
-  color-scheme: dark;
-}
-
-/* "Night" (pitch-black) theme — ROADMAP R7, user request. A third option next
-   to Light and Dark: the html element carries BOTH `dark` (so every dark:
-   variant and .dark rule applies) and `night`, which only swaps the page and
-   card tokens. Near-black page, graphite cards, brighter teal edges, and a
-   teal shadow (black shadows vanish on black). Fills (ochre, sage, coral,
-   mint) and the teal sidebar panel stay as in dark. */
-.dark {
-  --background: #000000;
-  --foreground: #f7f1e6;
-  --surface: #0f1615;
-  --surface-raised: #141d1c;
-  --surface-secondary: #1a2524;
-  --surface-tertiary: #202d2c;
-  --surface-hover: #141a1a;
-
-  --text-muted: #9cbdb4;
-  /* Darker outline on black (owner, 2026-11-28): #4fb3a5 -> #3a8f84. */
-  --border-ink: #3a8f84;
-  --border-strong: #4fb3a5;
-  --border-muted: color-mix(in oklab, #3a8f84 50%, transparent);
-  --shadow-ink: #174f49; /* deep teal on black (user: too bright) */
-
-  --success-surface: color-mix(in oklab, #7fd6a5 16%, #0f1615);
-  --warning-surface: color-mix(in oklab, #f9bc60 18%, #0f1615);
-  --danger-surface: color-mix(in oklab, #ff9b8a 18%, #0f1615);
-  --info-surface: color-mix(in oklab, #abd1c6 14%, #0f1615);
-
-  --sidebar-border: #4fb3a5;
   --color-brand-700: #1c2323;
   --color-brand-800: #161c1c;
   --color-brand-900: #0d1010;
   --color-brand-950: #070909;
+  --theme-accent: #f9bc60;
+  color-scheme: dark;
+}
+
+/* A solid ochre slab glows on black: in Dark the loud stat card is black with
+   an ochre number and bar. Red still marks being below the goal. */
+.dark .stat-loud {
+  --highlight: var(--surface);
+  --highlight-foreground: var(--text-primary);
+}
+.dark .stat-loud .font-display {
+  color: var(--hero-number);
+}
+.dark .stat-loud [role="meter"] {
+  border-color: var(--border-ink);
+}
+.dark .stat-loud [data-attendance-arc].bg-teal {
+  background-color: var(--hero-number);
+}
+
+/* Labels and buttons in sentence case, digits of even width. The capitals and
+   wide spacing only made sense with the mono face. */
+.font-mono,
+.font-display,
+.brutal-label {
+  font-variant-numeric: tabular-nums;
+}
+:is(.font-mono, .font-display, .font-label).uppercase,
+.brutal-label {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Search boxes use a see-through sage, which turns light grey on black. */
+.dark input.bg-secondary\/25:not(:focus) {
+  background-color: var(--surface-secondary);
 }
 
 /* Theme switch: no CSS transitions while light/dark swaps (ThemeToggle.tsx),
@@ -838,47 +813,23 @@
    ink on cream, teal on the dark pages. */
 :root {
   --page-dot: color-mix(in oklab, #001e1d 16%, transparent);
-  /* soft glow at the top of the page (user: improve the background) */
-  --page-glow: color-mix(in oklab, #f9bc60 22%, transparent);
-  --page-glow-2: color-mix(in oklab, #abd1c6 26%, transparent);
 }
 .dark {
-  --page-dot: color-mix(in oklab, #3f8f84 30%, transparent);
-  --page-glow: color-mix(in oklab, #0f6b63 34%, transparent);
-  --page-glow-2: color-mix(in oklab, #f9bc60 7%, transparent);
+  /* Pure black: no dots, so the pixels stay off. */
+  --page-dot: transparent;
 }
-.dark {
-  --page-dot: color-mix(in oklab, #4fb3a5 22%, transparent);
-  --page-glow: color-mix(in oklab, #0b4a44 40%, transparent);
-  --page-glow-2: color-mix(in oklab, #f9bc60 5%, transparent);
-}
-/* Page background: two faint glows at the top of the viewport (warm ochre
-   and sage in light, deep teal in dark, barely there in Night) over the dot
-   grid. Glows and dots stay fixed while the page scrolls (team review
-   2026-12-20: the fixed background was better; it was lost on 12-08). */
+/* The dot grid stays fixed while the page scrolls. No glows: a gradient that
+   means nothing is decoration (owner, 2026-12-28). */
 .dashboard-content,
 .page-dots {
-  background-image:
-    radial-gradient(120% 60% at 15% -10%, var(--page-glow), transparent 60%),
-    radial-gradient(90% 50% at 100% 0%, var(--page-glow-2), transparent 55%),
-    radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
-  background-size:
-    100% 100vh,
-    100% 100vh,
-    22px 22px;
-  background-position:
-    0 0,
-    0 0,
-    11px 11px;
-  background-repeat: no-repeat, no-repeat, repeat;
-  background-attachment: fixed, fixed, fixed;
+  background-image: radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
+  background-size: 22px 22px;
+  background-position: 11px 11px;
+  background-attachment: fixed;
 }
 .dashboard-content::before,
 .page-dots::before {
   content: none;
-}
-.dark .summary-row > :nth-child(2) {
-  background-color: color-mix(in oklab, var(--secondary) 16%, var(--surface)) !important;
 }
 
 /* Logo easter egg (BrandLogo): a quick wobble after 7 taps. */
@@ -1341,36 +1292,11 @@
   color: color-mix(in oklab, var(--g) 65%, var(--text-heading));
 }
 
-/* Modules sheet background (owner: "I want the background to look good,
-   with good colors"). The brand atmosphere from onboarding: soft ochre,
-   sage and teal washes in the corners over the dot grid, toned per theme. */
+/* Modules sheet: the same dot grid as the page. */
 .modules-sheet {
-  background-image:
-    radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 30%, transparent), transparent 70%),
-    radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #abd1c6 45%, transparent), transparent 70%),
-    radial-gradient(80% 45% at 100% 100%, color-mix(in oklab, #004643 14%, transparent), transparent 70%),
-    radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
-  background-size:
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    22px 22px;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
-  background-attachment: local, local, local, local;
-}
-.dark .modules-sheet {
-  background-image:
-    radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 16%, transparent), transparent 70%),
-    radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #2f9e8f 22%, transparent), transparent 70%),
-    radial-gradient(80% 45% at 100% 100%, color-mix(in oklab, #e16162 10%, transparent), transparent 70%),
-    radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
-}
-.dark .modules-sheet {
-  background-image:
-    radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 17%, transparent), transparent 70%),
-    radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #3a8f84 30%, transparent), transparent 70%),
-    radial-gradient(80% 45% at 100% 100%, color-mix(in oklab, #7ec8c0 15%, transparent), transparent 70%),
-    radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
+  background-image: radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
+  background-size: 22px 22px;
+  background-attachment: local;
 }
 
 /* Month cells: solid enough to read at a glance (feedback: the tints were

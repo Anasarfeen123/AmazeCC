@@ -55,12 +55,7 @@ export default function HallOfFameModal({ handleClose }: { handleClose: () => vo
   const authors = new Set(credits.map((c) => c.author));
 
   return (
-    <PageShell
-      eyebrow="About"
-      title="Hall of Fame"
-      subtitle="The giants whose shoulders we stand on"
-      onBack={handleClose}
-    >
+    <PageShell title="Hall of Fame" subtitle="The giants whose shoulders we stand on" onBack={handleClose}>
       <div className="space-y-6">
         <div className={STAT_GRID}>
           <StatTile

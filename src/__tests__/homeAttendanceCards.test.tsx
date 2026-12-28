@@ -5,7 +5,7 @@ import SimplifiedMobileHome from "../components/custom/mobile/SimplifiedMobileHo
 afterEach(cleanup);
 
 describe("Home attendance cards", () => {
-  it("shows the fixed ring marker and a readable course-risk summary", () => {
+  it("shows attendance with the goal marker and how many courses are below it", () => {
     render(
       <SimplifiedMobileHome
         {...({
@@ -40,12 +40,11 @@ describe("Home attendance cards", () => {
     const meter = screen.getByRole("meter", { name: "42% of classes attended; the mark shows 75%" });
     const attendanceCard = meter.parentElement!.parentElement!;
     expect(within(attendanceCard).getByText("18/43")).toBeTruthy();
-    expect(within(attendanceCard).queryByText(/target|below 75/i)).toBeNull();
+    expect(within(attendanceCard).getByText("1 course below 75%")).toBeTruthy();
     expect(meter.querySelector('[data-target-tick="75"]')).toBeTruthy();
-    const risk = screen.getByRole("region", { name: "Rotating insights" });
-    expect(within(risk).getByText("At risk")).toBeTruthy();
-    expect(within(risk).getByText("1 course")).toBeTruthy();
-    expect(within(risk).getByText("Lowest 41%")).toBeTruthy();
-    expect(within(risk).getByText(/Fundamentals of AI & ML/)).toBeTruthy();
+    // No rotating cards, shortcuts or install offer (Home is for today).
+    expect(screen.queryByRole("region", { name: "Rotating insights" })).toBeNull();
+    expect(screen.queryByText("Credits")).toBeNull();
+    expect(screen.queryByText("Skip plan")).toBeNull();
   });
 });

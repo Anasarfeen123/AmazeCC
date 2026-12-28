@@ -427,7 +427,6 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
   }, [filtered]);
 
   const shell = {
-    eyebrow: "Academics · Circulars",
     title: "Circulars",
     subtitle: "Every circular VTOP has published, newest first",
     onBack: leave,

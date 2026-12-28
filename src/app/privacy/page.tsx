@@ -254,7 +254,6 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalLayout
       active="privacy"
-      eyebrow="Privacy"
       title="Privacy policy"
       updated="25 Dec 2026"
       summary={[

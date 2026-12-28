@@ -283,7 +283,6 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
   return (
     <PageShell
       syncedOps={["bulk"]}
-      eyebrow="Campus"
       title={screen === "account" ? "Library account" : screen === "dues" ? "Library dues" : "Libraries"}
       onBack={() => (screen === "landing" ? onBack?.() : setScreen("landing"))}
       actions={

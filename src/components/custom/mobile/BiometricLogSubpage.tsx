@@ -149,7 +149,6 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
   return (
     <SubpageScreen id="biometric-log">
       <PageShell
-        eyebrow="Attendance · Biometric"
         title="Biometric Log"
         subtitle="Last 7 days from VTOP"
         onBack={onBack}

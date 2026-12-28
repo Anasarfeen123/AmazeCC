@@ -20,12 +20,7 @@ export default function TeamModal({ handleClose }: { handleClose: () => void }) 
     .sort((a, b) => a.order - b.order);
 
   return (
-    <PageShell
-      eyebrow="About"
-      title="Amaze Continuity Projects"
-      subtitle="The team building AmazeCC"
-      onBack={handleClose}
-    >
+    <PageShell title="Amaze Continuity Projects" subtitle="The team building AmazeCC" onBack={handleClose}>
       <div className="space-y-6">
         <div className={STAT_GRID}>
           <StatTile

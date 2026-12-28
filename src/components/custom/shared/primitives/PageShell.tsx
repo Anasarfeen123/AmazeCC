@@ -169,7 +169,7 @@ export default function PageShell({
           widthsRef.current = Array.from(clusterRef.current.children).map((c) => (c as HTMLElement).offsetWidth);
         }
         if (widthsRef.current.length !== items.length) return prev;
-        const next = fitActions(widthsRef.current, avail, pinKey);
+        const next = capForPhone(fitActions(widthsRef.current, avail, pinKey), items.length, pinKey, window.innerWidth);
         return sameList(prev, next) ? prev : next;
       });
     };
@@ -341,6 +341,15 @@ export function fitActions(widths: number[], avail: number, pinKey: string): num
     used += widths[i] + GAP;
   }
   return [...keep].sort((a, b) => a - b);
+}
+
+/** Phones show at most two actions beside More, so a header is not a button row. */
+export function capForPhone(fit: number[] | null, count: number, pinKey: string, viewport: number): number[] | null {
+  if (viewport >= 640 || count <= 3) return fit;
+  const inline = fit ?? Array.from({ length: count }, (_, i) => i);
+  const pinned = inline.filter((i) => pinKey[i] === "1");
+  const rest = inline.filter((i) => pinKey[i] !== "1").slice(0, Math.max(0, 2 - pinned.length));
+  return [...pinned, ...rest].sort((a, b) => a - b);
 }
 
 function sameList(a: number[] | null, b: number[] | null): boolean {

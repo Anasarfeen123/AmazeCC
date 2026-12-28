@@ -198,7 +198,6 @@ export default function ClubHubTab({ IDs, onBack }: { IDs: any; onBack?: () => v
   return (
     <PageShell
       onBack={onBack}
-      eyebrow="Club Hub"
       title="Clubs & Chapters"
       subtitle="Browse published student organisation profiles at VIT."
       actions={

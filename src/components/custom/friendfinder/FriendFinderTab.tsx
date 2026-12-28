@@ -1499,7 +1499,6 @@ export default function FriendFinderTab({
         leading={standaloneLogo ? <AmazeCCLogoLeading /> : undefined}
         onBack={standaloneLogo ? undefined : (onBack ?? (openedFromHome ? () => setActiveTab("home") : undefined))}
         actions={standaloneLogo ? <ThemeToggle /> : undefined}
-        eyebrow="Friend Finder"
         title="Find classmates"
         subtitle="See who picked the same sections as you"
       >
@@ -1563,7 +1562,6 @@ export default function FriendFinderTab({
         leading={standaloneLogo ? <AmazeCCLogoLeading /> : undefined}
         onBack={standaloneLogo ? undefined : (onBack ?? (openedFromHome ? () => setActiveTab("home") : undefined))}
         actions={standaloneLogo ? <ThemeToggle /> : undefined}
-        eyebrow="Friend Finder"
         title="Find classmates"
       >
         <div className={`${TILE_CARD} max-w-xl mx-auto text-center space-y-3`}>
@@ -1590,7 +1588,6 @@ export default function FriendFinderTab({
         leading={standaloneLogo ? <AmazeCCLogoLeading /> : undefined}
         onBack={standaloneLogo ? undefined : (onBack ?? (openedFromHome ? () => setActiveTab("home") : undefined))}
         actions={standaloneLogo ? <ThemeToggle /> : undefined}
-        eyebrow="Friend Finder"
         title="Find classmates"
       >
         {error ? (
@@ -1965,7 +1962,6 @@ export default function FriendFinderTab({
               : (onBack ?? (openedFromHome ? () => setActiveTab("home") : undefined))
         }
         actions={standaloneLogo ? <ThemeToggle /> : undefined}
-        eyebrow="Friend Finder"
         title="Find classmates"
         subtitle="Share your registered timetable to find who's in your classes"
       >

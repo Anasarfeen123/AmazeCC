@@ -644,17 +644,18 @@ export default function ProfilePage({
   }, [profileData]);
 
   // Unified available sections
-  // Sync modes live inside Sync (a drill-down), not as a second hub entry.
+  // Sync and its modes live inside Advanced, not on the hub; search still finds them.
   const availableSections = useMemo(() => SECTIONS.filter((s) => s.id !== "sync-modes"), []);
+  const hubSections = useMemo(() => availableSections.filter((s) => s.id !== "sync"), [availableSections]);
 
   const filteredSections = useMemo(() => {
-    if (!searchQuery.trim()) return availableSections;
+    if (!searchQuery.trim()) return hubSections;
     const q = searchQuery.toLowerCase().trim();
     return availableSections.filter(
       (s) =>
         s.label.toLowerCase().includes(q) || s.subtitle.toLowerCase().includes(q) || s.id.toLowerCase().includes(q),
     );
-  }, [availableSections, searchQuery]);
+  }, [availableSections, hubSections, searchQuery]);
 
   /**
    * The one value that summarises each section, shown on the right of its hub
@@ -1427,69 +1428,6 @@ export default function ProfilePage({
           <Switch checked={decimalValues} onCheckedChange={setDecimalValues} />
         </div>
       </div>
-
-      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
-        <div>
-          <h3 className="font-display text-base font-bold uppercase text-text-heading">Timetable</h3>
-          <p className="text-xs text-text-muted">How the timetable grid draws your classes.</p>
-        </div>
-        {/* Timetable Pill Style */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Class density</p>
-            <p className="text-xs text-text-muted">Choose between compact 2-line cards or spacious multi-line cards</p>
-          </div>
-          <SelectField
-            value={(settings?.timetablePillStyle as string) || "compact"}
-            onChange={(val) => updateSetting("timetablePillStyle", val)}
-            options={[
-              { value: "compact", label: "Compact (2-Line Info + Percentage on Right)" },
-              { value: "detailed", label: "Detailed (Spacious Multi-line Card)" },
-            ]}
-            className="shrink-0"
-          />
-        </div>
-
-        {/* Timetable Grid Layout */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Grid layout</p>
-            <p className="text-xs text-text-muted">
-              Auto uses the vertical day-by-time heatmap on phones and the full grid on larger screens
-            </p>
-          </div>
-          <SelectField
-            value={(settings?.timetableViewMode as string) || "auto"}
-            onChange={(val) => updateSetting("timetableViewMode", val)}
-            options={[
-              { value: "auto", label: "Auto (recommended)" },
-              { value: "vertical", label: "Vertical Heatmap (Days × Times)" },
-              { value: "horizontal", label: "Full Grid (Days × Periods)" },
-            ]}
-            className="shrink-0"
-          />
-        </div>
-
-        {/* Vertical Grid Cell Density */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Vertical grid density</p>
-            <p className="text-xs text-text-muted">
-              Compact shows the slot only and fits the whole week on screen without swiping — phones default to it until
-              you pick
-            </p>
-          </div>
-          <SelectField
-            value={effectiveCellDensity(settings?.timetableCellDensity, settings?.timetableDensityTouched, isMobile)}
-            onChange={(val) => setTimetableDensity(val as "full" | "compact")}
-            options={[
-              { value: "full", label: "Full (Slot + Course Code)" },
-              { value: "compact", label: "Compact (Slot Only, Fits Screen)" },
-            ]}
-            className="shrink-0"
-          />
-        </div>
-      </div>
     </div>
   );
 
@@ -1990,6 +1928,25 @@ export default function ProfilePage({
   const renderAdvancedContent = () => (
     <div className="space-y-6">
       <div className="bg-surface rounded-2xl border-2 border-border-ink divide-y divide-border-muted dark:divide-border-muted overflow-hidden shadow-2xs">
+        <button
+          type="button"
+          onClick={() => screens.go("sync")}
+          className="w-full flex items-center justify-between p-4 text-left hover:bg-surface-hover transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5 min-w-0 pr-4">
+            <div className="p-2.5 rounded-xl bg-success-surface text-success-foreground shrink-0">
+              <RefreshCcw size={18} />
+            </div>
+            <div className="min-w-0">
+              <span className="font-bold text-xs text-text-heading block">Sync options</span>
+              <span className="text-xs text-text-muted block mt-0.5">
+                Background refresh, what a sync pulls, your own sync modes
+              </span>
+            </div>
+          </div>
+          <ChevronRight size={16} className="text-text-muted shrink-0" />
+        </button>
+
         {/* Local Storage — a drill-down, so it pushes a screen on the settings
             stack and inherits this page's header and back button, rather than
             opening an overlay with a second copy of both. */}
@@ -2164,6 +2121,69 @@ export default function ProfilePage({
             </div>
           </div>
           <ChevronRight size={16} className="text-danger-foreground shrink-0" />
+        </div>
+      </div>
+
+      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
+        <div>
+          <h3 className="font-display text-base font-bold uppercase text-text-heading">Timetable</h3>
+          <p className="text-xs text-text-muted">How the timetable grid draws your classes.</p>
+        </div>
+        {/* Timetable Pill Style */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Class density</p>
+            <p className="text-xs text-text-muted">Choose between compact 2-line cards or spacious multi-line cards</p>
+          </div>
+          <SelectField
+            value={(settings?.timetablePillStyle as string) || "compact"}
+            onChange={(val) => updateSetting("timetablePillStyle", val)}
+            options={[
+              { value: "compact", label: "Compact (2-Line Info + Percentage on Right)" },
+              { value: "detailed", label: "Detailed (Spacious Multi-line Card)" },
+            ]}
+            className="shrink-0"
+          />
+        </div>
+
+        {/* Timetable Grid Layout */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Grid layout</p>
+            <p className="text-xs text-text-muted">
+              Auto uses the vertical day-by-time heatmap on phones and the full grid on larger screens
+            </p>
+          </div>
+          <SelectField
+            value={(settings?.timetableViewMode as string) || "auto"}
+            onChange={(val) => updateSetting("timetableViewMode", val)}
+            options={[
+              { value: "auto", label: "Auto (recommended)" },
+              { value: "vertical", label: "Vertical Heatmap (Days × Times)" },
+              { value: "horizontal", label: "Full Grid (Days × Periods)" },
+            ]}
+            className="shrink-0"
+          />
+        </div>
+
+        {/* Vertical Grid Cell Density */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Vertical grid density</p>
+            <p className="text-xs text-text-muted">
+              Compact shows the slot only and fits the whole week on screen without swiping — phones default to it until
+              you pick
+            </p>
+          </div>
+          <SelectField
+            value={effectiveCellDensity(settings?.timetableCellDensity, settings?.timetableDensityTouched, isMobile)}
+            onChange={(val) => setTimetableDensity(val as "full" | "compact")}
+            options={[
+              { value: "full", label: "Full (Slot + Course Code)" },
+              { value: "compact", label: "Compact (Slot Only, Fits Screen)" },
+            ]}
+            className="shrink-0"
+          />
         </div>
       </div>
 
@@ -2469,7 +2489,6 @@ export default function ProfilePage({
         const drill = activeSection && !sec ? DRILLDOWNS[activeSection] : undefined;
         return (
           <PageShell
-            eyebrow="Settings"
             title={sec?.label ?? drill?.label ?? "Settings"}
             subtitle={sec ? sec.subtitle : drill ? drill.subtitle : "Your account, how the app looks, sync"}
             onBack={screens.canGoBack ? screens.back : undefined}
@@ -2601,7 +2620,10 @@ export default function ProfilePage({
 
                       {/* Quick actions */}
                       <div className="space-y-2">
-                        <GhostButton onClick={onOpenShortcutsHelp} className="w-full justify-center py-2.5">
+                        <GhostButton
+                          onClick={onOpenShortcutsHelp}
+                          className="hidden w-full justify-center py-2.5 md:flex"
+                        >
                           <Keyboard size={14} className="text-primary" />
                           <span>Keyboard Hotkeys &amp; Shortcuts</span>
                         </GhostButton>

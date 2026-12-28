@@ -639,7 +639,6 @@ export default function FeedbackReportPage({
   if (activeSubpage === "overview") {
     return (
       <PageShell
-        eyebrow="AmazeCC"
         title="Feedback"
         subtitle="Report a bug, suggest a feature, or follow up on what you sent."
         onBack={onBack}
@@ -1353,7 +1352,6 @@ export default function FeedbackReportPage({
     return (
       <PageShell
         // One back control (owner: Back plus a "Support Sections" link was two).
-        eyebrow="Feedback"
         title="New Report"
         subtitle="Submit a bug report, feature request, or UI polish directly to developers."
         onBack={() => setActiveSubpage("overview")}
@@ -1655,7 +1653,6 @@ export default function FeedbackReportPage({
     return (
       <PageShell
         // One back control: PageShell's Back (owner: redundant back buttons).
-        eyebrow="Feedback"
         title="My Tickets & Support"
         subtitle="View and converse directly with developers on your submitted tickets."
         onBack={() => setActiveSubpage("overview")}
@@ -1848,7 +1845,6 @@ export default function FeedbackReportPage({
   return (
     <PageShell
       // One back control: PageShell's Back (owner: redundant back buttons).
-      eyebrow="Feedback"
       title="Diagnostics"
       subtitle="Check this device's session and feedback connection."
       onBack={() => setActiveSubpage("overview")}

@@ -16,7 +16,7 @@ import {
 } from "@/lib/eventhub";
 import { Calendar, CalendarOff, ChevronRight, RefreshCcw, Search, SearchX, Ticket, X } from "lucide-react";
 import { m } from "framer-motion";
-import { FOCUS_RING, SEARCH_FIELD,  TILE_CARD } from "@/lib/uiTokens";
+import { FOCUS_RING, SEARCH_FIELD, TILE_CARD } from "@/lib/uiTokens";
 import { clickable } from "@/lib/a11y";
 import EventHubSubpage from "./EventHubSubpage";
 import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
@@ -613,7 +613,6 @@ export default function EventHubTab({
     <PageShell
       syncedOps={["events"]}
       onBack={onBack}
-      eyebrow="Campus · Events"
       title="Event Hub"
       subtitle="Clubs, chapters and technical events at VIT."
       actions={<ReloadButton title="Reload events" onClick={fetchEvents} loading={loading} />}

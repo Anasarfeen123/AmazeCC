@@ -45,7 +45,7 @@ export default function CommonFreeGridSubpage({
   }, [peers, onlyHandles]);
 
   return (
-    <PageShell eyebrow="Campus" title={title} onBack={onBack}>
+    <PageShell title={title} onBack={onBack}>
       <SectionHeader icon={CalendarRange} title={subTitle} />
 
       {loading ? (

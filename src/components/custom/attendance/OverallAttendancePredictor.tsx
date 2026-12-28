@@ -975,7 +975,6 @@ export default function OverallAttendancePredictor({
   return (
     <PageShell
       syncedOps={["attendanceMarks"]}
-      eyebrow="Attendance"
       title="Skip plan"
       subtitle={
         countMode ? (

@@ -167,7 +167,6 @@ export default function CommunityFeed({ IDs, onBack }: { IDs?: any; onBack?: () 
   return (
     <PageShell
       onBack={onBack}
-      eyebrow="Community Feed"
       title="Announcements"
       subtitle="What clubs and chapters have posted, newest first."
       actions={

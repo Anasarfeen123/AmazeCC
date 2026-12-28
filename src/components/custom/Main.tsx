@@ -29,12 +29,11 @@ import {
   defaultSettings,
   activeTabAtom,
   tasksAtom,
-  LATEST_SEMESTER_ID,
 } from "@/store";
 import IntroSong from "@/lib/introSong/IntroSong";
 import { useTaskReminderScheduler } from "./tasks/useTaskReminderScheduler";
 import { useAppBootstrap } from "./app/useAppBootstrap";
-import LatestSemesterPrompt from "./app/LatestSemesterPrompt";
+import AutoSemesterSwitch from "./app/AutoSemesterSwitch";
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
 import BottomSheet from "@/components/custom/shared/BottomSheet";
 import { useTheme } from "next-themes";
@@ -73,8 +72,6 @@ import GameSheet from "@/components/custom/games/GameSheet";
 import ConnectionBanner from "./shared/ConnectionBanner";
 import { ACTION_SHORTCUTS, isMacPlatform, NAV_SHORTCUTS } from "@/lib/shortcuts";
 import { friendlyErrorMessage } from "@/lib/sync-engine/errors";
-import NewSemesterWizard from "./shared/NewSemesterWizard";
-import { broadcastGlobalSemesterChange, mapToFinalSemesterId } from "@/lib/ffcsReports";
 
 interface MainProps {
   initialIntent?: "login" | "demo";
@@ -285,18 +282,6 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     setMessage,
     onSignedOut,
   });
-  // Same steps as Settings > Academic > semester: sign in for the new term,
-  // save it, and tell the FFCS pages.
-  const switchSemester = useCallback(
-    async (semesterId: string) => {
-      setIsReloading(true);
-      await handleLogin(semesterId);
-      setSettings((prev) => ({ ...prev, currSemesterID: semesterId }));
-      const mapped = mapToFinalSemesterId(semesterId);
-      if (mapped) broadcastGlobalSemesterChange(mapped);
-    },
-    [handleLogin, setIsReloading, setSettings],
-  );
   const openCommandPalette = useCallback(() => setCommandPaletteOpen(true), [setCommandPaletteOpen]);
   const openShortcutsHelp = useCallback(() => setIsShortcutsHelpOpen(true), [setIsShortcutsHelpOpen]);
 
@@ -486,8 +471,8 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
             activeModeId={activeModeId}
             modes={allModes}
             modeLabel={activeMode.label}
-            onSelectMode={selectSyncMode}
-            onOpenEditor={() => setModeEditorOpen(true)}
+            // Only people who made their own sync modes get the picker.
+            onSelectMode={customModes.length > 0 ? selectSyncMode : undefined}
             onChangePassword={() => setCredEditorOpen(true)}
             onRetry={() => handleReloadRequest()}
           />
@@ -526,11 +511,6 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
 
           <ConnectionBanner enabled={isLoggedIn && !demoMode} />
           <GameSheet />
-          <NewSemesterWizard
-            enabled={isLoggedIn && !demoMode}
-            currSemesterID={settings.currSemesterID}
-            onSwitch={switchSemester}
-          />
           <AuthenticatedWorkspace
             hydrated={appHydrated}
             handleLogOutRequest={stableHandleLogOutRequest}
@@ -572,12 +552,8 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
           />
           <FeedbackModal />
           <BugRecordingFloatingBar />
-          {/* One bottom-sheet ask per term: only saved users still on an older
-              semester see it, and the shell reload owns the actual switch. */}
-          <LatestSemesterPrompt
-            enabled={isLoggedIn || demoMode}
-            onSwitch={() => stableHandleReloadRequest(LATEST_SEMESTER_ID)}
-          />
+          {/* A new semester starts: move over once, without asking. */}
+          <AutoSemesterSwitch enabled={isLoggedIn && !demoMode && appHydrated} onSwitch={stableHandleReloadRequest} />
           <AnimatePresence>
             {isShortcutsHelpOpen && <GlobalShortcutsModal onClose={() => setIsShortcutsHelpOpen(false)} />}
           </AnimatePresence>

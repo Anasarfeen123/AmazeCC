@@ -375,7 +375,7 @@ export interface StaticLocalStorageSchema {
   hasSeenPushPrompt: "true" | "false";
   push_prompt_dismissed: "true" | "false";
   /** Semester ID the "switch to the latest semester" sheet was declined for. */
-  latest_semester_prompt_declined: string;
+  semester_auto_switched: string;
   lastPushPromptTimestamp: string;
   pwaInstallCardDismissed: "true" | "false";
   customHomework: any;

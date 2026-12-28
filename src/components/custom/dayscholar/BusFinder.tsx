@@ -54,7 +54,6 @@ const BusFinder = ({ buses, transportData, transportLoading, onRefresh, refreshi
 
   return (
     <PageShell
-      eyebrow="Transport"
       title="Bus Routes"
       subtitle="Bus routes, boarding points, vehicle placements & contact info"
       onBack={onBack}

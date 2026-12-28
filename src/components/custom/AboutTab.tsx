@@ -31,11 +31,7 @@ export default function AboutTab() {
   if (screen === "hallOfFame") return <HallOfFameModal handleClose={stack.reset} />;
 
   return (
-    <PageShell
-      eyebrow="AmazeCC"
-      title="About & Resources"
-      subtitle="Information about AmazeCC and helpful links"
-    >
+    <PageShell title="About & Resources" subtitle="Information about AmazeCC and helpful links">
       <AboutBody setActiveSubpage={(page) => stack.go(page as AboutSubpage)} />
     </PageShell>
   );

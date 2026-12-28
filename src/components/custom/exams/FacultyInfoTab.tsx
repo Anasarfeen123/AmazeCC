@@ -637,7 +637,6 @@ export default function FacultyInfoTab({
   return (
     <>
       <PageShell
-        eyebrow="Tools"
         title="Faculty Explorer"
         /* School names are user data and routinely long; a one-line ellipsis here
            would throw away the thing the reader picked. */

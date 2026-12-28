@@ -9,35 +9,10 @@ import IconUpdater from "../components/custom/IconUpdater";
 import ServiceWorkerRegistrar from "../components/custom/ServiceWorkerRegistrar";
 import BackgroundPrefetch from "../components/custom/BackgroundPrefetch";
 import type { Viewport, Metadata } from "next";
-import { Geist, Geist_Mono, DM_Sans, Space_Grotesk, Space_Mono, Bricolage_Grotesque, Caveat } from "next/font/google";
+import { DM_Sans, Bricolage_Grotesque, Caveat } from "next/font/google";
 import "./globals.css";
 import { buildContentSecurityPolicy } from "@/lib/csp";
 
-const geist = Geist({ weight: "variable", subsets: ["latin"], display: "swap", variable: "--font-geist" });
-const geistMono = Geist_Mono({
-  weight: "variable",
-  subsets: ["latin"],
-  display: "swap",
-  // Fallback only (Space Mono covers mono text): no preload.
-  preload: false,
-  variable: "--font-geist-mono",
-});
-// Display face for titles and hero numbers (brand spec). Wired to
-// `--font-display` / `font-outfit` in brand.css.
-const spaceGrotesk = Space_Grotesk({
-  weight: ["500", "700"],
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-space-grotesk",
-});
-// The brand's mono face (titles, hero numbers, labels, metadata), matching the
-// user's reference mocks. Wired to --font-display / --font-mono in brand.css.
-const spaceMono = Space_Mono({
-  weight: ["400", "700"],
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-space-mono",
-});
 const dmSans = DM_Sans({
   weight: "variable",
   style: ["normal", "italic"],
@@ -140,11 +115,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${geist.className} ${geistMono.className} ${dmSans.className} ${spaceGrotesk.variable} ${spaceMono.variable} ${bricolage.variable} ${caveat.variable}`}
-    >
+    <html lang="en" suppressHydrationWarning className={`${dmSans.variable} ${bricolage.variable} ${caveat.variable}`}>
       <head>
         {/* AmazeCC has its own light and dark themes. This tells the Dark Reader
             extension to leave the page alone; its rewrites of SVG attributes

@@ -88,6 +88,8 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
   const [type, setType] = useState(normalizeType(hostelData.hostelInfo?.messInfo) || "Veg");
   const settings = useAtomValue(settingsAtom);
   const smartMode = settings?.smartMessFilter ?? false;
+  // Opens on the student's own mess; the pickers show only after "Change".
+  const [picking, setPicking] = useState(!hostelData.hostelInfo?.messInfo);
   const [menu, setMenu] = useState<any[]>([]);
   const [activeDay, setActiveDay] = useState(today);
   const isMobile = useIsMobile();
@@ -206,28 +208,41 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
           <p className="mt-1 text-sm text-text-muted">
             {smartMode ? `Week ${currentWeekNum} of ${currentMonth}` : `${currentMonth}, all weeks`}
           </p>
+          <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-text-secondary">
+            {gender === "Female" ? "Women's" : "Men's"} · {type === "Non Veg" ? "Non-veg" : type}
+            <button
+              type="button"
+              onClick={() => setPicking((v) => !v)}
+              aria-expanded={picking}
+              className="hit-expand relative cursor-pointer text-primary underline underline-offset-4"
+            >
+              {picking ? "Done" : "Change"}
+            </button>
+          </p>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <SegmentedControl
-            grow
-            value={gender}
-            onChange={setGender}
-            options={[
-              { value: "Male", label: "Men's" },
-              { value: "Female", label: "Women's" },
-            ]}
-          />
-          <SegmentedControl
-            grow
-            value={type}
-            onChange={setType}
-            options={[
-              { value: "Veg", label: "Veg" },
-              { value: "Non Veg", label: "Non-veg" },
-              { value: "Special", label: "Special" },
-            ]}
-          />
-        </div>
+        {picking ? (
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <SegmentedControl
+              grow
+              value={gender}
+              onChange={setGender}
+              options={[
+                { value: "Male", label: "Men's" },
+                { value: "Female", label: "Women's" },
+              ]}
+            />
+            <SegmentedControl
+              grow
+              value={type}
+              onChange={setType}
+              options={[
+                { value: "Veg", label: "Veg" },
+                { value: "Non Veg", label: "Non-veg" },
+                { value: "Special", label: "Special" },
+              ]}
+            />
+          </div>
+        ) : null}
       </div>
 
       {/* Days Selector Pills */}

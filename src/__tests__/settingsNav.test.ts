@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  DRILLDOWN_PARENT,
-  HUB,
-  parentOf,
-  settingsBackPath,
-} from "../lib/settingsNav";
+import { DRILLDOWN_PARENT, HUB, parentOf, settingsBackPath } from "../lib/settingsNav";
 
 /**
  * Settings back navigation.
@@ -20,17 +15,8 @@ import {
  * and every section goes to the hub.
  */
 
-/** The eight hub sections, in the order the hub lists them. */
-const SECTIONS = [
-  "profile",
-  "credentials",
-  "preferences",
-  "academic",
-  "sync",
-  "navigation",
-  "advanced",
-  "about",
-] as const;
+/** The hub sections, in the order the hub lists them. */
+const SECTIONS = ["profile", "credentials", "preferences", "academic", "navigation", "advanced", "about"] as const;
 
 describe("parentOf", () => {
   it("sends any section straight back to the hub", () => {
@@ -49,6 +35,7 @@ describe("parentOf", () => {
   it("sends a drill-down to the section that owns it", () => {
     expect(parentOf("storage")).toBe("advanced");
     expect(parentOf("storage")).not.toBe("about");
+    expect(parentOf("sync")).toBe("advanced");
   });
 
   it("leaves the hub at the hub, so callers can call it unconditionally", () => {
@@ -104,7 +91,7 @@ describe("DRILLDOWN_PARENT", () => {
 
   it("points at a real section", () => {
     for (const parent of Object.values(DRILLDOWN_PARENT)) {
-      expect(SECTIONS).toContain(parent);
+      expect([...SECTIONS, "sync"]).toContain(parent);
     }
   });
 });

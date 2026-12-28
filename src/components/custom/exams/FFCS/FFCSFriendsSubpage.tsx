@@ -265,7 +265,6 @@ export default function FFCSFriendsSubpage({
       <PageShell
         selectable
         wrap
-        eyebrow="FFCS Planner"
         title={meta?.title ?? "Friends"}
         subtitle={meta?.subtitle ?? "Add classmates and plan around their timetables"}
         onBack={handleBack}

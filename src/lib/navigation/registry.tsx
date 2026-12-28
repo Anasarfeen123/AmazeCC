@@ -41,7 +41,6 @@ export type NavTarget =
   | { kind: "tab"; tab: string }
   | { kind: "tabSub"; tab: string; subtabKey: SubtabKey; subtab: string }
   | { kind: "external"; onSelect: () => void }
-  | { kind: "panel"; panel: "academics" | "hostel" }
   | { kind: "action"; onSelect: (ctx: NavContext) => void };
 
 export type NavContext = {
@@ -75,16 +74,15 @@ export type ModuleEntry = {
   paletteIcon?: string;
   target: NavTarget;
   surfaces: {
-    sidebar?: boolean | "drill-in";
-    sidebarGroup?: "study" | "campus" | "tools" | "account";
-    appLibraryPrimary?: boolean;
     appLibrarySearch?: boolean;
     commandPalette?: boolean;
   };
-  /** Shared/common availability across nav surfaces (sidebar, app library, search). Defaults to true. */
+  /** Shared/common availability across the menu and search. Defaults to true. */
   enabled?: boolean;
   /** Hidden unless this feature is switched on (`featureSwitches.ts`). */
   feature?: SwitchedFeature;
+  /** In the menu only while this is switched on; search always finds it. */
+  menuFeature?: SwitchedFeature;
   visibleWhen?: (ctx: NavContext) => boolean;
   pinnable?: boolean;
   pinId?: string;
@@ -110,7 +108,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Navigation",
     paletteIcon: "🏠",
     target: { kind: "tab", tab: "home" },
-    surfaces: { sidebar: true, sidebarGroup: "study", commandPalette: true },
+    surfaces: { commandPalette: true },
     pinnable: true,
     pinLabel: "Home",
     railLabel: "Home",
@@ -129,9 +127,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📅",
     target: { kind: "tab", tab: "calendar" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "study",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -152,7 +147,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Attendance",
     paletteIcon: "📊",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "attendance-predictor" },
-    surfaces: { appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     keywords: ["skip predictor", "attendance", "predictor", "bunk", "skip", "75"],
   },
   {
@@ -166,11 +161,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📚",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "courses-simplified" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "study",
-      // Not a Modules tile: the "academics-panel" group right below it
-      // already lists every Academics page (critique #24: Academics twice).
-      appLibraryPrimary: false,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -181,19 +171,10 @@ export const moduleRegistry: ModuleEntry[] = [
     isExpandable: true,
   },
   {
-    id: "academics-panel",
-    label: "Academics",
-    icon: GraduationCap,
-    group: "Study",
-    target: { kind: "panel", panel: "academics" },
-    surfaces: { appLibraryPrimary: true },
-    isExpandable: true,
-  },
-
-  // Academics drill-in
-  {
     id: "academics-courses",
-    label: "My Courses & Marks",
+    label: "Courses & Marks",
+    // Same place as the "academics" pin, so the sidebar lists it once.
+    pinId: "academics",
     description: "Course marks & assessments overview",
     icon: Sparkles,
     group: "Academics",
@@ -201,7 +182,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Academics",
     paletteIcon: "📊",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "courses-simplified" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     keywords: ["academics overview", "course dashboard", "my courses", "marks"],
   },
   {
@@ -214,7 +195,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Academics",
     paletteIcon: "📅",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "schedule" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "academics-grades",
@@ -226,7 +207,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Academics",
     paletteIcon: "🎓",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "grades" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "academics-curriculum",
@@ -238,7 +219,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Academics",
     paletteIcon: "📜",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "curriculum" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
   },
 
   // Campus
@@ -253,9 +234,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "💳",
     target: { kind: "tab", tab: "payments" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -274,9 +252,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📖",
     target: { kind: "tab", tab: "libraries" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -296,9 +271,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "🚏",
     target: { kind: "tab", tab: "transport" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -318,9 +290,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "🎉",
     target: { kind: "tab", tab: "events" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -340,9 +309,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "🏛️",
     target: { kind: "tab", tab: "clubs" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -361,9 +327,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📣",
     target: { kind: "tab", tab: "community" },
     surfaces: {
-      sidebar: false,
-      sidebarGroup: "campus",
-      appLibraryPrimary: false,
       appLibrarySearch: false,
       commandPalette: false,
     },
@@ -383,9 +346,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "🏫",
     target: { kind: "tab", tab: "free-class" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -405,9 +365,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📅",
     target: { kind: "tab", tab: "faculty-schedule" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -428,9 +385,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "👥",
     target: { kind: "tab", tab: "friend-finder" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -447,21 +401,10 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Navigation",
     paletteIcon: "🏠",
     target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "overview" },
-    surfaces: { sidebar: true, sidebarGroup: "campus", commandPalette: true },
+    surfaces: { commandPalette: true },
     isExpandable: true,
     visibleWhen: hostelVisible,
   },
-  {
-    id: "hostel-panel",
-    label: "Hostel Hub",
-    icon: Home,
-    group: "Campus",
-    target: { kind: "panel", panel: "hostel" },
-    surfaces: { appLibraryPrimary: true },
-    isExpandable: true,
-    visibleWhen: hostelVisible,
-  },
-
   // Hostel
   {
     id: "hostel-overview",
@@ -472,7 +415,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Hostel",
     paletteIcon: "🏠",
     target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "overview" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     visibleWhen: hostelVisible,
   },
   {
@@ -485,7 +428,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Hostel",
     paletteIcon: "🍽️",
     target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "mess" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     visibleWhen: hostelVisible,
   },
   {
@@ -498,7 +441,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Hostel",
     paletteIcon: "👕",
     target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "laundry" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     visibleWhen: hostelVisible,
   },
   {
@@ -511,7 +454,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Hostel",
     paletteIcon: "✈️",
     target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "leave" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     visibleWhen: hostelVisible,
     keywords: ["leave", "gatepass"],
   },
@@ -525,13 +468,15 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Hostel",
     paletteIcon: "🤝",
     target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "counselling" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     visibleWhen: hostelVisible,
   },
 
   // Tools
   {
     id: "ffcs",
+    // Wanted for a few weeks a semester: switched on around registration.
+    menuFeature: "ffcsMenu",
     label: "FFCS Planner",
     description: "Plan and compare schedules",
     icon: Compass,
@@ -541,9 +486,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "🗓️",
     target: { kind: "external", onSelect: () => navigateToFFCSPlanner() },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "tools",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -559,9 +501,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📷",
     target: { kind: "tab", tab: "paper-scanner" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "tools",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -579,9 +518,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📄",
     target: { kind: "tab", tab: "student-report" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "tools",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -597,9 +533,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "🛠️",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "overview" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "tools",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -620,7 +553,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Tools",
     paletteIcon: "🧰",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "overview" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: false, appLibrarySearch: false, commandPalette: false },
+    surfaces: { appLibrarySearch: false, commandPalette: false },
   },
   {
     id: "tools-qbank",
@@ -632,7 +565,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Tools",
     paletteIcon: "🗂️",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "qbank" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "tools-social",
@@ -645,7 +578,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Tools",
     paletteIcon: "👥",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "social" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     keywords: ["social timetable sharing"],
   },
   {
@@ -659,7 +592,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Tools",
     paletteIcon: "🚕",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "cabshare" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     pinnable: true,
     pinId: "cabshare",
     pinLabel: "Cab Share",
@@ -690,18 +623,18 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Tools",
     paletteIcon: "✅",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "tasks" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "tools-marks-predictor",
-    label: "Grade predictor",
+    label: "Grade Predictor",
     description: "Simulate test marks, weightage lost & FAT targets",
     icon: Sparkles,
     group: "Tools",
     paletteCategory: "Tools",
     paletteIcon: "📊",
-    target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "marks-predictor" },
-    surfaces: { commandPalette: true },
+    target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "marks-predictor" },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "tool-od-hours",
@@ -712,7 +645,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Tools",
     paletteIcon: "⏰",
     target: { kind: "tab", tab: "od" },
-    surfaces: { commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "attendance-circulars",
@@ -852,9 +785,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "👤",
     target: { kind: "tabSub", tab: "profile", subtabKey: "profile", subtab: "settings" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "account",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -873,9 +803,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "ℹ️",
     target: { kind: "tab", tab: "about" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "account",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -914,7 +841,7 @@ export const moduleRegistry: ModuleEntry[] = [
     group: "Account",
     searchGroup: "Account",
     target: { kind: "action", onSelect: (ctx) => ctx.handleLogOutRequest?.() },
-    surfaces: { appLibraryPrimary: true, appLibrarySearch: true },
+    surfaces: { appLibrarySearch: true },
   },
 ];
 
@@ -975,15 +902,49 @@ export function getModuleRegistry(ctx: NavContext = {} as NavContext): ModuleEnt
   );
 }
 
-export function getCommonNavEntries(ctx: NavContext = {} as NavContext): ModuleEntry[] {
-  // Common/shared enabled entries across sidebar and app library surfaces.
-  return getModuleRegistry(ctx).filter(
-    (e) =>
-      e.surfaces.sidebar === true ||
-      e.surfaces.sidebar === "drill-in" ||
-      e.surfaces.appLibraryPrimary ||
-      e.surfaces.appLibrarySearch,
-  );
+export type MenuGroup = { id: "attendance" | "academics" | "campus" | "account"; label: string; items: ModuleEntry[] };
+
+/**
+ * The menu, the same on phones (the More sheet) and laptops (the sidebar).
+ * Kept short on purpose (students, December 2026: "like a pilot cockpit").
+ * Everything else still opens from search, links and pins. Events, Libraries,
+ * Payments, Paper Scanner and Student Report were each opened by under 60 of
+ * about 3,500 people in 5-21 December 2026; the Tools hub only repeated links.
+ */
+const MENU: { id: MenuGroup["id"]; label: string; items: string[] }[] = [
+  { id: "attendance", label: "Attendance", items: ["calendar", "tools-attendance-predictor", "tool-od-hours"] },
+  {
+    id: "academics",
+    label: "Academics",
+    items: ["academics-courses", "academics-schedule", "academics-grades", "tools-marks-predictor"],
+  },
+  {
+    id: "campus",
+    label: "Campus",
+    items: [
+      "hostel",
+      "transport",
+      "free-class",
+      "faculty-schedule",
+      "friend-finder",
+      "ffcs",
+      "clubs",
+      "tools-social",
+      "tools-cabshare",
+    ],
+  },
+  { id: "account", label: "Account", items: ["profile"] },
+];
+
+export function getMenu(ctx: NavContext = {} as NavContext): MenuGroup[] {
+  const entries = new Map(getModuleRegistry(ctx).map((e) => [e.id, e]));
+  return MENU.map((group) => ({
+    ...group,
+    items: group.items
+      .map((id) => entries.get(id))
+      .filter((e): e is ModuleEntry => Boolean(e))
+      .filter((e) => !e.menuFeature || Boolean(ctx.shownFeatures?.includes(e.menuFeature))),
+  }));
 }
 
 /** `from`: the menu it was opened from, counted with the page view. */
@@ -1009,8 +970,6 @@ export function activateEntry(entry: ModuleEntry, ctx: NavContext, from?: Opened
       return;
     case "action":
       t.onSelect(ctx);
-      return;
-    case "panel":
       return;
   }
 }

@@ -16,6 +16,8 @@ export const FEATURE_FLAGS = {
   clubs: "show-club-hub",
   cabshare: "show-cab-share",
   social: "show-social",
+  /** Only the menu entry; the planner itself always opens. */
+  ffcsMenu: "show-ffcs-menu",
 } as const;
 
 export type SwitchedFeature = keyof typeof FEATURE_FLAGS;

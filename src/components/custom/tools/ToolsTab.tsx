@@ -103,7 +103,9 @@ export default function ToolsTab({
             allGradesData={allGradesData}
             marksData={marksData}
             username={IDs?.VtopUsername}
-            setActiveSubTab={setActiveToolsSubTab}
+            // Its only use here is Back: return to where it was opened from,
+            // not to the Tools hub, which is no longer in the menu.
+            setActiveSubTab={onSystemBack ?? setActiveToolsSubTab}
           />
         )}
 
@@ -166,7 +168,7 @@ export default function ToolsTab({
 
         {activeToolsSubTab === "tasks" && (
           <div>
-            <TasksTab onBack={() => setActiveToolsSubTab("overview")} />
+            <TasksTab onBack={onSystemBack ?? (() => setActiveToolsSubTab("overview"))} />
           </div>
         )}
       </div>

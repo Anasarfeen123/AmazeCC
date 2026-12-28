@@ -6,13 +6,13 @@
  * with other surfaces (sidebar, command palette).
  */
 
-import { moduleTone, type ToneName } from "@/lib/uiTokens";
+import { moduleTone } from "@/lib/uiTokens";
 import { memo, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { Bug, ChevronRight, ExternalLink, Home, Moon, Sun } from "lucide-react";
+import { Bug, ExternalLink, Home, Moon, Sun } from "lucide-react";
 import { useSetAtom } from "jotai";
 import { feedbackModalCategoryAtom, isFeedbackModalOpenAtom } from "@/store/uiAtoms";
 import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
@@ -21,14 +21,12 @@ import { useOverlayBack } from "@/lib/overlayStack";
 import config from "../../../../config.json";
 import {
   activateEntry,
+  getMenu,
   getModuleRegistry,
-  quickPinTabs,
   type ModuleEntry,
   type NavContext,
 } from "@/lib/navigation/registry";
-import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
-
-const groupOrder = ["Study", "Campus", "Tools", "Account"] as const;
+import { useShownFeatures } from "@/lib/featureSwitches";
 
 const AppLibraryPortal = memo(
   ({
@@ -51,7 +49,6 @@ const AppLibraryPortal = memo(
     handleThemeChange,
     openCommandPalette,
     tabIcons,
-    togglePin,
   }: any) => {
     void setSettings;
     void openCommandPalette;
@@ -116,43 +113,14 @@ const AppLibraryPortal = memo(
     const registry = useMemo(() => getModuleRegistry(ctx), [ctx]);
 
     const runEntry = (entry: ModuleEntry) => {
-      if (entry.target.kind === "panel") return;
       activateEntry(entry, ctx, "more_menu");
       onClose();
     };
 
-    const commonNavEntries = useMemo(
-      () =>
-        registry.filter(
-          (e) =>
-            e.surfaces.sidebar === true ||
-            e.surfaces.sidebar === "drill-in" ||
-            e.surfaces.appLibraryPrimary ||
-            e.surfaces.appLibrarySearch,
-        ),
-      [registry],
-    );
+    const groups = useMemo(() => getMenu(ctx), [ctx]);
 
-    const primaryGroups = useMemo(() => {
-      const items = registry.filter((e) => e.surfaces.appLibraryPrimary);
-      return groupOrder
-        .map((name) => ({ name, items: items.filter((e) => e.group === name) }))
-        .filter((g) => g.items.length > 0);
-    }, [registry]);
-
-    // App library search shares all common enabled nav entries (sidebar + app library).
-    const searchItems = useMemo(() => {
-      const seen = new Set<string>();
-      return commonNavEntries.filter((e) => {
-        if (e.target.kind === "panel") return false; // panels are containers, not searchable destinations
-        if (seen.has(e.id)) return false;
-        seen.add(e.id);
-        return true;
-      });
-    }, [commonNavEntries]);
-
-    const academicsItems = useMemo(() => searchItems.filter((item) => item.searchGroup === "Academics"), [searchItems]);
-    const hostelItems = useMemo(() => searchItems.filter((item) => item.searchGroup === "Hostel"), [searchItems]);
+    // Search also finds the pages left out of the menu.
+    const searchItems = useMemo(() => registry.filter((e) => e.surfaces.appLibrarySearch), [registry]);
 
     const filteredSearchItems = useMemo(() => {
       if (!librarySearchQuery) return [];
@@ -165,25 +133,18 @@ const AppLibraryPortal = memo(
 
     // Launcher tile (phone home-screen style): colour icon + short label.
     // Colours come from MODULE_TONE so a module looks the same everywhere.
-    // Pinning lives in the "Bottom bar shortcuts" section below, not on
-    // every tile (it used to be a pin button per card).
+    // Pins are chosen in Settings.
     // Panel tint per group (Modules sheet redesign, 2026-11-28).
     const GROUP_TINT: Record<string, string> = {
-      Study: "#f9bc60",
-      Campus: "#f4a259",
-      Tools: "#7ec8c0",
-      Account: "#abd1c6",
+      attendance: "#f9bc60",
+      academics: "#7ec8c0",
+      campus: "#f4a259",
+      account: "#abd1c6",
     };
-    const GROUP_FALLBACK: Record<string, ToneName> = {
-      Study: "ochre",
-      Campus: "apricot",
-      Tools: "sea",
-      Account: "neutral",
-    };
-    const renderItemCard = (item: ModuleEntry, opts?: { cleanPrefix?: string; subtitle?: string; tint?: string }) => {
+    const renderItemCard = (item: ModuleEntry) => {
       const Icon = item.icon || Home;
-      const label = opts?.cleanPrefix ? item.label.replace(opts.cleanPrefix, "") : item.label;
-      const tone = moduleTone(item.pinId ?? item.id, GROUP_FALLBACK[item.group as string] ?? "teal");
+      const label = item.label;
+      const tone = moduleTone(item.pinId ?? item.id, "teal");
       const external = item.target.kind === "external";
       return (
         <button
@@ -313,56 +274,6 @@ const AppLibraryPortal = memo(
           </div>
         )}
 
-        {!librarySearchQuery && (
-          <button
-            type="button"
-            onClick={reportProblem}
-            className="mb-3 flex min-h-11 w-full items-center gap-3 rounded-[12px] border border-border-muted bg-surface-secondary px-4 text-left cursor-pointer hover:bg-surface-hover"
-          >
-            <Bug className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
-            <span className="flex-1 text-sm font-semibold text-text-heading">Report a problem</span>
-            <span className="text-xs text-text-muted">with a screenshot</span>
-          </button>
-        )}
-
-        {/* Moved up from the very bottom of the sheet (critique #25). */}
-        {!librarySearchQuery && (
-          <details className="group/pins mb-4 rounded-[12px] border border-border-muted bg-surface-secondary px-4 py-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-              <span className="font-label text-xs font-bold text-text-heading">Bottom bar shortcuts</span>
-              <span className="flex items-center gap-2 font-label text-xs font-bold text-text-muted">
-                {(settings?.pinnedNavTabs ?? []).length}/4
-                <ChevronRight className="h-4 w-4 transition-transform group-open/pins:rotate-90" aria-hidden />
-              </span>
-            </summary>
-            <div className="flex flex-wrap gap-1.5 pt-2 pb-1">
-              {shownPins(quickPinTabs, shownFeatures).map((tab) => {
-                const pinned = shownPins(settings?.pinnedNavTabs ?? [], shownFeatures);
-                const isPinned = pinned.includes(tab.id);
-                const atLimit = !isPinned && pinned.length >= 4;
-                return (
-                  <button
-                    key={tab.id}
-                    disabled={atLimit}
-                    onClick={() => togglePin(tab.id)}
-                    aria-pressed={isPinned}
-                    className={`inline-flex min-h-9 items-center gap-1 px-3 py-1.5 rounded-[10px] border-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer select-none ${
-                      isPinned
-                        ? "bg-secondary border-border-ink text-secondary-foreground shadow-brutal-sm"
-                        : atLimit
-                          ? "bg-surface-secondary border-border-muted text-text-disabled cursor-not-allowed"
-                          : "bg-surface border-border-ink text-text-primary hover:bg-surface-secondary"
-                    }`}
-                  >
-                    {isPinned ? "✓ " : "+ "}
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </details>
-        )}
-
         {librarySearchQuery ? (
           filteredSearchItems.length === 0 ? (
             <div className="py-12 text-center">
@@ -378,111 +289,41 @@ const AppLibraryPortal = memo(
           )
         ) : (
           <div className="space-y-6">
-            {primaryGroups.map((group) => {
-              const segments: Array<
-                { type: "items"; items: ModuleEntry[] } | { type: "academics" } | { type: "hostel" }
-              > = [];
-              let bucket: ModuleEntry[] = [];
-              const flush = () => {
-                if (bucket.length) {
-                  segments.push({ type: "items", items: bucket });
-                  bucket = [];
-                }
-              };
-              for (const item of group.items) {
-                if (item.target.kind === "panel" && item.target.panel === "academics") {
-                  flush();
-                  segments.push({ type: "academics" });
-                } else if (item.target.kind === "panel" && item.target.panel === "hostel") {
-                  flush();
-                  segments.push({ type: "hostel" });
-                } else {
-                  bucket.push(item);
-                }
-              }
-              flush();
-
-              return (
-                // Each group is its own tinted panel with a strong edge, so the
-                // Modules sheet reads differently from ordinary list pages
-                // (owner: "more different, better visibility, more diverse").
-                <div
-                  key={group.name}
-                  className="modules-group space-y-2.5 rounded-[16px] border-[1.5px] p-3"
-                  style={{ "--g": GROUP_TINT[group.name] ?? "var(--secondary)" } as React.CSSProperties}
-                >
-                  <h3 className="modules-group-title flex items-center gap-2 px-0.5 font-title text-[15px] font-extrabold text-text-heading">
-                    <span
-                      aria-hidden
-                      className="h-3.5 w-3.5 rounded-full border-2 border-border-ink"
-                      style={{ backgroundColor: GROUP_TINT[group.name] ?? "var(--surface-secondary)" }}
-                    />
-                    {group.name}
-                  </h3>
-                  <div className="space-y-3">
-                    {segments.map((seg, idx) => {
-                      if (seg.type === "academics") {
-                        return (
-                          <div key={`${group.name}-academics-${idx}`} className="space-y-2">
-                            <h4 className="px-1 font-label text-xs font-semibold text-text-muted">Academics</h4>
-                            <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
-                              {academicsItems.map((sub) =>
-                                renderItemCard(sub, {
-                                  tint: "bg-secondary text-secondary-foreground",
-                                  subtitle: "Academics Tracker",
-                                }),
-                              )}
-                            </div>
-                          </div>
-                        );
-                      }
-                      if (seg.type === "hostel") {
-                        return (
-                          <div key={`${group.name}-hostel-${idx}`} className="space-y-2">
-                            <h4 className="px-1 font-label text-xs font-semibold text-text-muted">Hostel</h4>
-                            <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
-                              {hostelItems.map((sub) =>
-                                renderItemCard(sub, {
-                                  cleanPrefix: "Hostel ",
-                                  tint: "bg-warning-surface text-warning-foreground dark:text-warning-foreground",
-                                  subtitle: "Hostel Hub",
-                                }),
-                              )}
-                            </div>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div
-                          key={`${group.name}-items-${idx}`}
-                          className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6"
-                        >
-                          {seg.items.map((item) =>
-                            renderItemCard(item, {
-                              tint:
-                                group.name === "Study"
-                                  ? "bg-secondary text-secondary-foreground"
-                                  : group.name === "Campus"
-                                    ? "bg-warning-surface text-warning-foreground dark:text-warning-foreground"
-                                    : group.name === "Tools"
-                                      ? "bg-success-surface text-success-foreground dark:text-success-foreground"
-                                      : "bg-info-surface text-info",
-                              subtitle:
-                                group.name === "Study"
-                                  ? "Academic trackers & schedule"
-                                  : group.name === "Campus"
-                                    ? "Campus services"
-                                    : "Social & utilities",
-                            }),
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+            {groups.map((group) => (
+              // Each group is its own tinted panel with a strong edge, so the
+              // Modules sheet reads differently from ordinary list pages
+              // (owner: "more different, better visibility, more diverse").
+              <div
+                key={group.id}
+                className="modules-group space-y-2.5 rounded-[16px] border-[1.5px] p-3"
+                style={{ "--g": GROUP_TINT[group.id] ?? "var(--secondary)" } as React.CSSProperties}
+              >
+                <h3 className="modules-group-title flex items-center gap-2 px-0.5 font-title text-[15px] font-extrabold text-text-heading">
+                  <span
+                    aria-hidden
+                    className="h-3.5 w-3.5 rounded-full border-2 border-border-ink"
+                    style={{ backgroundColor: GROUP_TINT[group.id] ?? "var(--surface-secondary)" }}
+                  />
+                  {group.label}
+                </h3>
+                <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
+                  {group.items.map((item) => renderItemCard(item))}
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
+        )}
+
+        {!librarySearchQuery && (
+          <button
+            type="button"
+            onClick={reportProblem}
+            className="mt-6 flex min-h-11 w-full items-center gap-3 rounded-[12px] border border-border-muted bg-surface-secondary px-4 text-left cursor-pointer hover:bg-surface-hover"
+          >
+            <Bug className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
+            <span className="flex-1 text-sm font-semibold text-text-heading">Report a problem</span>
+            <span className="text-xs text-text-muted">with a screenshot</span>
+          </button>
         )}
       </AppLibrary>,
       document.body,

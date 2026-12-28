@@ -33,7 +33,6 @@ import { createTapTracker, getSectionRootTab, hasSectionHome, sectionHomeFor } f
 import { useOverlayBack } from "@/lib/overlayStack";
 import { animateThemeCircularExpansion } from "../ThemeToggle";
 import {
-  BookOpen,
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
@@ -85,6 +84,7 @@ import config from "../../../../config.json";
 import { shouldShowGpa, shouldShowProfilePhoto } from "@/lib/settingsVisibility";
 import {
   activateEntry,
+  getMenu,
   getModuleRegistry,
   getPinLabel,
   getRailLabel,
@@ -250,6 +250,13 @@ const SIDEBAR_ITEM_BRAND =
 const SIDEBAR_GROUP_LABEL_BRAND =
   "[@media(max-height:860px)]:mt-1 [@media(max-height:860px)]:mb-0 font-mono text-xs font-semibold tracking-[0.06em] text-text-muted";
 
+const GROUP_ICON: Record<ReturnType<typeof getMenu>[number]["id"], LucideIcon> = {
+  attendance: Calendar,
+  academics: GraduationCap,
+  campus: Building,
+  account: Settings,
+};
+
 function NavigationTabs({
   activeTab,
   setActiveTab,
@@ -313,8 +320,6 @@ function NavigationTabs({
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
 
   // Progressive disclosure
-  const [showAcademicsPanel, setShowAcademicsPanel] = useState(activeTab === "academics");
-  const [showToolsPanel, setShowToolsPanel] = useState(activeTab === "tools");
   const [showHostelPanel, setShowHostelPanel] = useState(activeTab === "hostel");
   const [activeRailGroup, setActiveRailGroup] = useState<string | null>(null);
   const [isAppLibraryOpen, setIsAppLibraryOpen] = useState(false);
@@ -325,22 +330,6 @@ function NavigationTabs({
 
   // Theme settings (next-themes)
   const { theme, setTheme } = useTheme();
-
-  // The pin limit used to fail silently. One small status message, shared by
-  // every pin control in this sheet, now names the limit and the recovery.
-  const [pinToast, setPinToast] = useState<string | null>(null);
-  const pinToastTimer = useRef<number | null>(null);
-  const showPinToast = useCallback((message: string) => {
-    setPinToast(message);
-    if (pinToastTimer.current !== null) window.clearTimeout(pinToastTimer.current);
-    pinToastTimer.current = window.setTimeout(() => setPinToast(null), 2600);
-  }, []);
-  useEffect(
-    () => () => {
-      if (pinToastTimer.current !== null) window.clearTimeout(pinToastTimer.current);
-    },
-    [],
-  );
 
   // A first-use hint makes the section-home gesture discoverable without
   // changing the gesture itself (and without a permanent label on every rail
@@ -421,23 +410,7 @@ function NavigationTabs({
 
   // Keep the matching drill-in panel open for section-level destinations.
   useEffect(() => {
-    if (activeTab === "academics") {
-      setShowAcademicsPanel(true);
-      setShowToolsPanel(false);
-      setShowHostelPanel(false);
-    } else if (activeTab === "tools") {
-      setShowToolsPanel(true);
-      setShowAcademicsPanel(false);
-      setShowHostelPanel(false);
-    } else if (activeTab === "hostel") {
-      setShowHostelPanel(true);
-      setShowToolsPanel(false);
-      setShowAcademicsPanel(false);
-    } else {
-      setShowAcademicsPanel(false);
-      setShowToolsPanel(false);
-      setShowHostelPanel(false);
-    }
+    setShowHostelPanel(activeTab === "hostel");
   }, [activeTab]);
 
   // Handle clicking outside the rail popover in compact mode
@@ -602,24 +575,6 @@ function NavigationTabs({
     [settings?.pinnedNavTabs, shownFeatures],
   );
 
-  const togglePin = useCallback(
-    (tabId: string) => {
-      const current = pinnedTabIds;
-      const isPinned = current.includes(tabId);
-      const atLimit = !isPinned && current.length >= 4;
-      if (atLimit) {
-        showPinToast("4 of 4 pins used — unpin one first");
-        return;
-      }
-      const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
-      setSettings((prev: any) => {
-        const updated = { ...prev, pinnedNavTabs: next };
-        return updated;
-      });
-    },
-    [pinnedTabIds, setSettings, showPinToast],
-  );
-
   const rawNavItems = useMemo(() => {
     const pinnedTabs = pinnedTabIds;
     const rawItems: MobileNavItem[] = [
@@ -724,7 +679,8 @@ function NavigationTabs({
   const RAIL_LABEL = "max-w-full truncate text-[12px] font-semibold leading-tight tracking-tight";
   // The rail is 72px (AmazeUI), about 56px of text: long names get the short
   // form students already use.
-  const railLabel = (label: string) => ({ Academics: "Acads" })[label as "Academics"] ?? label;
+  const railLabel = (label: string) =>
+    ({ Academics: "Acads", Attendance: "Attend" })[label as "Academics" | "Attendance"] ?? label;
   const railActiveStyles = "bg-highlight text-highlight-foreground border-2 border-border-ink shadow-brutal-sm";
 
   const setFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
@@ -826,26 +782,22 @@ function NavigationTabs({
   }, [registry, navCtx]);
 
   const toNavItem = (entry: ModuleEntry): NavItem => {
-    let isActive = false;
     const t = entry.target;
-    if (t.kind === "tab") isActive = activeTab === t.tab;
-    else if (t.kind === "tabSub") {
-      isActive = activeTab === t.tab;
-      if (isActive) {
-        if (t.subtabKey === "academics") isActive = activeTab === "academics";
-        if (t.subtabKey === "tools")
-          isActive = activeTab === "tools" && (!activeToolsSubTab || activeToolsSubTab === "overview");
-        if (t.subtabKey === "hostel") isActive = activeTab === "hostel";
-        if (t.subtabKey === "attendance") isActive = activeTab === "attendance";
-        if (t.subtabKey === "profile") isActive = activeTab === "profile";
-      }
-    } else if (t.kind === "external") {
-      isActive = false;
+    let isActive = "tab" in t && activeTab === t.tab;
+    if (isActive && t.kind === "tabSub") {
+      if (t.subtabKey === "tools") isActive = activeToolsSubTab === t.subtab;
+      // Curriculum and single courses count as Courses & Marks.
+      if (t.subtabKey === "academics")
+        isActive =
+          t.subtab === "courses-simplified"
+            ? !["schedule", "grades", "marks-predictor"].includes(activeSubTab)
+            : activeSubTab === t.subtab;
     }
-    // On the collapsed rail a page can appear twice (as a pin and in its
-    // group): highlight only the pin. The open sidebar lists it once.
-    const pinKey = entry.pinId ?? entry.id;
-    if (!isOpen && isActive && entry.pinnable && (settings?.pinnedNavTabs ?? []).includes(pinKey)) isActive = false;
+    if (entry.id === "profile") isActive ||= activeTab === "about";
+    if (entry.id === "calendar") isActive ||= activeTab === "circulars";
+    if (entry.id === "tools-attendance-predictor") isActive ||= activeTab === "predictor";
+    if (entry.id === "tools-marks-predictor")
+      isActive ||= activeTab === "tools" && activeToolsSubTab === "marks-predictor";
     return {
       id: entry.id,
       label: entry.label,
@@ -854,18 +806,6 @@ function NavigationTabs({
       isExpandable: entry.isExpandable,
       isExternal: entry.target.kind === "external",
       onSelect: () => {
-        if (entry.id === "academics") {
-          selectTab("academics");
-          if (!activeSubTab || activeSubTab === "overview") setActiveSubTab("courses-simplified");
-          setShowAcademicsPanel(true);
-          return;
-        }
-        if (entry.id === "tools") {
-          selectTab("tools");
-          setActiveToolsSubTab?.("overview");
-          setShowToolsPanel(true);
-          return;
-        }
         if (entry.id === "hostel") {
           selectTab("hostel");
           if (!HostelActiveSubTab) setHostelActiveSubTab("overview");
@@ -885,61 +825,20 @@ function NavigationTabs({
   // Home is its own item at the top (like the phone bottom bar), not one
   // entry inside "Study".
   const homeItem = useMemo<NavItem | null>(() => {
-    const e = registry.find((x) => x.id === "home" && x.surfaces.sidebar === true);
+    const e = registry.find((x) => x.id === "home");
     return e ? toNavItem(e) : null;
   }, [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen]);
 
-  const studyItems = useMemo<NavItem[]>(
-    () =>
-      registry
-        .filter((e) => e.id !== "home" && e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "study")
-        .map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
-  );
-
-  const campusItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "campus").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
-  );
-
-  const toolsItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "tools").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
-  );
-
-  const accountItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "account").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
-  );
-
   const groups = useMemo<Group[]>(
-    () => [
-      { id: "study", label: "Study", icon: BookOpen, items: studyItems },
-      { id: "campus", label: "Campus", icon: Building, items: campusItems },
-      { id: "tools", label: "Tools", icon: Wrench, items: toolsItems },
-      { id: "account", label: "Account", icon: Settings, items: accountItems },
-    ],
-    [studyItems, campusItems, toolsItems, accountItems],
+    () =>
+      getMenu(navCtx).map((group) => ({
+        id: group.id,
+        label: group.label,
+        icon: GROUP_ICON[group.id],
+        items: group.items.map(toNavItem),
+      })),
+    [activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
   );
-
-  // TRIAL (user, 2026-11-19): a core-only sidebar. Most students use the
-  // timetable, grades and attendance ~99% of the time, so the sidebar keeps
-  // Home, Pinned, Study and Account; Campus and Tools live in the Modules
-  // sheet ("All modules"). Set to false to bring the full sidebar back.
-  const SIDEBAR_CORE_ONLY = false; // user (2026-11-20): reverted, "redundant and weird"
-  const visibleGroups = SIDEBAR_CORE_ONLY
-    ? groups
-        .filter((g) => g.id === "study" || g.id === "account")
-        // A page already under Pinned is not listed again in its group.
-        .map((g) => ({
-          ...g,
-          items: g.items.filter((it) => {
-            const entry = registry.find((e) => e.id === it.id);
-            return !(entry?.pinnable && (settings?.pinnedNavTabs ?? []).includes(entry.pinId ?? entry.id));
-          }),
-        }))
-        .filter((g) => g.items.length > 0)
-    : groups;
 
   const pinnedItems = useMemo(() => {
     const pinnedTabs = pinnedTabIds;
@@ -1103,7 +1002,7 @@ function NavigationTabs({
   // of them would show twice ("Academics" under Pinned and under Study).
   // Pinned there only carries pins that are not listed below.
   const listedPinIds = new Set(
-    visibleGroups.flatMap((g) =>
+    groups.flatMap((g) =>
       g.items.map((it) => {
         const entry = registry.find((e) => e.id === it.id);
         return entry?.pinId ?? entry?.id ?? it.id;
@@ -1111,70 +1010,13 @@ function NavigationTabs({
     ),
   );
   const expandedPinnedItems = pinnedItems.filter((item: { id: string }) => !listedPinIds.has(item.id));
-
-  const academicsItems = useMemo(
-    () =>
-      registry
-        .filter((e) => e.surfaces.sidebar === "drill-in" && e.group === "Academics")
-        .map((e) => {
-          const item = toNavItem(e);
-          const t = e.target as any;
-          let isActive = activeTab === "academics";
-          if (isActive && t.kind === "tabSub") {
-            if (t.subtab === "courses-simplified") {
-              isActive = ["courses-simplified", "simplified-academics", "overview", "course-dashboard"].includes(
-                activeSubTab,
-              );
-            } else isActive = activeSubTab === t.subtab;
-          }
-          return {
-            ...item,
-            isActive,
-            onSelect: () => {
-              activateEntry(e, navCtx, "sidebar");
-              if (t.kind === "tabSub") {
-                selectTab("academics");
-                setActiveSubTab(t.subtab);
-              }
-            },
-          };
-        }),
-    [registry, activeTab, activeSubTab, navCtx, selectTab, setActiveSubTab],
-  );
-
-  const toolsSubItems = useMemo(
-    () =>
-      registry
-        .filter((e) => e.surfaces.sidebar === "drill-in" && (e.group === "Tools" || e.id.startsWith("tools-")))
-        .map((e) => {
-          const item = toNavItem(e);
-          const t = e.target as any;
-          let isActive = activeTab === "tools";
-          if (isActive && t.kind === "tabSub" && t.subtabKey === "tools") {
-            if (t.subtab === "overview") isActive = activeToolsSubTab === "overview" || !activeToolsSubTab;
-            else isActive = activeToolsSubTab === t.subtab;
-          }
-          if (e.id === "tools-cabshare")
-            isActive = activeTab === "cabshare" || (activeTab === "tools" && activeToolsSubTab === "cabshare");
-          return {
-            ...item,
-            isActive,
-            onSelect: () => {
-              activateEntry(e, navCtx, "sidebar");
-              if (t.kind === "tabSub" && t.subtabKey === "tools") {
-                selectTab("tools");
-                setActiveToolsSubTab?.(t.subtab);
-              }
-            },
-          };
-        }),
-    [registry, activeTab, activeToolsSubTab, navCtx, selectTab, setActiveToolsSubTab],
-  );
+  // The rail has a button for each group, so these two pins would repeat them.
+  const railPinnedItems = pinnedItems.filter((item) => item.id !== "attendance" && item.id !== "academics");
 
   const hostelSubItems = useMemo(
     () =>
       registry
-        .filter((e) => e.surfaces.sidebar === "drill-in" && e.group === "Hostel")
+        .filter((e) => e.group === "Hostel")
         .map((e) => {
           const item = toNavItem(e);
           const t = e.target as any;
@@ -1303,18 +1145,6 @@ function NavigationTabs({
           </div>
         )}
 
-        {/* Above the App Library sheet so the pin-limit message is actually
-            seen at the moment the fifth pin is tapped. */}
-        {pinToast && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] left-1/2 -translate-x-1/2 z-[70] max-w-[calc(100%-2rem)] rounded-[10px] border-2 border-border-ink bg-obsidian px-4 py-2 font-mono text-sm font-bold text-cream shadow-brutal-sm dark:bg-cream dark:text-obsidian"
-          >
-            {pinToast}
-          </div>
-        )}
-
         <AppLibraryPortal
           open={isAppLibraryOpen}
           onClose={() => setIsAppLibraryOpen(false)}
@@ -1335,7 +1165,6 @@ function NavigationTabs({
           handleThemeChange={handleThemeChange}
           openCommandPalette={openCommandPalette}
           tabIcons={tabIcons}
-          togglePin={togglePin}
         />
       </>
     );
@@ -1608,15 +1437,13 @@ function NavigationTabs({
           <SidebarContent className="[@media(max-height:860px)]:py-2">
             <AnimatePresence mode="wait" initial={false}>
               <m.div
-                key={
-                  showAcademicsPanel ? "academics" : showToolsPanel ? "tools" : showHostelPanel ? "hostel" : "primary"
-                }
+                key={showHostelPanel ? "hostel" : "primary"}
                 initial={{ opacity: 0, x: 6 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -4 }}
                 transition={{ duration: 0.16, ease: "easeOut" }}
               >
-                {!showAcademicsPanel && !showToolsPanel && !showHostelPanel ? (
+                {!showHostelPanel ? (
                   <div className="space-y-3">
                     {homeItem && (
                       <SidebarItem
@@ -1651,9 +1478,11 @@ function NavigationTabs({
                       </SidebarGroup>
                     )}
 
-                    {visibleGroups.map((group) => (
+                    {groups.map((group) => (
                       <SidebarGroup key={group.id}>
-                        <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>{group.label}</SidebarGroupLabel>
+                        {group.items.length > 1 && (
+                          <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>{group.label}</SidebarGroupLabel>
+                        )}
                         <div className="space-y-0.5">
                           {group.items.map((item) => (
                             <SidebarItem
@@ -1682,75 +1511,6 @@ function NavigationTabs({
                         </div>
                       </SidebarGroup>
                     ))}
-                    {SIDEBAR_CORE_ONLY && (
-                      <SidebarItem
-                        icon={<LayoutGrid className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                        label="All modules"
-                        isActive={isAppLibraryOpen}
-                        data-sidebar-nav="true"
-                        className={SIDEBAR_ITEM_BRAND}
-                        onClick={() => setIsAppLibraryOpen(true)}
-                        onKeyDown={(event) => handleNavKeyDown(event, () => setIsAppLibraryOpen(true))}
-                      />
-                    )}
-                  </div>
-                ) : showAcademicsPanel ? (
-                  <div className="space-y-4">
-                    <button
-                      onClick={() => setShowAcademicsPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-
-                    <SidebarGroup>
-                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Academics</SidebarGroupLabel>
-                      <div className="space-y-0.5">
-                        {academicsItems.map((item) => (
-                          <SidebarItem
-                            key={item.id}
-                            icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                            label={item.label}
-                            isActive={item.isActive}
-                            aria-current={item.isActive ? "page" : undefined}
-                            data-sidebar-nav="true"
-                            className={SIDEBAR_ITEM_BRAND}
-                            onClick={item.onSelect}
-                            onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                          />
-                        ))}
-                      </div>
-                    </SidebarGroup>
-                  </div>
-                ) : showToolsPanel ? (
-                  <div className="space-y-4">
-                    <button
-                      onClick={() => setShowToolsPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-
-                    <SidebarGroup>
-                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Tools & Utilities</SidebarGroupLabel>
-                      <div className="space-y-0.5">
-                        {toolsSubItems.map((item) => (
-                          <SidebarItem
-                            key={item.id}
-                            icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                            label={item.label}
-                            isActive={item.isActive}
-                            aria-current={item.isActive ? "page" : undefined}
-                            data-sidebar-nav="true"
-                            className={SIDEBAR_ITEM_BRAND}
-                            onClick={item.onSelect}
-                            onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                          />
-                        ))}
-                      </div>
-                    </SidebarGroup>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -1811,10 +1571,10 @@ function NavigationTabs({
               </div>
             )}
 
-            {pinnedItems.length > 0 && (
+            {railPinnedItems.length > 0 && (
               <>
                 <nav className="flex flex-col items-center gap-1 w-full mb-3" aria-label="Pinned rail shortcuts">
-                  {pinnedItems.map((item) => {
+                  {railPinnedItems.map((item) => {
                     const ItemIcon = item.icon;
                     return (
                       <div key={item.id} className="relative flex justify-center group/rail">
@@ -1842,30 +1602,10 @@ function NavigationTabs({
 
             {/* Navigation Rail Buttons */}
             <nav className="flex flex-col items-center gap-1 w-full" aria-label="Navigation rail">
-              {visibleGroups.map((group) => {
+              {groups.map((group) => {
                 const GroupIcon = group.icon;
-                const isActive =
-                  group.id === "study"
-                    ? ["calendar", "od", "circulars", "predictor"].includes(activeTab) || activeTab === "academics" // Home has its own rail button
-                    : group.id === "campus"
-                      ? [
-                          "payments",
-                          "libraries",
-                          "events",
-                          "clubs",
-                          "community",
-                          "free-class",
-                          "faculty-schedule",
-                          "friend-finder",
-                          "hostel",
-                          "transport",
-                        ].includes(activeTab)
-                      : group.id === "tools"
-                        ? activeTab === "tools" ||
-                          activeTab === "more" ||
-                          activeTab === "cabshare" ||
-                          activeTab === "paper-scanner"
-                        : activeTab === "profile" || activeTab === "about";
+                // A pinned page is already lit above.
+                const isActive = group.items.some((i) => i.isActive) && !railPinnedItems.some((i) => i.isActive);
 
                 return (
                   <div key={group.id} className="relative flex justify-center group/rail">
@@ -1884,22 +1624,6 @@ function NavigationTabs({
                   </div>
                 );
               })}
-              {SIDEBAR_CORE_ONLY && (
-                <div className="relative flex justify-center group/rail">
-                  <button
-                    onClick={() => setIsAppLibraryOpen(true)}
-                    className={`flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors duration-150 ${
-                      isAppLibraryOpen
-                        ? railActiveStyles
-                        : "text-cream hover:bg-sidebar-accent border-2 border-transparent"
-                    } ${navButtonBase}`}
-                    title="All modules"
-                    aria-label="All modules"
-                  >
-                    <LayoutGrid className="h-5 w-5 stroke-[2.2]" />
-                  </button>
-                </div>
-              )}
             </nav>
           </div>
         )}
@@ -2044,42 +1768,6 @@ function NavigationTabs({
                     </button>
                   </div>
                 </div>
-              ) : activeRailGroup === "academics" ? (
-                <div>
-                  <button
-                    onClick={() => setActiveRailGroup("study")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-sidebar-foreground hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    <span>Back to Study</span>
-                  </button>
-                  <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
-                    {academicsItems.map((item, index) => {
-                      const showDivider = index === 6;
-                      return (
-                        <div key={item.id}>
-                          {showDivider && <div className="my-1.5 border-t border-sidebar-border" />}
-                          <button
-                            onClick={() => {
-                              item.onSelect();
-                              setActiveRailGroup(null);
-                            }}
-                            className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
-                              item.isActive
-                                ? sidebarActiveStyles
-                                : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                            }`}
-                          >
-                            <item.icon
-                              className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground/70"}`}
-                            />
-                            <span className="truncate">{item.label}</span>
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
               ) : activeRailGroup === "hostel-sub" ? (
                 <div>
                   <button
@@ -2111,39 +1799,10 @@ function NavigationTabs({
                     ))}
                   </div>
                 </div>
-              ) : activeRailGroup === "tools-sub" ? (
-                <div>
-                  <button
-                    onClick={() => setActiveRailGroup("tools")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-sidebar-foreground hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    <span>Back to Tools</span>
-                  </button>
-                  <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
-                    {toolsSubItems.map((item) => (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          item.onSelect();
-                          setActiveRailGroup(null);
-                        }}
-                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${item.isActive ? sidebarActiveStyles : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"}`}
-                      >
-                        <item.icon
-                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground/70"}`}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
               ) : (
                 <div>
                   <div className="px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-sidebar-foreground border-b border-sidebar-border pb-1.5 mb-1.5">
-                    {activeRailGroup === "study" && "Study"}
-                    {activeRailGroup === "campus" && "Campus"}
-                    {activeRailGroup === "tools" && "Tools"}
+                    {groups.find((g) => g.id === activeRailGroup)?.label}
                   </div>
                   <div className="space-y-1">
                     {groups
@@ -2156,12 +1815,8 @@ function NavigationTabs({
                           <button
                             key={item.id}
                             onClick={() => {
-                              if (item.id === "academics") {
-                                setActiveRailGroup("academics");
-                              } else if (item.id === "hostel") {
+                              if (item.id === "hostel") {
                                 setActiveRailGroup("hostel-sub");
-                              } else if (item.id === "tools") {
-                                setActiveRailGroup("tools-sub");
                               } else {
                                 item.onSelect();
                                 setActiveRailGroup(null);

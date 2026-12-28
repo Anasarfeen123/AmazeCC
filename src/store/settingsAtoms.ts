@@ -170,7 +170,7 @@ export const defaultSettings: Settings = {
   syncExcRegistration: true,
   syncCourseCompletion: true,
   defaultSyncMode: "quarterly",
-  pinnedNavTabs: ["academics", "attendance"],
+  pinnedNavTabs: ["attendance", "academics"],
   defaultAcademicsTab: "overview",
   autoSyncInterval: "off",
   lowDataMode: false,

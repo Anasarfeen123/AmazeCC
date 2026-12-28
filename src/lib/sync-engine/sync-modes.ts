@@ -96,7 +96,6 @@ const MONTHLY_STEPS: SyncModeStep[] = [
   step("curriculum", { background: true, every: 30 }),
   step("fresher", { background: true, every: 30 }),
   step("pastAttendance", { background: true, every: 30 }),
-  step("social", { background: true, every: 30 }),
 ];
 
 const QUARTERLY_STEPS: SyncModeStep[] = [
@@ -118,7 +117,6 @@ const QUARTERLY_STEPS: SyncModeStep[] = [
   step("curriculum", { background: true, every: 30 }),
   step("fresher", { background: true, every: 30 }),
   step("pastAttendance", { background: true, every: 30 }),
-  step("social", { background: true, every: 30 }),
   step("whoami", { every: 90 }),
 ];
 
@@ -359,7 +357,9 @@ export function validateMode(
 export function resolveMode(id: string, customModes: SyncMode[] = []): SyncMode | undefined {
   const found = customModes.find((m) => m.id === id) ?? BUILT_IN_MODES.find((m) => m.id === id);
   if (!found) return undefined;
-  return found.builtIn ? applyCadenceOverrides(found) : found;
+  if (found.builtIn) return applyCadenceOverrides(found);
+  // Social was removed; a sync saved before then must not keep uploading to it.
+  return { ...found, steps: found.steps.filter((s) => s.op !== "social") };
 }
 
 /**

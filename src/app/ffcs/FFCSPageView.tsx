@@ -93,7 +93,6 @@ export default function FFCSPageView() {
           <nav aria-label="Footer" className="flex flex-wrap gap-4 font-semibold uppercase tracking-[0.06em]">
             {[
               ["AmazeCC", "/"],
-              ["Friend finder", "/friend-finder"],
               ["Privacy", "/privacy"],
               ["Terms", "/terms"],
             ].map(([label, href]) => (

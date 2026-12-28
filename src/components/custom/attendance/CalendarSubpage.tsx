@@ -62,7 +62,7 @@ import {
   type LogFilter,
 } from "@/lib/calendarDay";
 import { canonicalSeriesName } from "@/lib/examSeries";
-import { cycleTaskStatus, createTask, migrateCustomHomework } from "@/lib/tasksStorage";
+import { cycleTaskStatus, migrateCustomHomework } from "@/lib/tasksStorage";
 import { registeredEventsAtom, tasksAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { isReloadingAtom, unifiedAcademicsAtom } from "@/store";
@@ -74,7 +74,6 @@ import { formatSemesterName } from "@/lib/formatSemesterName";
 import MonthGrid, { MonthGridSkeleton } from "./MonthGrid";
 import DayDetailSheet from "./DayDetailSheet";
 import MoodleConnectSheet from "./MoodleConnectSheet";
-import TaskEditSheet from "../tasks/TaskEditSheet";
 import { downloadCalendar } from "./calendarIcs";
 
 /**
@@ -248,7 +247,6 @@ export default function CalendarSubpage({
   const [selected, setSelected] = useState<CalendarDayModel | null>(null);
   const [notes, setNotes] = useState<Record<string, Record<string, boolean>>>({});
   const [isMoodleOpen, setMoodleOpen] = useState(false);
-  const [isTaskSheetOpen, setTaskSheetOpen] = useState(false);
 
   // Legacy `customHomework` entries become real tasks once, then live in the
   // task store forever. The old page kept re-reading localStorage on every
@@ -747,16 +745,7 @@ export default function CalendarSubpage({
           <EmptyPanel
             variant="dashed"
             title="Nothing scheduled ahead."
-            description="Add a deadline or test and it shows up here and on the calendar."
-            action={
-              <button
-                type="button"
-                onClick={() => setTaskSheetOpen(true)}
-                className="inline-flex min-h-11 items-center rounded-[10px] border-2 border-border-ink bg-secondary px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-secondary-foreground shadow-brutal-sm brutal-press cursor-pointer"
-              >
-                Add a task
-              </button>
-            }
+            description="Exams, holidays and Moodle deadlines show up here."
           />
         ) : (
           <ListShell>
@@ -865,7 +854,6 @@ export default function CalendarSubpage({
           attendanceByDate={attendanceByDate}
           hideAttendance={hideAttendance}
           onCycleTask={(id) => setTasks(cycleTaskStatus(id))}
-          onAddTask={() => setTaskSheetOpen(true)}
           notes={{
             hasNotes: (courseCode, rawDate) => notes[courseCode]?.[rawDate] === true,
             onToggleNotes: toggleNotes,
@@ -881,22 +869,6 @@ export default function CalendarSubpage({
         onClose={() => setMoodleOpen(false)}
         handleFetchMoodle={handleFetchMoodle}
         IDs={IDs}
-      />
-
-      <TaskEditSheet
-        isOpen={isTaskSheetOpen}
-        onClose={() => setTaskSheetOpen(false)}
-        onSave={(draft) => {
-          // The day the user tapped is a *default*, not a decision: if they set
-          // a deadline in the form, that wins.
-          setTasks(
-            createTask({
-              ...draft,
-              dueDate: draft.dueDate ?? (selected ? selected.fullDate.toISOString() : undefined),
-            }),
-          );
-          setTaskSheetOpen(false);
-        }}
       />
     </PageShell>
   );

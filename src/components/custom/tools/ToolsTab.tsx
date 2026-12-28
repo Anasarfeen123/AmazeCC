@@ -6,14 +6,11 @@ import { useAtom, useSetAtom } from "jotai";
 import { activeTabAtom, predictorStartCourseAtom } from "@/store/uiAtoms";
 import FreeClassroomsTab from "../exams/FreeClassroomsTab";
 import FFCSTimetableTab from "../exams/FFCSTimetableTab";
-import SocialTab from "../social/SocialTab";
 import CabShareTab from "../hostel/CabShare/CabShareTab";
-import QBankSubpage from "../qbank/QBankSubpage";
 import OverallAttendancePredictor from "../attendance/OverallAttendancePredictor";
 import { buildAttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import { buildMilestoneDates } from "@/lib/milestoneDates";
 import MarksPredictorTab from "../exams/MarksPredictorTab";
-import TasksTab from "../tasks/TasksTab";
 
 /** Old Faculty Explorer links open the merged Faculty page. */
 function FacultyExplorerRedirect() {
@@ -98,17 +95,6 @@ export default function ToolsTab({
           <ToolsHub setActiveToolsSubTab={setActiveToolsSubTab} setActiveTab={setActiveTab} />
         )}
 
-        {activeToolsSubTab === "qbank" && (
-          <QBankSubpage
-            allGradesData={allGradesData}
-            marksData={marksData}
-            username={IDs?.VtopUsername}
-            // Its only use here is Back: return to where it was opened from,
-            // not to the Tools hub, which is no longer in the menu.
-            setActiveSubTab={onSystemBack ?? setActiveToolsSubTab}
-          />
-        )}
-
         {/* Faculty Explorer merged into the Faculty page (owner); old links land there. */}
         {activeToolsSubTab === "faculty-info" && <FacultyExplorerRedirect />}
 
@@ -122,12 +108,6 @@ export default function ToolsTab({
               attendance={attendanceData?.attendance}
               setActiveSubTab={setActiveToolsSubTab}
             />
-          </div>
-        )}
-
-        {activeToolsSubTab === "social" && (
-          <div>
-            <SocialTab attendanceData={attendanceData} isDemo={IDs?.VtopUsername === "demo"} />
           </div>
         )}
 
@@ -163,12 +143,6 @@ export default function ToolsTab({
         {activeToolsSubTab === "ffcs" && (
           <div>
             <FFCSTimetableTab />
-          </div>
-        )}
-
-        {activeToolsSubTab === "tasks" && (
-          <div>
-            <TasksTab onBack={onSystemBack ?? (() => setActiveToolsSubTab("overview"))} />
           </div>
         )}
       </div>

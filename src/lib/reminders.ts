@@ -204,7 +204,7 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
       at: new Date(t.triggerTime),
       title: t.taskTitle,
       body: t.kind === "due_lead" ? "This task is due soon." : "You asked to be reminded about this task.",
-      url: "/?tab=tools-tasks",
+      url: "/?tab=calendar",
       tag: `task-${t.taskId}-${t.triggerTime}`,
     });
   }

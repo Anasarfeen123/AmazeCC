@@ -31,9 +31,6 @@ import {
   tasksAtom,
   LATEST_SEMESTER_ID,
 } from "@/store";
-import { pendingInviteHandleAtom } from "@/store/socialAtoms";
-import { activeToolsSubTabAtom } from "@/store/uiAtoms";
-import { INVITE_PARAM, handleFromInvite, isValidHandle } from "@/lib/social/handle";
 import IntroSong from "@/lib/introSong/IntroSong";
 import { useTaskReminderScheduler } from "./tasks/useTaskReminderScheduler";
 import { useAppBootstrap } from "./app/useAppBootstrap";
@@ -214,32 +211,11 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
       if (typeof window === "undefined") return;
       const url = new URL(window.location.href);
       if (url.searchParams.get("open") === "friend-finder") {
-        setActiveTab("friend-finder");
-        url.searchParams.delete("open");
-        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+        // No longer in the app; its own page stays so people can remove themselves.
+        router.replace("/friend-finder");
       }
     } catch {}
   }, [setActiveTab]);
-
-  // Consume an invite link /?add=AMZ-XXXX-XXXX: open Social with the Add friend
-  // sheet on that handle. Pairing still needs the student to confirm there.
-  const setActiveToolsSubTab = useSetAtom(activeToolsSubTabAtom);
-  const setPendingInvite = useSetAtom(pendingInviteHandleAtom);
-  useEffect(() => {
-    try {
-      if (typeof window === "undefined") return;
-      const url = new URL(window.location.href);
-      const raw = url.searchParams.get(INVITE_PARAM);
-      if (raw === null) return;
-      url.searchParams.delete(INVITE_PARAM);
-      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-      const invited = handleFromInvite(raw);
-      if (!isValidHandle(invited)) return;
-      setPendingInvite(invited);
-      setActiveTab("tools");
-      setActiveToolsSubTab("social");
-    } catch {}
-  }, [setActiveTab, setActiveToolsSubTab, setPendingInvite]);
 
   useEffect(() => {
     const returnIfFreshlySignedIn = () => {

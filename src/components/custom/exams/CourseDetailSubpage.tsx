@@ -51,10 +51,7 @@ import {
   Gauge,
   FileText as FileTextIcon,
   Sparkles,
-  FileQuestion,
   ClipboardList,
-  CheckSquare,
-  Plus,
   StickyNote,
   Download,
   FileDown,
@@ -78,9 +75,7 @@ const FacultyReviewSheetHost = dynamic(() => import("./FFCS/components/FacultyRe
 const FacultyScheduleModal = dynamic(() => import("./FFCS/components/modals/FacultyScheduleModal"), { ssr: false });
 import { useAtom } from "jotai";
 import { cn } from "@amazecontinuityprojects/amazeui";
-import { tasksAtom, marksStatsAtom } from "@/store/dataAtoms";
-import { createTask } from "@/lib/tasksStorage";
-import TaskEditSheet from "../tasks/TaskEditSheet";
+import { marksStatsAtom } from "@/store/dataAtoms";
 import BottomSheet from "../shared/BottomSheet";
 import {
   fetchViewDetailForComp,
@@ -94,7 +89,6 @@ import { analyzeAllCalendars } from "@/lib/analyzeCalendar";
 import { countRemainingClasses, UpcomingClassesList } from "@/lib/attendanceRemainingClasses";
 import HeatMap from "@uiw/react-heat-map";
 import dynamic from "next/dynamic";
-import CourseQBankTab from "./CourseQBankTab";
 import CoursePredictorPage from "./marks-predictor/CoursePredictorPage";
 import CourseGradeInsightCard from "./marks-predictor/CourseGradeInsightCard";
 import { getTargetAttendancePct } from "@/store/settingsAtoms";
@@ -174,8 +168,6 @@ export default function CourseDetailSubpage({
   const [qcmLoading, setQcmLoading] = useState(false);
   const [qcmError, setQcmError] = useState("");
   const [expandedQcmKey, setExpandedQcmKey] = useState<string | null>(null);
-  const [tasks, setTasks] = useAtom(tasksAtom);
-  const [isTaskSheetOpen, setIsTaskSheetOpen] = useState(false);
 
   // Vitfac Faculty Review & Schedule
   const { target: facultyReviewTarget, open: openFacultyReview, close: closeFacultyReview } = useFacultyReviewSheet();
@@ -2339,42 +2331,6 @@ export default function CourseDetailSubpage({
                   <ChevronRight className="w-4 h-4 text-text-muted" />
                 </span>
               </button>
-              {/* QBank */}
-              <button onClick={() => ovGo("qbank")} className={LIST_ROW}>
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.violet}`}
-                >
-                  <FileQuestion className="w-5 h-5" />
-                </span>
-                <ListRowText title="QBank" subtitle="Papers & extracted questions" />
-                <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-base font-bold font-outfit tracking-tight leading-none text-text-heading">
-                    {(selectedGroup?.theory?.assessments?.length || 0) + (selectedGroup?.lab?.assessments?.length || 0)}{" "}
-                    tests
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-text-muted" />
-                </span>
-              </button>
-              {/* Tasks & Homework */}
-              <div className={LIST_ROW}>
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.emerald}`}
-                >
-                  <CheckSquare className="w-5 h-5" />
-                </span>
-                <ListRowText
-                  title="Tasks & Homework"
-                  subtitle={`${tasks.filter((t) => t.courseCode === selectedCode && t.status !== "done").length} pending task(s)`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setIsTaskSheetOpen(true)}
-                  className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-tertiary dark:bg-surface-secondary text-text-secondary dark:text-text-muted border border-border-muted dark:border-border hover:bg-border-muted dark:hover:bg-surface-hover transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Task</span>
-                </button>
-              </div>
             </ListShell>
           </div>
         </div>
@@ -2941,9 +2897,6 @@ export default function CourseDetailSubpage({
       )}
 
       {/* QBANK */}
-      {innerTab === "qbank" && selectedCode && (
-        <CourseQBankTab courseCode={selectedCode} username={creds?.authorizedID || "unknown"} />
-      )}
 
       {/* GRADES HISTORY — same grammar as the overall Grade History page: hero
     tiles, an across-terms list, and the open term's assessments + scale. */}
@@ -3148,18 +3101,6 @@ export default function CourseDetailSubpage({
           </BottomSheet>
         )}
       </AnimatePresence>
-
-      {/* Task Edit Sheet */}
-      <TaskEditSheet
-        isOpen={isTaskSheetOpen}
-        initialCourseCode={selectedCode}
-        initialComponent={isEmbedded ? "both" : "theory"}
-        onClose={() => setIsTaskSheetOpen(false)}
-        onSave={(draft) => {
-          const updated = createTask(draft);
-          setTasks(updated);
-        }}
-      />
 
       {/* Faculty Review Sheet Host */}
       <FacultyReviewSheetHost target={facultyReviewTarget} onClose={closeFacultyReview} />

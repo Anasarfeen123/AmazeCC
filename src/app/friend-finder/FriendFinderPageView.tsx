@@ -1,425 +1,70 @@
 "use client";
 
-import { useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import {
-  LogIn,
-  UsersRound,
-  ShieldCheck,
-  BookOpen,
-  Clock,
-  UserRound,
-  BadgeCheck,
-  EyeOff,
-  ArrowRight,
-  ShieldAlert,
-  Star,
-} from "lucide-react";
 import { useAtomValue } from "jotai";
 import { isLoggedInAtom } from "@/store";
-import ThemeToggle from "@/components/custom/ThemeToggle";
-import { getAssetPath } from "@/lib/utils";
-import { useOverlayBackBoundary } from "@/lib/overlayStack";
-import { trackScreenView } from "@/lib/posthog";
 import AppHousing from "@/components/custom/app/AppHousing";
-import { openLoginSyncSession } from "@/lib/sync-engine/sync-session";
+import { callClassmates, classmatesSemester, ClassmatesError } from "@/lib/ffcsClassmates";
+import { PRIMARY_BUTTON } from "@/lib/uiTokens";
 
-// Lazy-load the interactive FriendFinderTab to match the FFCS pattern
-const FriendFinderTab = dynamic(() => import("@/components/custom/friendfinder/FriendFinderTab"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex min-h-[40vh] items-center justify-center" aria-busy="true">
-      <span className="animate-pulse text-sm text-text-muted">Loading Friend Finder…</span>
-    </div>
-  ),
-});
+const SEMESTER = classmatesSemester("winter-2026-2027")!;
 
+/**
+ * Friend Finder has closed (owner, 2026-12-28). This page stays while the
+ * server still holds listings, so people can delete theirs.
+ */
 export default function FriendFinderPageView() {
-  useOverlayBackBoundary("friend-finder-route");
   const isLoggedIn = useAtomValue(isLoggedInAtom);
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [error, setError] = useState<string | null>(null);
 
-  // Track screen view
-  useEffect(() => {
-    trackScreenView("friend_finder", isLoggedIn ? "dashboard" : "landing");
-  }, [isLoggedIn]);
+  const remove = async () => {
+    setState("busy");
+    setError(null);
+    try {
+      await callClassmates(SEMESTER, { op: "leave" });
+      setState("done");
+    } catch (err) {
+      setError(err instanceof ClassmatesError ? err.message : "Couldn't remove your listing. Try again.");
+      setState("idle");
+    }
+  };
 
-  /* ─────────────────────────────────────────────────────────────
-     When logged in:
-     Skip the hero entirely and show only the Friend Finder page
-     itself with the AmazeCC Logo at the top instead of BackButton.
-  ───────────────────────────────────────────────────────────── */
-  if (isLoggedIn) {
-    return (
-      <AppHousing route="friend_finder" semester="CH20262705">
-        <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-surface-secondary text-text-primary dark:bg-[#03060F] flex flex-col font-sans transition-colors duration-300">
-          <main className="flex-1 w-full px-3 sm:px-6 py-4 sm:py-6 overflow-x-clip">
-            <FriendFinderTab standaloneLogo />
-          </main>
-
-          {/* Footer */}
-          <footer className="border-t border-border-ink py-6 text-center text-xs text-text-muted">
-            <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-4">
-              <p>© {new Date().getFullYear()} Amaze Continuity Projects. Independent Student Timetable Tools.</p>
-              <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-                <Link href="/" className="hover:text-primary transition-colors">
-                  Home
-                </Link>
-                <Link href="/ffcs" className="hover:text-primary transition-colors">
-                  FFCS Planner
-                </Link>
-                <Link href="/friend-finder/disclaimer" className="hover:text-primary transition-colors">
-                  Disclaimer
-                </Link>
-                <Link href="/privacy" className="hover:text-primary transition-colors">
-                  Privacy
-                </Link>
-                <Link href="/terms" className="hover:text-primary transition-colors">
-                  Terms
-                </Link>
-              </div>
-            </div>
-          </footer>
-        </div>
-      </AppHousing>
-    );
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     When NOT logged in:
-     Landing page hero onboarding experience with generic mock cards.
-  ───────────────────────────────────────────────────────────── */
   return (
-    <AppHousing route="friend_finder" semester="CH20262705">
-      <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-surface-secondary text-text-primary dark:bg-[#03060F] flex flex-col font-sans transition-colors duration-300">
-        {/* Top Navigation Bar */}
-        <nav
-          className="w-full bg-white/85 dark:bg-[#03060F]/85 border-b border-border-ink sticky top-0 z-40 transition-colors"
-          style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <Link href="/" className="flex items-center gap-2.5 group transition-transform" title="AmazeCC Home">
-                <img
-                  loading="lazy"
-                  decoding="async"
-                  src={getAssetPath("/favicon/favicon.svg")}
-                  alt="AmazeCC"
-                  className="h-8 w-8 object-contain"
-                />
-                <div className="flex items-center gap-2">
-                  <span className="text-base sm:text-lg font-bold tracking-tight font-outfit text-text-heading">
-                    AmazeCC <span className="text-primary">Friend Finder</span>
-                  </span>
-                  <span className="hidden md:inline-flex items-center text-xs font-bold uppercase px-2 py-0.5 rounded-[6px] bg-secondary text-secondary-foreground border border-border-ink">
-                    Winter 26-27
-                  </span>
-                </div>
-              </Link>
-            </div>
-
-            <div className="flex items-center gap-2 sm:gap-3">
-              <Link
-                href="/ffcs"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-text-muted hover:text-primary transition-colors px-3 py-2 rounded-xl"
-              >
-                <BookOpen size={13} />
-                <span>FFCS Planner</span>
-              </Link>
-              <Link
-                href="/friend-finder/disclaimer"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-text-muted hover:text-primary transition-colors px-3 py-2 rounded-xl"
-              >
-                <ShieldAlert size={13} />
-                <span>Disclaimer</span>
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => openLoginSyncSession()}
-                title="Login with VTOP"
-                aria-label="Login with VTOP"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-primary transition-colors p-2 sm:px-3 sm:py-2 rounded-xl bg-surface-secondary hover:bg-surface-tertiary border-2 border-border-ink shadow-2xs cursor-pointer"
-              >
-                <LogIn size={14} className="shrink-0" />
-                <span className="hidden sm:inline">Login with VTOP</span>
-              </button>
-              <ThemeToggle />
-            </div>
-          </div>
-        </nav>
-
-        {/* Hero Onboarding Section */}
-        <section className="relative overflow-hidden pt-10 sm:pt-16 pb-12 sm:pb-20 border-b border-border-ink">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-6">
-            {/* Semester Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[10px] bg-secondary border-2 border-border-ink shadow-2xs min-h-9">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-xs font-bold font-outfit text-primary">Winter Semester 2026-2027 · CH20262705</span>
-            </div>
-
-            {/* Main Headline */}
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold font-outfit tracking-tight text-text-heading leading-[1.15]">
-              Find Your Friends & Classmates <br className="hidden sm:inline" />
-              <span className="bg-clip-text text-transparent">In Every Section</span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="max-w-2xl mx-auto text-sm sm:text-base text-text-muted leading-relaxed">
-              See who picked the same course slots, faculties, and classroom sections as you for next semester. Verified
-              through VTOP with strict reciprocal privacy and complete opt-in control.
-            </p>
-
-            {/* CTAs */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => openLoginSyncSession()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold px-7 py-3.5 text-sm shadow-brutal-sm border-2 border-border-ink transition-all cursor-pointer"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>Sign in with VTOP to Discover</span>
-              </button>
-
-              <Link
-                href="/friend-finder/disclaimer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-surface-secondary hover:bg-surface-tertiary text-text-primary font-bold px-6 py-3.5 text-sm border-2 border-border-ink transition-all"
-              >
-                <ShieldAlert className="w-4 h-4 text-warning-foreground" />
-                <span>Sharing Disclaimer</span>
-              </Link>
-            </div>
-
-            {/* Trust Highlights */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-6 max-w-4xl mx-auto text-left">
-              <div className="p-4 rounded-2xl bg-surface border border-border-ink space-y-1.5 shadow-2xs">
-                <div className="flex items-center gap-2 text-primary">
-                  <BadgeCheck className="w-5 h-5 shrink-0" />
-                  <span className="font-bold text-xs sm:text-sm font-outfit text-text-heading">
-                    VTOP-Verified Students
-                  </span>
-                </div>
-                <p className="text-xs text-text-muted leading-normal">
-                  No impostors or fake signups. Every classmate is verified with their university registration.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-surface border border-border-ink space-y-1.5 shadow-2xs">
-                <div className="flex items-center gap-2 text-success-foreground">
-                  <ShieldCheck className="w-5 h-5 shrink-0" />
-                  <span className="font-bold text-xs sm:text-sm font-outfit text-text-heading">Reciprocal Privacy</span>
-                </div>
-                <p className="text-xs text-text-muted leading-normal">
-                  Only students registered in your exact section can see you. No public or universal directory.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-surface border border-border-ink space-y-1.5 shadow-2xs">
-                <div className="flex items-center gap-2 text-primary">
-                  <EyeOff className="w-5 h-5 shrink-0" />
-                  <span className="font-bold text-xs sm:text-sm font-outfit text-text-heading">Instant Opt-Out</span>
-                </div>
-                <p className="text-xs text-text-muted leading-normal">
-                  Toggle &ldquo;Hidden&rdquo; or delete your data at any time with a single tap. You stay in control.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Main Preview Area (Generic Illustrations only — no actual student names or reg numbers) */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
-          <div className="space-y-10">
-            <div className="text-center max-w-xl mx-auto space-y-2">
-              <span className="text-xs font-mono font-bold text-primary uppercase tracking-wider">
-                Interface Preview
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold font-outfit text-text-heading">How Friend Finder Works</h2>
-              <p className="text-xs sm:text-sm text-text-muted">
-                Here is an illustrative example of what your section roster looks like when you sync your registered
-                timetable:
-              </p>
-            </div>
-
-            {/* Illustrative Mock Section Card */}
-            <div className="max-w-2xl mx-auto rounded-[14px] border border-border-ink bg-surface shadow-xl overflow-hidden p-6 space-y-5">
-              <div className="flex items-start justify-between gap-3 border-b border-border-ink pb-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-secondary border-2 border-border-ink flex items-center justify-center shrink-0 text-secondary-foreground">
-                    <BookOpen className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-outfit font-bold text-base sm:text-lg text-text-heading">BCSE202L</span>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-surface-secondary text-text-muted">
-                        Theory
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm font-medium text-text-muted">Data Structures and Algorithms</p>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-text-muted">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-primary" /> Slot A1+TA1
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <UserRound className="w-3.5 h-3.5 text-primary" /> Prof. Faculty Member
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-right shrink-0">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-secondary text-secondary-foreground border border-border-ink text-xs font-bold">
-                    <UsersRound className="w-3.5 h-3.5" /> 3 classmates
-                  </span>
-                </div>
-              </div>
-
-              {/* Generic Classmate Placeholders - NO actual student names or numbers */}
-              <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                  Classmates in this section (Illustrative)
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <div className="inline-flex items-center gap-2 rounded-2xl border-2 border-border-ink bg-surface-secondary pl-1.5 pr-3 py-1.5 text-xs font-semibold text-text-primary">
-                    <span className="w-7 h-7 rounded-full bg-success-surface text-success-foreground border border-border-ink flex items-center justify-center font-bold font-outfit text-xs">
-                      SA
-                    </span>
-                    <span>Student A</span>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-surface-tertiary text-text-primary">
-                      25BXX0001
-                    </span>
-                    <BadgeCheck className="w-4 h-4 text-success-foreground" />
-                  </div>
-
-                  <div className="inline-flex items-center gap-2 rounded-2xl border-2 border-border-ink bg-surface-secondary pl-1.5 pr-3 py-1.5 text-xs font-semibold text-text-primary">
-                    <span className="w-7 h-7 rounded-full bg-secondary text-secondary-foreground border border-border-ink flex items-center justify-center font-bold font-outfit text-xs">
-                      SB
-                    </span>
-                    <span>Student B</span>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-surface-tertiary text-text-primary">
-                      25BXX0002
-                    </span>
-                    <BadgeCheck className="w-4 h-4 text-success-foreground" />
-                  </div>
-
-                  <div className="inline-flex items-center gap-2 rounded-2xl border-2 border-border-ink bg-surface-secondary pl-1.5 pr-3 py-1.5 text-xs font-semibold text-text-primary">
-                    <span className="w-7 h-7 rounded-full bg-secondary text-secondary-foreground border border-border-ink flex items-center justify-center font-bold font-outfit text-xs">
-                      SC
-                    </span>
-                    <span>Student C</span>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-surface-tertiary text-text-primary">
-                      25BXX0003
-                    </span>
-                    <BadgeCheck className="w-4 h-4 text-success-foreground" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Banner */}
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => openLoginSyncSession()}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold py-3 text-xs shadow-brutal-sm border-2 border-border-ink transition-all cursor-pointer"
-                >
-                  <LogIn className="w-4 h-4" />
-                  <span>Sign in with VTOP to see your actual classmates</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Feature Grid */}
-          <section className="space-y-6 pt-6">
-            <div className="text-center max-w-xl mx-auto space-y-1.5">
-              <h2 className="text-2xl font-bold font-outfit text-text-heading">Why Use AmazeCC Friend Finder?</h2>
-              <p className="text-xs sm:text-sm text-text-muted">
-                Built by VIT students for VIT students to coordinate classes effortlessly.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-6 rounded-[14px] bg-surface border border-border-ink space-y-3">
-                <span className="w-10 h-10 rounded-2xl bg-secondary text-secondary-foreground flex items-center justify-center">
-                  <BookOpen className="w-5 h-5" />
-                </span>
-                <h3 className="font-bold font-outfit text-base text-text-heading">Course & Slot Grouping</h3>
-                <p className="text-xs text-text-muted leading-relaxed">
-                  Browse classmates grouped by specific courses or view friends to see how many total hours you share
-                  across the week.
-                </p>
-              </div>
-
-              <div className="p-6 rounded-[14px] bg-surface border border-border-ink space-y-3">
-                <span className="w-10 h-10 rounded-2xl bg-secondary text-secondary-foreground flex items-center justify-center">
-                  <Star className="w-5 h-5" />
-                </span>
-                <h3 className="font-bold font-outfit text-base text-text-heading">Faculty Reviews & Ratings</h3>
-                <p className="text-xs text-text-muted leading-relaxed">
-                  Drill down into any registered course to read real student reviews and ratings for your assigned
-                  professors.
-                </p>
-              </div>
-
-              <div className="p-6 rounded-[14px] bg-surface border border-border-ink space-y-3">
-                <span className="w-10 h-10 rounded-2xl bg-success-surface text-success-foreground flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5" />
-                </span>
-                <h3 className="font-bold font-outfit text-base text-text-heading">Zero Impersonation</h3>
-                <p className="text-xs text-text-muted leading-relaxed">
-                  Timetable matching is verified against authentic VTOP session snapshots. No one can register with fake
-                  credentials.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* Disclaimer Callout Box */}
-          <section className="rounded-[14px] border border-border-ink bg-warning-surface p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="flex items-center gap-2 text-warning-foreground font-bold font-outfit text-base">
-                <ShieldAlert className="w-5 h-5 shrink-0" />
-                <h3>Data Sharing & Liability Disclaimer</h3>
-              </div>
-              <p className="text-xs text-text-muted leading-relaxed">
-                Sharing your timetable is 100% voluntary and opt-in. Amaze Continuity Projects is not liable for data
-                voluntarily shared with peers. You can toggle Hidden or delete your data at any moment.
-              </p>
-            </div>
-            <Link
-              href="/friend-finder/disclaimer"
-              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-warning-surface hover:bg-amber-500/25 text-amber-800 dark:text-warning-foreground border border-border-ink text-xs font-bold transition-colors"
-            >
-              <span>Read full disclaimer</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </section>
-        </main>
-
-        {/* Footer */}
-        <footer className="border-t border-border-ink py-8 text-center text-xs text-text-muted">
-          <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-4">
-            <p>© {new Date().getFullYear()} Amaze Continuity Projects. Independent Student Timetable Tools.</p>
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-              <Link href="/" className="hover:text-primary transition-colors">
-                Home
-              </Link>
-              <Link href="/ffcs" className="hover:text-primary transition-colors">
-                FFCS Planner
-              </Link>
-              <Link href="/friend-finder/disclaimer" className="hover:text-primary transition-colors">
-                Disclaimer
-              </Link>
-              <Link href="/privacy" className="hover:text-primary transition-colors">
-                Privacy
-              </Link>
-              <Link href="/terms" className="hover:text-primary transition-colors">
-                Terms
-              </Link>
-            </div>
-          </div>
-        </footer>
-      </div>
+    <AppHousing route="friend_finder" semester={SEMESTER}>
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-center gap-4 px-4 py-8">
+        <h1 className="font-display text-2xl font-bold text-text-heading">Friend Finder has closed</h1>
+        <p className="text-sm text-text-primary">
+          You can no longer share or look up classes. If you shared yours, delete them from our server here.
+        </p>
+        {state === "done" ? (
+          <p role="status" className="text-sm font-semibold text-success-foreground">
+            Your listing is removed.
+          </p>
+        ) : isLoggedIn ? (
+          <button
+            type="button"
+            onClick={() => void remove()}
+            disabled={state === "busy"}
+            className={`justify-center ${PRIMARY_BUTTON}`}
+          >
+            {state === "busy" ? "Removing…" : "Remove my listing"}
+          </button>
+        ) : (
+          <Link href="/?signin=1&open=friend-finder" className={`justify-center ${PRIMARY_BUTTON}`}>
+            Sign in to remove my listing
+          </Link>
+        )}
+        {error ? (
+          <p role="alert" className="text-sm text-danger-foreground">
+            {error}
+          </p>
+        ) : null}
+        <Link href="/" className="text-sm font-semibold text-primary underline">
+          Back to AmazeCC
+        </Link>
+      </main>
     </AppHousing>
   );
 }

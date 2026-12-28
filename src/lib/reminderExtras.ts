@@ -21,7 +21,7 @@ export function assignmentReminders(moodle: unknown, tasks: { moodleUrl?: string
       at,
       title: `${title} is due ${when}`,
       body: [course, `Closes at ${time}`].filter(Boolean).join(" · "),
-      url: "/?tab=tools-tasks",
+      url: "/?tab=calendar",
       tag: `moodle-${id}-${when}`,
     });
     return [

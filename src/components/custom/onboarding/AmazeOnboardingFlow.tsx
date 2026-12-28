@@ -15,7 +15,6 @@ import {
   User,
   CalendarCheck,
   Car,
-  CreditCard,
   Key,
   Download,
   Share,
@@ -69,7 +68,6 @@ const AVAILABLE_NAV_TABS: Array<{ id: string; label: string; icon: any; desc: st
   { id: "academics", label: "Academics", icon: GraduationCap, desc: "Marks, CGPA & curriculum" },
   { id: "cabshare", label: "Cab Share", icon: Car, desc: "Share rides & airport cabs" },
   { id: "transport", label: "Transport", icon: Bus, desc: "College bus routes & timings" },
-  { id: "payments", label: "Payments", icon: CreditCard, desc: "Tuition & hostel receipts" },
   { id: "credentials", label: "Credentials", icon: Key, desc: "Fast WiFi & VTOP auto-login" },
 ];
 

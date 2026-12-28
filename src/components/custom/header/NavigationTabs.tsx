@@ -40,30 +40,24 @@ import {
   Building,
   ChevronRight,
   Command,
-  CreditCard,
   GraduationCap,
   Home,
-  Library,
   LayoutGrid,
   Settings,
   User,
   Wrench,
   Calendar,
   Key,
-  ArrowLeft,
   Bus,
   Search,
   LogOut,
   Blocks,
   X,
   CarTaxiFront,
-  MoreHorizontal,
   Rss,
   Layers,
   DoorOpen,
-  UsersRound,
   UserSearch,
-  ScanLine,
   Bug,
   type LucideIcon,
 } from "lucide-react";
@@ -127,13 +121,14 @@ const TAB_ALIASES: Record<string, string> = {
   // The Calendar page's id before Attendance was split into its own pages;
   // reminders already set on a phone still open it.
   "attendance-calendar": "calendar",
+  hostel: "hostel-mess",
+  "hostel-overview": "hostel-mess",
   od: "tool-od-hours",
   circulars: "attendance-circulars",
   courses: "academics-courses",
   marks: "academics-courses",
   grades: "academics-grades",
   exams: "academics-schedule",
-  tasks: "tools-tasks",
   // Old or guessable links that have no entry of their own.
   settings: "profile",
   credentials: "profile",
@@ -145,11 +140,7 @@ const TAB_ALIASES: Record<string, string> = {
   curriculum: "academics-curriculum",
   cgpa: "academics-curriculum",
   faculty: "faculty-schedule",
-  qbank: "tools-qbank",
-  "question-bank": "tools-qbank",
-  classmates: "friend-finder",
   "free-classrooms": "free-class",
-  focus: "tools-tasks",
 };
 
 /**
@@ -320,7 +311,6 @@ function NavigationTabs({
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
 
   // Progressive disclosure
-  const [showHostelPanel, setShowHostelPanel] = useState(activeTab === "hostel");
   const [activeRailGroup, setActiveRailGroup] = useState<string | null>(null);
   const [isAppLibraryOpen, setIsAppLibraryOpen] = useState(false);
 
@@ -409,9 +399,7 @@ function NavigationTabs({
   }, []);
 
   // Keep the matching drill-in panel open for section-level destinations.
-  useEffect(() => {
-    setShowHostelPanel(activeTab === "hostel");
-  }, [activeTab]);
+  useEffect(() => {}, [activeTab]);
 
   // Handle clicking outside the rail popover in compact mode
   useEffect(() => {
@@ -550,21 +538,15 @@ function NavigationTabs({
       attendance: { icon: <Calendar className="h-5 w-5 stroke-[2]" />, label: "Calendar" },
       academics: { icon: <GraduationCap className="h-5 w-5 stroke-[2]" />, label: "Academics" },
       tools: { icon: <Layers className="h-5 w-5 stroke-[2]" />, label: "Tools" },
-      payments: { icon: <CreditCard className="h-5 w-5 stroke-[2]" />, label: "Payments" },
-      libraries: { icon: <Library className="h-5 w-5 stroke-[2]" />, label: "Libraries" },
-      events: { icon: <Calendar className="h-5 w-5 stroke-[2]" />, label: "Event Hub" },
       clubs: { icon: <LayoutGrid className="h-5 w-5 stroke-[2]" />, label: "Club Hub" },
       community: { icon: <Rss className="h-5 w-5 stroke-[2]" />, label: "Announcements" },
       "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: "Free Classrooms" },
-      "paper-scanner": { icon: <ScanLine className="h-5 w-5 stroke-[2]" />, label: "Paper Scanner" },
       "faculty-schedule": { icon: <UserSearch className="h-5 w-5 stroke-[2]" />, label: "Faculty Schedule" },
-      "friend-finder": { icon: <UsersRound className="h-5 w-5 stroke-[2]" />, label: "Find Classmates" },
       cabshare: { icon: <CarTaxiFront className="h-5 w-5 stroke-[2]" />, label: "Cab Share" },
       transport: { icon: <Bus className="h-5 w-5 stroke-[2]" />, label: "Transport" },
-      more: { icon: <MoreHorizontal className="h-5 w-5 stroke-[2]" />, label: "More" },
       profile: { icon: <User className="h-5 w-5 stroke-[2]" />, label: "Profile" },
       credentials: { icon: <Key className="h-5 w-5 stroke-[2]" />, label: "Credentials" },
-      hostel: { icon: <Home className="h-5 w-5 stroke-[2]" />, label: "Hostel Hub" },
+      hostel: { icon: <Home className="h-5 w-5 stroke-[2]" />, label: "Mess Menu" },
     }),
     [activeAttendanceSubTab],
   );
@@ -806,12 +788,6 @@ function NavigationTabs({
       isExpandable: entry.isExpandable,
       isExternal: entry.target.kind === "external",
       onSelect: () => {
-        if (entry.id === "hostel") {
-          selectTab("hostel");
-          if (!HostelActiveSubTab) setHostelActiveSubTab("overview");
-          setShowHostelPanel(true);
-          return;
-        }
         if (entry.id === "profile") {
           selectTab("profile");
           setActiveProfileSubTab("settings");
@@ -868,30 +844,6 @@ function NavigationTabs({
           selectTab("tools");
         },
       },
-      payments: {
-        label: "Payments",
-        icon: CreditCard,
-        isActive: activeTab === "payments",
-        onSelect: () => {
-          selectTab("payments");
-        },
-      },
-      libraries: {
-        label: "Libraries",
-        icon: Library,
-        isActive: activeTab === "libraries",
-        onSelect: () => {
-          selectTab("libraries");
-        },
-      },
-      events: {
-        label: "Event Hub",
-        icon: Calendar,
-        isActive: activeTab === "events",
-        onSelect: () => {
-          selectTab("events");
-        },
-      },
       clubs: {
         label: "Club Hub",
         icon: LayoutGrid,
@@ -924,22 +876,6 @@ function NavigationTabs({
           selectTab("faculty-schedule");
         },
       },
-      "friend-finder": {
-        label: "Find Classmates",
-        icon: UsersRound,
-        isActive: activeTab === "friend-finder",
-        onSelect: () => {
-          selectTab("friend-finder");
-        },
-      },
-      "paper-scanner": {
-        label: "Paper Scanner",
-        icon: ScanLine,
-        isActive: activeTab === "paper-scanner",
-        onSelect: () => {
-          selectTab("paper-scanner");
-        },
-      },
       cabshare: {
         label: "Cab Share",
         icon: CarTaxiFront,
@@ -954,14 +890,6 @@ function NavigationTabs({
         isActive: activeTab === "transport",
         onSelect: () => {
           selectTab("transport");
-        },
-      },
-      more: {
-        label: "More",
-        icon: MoreHorizontal,
-        isActive: activeTab === "more",
-        onSelect: () => {
-          selectTab("more");
         },
       },
       profile: {
@@ -982,12 +910,12 @@ function NavigationTabs({
         },
       },
       hostel: {
-        label: "Hostel Hub",
+        label: "Mess Menu",
         icon: Home,
         isActive: activeTab === "hostel",
         onSelect: () => {
           selectTab("hostel");
-          setHostelActiveSubTab("overview");
+          setHostelActiveSubTab("mess");
         },
       },
     };
@@ -1012,30 +940,6 @@ function NavigationTabs({
   const expandedPinnedItems = pinnedItems.filter((item: { id: string }) => !listedPinIds.has(item.id));
   // The rail has a button for each group, so these two pins would repeat them.
   const railPinnedItems = pinnedItems.filter((item) => item.id !== "attendance" && item.id !== "academics");
-
-  const hostelSubItems = useMemo(
-    () =>
-      registry
-        .filter((e) => e.group === "Hostel")
-        .map((e) => {
-          const item = toNavItem(e);
-          const t = e.target as any;
-          let isActive = activeTab === "hostel";
-          if (isActive && t.kind === "tabSub" && t.subtabKey === "hostel") isActive = HostelActiveSubTab === t.subtab;
-          return {
-            ...item,
-            isActive,
-            onSelect: () => {
-              activateEntry(e, navCtx, "sidebar");
-              if (t.kind === "tabSub" && t.subtabKey === "hostel") {
-                selectTab("hostel");
-                setHostelActiveSubTab(t.subtab);
-              }
-            },
-          };
-        }),
-    [registry, activeTab, HostelActiveSubTab, navCtx, selectTab, setHostelActiveSubTab],
-  );
 
   /**
    * Single tap does the tab's normal thing; a second tap on the same icon inside
@@ -1437,95 +1341,30 @@ function NavigationTabs({
           <SidebarContent className="[@media(max-height:860px)]:py-2">
             <AnimatePresence mode="wait" initial={false}>
               <m.div
-                key={showHostelPanel ? "hostel" : "primary"}
+                key="primary"
                 initial={{ opacity: 0, x: 6 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -4 }}
                 transition={{ duration: 0.16, ease: "easeOut" }}
               >
-                {!showHostelPanel ? (
-                  <div className="space-y-3">
-                    {homeItem && (
-                      <SidebarItem
-                        icon={<homeItem.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                        label={homeItem.label}
-                        isActive={homeItem.isActive}
-                        aria-current={homeItem.isActive ? "page" : undefined}
-                        data-sidebar-nav="true"
-                        className={SIDEBAR_ITEM_BRAND}
-                        onClick={homeItem.onSelect}
-                        onKeyDown={(event) => handleNavKeyDown(event, homeItem.onSelect)}
-                      />
-                    )}
-                    {expandedPinnedItems.length > 0 && (
-                      <SidebarGroup>
-                        <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Pinned</SidebarGroupLabel>
-                        <div className="space-y-0.5">
-                          {expandedPinnedItems.map((item) => (
-                            <SidebarItem
-                              key={item.id}
-                              icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                              label={item.label}
-                              isActive={item.isActive}
-                              aria-current={item.isActive ? "page" : undefined}
-                              data-sidebar-nav="true"
-                              className={SIDEBAR_ITEM_BRAND}
-                              onClick={item.onSelect}
-                              onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                            />
-                          ))}
-                        </div>
-                      </SidebarGroup>
-                    )}
-
-                    {groups.map((group) => (
-                      <SidebarGroup key={group.id}>
-                        {group.items.length > 1 && (
-                          <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>{group.label}</SidebarGroupLabel>
-                        )}
-                        <div className="space-y-0.5">
-                          {group.items.map((item) => (
-                            <SidebarItem
-                              key={item.id}
-                              icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
-                              label={item.label}
-                              isActive={item.isActive}
-                              aria-current={item.isActive ? "page" : undefined}
-                              data-sidebar-nav="true"
-                              className={SIDEBAR_ITEM_BRAND}
-                              rightElement={
-                                item.isExpandable ? (
-                                  <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                                ) : item.isExternal ? (
-                                  <span className="inline-flex items-center gap-1 rounded-[6px] border-2 border-current px-1 font-mono text-[12px] font-semibold uppercase leading-4 opacity-80">
-                                    New tab
-                                    <ExternalLink className="h-3 w-3" aria-hidden />
-                                  </span>
-                                ) : undefined
-                              }
-                              aria-label={item.isExternal ? `${item.label} (opens in a new tab)` : undefined}
-                              onClick={item.onSelect}
-                              onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                            />
-                          ))}
-                        </div>
-                      </SidebarGroup>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <button
-                      onClick={() => setShowHostelPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-sidebar-foreground hover:text-sidebar-foreground transition-colors"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-
+                <div className="space-y-3">
+                  {homeItem && (
+                    <SidebarItem
+                      icon={<homeItem.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
+                      label={homeItem.label}
+                      isActive={homeItem.isActive}
+                      aria-current={homeItem.isActive ? "page" : undefined}
+                      data-sidebar-nav="true"
+                      className={SIDEBAR_ITEM_BRAND}
+                      onClick={homeItem.onSelect}
+                      onKeyDown={(event) => handleNavKeyDown(event, homeItem.onSelect)}
+                    />
+                  )}
+                  {expandedPinnedItems.length > 0 && (
                     <SidebarGroup>
-                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Hostel Hub</SidebarGroupLabel>
+                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Pinned</SidebarGroupLabel>
                       <div className="space-y-0.5">
-                        {hostelSubItems.map((item) => (
+                        {expandedPinnedItems.map((item) => (
                           <SidebarItem
                             key={item.id}
                             icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
@@ -1540,8 +1379,42 @@ function NavigationTabs({
                         ))}
                       </div>
                     </SidebarGroup>
-                  </div>
-                )}
+                  )}
+
+                  {groups.map((group) => (
+                    <SidebarGroup key={group.id}>
+                      {group.items.length > 1 && (
+                        <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>{group.label}</SidebarGroupLabel>
+                      )}
+                      <div className="space-y-0.5">
+                        {group.items.map((item) => (
+                          <SidebarItem
+                            key={item.id}
+                            icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
+                            label={item.label}
+                            isActive={item.isActive}
+                            aria-current={item.isActive ? "page" : undefined}
+                            data-sidebar-nav="true"
+                            className={SIDEBAR_ITEM_BRAND}
+                            rightElement={
+                              item.isExpandable ? (
+                                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                              ) : item.isExternal ? (
+                                <span className="inline-flex items-center gap-1 rounded-[6px] border-2 border-current px-1 font-mono text-[12px] font-semibold uppercase leading-4 opacity-80">
+                                  New tab
+                                  <ExternalLink className="h-3 w-3" aria-hidden />
+                                </span>
+                              ) : undefined
+                            }
+                            aria-label={item.isExternal ? `${item.label} (opens in a new tab)` : undefined}
+                            onClick={item.onSelect}
+                            onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
+                          />
+                        ))}
+                      </div>
+                    </SidebarGroup>
+                  ))}
+                </div>
               </m.div>
             </AnimatePresence>
           </SidebarContent>
@@ -1768,37 +1641,6 @@ function NavigationTabs({
                     </button>
                   </div>
                 </div>
-              ) : activeRailGroup === "hostel-sub" ? (
-                <div>
-                  <button
-                    onClick={() => setActiveRailGroup("campus")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-sidebar-foreground hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    <span>Back to Campus</span>
-                  </button>
-                  <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
-                    {hostelSubItems.map((item) => (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          item.onSelect();
-                          setActiveRailGroup(null);
-                        }}
-                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
-                          item.isActive
-                            ? sidebarActiveStyles
-                            : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                        }`}
-                      >
-                        <item.icon
-                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground/70"}`}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
               ) : (
                 <div>
                   <div className="px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-sidebar-foreground border-b border-sidebar-border pb-1.5 mb-1.5">
@@ -1815,12 +1657,8 @@ function NavigationTabs({
                           <button
                             key={item.id}
                             onClick={() => {
-                              if (item.id === "hostel") {
-                                setActiveRailGroup("hostel-sub");
-                              } else {
-                                item.onSelect();
-                                setActiveRailGroup(null);
-                              }
+                              item.onSelect();
+                              setActiveRailGroup(null);
                             }}
                             className={`group relative flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-xs font-medium transition-all duration-200 ${navButtonBase} ${
                               item.isActive ? activeStyles : inactiveStyles

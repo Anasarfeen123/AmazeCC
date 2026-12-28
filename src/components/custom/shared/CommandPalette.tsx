@@ -1,6 +1,5 @@
 "use client";
 
-import { searchLibrary } from "@/lib/libraries/account";
 import React, { useState, useEffect, useRef, useMemo, useDeferredValue, useCallback } from "react";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { AnimatePresence, m } from "framer-motion";
@@ -179,8 +178,6 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeSubpage, setActiveSubpage] = useState<React.ReactNode | null>(null);
-  const [kohaBooks, setKohaBooks] = useState<any[]>([]);
-  const [kohaLoading, setKohaLoading] = useState(false);
   const deferredQuery = useDeferredValue(searchQuery);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -193,132 +190,27 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
       setSearchQuery("");
       setSelectedIndex(0);
       setActiveSubpage(null);
-      setKohaBooks([]);
-      setKohaLoading(false);
       setTimeout(() => inputRef.current?.focus(), 30);
     }
   }, [isOpen]);
 
-  // Handle Koha search internally when "koha" is typed
-  useEffect(() => {
-    if (!isOpen || !deferredQuery) {
-      setKohaBooks([]);
-      setKohaLoading(false);
-      return;
-    }
-
-    const lower = deferredQuery.toLowerCase();
-    const kohaIdx = lower.indexOf("koha");
-    if (kohaIdx === -1) {
-      setKohaBooks([]);
-      setKohaLoading(false);
-      return;
-    }
-
-    const searchTerm = deferredQuery
-      .slice(kohaIdx + 4)
-      .trim()
-      .replace(/^[:;,\-\s]+/, "");
-    if (!searchTerm) {
-      setKohaBooks([]);
-      setKohaLoading(true);
-      return;
-    }
-
-    setKohaLoading(true);
-    if (demoMode) {
-      const timer = setTimeout(() => {
-        const mockResults = [
-          {
-            title: "Introduction to Algorithms",
-            author: "Cormen, Leiserson, Rivest, Stein",
-            availability: "Available (4 copies)",
-          },
-          {
-            title: "Computer Networking: A Top-Down Approach",
-            author: "Kurose, Ross",
-            availability: "Reference Only (1 copy)",
-          },
-          {
-            title: "Design Patterns: Elements of Reusable Object-Oriented Software",
-            author: "Gamma, Helm, Johnson, Vlissides",
-            availability: "Checked Out (Due 2026-07-10)",
-          },
-        ].filter(
-          (b) =>
-            b.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            b.author.toLowerCase().includes(searchTerm.toLowerCase()),
-        );
-        setKohaBooks(mockResults);
-        setKohaLoading(false);
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-
-    // Waits for a pause in typing, so each letter is not its own search.
-    const controller = new AbortController();
-    const done = (books: any[]) => {
-      if (controller.signal.aborted) return;
-      setKohaBooks(books);
-      setKohaLoading(false);
-    };
-    const timer = setTimeout(() => {
-      searchLibrary(searchTerm, { count: 10, signal: controller.signal }).then(
-        (found) => done(found.books),
-        () => done([]),
-      );
-    }, 350);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [deferredQuery, isOpen, demoMode]);
-
-  // Dynamic Koha command items
-  const dynamicKohaCommands = useMemo<CommandItem[]>(() => {
-    return kohaBooks.map((b, i) => ({
-      id: `koha-dynamic-${i}`,
-      label: b.title || "Book Title",
-      description: [b.author, b.availability || b.publisher].filter(Boolean).join(" · "),
-      icon: "📖",
-      category: "Koha Library Catalog",
-      rightSlot: undefined,
-      detail: undefined,
-      subpage: undefined,
-      onSelect: () =>
-        window.open(
-          `https://webopaccc.vit.ac.in/cgi-bin/koha/opac-detail.pl?biblionumber=${encodeURIComponent(b.biblionumber ?? "")}`,
-          "_blank",
-          "noopener",
-        ),
-    }));
-  }, [kohaBooks]);
-
-  // Combined command list
-  const allCommands = useMemo(() => {
-    if (dynamicKohaCommands.length > 0) {
-      return [...dynamicKohaCommands, ...commands];
-    }
-    return commands;
-  }, [commands, dynamicKohaCommands]);
-
   // Filter commands efficiently using deferredQuery
   const filteredCommands = useMemo(() => {
     if (!deferredQuery.trim()) {
-      return allCommands.slice(0, 30);
+      return commands.slice(0, 30);
     }
 
     const q = deferredQuery.toLowerCase().trim();
     const queryWords = q.split(/\s+/);
 
-    return allCommands
+    return commands
       .filter((cmd) => {
         const text =
           `${cmd.label} ${cmd.description || ""} ${cmd.category || ""} ${(cmd.keywords ?? []).join(" ")}`.toLowerCase();
         return queryWords.every((word) => text.includes(word));
       })
       .slice(0, 40);
-  }, [allCommands, deferredQuery]);
+  }, [commands, deferredQuery]);
 
   // Reset selected index if filtered list length changes
   useEffect(() => {
@@ -417,15 +309,10 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search pages, actions, books…"
-                  aria-label="Search pages, actions and books"
+                  placeholder="Search pages and actions…"
+                  aria-label="Search pages and actions"
                   className="w-full min-h-10 bg-transparent text-base font-medium text-text-primary placeholder:text-text-muted outline-none focus-visible:outline-none"
                 />
-                {kohaLoading && (
-                  <span className="font-label text-xs font-semibold text-warning-foreground shrink-0">
-                    Searching Koha...
-                  </span>
-                )}
                 <button
                   onClick={onClose}
                   aria-label="Close command palette"

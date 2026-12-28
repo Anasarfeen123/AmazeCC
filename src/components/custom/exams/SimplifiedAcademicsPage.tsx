@@ -1,13 +1,11 @@
 import { courseCredits } from "@/lib/credits";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback } from "react";
-import { useSetAtom } from "jotai";
-import { activeTabAtom, activeToolsSubTabAtom } from "@/store/uiAtoms";
 import { ChipTabs, EmptyPanel, PageShell, SelectField } from "../shared/primitives";
 import { LIST_ROW, LIST_SHELL, PRIMARY_BUTTON, SEARCH_FIELD, TEXT_CAPTION, TILE_INTERACTIVE_ROW } from "@/lib/uiTokens";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { loadFrozenPastSemesters } from "@/lib/pastDataSync";
-import { FileQuestion, BookOpen, Search, ChevronRight, GraduationCap, History, Sparkles } from "lucide-react";
+import { BookOpen, Search, ChevronRight, GraduationCap, History, Sparkles } from "lucide-react";
 import { clickable } from "@/lib/a11y";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
@@ -209,12 +207,6 @@ export default function SimplifiedAcademicsPage({
   setActiveSubTab,
   onSelectCourse,
 }: SimplifiedAcademicsPageProps) {
-  const setActiveTab = useSetAtom(activeTabAtom);
-  const setActiveToolsSubTab = useSetAtom(activeToolsSubTabAtom);
-  const openQuestionBank = () => {
-    setActiveToolsSubTab("qbank");
-    setActiveTab("tools");
-  };
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
   const [showPastSemestersView, setShowPastSemestersView] = useState(false);
@@ -864,7 +856,7 @@ export default function SimplifiedAcademicsPage({
           </div>
         </button>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {/* Degree Curriculum Card */}
           <button
             onClick={() => setActiveSubTab?.("curriculum")}
@@ -901,26 +893,6 @@ export default function SimplifiedAcademicsPage({
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
               <span>Grades</span>
-              <ChevronRight className="w-4 h-4" />
-            </div>
-          </button>
-
-          {/* Question Bank Card */}
-          <button
-            onClick={openQuestionBank}
-            className={`${TILE_INTERACTIVE_ROW} w-full p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
-                <FileQuestion className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Question Bank</p>
-                <p className="text-xs text-text-muted truncate">Previous papers & questions</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
-              <span>Papers</span>
               <ChevronRight className="w-4 h-4" />
             </div>
           </button>

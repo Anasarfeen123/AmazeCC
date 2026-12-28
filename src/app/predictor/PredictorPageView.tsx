@@ -127,7 +127,6 @@ export default function PredictorPageView() {
               {[
                 ["AmazeCC", "/"],
                 ["FFCS planner", "/ffcs"],
-                ["Friend finder", "/friend-finder"],
                 ["Privacy", "/privacy"],
                 ["Terms", "/terms"],
               ].map(([label, href]) => (

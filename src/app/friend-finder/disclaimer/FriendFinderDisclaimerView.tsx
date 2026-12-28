@@ -177,7 +177,7 @@ export default function FriendFinderDisclaimerView() {
             href="/friend-finder"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold px-6 py-3 text-xs shadow-brutal-sm border-2 border-border-ink transition-all cursor-pointer"
           >
-            <span>Return to Friend Finder</span>
+            <span>Remove my listing</span>
           </Link>
           <span className="text-xs text-text-muted">Amaze Continuity Projects</span>
         </footer>

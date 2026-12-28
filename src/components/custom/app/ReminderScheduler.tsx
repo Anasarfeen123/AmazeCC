@@ -3,9 +3,7 @@
 import { loadMessMenu, messMenuFile, messReminders, type MessRow } from "@/lib/messMenu";
 import { summarizeChanges } from "@/lib/syncChanges";
 import { useSyncSession } from "@/lib/sync-engine/sync-session";
-import type { Loan } from "@/lib/libraries/koha";
-import { LOANS_EVENT, refreshLibraryDaily, savedLoans } from "@/lib/libraries/account";
-import { assignmentReminders, dueWork, loanReminders } from "@/lib/reminderExtras";
+import { assignmentReminders, dueWork } from "@/lib/reminderExtras";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import {
@@ -59,7 +57,6 @@ export default function ReminderScheduler() {
   const settings = useAtomValue(settingsAtom) as any;
   const tasks = useAtomValue(tasksAtom);
   const moodle = useAtomValue(moodleDataAtom);
-  const [loans, setLoans] = useState<Loan[]>([]);
   const demo = useAtomValue(demoModeAtom);
   const [localPlan, setLocalPlan] = useState<PlannedReminder[]>([]);
   const last = useRef<{ sig: string; at: number } | null>(null);
@@ -78,18 +75,6 @@ export default function ReminderScheduler() {
     window.addEventListener(PUSH_ON_EVENT, bump);
     return () => window.removeEventListener(PUSH_ON_EVENT, bump);
   }, []);
-  useEffect(() => {
-    if (demo) return;
-    const read = () => setLoans(savedLoans() ?? []);
-    read();
-    window.addEventListener(LOANS_EVENT, read);
-    // After the app has settled; it does nothing without a library login.
-    const id = window.setTimeout(() => void refreshLibraryDaily(), 20_000);
-    return () => {
-      window.removeEventListener(LOANS_EVENT, read);
-      window.clearTimeout(id);
-    };
-  }, [demo]);
   // Lunch and dinner, for hostellers who ask for it.
   const hostelInfo = (useAtomValue(hostelDataAtom) as any)?.hostelInfo;
   const messFile =
@@ -104,7 +89,6 @@ export default function ReminderScheduler() {
     };
   }, [messFile]);
   const assignments = settings?.notifyAssignments !== false;
-  const books = settings?.notifyLibraryBooks !== false;
   const morning = settings?.notifyMorningSummary === true ? Number(settings.morningSummaryHour) || 7 : null;
   const customKey = settings?.customVapidKey;
   const target = Number(settings?.targetAttendance || 75);
@@ -113,11 +97,7 @@ export default function ReminderScheduler() {
 
   // Upload the next two weeks' reminders.
   useEffect(() => {
-    const extra = [
-      ...(assignments ? assignmentReminders(moodle, tasks) : []),
-      ...(books ? loanReminders(loans) : []),
-      ...messReminders(menu),
-    ];
+    const extra = [...(assignments ? assignmentReminders(moodle, tasks) : []), ...messReminders(menu)];
     if (demo || (!Array.isArray(list) && !tasks.length && !extra.length)) return;
     const taskTimes = buildReminderQueue(tasks, settings);
     const sig = JSON.stringify([
@@ -175,10 +155,8 @@ export default function ReminderScheduler() {
     pushOn,
     customKey,
     moodle,
-    loans,
     menu,
     assignments,
-    books,
     morning,
   ]);
 

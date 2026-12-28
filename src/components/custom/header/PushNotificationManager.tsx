@@ -241,11 +241,7 @@ export default function PushNotificationManager() {
       <SettingBox name="Notifications" icon={Bell} tone="amber">
         <SettingSwitch
           title="Notifications on this device"
-          hint={
-            isEnabled
-              ? undefined
-              : "Classes, exams, assignments and library books. You choose which after turning it on."
-          }
+          hint={isEnabled ? undefined : "Classes, exams and assignments. You choose which after turning it on."}
           checked={isEnabled}
           onChange={(on) => void (on ? turnOn() : unsubscribeFromPush())}
         />
@@ -315,12 +311,6 @@ export default function PushNotificationManager() {
               hint="The evening before and 2 hours before, once Moodle is connected."
               checked={settings.notifyAssignments !== false}
               onChange={(on) => updateSettingField("notifyAssignments", on)}
-            />
-            <SettingSwitch
-              title="Library books"
-              hint="The evening before they are due, and that morning."
-              checked={settings.notifyLibraryBooks !== false}
-              onChange={(on) => updateSettingField("notifyLibraryBooks", on)}
             />
             <SettingSwitch
               title="Morning summary"

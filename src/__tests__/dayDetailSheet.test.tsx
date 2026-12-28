@@ -50,24 +50,33 @@ function renderSheet(day: CalendarDayModel) {
       dayCardsMap={{} as AttendanceDayCardsMap}
       attendanceByDate={new Map()}
       onCycleTask={() => {}}
-      onAddTask={() => {}}
       notes={{ hasNotes: () => false, onToggleNotes: () => {} }}
       isMoodleConnected={false}
       onConnectMoodle={() => {}}
-    />
+    />,
   );
 }
 
 it("hides recorded attendance details in the day sheet when attendance privacy is on", () => {
   const day = synthesiseDay({
-    held: 1, present: 0, absent: 1, onDuty: 0,
-    courses: [{ courseCode: "BIO101", courseTitle: "Biology", status: "Absent", date: "2026-08-12", rawDate: "2026-08-12" }],
+    held: 1,
+    present: 0,
+    absent: 1,
+    onDuty: 0,
+    courses: [
+      { courseCode: "BIO101", courseTitle: "Biology", status: "Absent", date: "2026-08-12", rawDate: "2026-08-12" },
+    ],
   });
   const props = {
-    day, onClose: () => {}, dayCardsMap: {} as AttendanceDayCardsMap,
-    attendanceByDate: new Map(), onCycleTask: () => {}, onAddTask: () => {},
+    day,
+    onClose: () => {},
+    dayCardsMap: {} as AttendanceDayCardsMap,
+    attendanceByDate: new Map(),
+    onCycleTask: () => {},
+    onAddTask: () => {},
     notes: { hasNotes: () => false, onToggleNotes: () => {} },
-    isMoodleConnected: false, onConnectMoodle: () => {},
+    isMoodleConnected: false,
+    onConnectMoodle: () => {},
   };
   const { rerender } = render(<DayDetailSheet {...props} />);
   expect(screen.getByText("1 missed")).toBeTruthy();
@@ -122,9 +131,7 @@ describe("day sheet section headings", () => {
       ],
       schedule: {
         Schedule: {
-          "Final Assessment": [
-            { courseCode: "25CS1101", courseTitle: "Data Structures", examDate: "2026-08-20" },
-          ],
+          "Final Assessment": [{ courseCode: "25CS1101", courseTitle: "Data Structures", examDate: "2026-08-20" }],
         },
       },
     });
@@ -197,11 +204,10 @@ describe("day sheet section headings", () => {
         dayCardsMap={cards as any}
         attendanceByDate={new Map()}
         onCycleTask={() => {}}
-        onAddTask={() => {}}
         notes={{ hasNotes: () => false, onToggleNotes: () => {} }}
         isMoodleConnected={false}
         onConnectMoodle={() => {}}
-      />
+      />,
     );
     expect(screen.getByRole("button", { name: /Biology/ })).toHaveProperty("disabled", true);
 
@@ -213,12 +219,11 @@ describe("day sheet section headings", () => {
         dayCardsMap={cards as any}
         attendanceByDate={new Map()}
         onCycleTask={() => {}}
-        onAddTask={() => {}}
         notes={{ hasNotes: () => false, onToggleNotes: () => {} }}
         isMoodleConnected={false}
         onConnectMoodle={() => {}}
         onOpenCourse={onOpenCourse}
-      />
+      />,
     );
     const row = screen.getByRole("button", { name: /Biology/ });
     expect(row).toHaveProperty("disabled", false);

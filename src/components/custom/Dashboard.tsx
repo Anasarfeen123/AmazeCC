@@ -2,7 +2,7 @@
 import NavigationTabs from "./header/NavigationTabs";
 import { useEdgeSwipeBack } from "@/lib/useEdgeSwipeBack";
 import { useState, useEffect, useCallback, memo } from "react";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import {
   attendanceDataAtom,
   attendancePercentageAtom,
@@ -85,7 +85,7 @@ function DashboardContent({
   const [hostelData] = useAtom(hostelDataAtom);
   const [calendarData] = useAtom(calendarDataAtom);
   const [moodleData] = useAtom(moodleDataAtom);
-  const [registeredEvents, setRegisteredEvents] = useAtom(registeredEventsAtom);
+  const registeredEvents = useAtomValue(registeredEventsAtom);
   const [settings, setSettings] = useAtom(settingsAtom);
   const [ODhoursData] = useAtom(odHoursDataAtom);
   const [ODhoursIsOpen, setODhoursIsOpen] = useAtom(odHoursIsOpenAtom);
@@ -149,7 +149,7 @@ function DashboardContent({
     regNumber: unifiedIdentity.regNumber || IDs?.VtopUsername || "",
   });
 
-  const [isSubpageOpen, setIsSubpageOpen] = useState(false);
+  const [, setIsSubpageOpen] = useState(false);
   const [showFeedbackStatus, setShowFeedbackStatus] = useState(false);
   const [ffcsFeedback, setFfcsFeedback] = useState<any>(null);
 
@@ -438,11 +438,8 @@ function DashboardContent({
           <DashboardRoute route="hostel">
             <DashboardHostelFeature
               activeSubTab={HostelActiveSubTab}
-              setActiveSubTab={setHostelActiveSubTab}
               hostelData={hostelData}
               onFetchHostelDetails={handleHostelDetailsFetch}
-              loginToVTOP={loginToVTOP}
-              onSystemBack={onSystemBack}
             />
           </DashboardRoute>
 
@@ -456,12 +453,6 @@ function DashboardContent({
             refreshTransportBuses={refreshTransportBuses}
             transportBusesLoading={transportBusesLoading}
             IDs={IDs}
-            loginToVTOP={loginToVTOP}
-            setIsSubpageOpen={setIsSubpageOpen}
-            registeredEvents={registeredEvents}
-            setRegisteredEvents={setRegisteredEvents}
-            attendanceData={attendanceData}
-            isSubpageOpen={isSubpageOpen}
           />
           <DashboardRoute route="profile">
             <DashboardProfileFeature

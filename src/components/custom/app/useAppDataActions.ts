@@ -221,11 +221,6 @@ export function useAppDataActions({
               username: (ids as Ids).MoodleUsername as string | undefined,
               pass: (ids as Ids).MoodlePassword as string | undefined,
             });
-            // The op itself never throws, so it cannot skip the ops below it.
-            await syncEngine.sync("social", {
-              proposedSemesterId: currSemesterID,
-              demoMode,
-            });
             await syncEngine.sync("bulk", { settings });
 
             console.log("Background sync completed successfully!");

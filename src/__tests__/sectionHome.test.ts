@@ -29,7 +29,6 @@ describe("sectionHomeFor", () => {
       academics: "courses-simplified",
       tools: "overview",
       transport: "finder",
-      more: "social",
       profile: "settings",
     });
   });
@@ -66,15 +65,15 @@ describe("sectionHomeFor", () => {
 
   it("covers every section that has sub-screens", () => {
     const s = spySetters();
-    for (const tab of ["attendance", "academics", "tools", "hostel", "transport", "more", "profile"]) {
+    for (const tab of ["attendance", "academics", "tools", "hostel", "transport", "profile"]) {
       expect(sectionHomeFor(tab, s)).toBe(SECTION_HOME[tab]);
     }
   });
 
-  it("resets Hostel to overview through setHostelActiveSubTab", () => {
+  it("resets Hostel to the mess menu through setHostelActiveSubTab", () => {
     const s = spySetters();
-    expect(sectionHomeFor("hostel", s)).toBe("overview");
-    expect(s.setHostelActiveSubTab).toHaveBeenCalledWith("overview");
+    expect(sectionHomeFor("hostel", s)).toBe("mess");
+    expect(s.setHostelActiveSubTab).toHaveBeenCalledWith("mess");
   });
 
   it("maps credentials to profile root tab and keeps others unchanged", () => {
@@ -92,8 +91,8 @@ describe("sectionHomeFor", () => {
     expect(Object.values(s).every((fn) => !fn.mock.calls.length)).toBe(true);
   });
 
-  it("includes friend-finder in SINGLE_SCREEN_TABS", () => {
-    expect(SINGLE_SCREEN_TABS).toContain("friend-finder");
+  it("includes free-class in SINGLE_SCREEN_TABS", () => {
+    expect(SINGLE_SCREEN_TABS).toContain("free-class");
   });
 
   it("returns null for toggle icons", () => {

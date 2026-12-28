@@ -282,7 +282,6 @@ describe("syncMode runner", () => {
       "curriculum",
       "fresher",
       "pastAttendance",
-      "social",
     ]);
     expect(res.aborted).toBe(false);
     expect(res.errors).toEqual([]);

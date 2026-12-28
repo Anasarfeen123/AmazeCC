@@ -244,9 +244,6 @@ export default function ProfilePage({
   const [showPasswords, setShowPasswords] = useState<Record<number, boolean>>({});
   const [showAppPassword, setShowAppPassword] = useState(false);
   const [refreshingCreds, setRefreshingCreds] = useState(false);
-  const [kohaCard, setKohaCard] = useState("");
-  const [kohaPassword, setKohaPassword] = useState("");
-  const [kohaSaved, setKohaSaved] = useState(false);
   const [lmsUsername, setLmsUsername] = useState("");
   const [lmsPassword, setLmsPassword] = useState("");
   const [showLmsPassword, setShowLmsPassword] = useState(false);
@@ -349,20 +346,11 @@ export default function ProfilePage({
   };
 
   useEffect(() => {
-    setKohaCard(localStorage.getItem("koha_card") || "");
-    setKohaPassword(localStorage.getItem("koha_password") || "");
     try {
       setLmsUsername(localStorage.getItem("moodle_username") || "");
       setLmsPassword(localStorage.getItem("moodle_password") || "");
     } catch {}
   }, []);
-
-  const saveKoha = () => {
-    localStorage.setItem("koha_card", kohaCard);
-    localStorage.setItem("koha_password", kohaPassword);
-    setKohaSaved(true);
-    setTimeout(() => setKohaSaved(false), 2000);
-  };
 
   // Same persistence contract as `MoodleDisplay` and the Koha form above: the IDs
   // bucket plus the two dedicated keys the boot path reads. This page holds no IDs
@@ -1176,38 +1164,6 @@ export default function ProfilePage({
             effect.
           </p>
         </div>
-        <div className={TILE_CARD}>
-          <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">Koha library</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="block space-y-1.5">
-              <span className="font-label text-xs font-bold text-text-muted block">Card number</span>
-              <input
-                type="text"
-                value={kohaCard}
-                onChange={(e) => setKohaCard(e.target.value)}
-                placeholder="e.g. 22BCE1234"
-                className={FIELD_INPUT}
-              />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="font-label text-xs font-bold text-text-muted block">Library password</span>
-              <input
-                type="password"
-                value={kohaPassword}
-                onChange={(e) => setKohaPassword(e.target.value)}
-                placeholder="Library password"
-                className={FIELD_INPUT}
-              />
-            </label>
-          </div>
-
-          <div className="mt-4">
-            <GhostButton onClick={saveKoha} title="Save library credentials">
-              <Save className="w-3.5 h-3.5" />
-              {kohaSaved ? "Saved!" : "Save library credentials"}
-            </GhostButton>
-          </div>
-        </div>
       </div>
 
       <p className="px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
@@ -1558,25 +1514,6 @@ export default function ProfilePage({
             onCheckedChange={(val) => updateSetting("swipeUpModules", val)}
           />
         </div>
-        {/* Tasks Placement on Home */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Tasks on Home</p>
-            <p className="text-xs text-text-muted">
-              Display task badges inline with timetable classes or in a dedicated section below
-            </p>
-          </div>
-          <SelectField
-            value={settings?.tasksInlineOnHome !== false ? "inline" : "separate"}
-            onChange={(val) => updateSetting("tasksInlineOnHome", val === "inline")}
-            options={[
-              { value: "inline", label: "Inline (3rd line on each class)" },
-              { value: "separate", label: "Clean classes (Section below timetable)" },
-            ]}
-            className="shrink-0"
-          />
-        </div>
-
         <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
             <p className="text-sm font-bold text-text-primary">Show GPA on Home</p>
@@ -1730,63 +1667,6 @@ export default function ProfilePage({
             ]}
             className="sm:w-80 shrink-0"
           />
-        </div>
-      </div>
-
-      {/* Pomodoro Focus & Study Defaults */}
-      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-4 shadow-2xs">
-        <div>
-          <h3 className="font-display text-base font-bold uppercase text-text-heading">Focus timer</h3>
-          <p className="text-xs text-text-muted">
-            Customize default work interval, break lengths, and rounds for study sessions
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-            <label htmlFor="pomodoro-focus" className="block text-xs font-bold text-text-primary mb-1">
-              Focus Duration (min)
-            </label>
-            <input
-              id="pomodoro-focus"
-              type="number"
-              min="5"
-              max="120"
-              value={settings?.taskPomodoroFocus || 25}
-              onChange={(e) => updateSetting("taskPomodoroFocus", Math.max(5, Number(e.target.value)))}
-              className="w-full text-xs font-bold rounded-lg bg-surface border-2 border-border-ink p-2 text-text-heading"
-            />
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-            <label htmlFor="pomodoro-break" className="block text-xs font-bold text-text-primary mb-1">
-              Break Duration (min)
-            </label>
-            <input
-              id="pomodoro-break"
-              type="number"
-              min="1"
-              max="60"
-              value={settings?.taskPomodoroBreak || 5}
-              onChange={(e) => updateSetting("taskPomodoroBreak", Math.max(1, Number(e.target.value)))}
-              className="w-full text-xs font-bold rounded-lg bg-surface border-2 border-border-ink p-2 text-text-heading"
-            />
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-            <label htmlFor="pomodoro-rounds" className="block text-xs font-bold text-text-primary mb-1">
-              Default Rounds
-            </label>
-            <input
-              id="pomodoro-rounds"
-              type="number"
-              min="1"
-              max="16"
-              value={settings?.taskPomodoroRounds || 4}
-              onChange={(e) => updateSetting("taskPomodoroRounds", Math.max(1, Number(e.target.value)))}
-              className="w-full text-xs font-bold rounded-lg bg-surface border-2 border-border-ink p-2 text-text-heading"
-            />
-          </div>
         </div>
       </div>
 

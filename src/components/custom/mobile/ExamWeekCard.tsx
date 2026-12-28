@@ -1,9 +1,8 @@
 "use client";
 
-import { BookOpenCheck, Calculator, ChevronRight, ListChecks } from "lucide-react";
+import { Calculator, ChevronRight } from "lucide-react";
 import type { ExamWeek } from "@/lib/examPrep";
 import type { ExamRow } from "@/lib/examSchedule";
-import { PRIMARY_BUTTON } from "@/lib/uiTokens";
 
 const dayLabel = (d: Date | null) =>
   d ? d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "Date TBA";
@@ -17,22 +16,15 @@ function where(row: ExamRow): string {
 
 /**
  * Exam week on Home (backlog #40): from a week before a series until its last
- * paper, the next paper leads with a countdown and where to sit, the rest of
- * the series follows, and one button plans revision tasks (#44).
+ * paper, the next paper leads with a countdown and where to sit, and the rest
+ * of the series follows.
  */
 export default function ExamWeekCard({
   week,
-  plannable,
-  onAddTasks,
-  onOpenTasks,
   onOpenSchedule,
   onMarksNeeded,
 }: {
   week: ExamWeek;
-  /** Papers that do not have a revision task yet. */
-  plannable: number;
-  onAddTasks: () => void;
-  onOpenTasks: () => void;
   onOpenSchedule: () => void;
   /** FAT papers: open the grade predictor on this course (marks needed per grade). */
   onMarksNeeded?: (courseCode: string) => void;
@@ -96,24 +88,6 @@ export default function ExamWeekCard({
           ))}
         </ul>
       ) : null}
-
-      <div className="mt-3">
-        {plannable > 0 ? (
-          <button type="button" onClick={onAddTasks} className={`w-full justify-center ${PRIMARY_BUTTON}`}>
-            <BookOpenCheck className="h-4 w-4" aria-hidden />
-            Plan revision ({plannable} {plannable === 1 ? "task" : "tasks"})
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onOpenTasks}
-            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-current/40 font-mono text-xs font-bold uppercase tracking-[0.06em]"
-          >
-            <ListChecks className="h-4 w-4" aria-hidden />
-            Revision planned · open tasks
-          </button>
-        )}
-      </div>
     </section>
   );
 }

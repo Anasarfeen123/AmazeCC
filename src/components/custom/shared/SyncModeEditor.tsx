@@ -84,8 +84,8 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
 
   const ops = useMemo(() => {
     try {
-      // `bulk` is expanded into its endpoints below, so the single row hides.
-      return listOpMeta().filter((o) => o.name !== "bulk");
+      // `bulk` is expanded into its endpoints below, so the single row hides. Social was removed.
+      return listOpMeta().filter((o) => o.name !== "bulk" && o.name !== "social");
     } catch {
       return [];
     }

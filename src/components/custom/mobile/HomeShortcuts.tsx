@@ -14,7 +14,7 @@ export interface HomeShortcut {
 
 const STORE = "amazecc_home_shortcuts";
 
-export const DEFAULT_SHORTCUTS = ["timetable", "exams", "predictor", "grades", "rooms", "od", "classmates"];
+export const DEFAULT_SHORTCUTS = ["timetable", "exams", "predictor", "grades", "rooms", "od"];
 const MAX = 8;
 
 /** Shortcut key -> module id, so each tile wears its module's colour. */
@@ -26,12 +26,10 @@ const SHORTCUT_MODULE: Record<string, string> = {
   marks: "tools-marks-predictor",
   rooms: "free-class",
   od: "tool-od-hours",
-  classmates: "friend-finder",
   faculty: "faculty-schedule",
   calendar: "calendar",
   biometric: "attendance",
   mess: "hostel-mess",
-  tasks: "tasks",
 };
 const tone = (key: string) => moduleTone(SHORTCUT_MODULE[key] ?? "tools");
 
@@ -118,7 +116,7 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
   const categories: Array<{ label: string; keys: string[] }> = [
     { label: "Academics", keys: ["timetable", "exams", "grades", "marks", "faculty"] },
     { label: "Attendance", keys: ["predictor", "od", "calendar", "biometric"] },
-    { label: "Campus and tools", keys: ["rooms", "mess", "tasks", "classmates"] },
+    { label: "Campus", keys: ["rooms", "mess"] },
   ];
   const search = query.trim().toLowerCase();
   const matches = all.filter((item) => item.label.toLowerCase().includes(search));

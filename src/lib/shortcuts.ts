@@ -26,10 +26,7 @@ export const NAV_SHORTCUTS: readonly NavShortcut[] = [
   { key: "c", desc: "Academics (courses & marks)", target: { tab: "academics" } },
   { key: "g", desc: "Grades", target: { tab: "academics", academicsSub: "grades" } },
   { key: "o", desc: "On-duty (OD) hours", target: { tab: "od" } },
-  { key: "e", desc: "Event Hub", target: { tab: "events" } },
-  { key: "l", desc: "Library", target: { tab: "libraries" } },
-  { key: "p", desc: "Payments", target: { tab: "payments" } },
-  { key: "t", desc: "Tools & tasks", target: { tab: "tools" } },
+  { key: "t", desc: "Tools", target: { tab: "tools" } },
   { key: "f", desc: "Free classrooms", target: { tab: "free-class" } },
   { key: "s", desc: "Settings", target: { tab: "profile", profileSub: "settings" } },
 ];

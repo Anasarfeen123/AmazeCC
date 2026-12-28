@@ -4,19 +4,7 @@ import { moduleTone } from "@/lib/uiTokens";
 import { useState } from "react";
 import { FEATURE_FLAGS, useShownFeatures, type SwitchedFeature } from "@/lib/featureSwitches";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
-import {
-  Users,
-  Car,
-  DoorOpen,
-  Compass,
-  ChevronRight,
-  Search,
-  CalendarCheck,
-  Layers,
-  Sparkles,
-  CheckSquare,
-  FileQuestion,
-} from "lucide-react";
+import { Car, DoorOpen, Compass, ChevronRight, Search, CalendarCheck, Layers, Sparkles } from "lucide-react";
 
 interface ToolsHubProps {
   setActiveToolsSubTab: (subTab: string) => void;
@@ -30,14 +18,6 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
 
   const tools = [
     {
-      id: "tasks",
-      title: "Tasks & Study Schedule",
-      subtitle: "Homework, tests, week scheduling, pomodoro & LMS sync",
-      category: "academic",
-      icon: CheckSquare,
-      iconColor: moduleTone("tasks"),
-    },
-    {
       id: "attendance-predictor",
       title: "Attendance Predictor",
 
@@ -47,28 +27,12 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
       iconColor: moduleTone("attendance-predictor"),
     },
     {
-      id: "qbank",
-      title: "Question Bank",
-      subtitle: "Previous years CAT & FAT question papers",
-      category: "academic",
-      icon: FileQuestion,
-      iconColor: moduleTone("qbank"),
-    },
-    {
       id: "marks-predictor",
       title: "Grade predictor",
       subtitle: "Simulate test marks, weightage lost & FAT targets",
       category: "academic",
       icon: Sparkles,
       iconColor: moduleTone("marks-predictor"),
-    },
-    {
-      id: "social",
-      title: "Social Timetable",
-      subtitle: "Share schedules & find common free slots",
-      category: "social",
-      icon: Users,
-      iconColor: moduleTone("social"),
     },
     {
       id: "cabshare",
@@ -140,7 +104,6 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
         {[
           { id: "all", label: "All Utilities" },
           { id: "academic", label: "Academic & Exam Tools" },
-          { id: "social", label: "Social & Friends" },
           { id: "campus", label: "Campus & Travel" },
         ].map((cat) => {
           const isActive = categoryFilter === cat.id;

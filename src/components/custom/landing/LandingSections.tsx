@@ -32,13 +32,13 @@ const companionTimeline = [
   },
   {
     time: "04:30 PM",
-    title: "Library Check",
-    desc: "Search OPAC catalogs for reference books and verify return dates.",
+    title: "Free Room",
+    desc: "Find an empty classroom to study in, by block and hour.",
   },
   {
     time: "06:00 PM",
-    title: "Event Listing",
-    desc: "Discover upcoming club hackathons, workshops, and register passes.",
+    title: "Grade Check",
+    desc: "See what you need in the FAT for each grade.",
   },
   {
     time: "09:00 PM",
@@ -48,7 +48,7 @@ const companionTimeline = [
 ];
 
 const benefits = [
-  { title: "Everything in one place", desc: "No more loading VTOP, Koha, EventHub, and Mess PDFs separately." },
+  { title: "Everything in one place", desc: "No more loading VTOP, the mess PDF and the bus list separately." },
   {
     title: "Privacy first",
     desc: "Your records live on your phone. Your VTOP password is stored encrypted on this device and is only sent to sign you in to VTOP.",
@@ -74,7 +74,7 @@ const roadmap = [
   {
     status: "Planned",
     title: "Reminders",
-    desc: "Reminders for class timings and pending library checkouts.",
+    desc: "Reminders for classes, exams and Moodle deadlines.",
   },
   { status: "Backlog", title: "Expense Manager", desc: "Log pocket money and food purchases inside hostel tabs." },
 ];
@@ -285,7 +285,7 @@ const STACK: Array<{
   {
     label: "Campus",
     title: "The rest of your day",
-    desc: "Mess menu, OD hours, buses, libraries and events, without five more portals.",
+    desc: "Mess menu, laundry days, OD hours, buses and free classrooms.",
     bg: "bg-coral text-obsidian",
     badge: "bg-obsidian text-cream",
     panel: "border-obsidian bg-obsidian/10",
@@ -302,12 +302,10 @@ const MODULE_TAGS = [
   "Mess menu",
   "Buses",
   "OD hours",
-  "Libraries",
-  "Events",
   "Free rooms",
   "Faculty finder",
-  "Payments",
-  "Question bank",
+  "Laundry",
+  "Grade predictor",
 ];
 
 export default function LandingSections() {
@@ -342,15 +340,15 @@ export default function LandingSections() {
         <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
           <Heading
             label="Why AmazeCC"
-            title="Five portals for one day of college"
-            sub="VTOP for attendance, another site for the mess menu, a PDF for the bus, Koha for books, a group chat for events. AmazeCC puts them on one screen."
+            title="Too many portals for one day of college"
+            sub="VTOP for attendance, another site for the mess menu, a PDF for the bus. AmazeCC puts them in one app."
           />
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {[
               ["VTOP", "Session expired. Log in again.", "bg-cream", "-rotate-2"],
               ["Mess", "Menu is page 4 of a PDF.", "bg-ochre", "rotate-2"],
-              ["Hostel", "Outing pass OTP pending.", "bg-mint", "rotate-1"],
-              ["Library", "Catalogue search failed.", "bg-sage", "-rotate-1"],
+              ["Laundry", "Which day is my block?", "bg-mint", "rotate-1"],
+              ["Bus", "Route list is a PDF too.", "bg-sage", "-rotate-1"],
             ].map(([where, pain, bg, rot], i) => (
               <Reveal as="li" key={where} delay={i * 90}>
                 <div className={`${CARD} ${bg} ${rot} p-5 transition-transform duration-200 hover:rotate-0`}>
@@ -408,9 +406,9 @@ export default function LandingSections() {
               ["Exams", "Seat, venue and reporting time for every CAT and FAT."],
               ["Faculty finder", "Where a teacher is right now, and their free slots."],
               ["Free classrooms", "Empty rooms by block and hour."],
-              ["Payments", "Dues, receipts and wallet without digging in VTOP."],
-              ["Libraries", "Search the catalogue, see what is due back."],
-              ["Events", "Club events and hackathons, registrations in one place."],
+              ["Grade predictor", "What you need in the FAT for each grade."],
+              ["Laundry", "Your block's washing days."],
+              ["Curriculum", "The credits you still need, basket by basket."],
             ].map(([t, d], idx) => (
               <Reveal
                 as="li"

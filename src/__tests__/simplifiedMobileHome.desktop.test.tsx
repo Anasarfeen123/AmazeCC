@@ -185,20 +185,6 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     // CGPA slide in carousel
     expect(screen.getByText("9.15")).toBeDefined();
   });
-
-  it("navigates to friend-finder tab and sets friend_finder_source on clicking Find Classmates", async () => {
-    const setActiveTab = vi.fn();
-    render(<SimplifiedMobileHome {...defaultProps({ setActiveTab })} />);
-
-    // Classmates is not pinned by default: it lives in the "More" sheet.
-    fireEvent.click(screen.getAllByRole("button", { name: /^more$/i })[0]);
-    const btn = screen.getAllByRole("button", { name: /classmates/i })[0];
-    expect(btn).toBeTruthy();
-    fireEvent.click(btn);
-
-    expect(window.localStorage.getItem("friend_finder_source")).toBe("home");
-    expect(setActiveTab).toHaveBeenCalledWith("friend-finder");
-  });
 });
 
 describe("finished classes fold on today (critique #10)", () => {

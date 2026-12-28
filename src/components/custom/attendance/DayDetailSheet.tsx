@@ -14,7 +14,6 @@ import {
   Flag,
   GraduationCap,
   ListChecks,
-  Plus,
   Sparkles,
   StickyNote,
 } from "lucide-react";
@@ -95,7 +94,6 @@ export default function DayDetailSheet({
   dayCardsMap,
   attendanceByDate,
   onCycleTask,
-  onAddTask,
   notes,
   isMoodleConnected,
   onConnectMoodle,
@@ -108,7 +106,6 @@ export default function DayDetailSheet({
   attendanceByDate: Map<string, DayAttendance>;
   /** pending -> in_progress -> done, via the task store's own cycle. */
   onCycleTask: (id: string) => void;
-  onAddTask: () => void;
   notes: DaySheetNotes;
   isMoodleConnected: boolean;
   onConnectMoodle: () => void;
@@ -453,10 +450,6 @@ export default function DayDetailSheet({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <GhostButton onClick={onAddTask} title="Add a task due on this day">
-              <Plus className="w-3.5 h-3.5" />
-              Add task
-            </GhostButton>
             {!isMoodleConnected ? (
               <GhostButton onClick={onConnectMoodle} title="Connect Moodle to sync assignments">
                 <BookOpen className="w-3.5 h-3.5" />

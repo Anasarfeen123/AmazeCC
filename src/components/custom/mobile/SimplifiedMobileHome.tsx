@@ -7,8 +7,7 @@ import { lastInstructionalDay, type ExamPaper, type SemesterDay } from "@/lib/ic
 import { CalendarExportSheet, ShareImageSheet } from "./TimetableExportSheets";
 import HomeShortcuts from "./HomeShortcuts";
 import ExamWeekCard from "./ExamWeekCard";
-import { examWeek, planStudyTasks } from "@/lib/examPrep";
-import { createTask } from "@/lib/tasksStorage";
+import { examWeek } from "@/lib/examPrep";
 import { isMacPlatform } from "@/lib/shortcuts";
 import { courseDisplayName } from "./courseDisplayName";
 import PullToRefresh from "../shared/PullToRefresh";
@@ -33,7 +32,6 @@ import {
   Search,
   Bug,
   UserSearch,
-  UsersRound,
   Sun,
   Building,
   DoorOpen,
@@ -47,7 +45,6 @@ import {
   ArrowLeft,
   BarChart3,
   Utensils,
-  ListTodo,
   CalendarPlus,
   Share2,
   Fingerprint,
@@ -92,14 +89,13 @@ import {
   IconButton,
   InsightCarousel,
   StatTile,
-  ListShell,
   useCarousel,
   useHorizontalSwipe,
   type InsightSlide,
   OptionPicker,
   SegmentedControl,
 } from "../shared/primitives";
-import { useAtom, useSetAtom, useAtomValue } from "jotai";
+import { useSetAtom, useAtomValue } from "jotai";
 import PwaInstallCard from "@/components/custom/shared/PwaInstallCard";
 import {
   demoModeAtom,
@@ -109,13 +105,9 @@ import {
   unifiedIdentityAtom,
   unifiedAcademicsAtom,
 } from "@/store";
-import { tasksAtom } from "@/store/dataAtoms";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import type { NormalizedCourse, UnifiedUserIdentity } from "@/types";
-import { classTaskSummary, tasksForDay, isDueOnDay } from "@/lib/taskMatch";
 import { weekStripExamNote, weekStripTitle } from "@/lib/weekStrip";
-import TaskBadge from "../tasks/TaskBadge";
-import { KIND_CONFIG } from "../tasks/TaskCard";
 import { parseCachedCourses, type FreeRoomCourse } from "@/lib/freeClassrooms";
 import { loadCourseCatalog } from "@/lib/courseCatalog";
 import { facultyGroupKey } from "../exams/FFCS/logic/facultyGroups";
@@ -416,7 +408,6 @@ export default function SimplifiedMobileHome({
   setODhoursIsOpen,
 }: SimplifiedMobileHomeProps) {
   const [isSpinning, setIsSpinning] = useState(false);
-  const [tasks, setTasks] = useAtom(tasksAtom);
   const setIsFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
   const setFeedbackCategory = useSetAtom(feedbackModalCategoryAtom);
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
@@ -790,15 +781,6 @@ export default function SimplifiedMobileHome({
 
   // Exam week (backlog #40) and revision tasks (#44).
   const examWeekInfo = useMemo(() => examWeek(scheduleRows, minuteNow), [scheduleRows, minuteNow]);
-  const studyDrafts = useMemo(
-    () => (examWeekInfo ? planStudyTasks(scheduleRows, tasks, minuteNow) : []),
-    [examWeekInfo, scheduleRows, tasks, minuteNow],
-  );
-  const openTasks = () => {
-    setActiveTab("tools");
-    setActiveToolsSubTab?.("tasks");
-  };
-
   // Next upcoming moodle deadline
   const nextMoodleDeadline = useMemo(() => {
     if (!moodleData || moodleData.length === 0) return null;
@@ -1283,15 +1265,6 @@ export default function SimplifiedMobileHome({
     ? `${viewedDayDate.getFullYear()}-${viewedDayDate.getMonth()}-${viewedDayDate.getDate()}`
     : null;
   const isTodayView = viewedDayKey === todayKey;
-  const todayTasks = useMemo(() => {
-    const chunked = tasksForDay(effectiveTimetableDay, tasks);
-    if (!isTodayView || !viewedDayDate) return chunked;
-    const seen = new Set(chunked.map((task) => task.id));
-    const dueOnly = tasks.filter(
-      (task) => task.status !== "done" && !seen.has(task.id) && isDueOnDay(task.dueDate, viewedDayDate),
-    );
-    return [...chunked, ...dueOnly];
-  }, [effectiveTimetableDay, tasks, isTodayView, viewedDayDate]);
 
   // The semester's last instructional day (the calendar's LID). After it the
   // timetable is over: FATs run and no regular classes are held (owner: "how
@@ -1622,26 +1595,6 @@ export default function SimplifiedMobileHome({
         setHostelActiveSubTab?.("mess");
       },
     },
-    {
-      key: "tasks",
-      label: "Tasks",
-      Icon: ListTodo,
-      onClick: () => {
-        setActiveTab("tools");
-        setActiveToolsSubTab?.("tasks");
-      },
-    },
-    {
-      key: "classmates",
-      label: "Classmates",
-      Icon: UsersRound,
-      onClick: () => {
-        try {
-          setTypedStorageItem("friend_finder_source", "home");
-        } catch {}
-        setActiveTab("friend-finder");
-      },
-    },
   ];
 
   // ── "Your day" panel data (wide screens): today's class span and what is left.
@@ -1872,13 +1825,6 @@ export default function SimplifiedMobileHome({
             {examWeekInfo ? (
               <ExamWeekCard
                 week={examWeekInfo}
-                plannable={studyDrafts.length}
-                onAddTasks={() => {
-                  let next = tasks;
-                  for (const draft of studyDrafts) next = createTask(draft);
-                  setTasks(next);
-                }}
-                onOpenTasks={openTasks}
                 onMarksNeeded={(code) => {
                   setPredictorStartCourse(code);
                   setActiveTab("tools");
@@ -2523,32 +2469,6 @@ export default function SimplifiedMobileHome({
                       const isCompleted = status === "completed";
                       const isUpcoming = status === "upcoming";
 
-                      const [startTimeStr, endTimeStr] = String(cls.time || "")
-                        .split("-")
-                        .map((t) => t.trim());
-                      const clsTimeRange =
-                        startTimeStr && endTimeStr
-                          ? {
-                              start: parseAttendanceTime(startTimeStr),
-                              end: parseAttendanceTime(endTimeStr),
-                            }
-                          : undefined;
-                      const taskSummary = classTaskSummary(tasks, cls, effectiveTimetableDay, clsTimeRange, {
-                        dayDate: viewedDayDate,
-                        // "…today" labels + the red tint are reserved for the real
-                        // current date; browsing another weekday stays generic.
-                        literalToday: isTodayView,
-                      });
-                      const showTaskBadgeInline = settings?.tasksInlineOnHome !== false || taskSummary.total > 0;
-                      // Red is reserved for a test sitting in today's session; every
-                      // other linked-task state gets the softer amber treatment.
-                      const taskBorderClass =
-                        taskSummary.today.tests > 0 && taskSummary.today.sessionTotal > 0
-                          ? "ring-2 ring-inset ring-coral"
-                          : taskSummary.total > 0
-                            ? "ring-2 ring-inset ring-ochre"
-                            : "";
-
                       const isSelectedCourse = Boolean(
                         selectedCourseObj?.courseCode &&
                         cls.courseCode &&
@@ -2576,7 +2496,6 @@ export default function SimplifiedMobileHome({
                             {...clickable(() => handleCourseClick(cls.courseCode))}
                             className={cn(
                               "relative overflow-hidden rounded-[12px] border-2 border-border-ink text-left cursor-pointer brutal-press",
-                              taskBorderClass,
                               isSelectedCourse && "lg:outline-2 lg:outline-offset-2 lg:outline-border-ink",
                               isLive
                                 ? "bg-surface shadow-brutal-md"
@@ -2658,21 +2577,6 @@ export default function SimplifiedMobileHome({
                                     <span title={bunkSubtext || undefined}>{bunkText}</span>
                                     {bunkSubtext ? <span className="sr-only">: {bunkSubtext}</span> : null}
                                   </span>
-                                  {showTaskBadgeInline && taskSummary.total > 0 ? (
-                                    <>
-                                      <span className="text-text-muted" aria-hidden>
-                                        ·
-                                      </span>
-                                      <TaskBadge
-                                        quiet
-                                        summary={taskSummary}
-                                        onClick={() => {
-                                          setActiveTab("tools");
-                                          setActiveToolsSubTab?.("tasks");
-                                        }}
-                                      />
-                                    </>
-                                  ) : null}
                                 </div>
                               </div>
 
@@ -2712,7 +2616,7 @@ export default function SimplifiedMobileHome({
                         <div
                           key={`${cls.courseCode}-${cls.slotName}-${index}`}
                           {...clickable(() => handleCourseClick(cls.courseCode))}
-                          className={`relative overflow-hidden rounded-[14px] transition-all duration-300 motion-reduce:transition-none cursor-pointer text-left border ${taskBorderClass} ${
+                          className={`relative overflow-hidden rounded-[14px] transition-all duration-300 motion-reduce:transition-none cursor-pointer text-left border ${
                             isSelectedCourse ? "lg:ring-2 lg:ring-border-ink border-border-ink shadow-sm" : ""
                           } ${
                             isLive
@@ -2829,16 +2733,6 @@ export default function SimplifiedMobileHome({
                                   <span title={bunkSubtext || undefined}>{bunkText}</span>
                                   {bunkSubtext ? <span className="sr-only">: {bunkSubtext}</span> : null}
                                 </span>
-
-                                {showTaskBadgeInline && taskSummary.total > 0 && (
-                                  <TaskBadge
-                                    summary={taskSummary}
-                                    onClick={() => {
-                                      setActiveTab("tools");
-                                      setActiveToolsSubTab?.("tasks");
-                                    }}
-                                  />
-                                )}
                               </div>
                             </div>
 
@@ -2961,61 +2855,6 @@ export default function SimplifiedMobileHome({
                   <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
                 </button>
               ) : null}
-              {/* ── TODAY'S TASKS SECTION (WHEN TASKSINLINEONHOME IS FALSE) ── */}
-              {settings?.tasksInlineOnHome === false && todayTasks.length > 0 && (
-                <div className="pt-2 space-y-2.5">
-                  <div className="flex items-center justify-between px-1">
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-primary" />
-                      <h3 className="text-sm font-bold text-text-heading font-outfit">
-                        Today&apos;s Tasks &amp; Schedule
-                      </h3>
-                      <span className="text-xs font-bold px-2 py-0.5 rounded-[6px] bg-surface-secondary text-text-muted">
-                        {todayTasks.length}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("tools");
-                        setActiveToolsSubTab?.("tasks");
-                      }}
-                      className="text-xs font-bold text-primary hover:underline cursor-pointer"
-                    >
-                      View All Tasks
-                    </button>
-                  </div>
-
-                  <ListShell>
-                    {todayTasks.map((t) => (
-                      <div
-                        key={t.id}
-                        {...clickable(() => {
-                          setActiveTab("tools");
-                          setActiveToolsSubTab?.("tasks");
-                        })}
-                        className="p-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-hover cursor-pointer transition-colors"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 mb-1">
-                            <span
-                              className={`text-xs font-bold uppercase px-1.5 py-0.2 rounded border ${
-                                (KIND_CONFIG[t.kind] || KIND_CONFIG.homework).badgeClass
-                              }`}
-                            >
-                              {(KIND_CONFIG[t.kind] || KIND_CONFIG.homework).label}
-                            </span>
-                            {t.courseCode && <span className="text-xs font-bold text-text-muted">{t.courseCode}</span>}
-                          </div>
-                          <h4 className="text-xs font-bold text-text-heading truncate font-outfit">{t.title}</h4>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
-                      </div>
-                    ))}
-                  </ListShell>
-                </div>
-              )}
-
               {/* Install offer, phones only (it lived only in Settings, where
                 few found it). Hides itself once installed or dismissed. */}
               {!isDemoMode && (

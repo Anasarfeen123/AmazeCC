@@ -1,7 +1,7 @@
 import { courseCredits } from "@/lib/credits";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
-import { useState, useMemo, useCallback } from "react";
-import { ChipTabs, EmptyPanel, PageShell, SelectField } from "../shared/primitives";
+import { useState, useMemo, useCallback, useEffect } from "react";
+import { ChipTabs, EmptyPanel, PageShell, SegmentedControl } from "../shared/primitives";
 import { LIST_ROW, LIST_SHELL, PRIMARY_BUTTON, SEARCH_FIELD, TEXT_CAPTION, TILE_INTERACTIVE_ROW } from "@/lib/uiTokens";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { loadFrozenPastSemesters } from "@/lib/pastDataSync";
@@ -14,6 +14,12 @@ import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 
 /** The four course-type pills above the list. Ordered, so `ChipTabs` scrolls rather than wraps. */
 type CourseTypeFilter = "all" | "theory" | "lab" | "embedded";
+
+/** The past semester a course was opened from, so Back lands on it again. */
+let returnToSemester: string | null = null;
+const rememberSemester = (id: string | null) => {
+  returnToSemester = id;
+};
 
 interface SimplifiedAcademicsPageProps {
   marksData: any;
@@ -209,8 +215,9 @@ export default function SimplifiedAcademicsPage({
 }: SimplifiedAcademicsPageProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
-  const [showPastSemestersView, setShowPastSemestersView] = useState(false);
-  const [selectedPastSemId, setSelectedPastSemId] = useState<string>("all");
+  const [term, setTerm] = useState<"current" | "past">(returnToSemester ? "past" : "current");
+  const [pickedSemId, setPickedSemId] = useState<string | null>(returnToSemester);
+  useEffect(() => rememberSemester(null), []);
 
   // ── GROUP CURRENT SEMESTER COURSES WITH STRICT SANITIZATION ──
   const currentCourses = useMemo(() => {
@@ -531,11 +538,14 @@ export default function SimplifiedAcademicsPage({
       return courses.filter((c) => {
         const title = (c.courseTitle || "").toLowerCase();
         const code = (c.courseCode || "").toLowerCase();
-        const term = searchTerm.toLowerCase().trim();
+        const query = searchTerm.toLowerCase().trim();
 
-        if (term && !title.includes(term) && !code.includes(term)) {
+        if (query && !title.includes(query) && !code.includes(query)) {
           return false;
         }
+
+        // The type chips are only on screen for this semester.
+        if (!c.isCurrent) return true;
 
         const isEmbedded = c.theory && c.lab;
         const isLabOnly = !c.theory && c.lab;
@@ -556,7 +566,12 @@ export default function SimplifiedAcademicsPage({
   useMemo(() => assignCourseAccents(currentCourses.map((c: any) => c.courseCode)), [currentCourses]);
   const showingRegisteredCourses = currentCourses.some((c) => c.theory?.registeredOnly || c.lab?.registeredOnly);
 
+  // Opens on the latest finished semester (the list is newest first).
+  const pastSemester = pastSemesters.find((s) => s.semesterId === pickedSemId) ?? pastSemesters[0];
+  const filteredPastCourses = pastSemester ? filterCourseList(pastSemester.courses) : [];
+
   const handleCourseClick = (courseCode: string) => {
+    rememberSemester(term === "past" ? (pastSemester?.semesterId ?? null) : null);
     const cleanCode = courseCode.replace(/\([LPT]\)$/i, "").trim();
     if (onSelectCourse) {
       onSelectCourse(cleanCode);
@@ -625,7 +640,11 @@ export default function SimplifiedAcademicsPage({
                   <p data-private="marks" className="font-display text-xl font-bold leading-none text-text-heading">
                     {course.grade}
                   </p>
-                  <p className="mt-1 text-xs text-text-muted">Final grade</p>
+                  <p data-private="marks" className="mt-1 whitespace-nowrap text-xs text-text-muted tabular-nums">
+                    {grandWeightage.hasAssessments && grandWeightage.maxWeight > 0
+                      ? `${grandWeightage.displayScore} / ${grandWeightage.displayMax}`
+                      : "Final grade"}
+                  </p>
                 </div>
               ) : grandWeightage.hasAssessments ? (
                 <div>
@@ -670,96 +689,13 @@ export default function SimplifiedAcademicsPage({
     );
   };
 
-  // ── VIEW 2: DEDICATED PREVIOUS SEMESTERS SEPARATE PAGE ──
-  if (showPastSemestersView) {
-    const displayedPastSemesters =
-      selectedPastSemId === "all" ? pastSemesters : pastSemesters.filter((s) => s.semesterId === selectedPastSemId);
+  const shownCourses = term === "past" ? filteredPastCourses : filteredCurrentCourses;
 
-    return (
-      <PageShell
-        title="Previous Semester History"
-        subtitle={`${pastSemesters.length} ${pastSemesters.length === 1 ? "semester" : "semesters"}`}
-        onBack={() => setShowPastSemestersView(false)}
-        actions={
-          pastSemesters.length > 1 ? (
-            <SelectField
-              value={selectedPastSemId}
-              onChange={setSelectedPastSemId}
-              options={[
-                { value: "all", label: "All Past Semesters" },
-                ...pastSemesters.map((s) => ({ value: s.semesterId, label: s.semesterName })),
-              ]}
-              className="w-44"
-            />
-          ) : undefined
-        }
-      >
-        {/* Search */}
-        <div className="relative w-full">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search past course code or name..."
-            className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-9 pr-4 text-xs sm:text-sm`}
-          />
-        </div>
-
-        {/* Past Semesters Course Lists */}
-        <div className="space-y-6 pt-2">
-          {displayedPastSemesters.length > 0 ? (
-            displayedPastSemesters.map((sem) => {
-              const filteredSemCourses = filterCourseList(sem.courses);
-              if (filteredSemCourses.length === 0) return null;
-
-              return (
-                <div key={sem.semesterId} className="space-y-2.5">
-                  {/* Semester Header Strip */}
-                  <div className="flex items-center justify-between px-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs sm:text-sm font-bold text-text-heading font-outfit">
-                        {sem.semesterName}
-                      </span>
-                      <span className="text-xs font-bold text-text-muted">({filteredSemCourses.length} courses)</span>
-                    </div>
-                    {sem.gpa && <span className="text-xs font-bold text-primary font-outfit">GPA: {sem.gpa}</span>}
-                  </div>
-
-                  {/* Course Pills */}
-                  <div className={`${LIST_SHELL} divide-y-0`}>{filteredSemCourses.map(renderCoursePill)}</div>
-                </div>
-              );
-            })
-          ) : (
-            <EmptyPanel
-              variant="dashed"
-              icon={<History className="w-8 h-8 text-text-muted mx-auto" />}
-              title="No archived course records found for earlier semesters."
-              action={
-                setActiveSubTab ? (
-                  <button
-                    onClick={() => setActiveSubTab("grades")}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    <GraduationCap className="w-4 h-4" />
-                    <span>View Grade History</span>
-                  </button>
-                ) : undefined
-              }
-            />
-          )}
-        </div>
-      </PageShell>
-    );
-  }
-
-  // ── VIEW 1: CURRENT SEMESTER COURSES + PREVIOUS SEMESTERS PILL AT BOTTOM ──
   return (
     <PageShell
       syncedOps={["attendanceMarks"]}
       title="My Courses & Marks"
-      subtitle={`${filteredCurrentCourses.length} ${filteredCurrentCourses.length === 1 ? "course" : "courses"}`}
+      subtitle={`${shownCourses.length} ${shownCourses.length === 1 ? "course" : "courses"}`}
     >
       {/* ── SEARCH & FILTER STRIP ── */}
       {/* A vertical stack, not a row: the house pattern (ClubHubTab, EventHubTab).
@@ -767,6 +703,16 @@ export default function SimplifiedAcademicsPage({
           line and to scroll horizontally. In a `sm:flex-row` it claims 100% width
           and squeezes the search field instead. */}
       <div className="space-y-3">
+        <SegmentedControl
+          grow
+          options={[
+            { value: "current", label: "This semester" },
+            { value: "past", label: "Past semesters" },
+          ]}
+          value={term}
+          onChange={setTerm}
+        />
+
         {/* Search Input */}
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
@@ -780,27 +726,57 @@ export default function SimplifiedAcademicsPage({
           />
         </div>
 
-        {/* Type Filter Pills */}
-        <ChipTabs
-          options={[
-            { value: "all" as CourseTypeFilter, label: "All" },
-            { value: "theory", label: "Theory" },
-            { value: "lab", label: "Lab" },
-            { value: "embedded", label: "Embedded" },
-          ]}
-          value={selectedType}
-          onChange={setSelectedType}
-        />
+        {term === "past" ? (
+          pastSemesters.length > 1 ? (
+            <ChipTabs
+              options={pastSemesters.map((s) => ({ value: s.semesterId, label: s.semesterName }))}
+              value={pastSemester?.semesterId ?? ""}
+              onChange={setPickedSemId}
+            />
+          ) : null
+        ) : (
+          <ChipTabs
+            options={[
+              { value: "all" as CourseTypeFilter, label: "All" },
+              { value: "theory", label: "Theory" },
+              { value: "lab", label: "Lab" },
+              { value: "embedded", label: "Embedded" },
+            ]}
+            value={selectedType}
+            onChange={setSelectedType}
+          />
+        )}
       </div>
 
       {/* ── CURRENT SEMESTER COURSES PILLS LIST ── */}
       <div className="space-y-2">
-        {showingRegisteredCourses && (
+        {term === "current" && showingRegisteredCourses && (
           <p className={TEXT_CAPTION}>
             From your FFCS timetable. Marks and attendance show here when VTOP publishes them.
           </p>
         )}
-        {currentCourses.length === 0 ? (
+        {term === "past" ? (
+          filteredPastCourses.length > 0 ? (
+            <>
+              <div className="flex items-baseline justify-between gap-3 px-1">
+                <p className="font-outfit text-sm font-bold text-text-heading">{pastSemester?.semesterName}</p>
+                {pastSemester?.gpa ? (
+                  <p data-private="marks" className="text-xs font-semibold text-text-muted tabular-nums">
+                    GPA {pastSemester.gpa}
+                  </p>
+                ) : null}
+              </div>
+              <div className={`${LIST_SHELL} divide-y-0`}>{filteredPastCourses.map(renderCoursePill)}</div>
+            </>
+          ) : (
+            <EmptyPanel
+              variant="dashed"
+              icon={<History className="w-8 h-8 text-text-muted mx-auto" />}
+              title={pastSemester ? "No courses match your search." : "No past semesters here yet"}
+              description={pastSemester ? undefined : "They show here after a sync, once you have finished a semester."}
+            />
+          )
+        ) : currentCourses.length === 0 ? (
           <EmptyPanel
             variant="dashed"
             icon={<BookOpen className="w-8 h-8 text-text-muted mx-auto" />}
@@ -895,39 +871,6 @@ export default function SimplifiedAcademicsPage({
             </div>
           </button>
         </div>
-
-        {/* ── PREVIOUS SEMESTERS SEPARATE PAGE PILL (ALWAYS VISIBLE & ACCESSIBLE) ── */}
-        <button
-          onClick={() => {
-            if (pastSemesters.length > 0) {
-              setShowPastSemestersView(true);
-            } else if (setActiveSubTab) {
-              setActiveSubTab("grades");
-            } else {
-              setShowPastSemestersView(true);
-            }
-          }}
-          className={`${TILE_INTERACTIVE_ROW} w-full p-3.5 sm:p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
-              <History className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Previous semesters</p>
-              <p className="text-xs text-text-muted line-clamp-2">
-                {pastSemesters.length > 0
-                  ? `View archived courses and grades from ${pastSemesters.length} earlier semesters`
-                  : "View archived courses, GPA & grades from previous semesters"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
-            <span>{pastSemesters.length > 0 ? "View History" : "Grade History"}</span>
-            <ChevronRight className="w-4 h-4" />
-          </div>
-        </button>
       </div>
     </PageShell>
   );

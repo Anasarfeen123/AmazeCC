@@ -2,7 +2,7 @@
 export default function AttendanceBar({ value, target }: { value: number; target: number }) {
   const width = Math.max(0, Math.min(100, value));
   return (
-    <div className="relative h-2 rounded-full bg-surface-tertiary" aria-hidden>
+    <div className="relative h-1.5 rounded-full bg-surface-tertiary" aria-hidden>
       <span
         className={`absolute inset-y-0 left-0 rounded-full ${value >= target ? "bg-mint" : "bg-coral"}`}
         style={{ width: `${width}%` }}

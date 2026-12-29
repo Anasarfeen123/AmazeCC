@@ -809,14 +809,14 @@ export default function SimplifiedAcademicsPage({
         />
 
         {term === "past" && pastSemester ? (
-          <div className="flex items-baseline justify-between gap-3 rounded-[14px] border border-border-ink bg-surface px-4 py-3">
-            <p className="font-title text-base font-bold text-text-heading">{pastSemester.semesterName}</p>
-            <p className="shrink-0 text-xs text-text-muted">
-              GPA{" "}
-              <span data-private="cgpa" className="ml-1 font-display text-base font-bold tabular-nums text-hero">
+          <div className="flex items-baseline justify-between gap-3 rounded-[14px] border border-border-ink bg-surface px-4 py-3 shadow-brutal-sm">
+            <p className="text-sm text-text-muted">
+              <span data-private="cgpa" className="mr-1 font-display text-base font-bold tabular-nums text-hero">
                 {Number(pastSemester.gpa) > 0 ? Number(pastSemester.gpa).toFixed(2) : "—"}
-              </span>
+              </span>{" "}
+              GPA
             </p>
+            <p className="shrink-0 text-sm text-text-muted">{pastSemester.semesterName}</p>
           </div>
         ) : term === "past" && pastSemesters.length > 0 ? (
           <div className="summary-row grid grid-cols-2 gap-3">

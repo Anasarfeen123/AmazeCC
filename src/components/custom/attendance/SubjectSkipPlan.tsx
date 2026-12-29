@@ -7,7 +7,6 @@ import { formatPercent } from "@/lib/percent";
 import { haptic } from "@/lib/haptics";
 import { TILE_CARD } from "@/lib/uiTokens";
 import { SectionHeader, SegmentedControl } from "../shared/primitives";
-import AttendanceBar from "./AttendanceBar";
 import SkipDates from "./SkipDates";
 
 export interface SkipWindow {
@@ -87,11 +86,10 @@ export default function SubjectSkipPlan({
         />
       ) : null}
       <div className={`${TILE_CARD} space-y-4`}>
-        <div className="space-y-2" aria-live="polite" data-private="attendance">
-          <p className={`font-title text-2xl font-extrabold ${safe ? "text-text-heading" : "text-danger-foreground"}`}>
+        <div className="space-y-1" aria-live="polite" data-private="attendance">
+          <p className={`font-title text-lg font-bold ${safe ? "text-text-heading" : "text-danger-foreground"}`}>
             {headline}
           </p>
-          <AttendanceBar value={finalPct} target={target} />
           <p className="text-sm text-text-secondary">{detail}</p>
         </div>
         <div className="space-y-2 border-t border-border-muted pt-3">

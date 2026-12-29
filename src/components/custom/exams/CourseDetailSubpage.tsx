@@ -1565,9 +1565,9 @@ export default function CourseDetailSubpage({
   };
   const renderAttHero = (d: any) => (
     <div className={`${TILE_CARD} space-y-3`} data-private="attendance">
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-3">
         <span
-          className={`font-title text-5xl font-extrabold leading-none tabular-nums ${
+          className={`font-title text-3xl font-extrabold leading-none tabular-nums ${
             d.total === 0
               ? "text-text-muted"
               : d.pct < thresholdPct
@@ -1580,9 +1580,9 @@ export default function CourseDetailSubpage({
           {d.total > 0 ? `${formatPercent(d.pct, decimalValues)}%` : "—"}
         </span>
         <span className="text-right text-sm text-text-muted">
-          <span className="block font-bold tabular-nums text-text-primary">
+          <span className="font-bold tabular-nums text-text-primary">
             {d.attended}/{d.total}
-          </span>
+          </span>{" "}
           attended
         </span>
       </div>
@@ -1849,7 +1849,7 @@ export default function CourseDetailSubpage({
         <div className="space-y-6 mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {/* A finished subject says its grade once; this semester shows two stats. */}
           {isSelectedPastSemester && selectedPastGrade ? (
-            <div className="flex items-baseline justify-between gap-3 rounded-[14px] border border-border-ink bg-surface px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3 rounded-[14px] border border-border-ink bg-surface px-4 py-3 shadow-brutal-sm">
               <p data-private="marks" className="flex min-w-0 items-baseline gap-2">
                 <span
                   className={`font-title text-lg font-bold ${TONE_TEXT[toneForGrade(selectedPastGrade)] ?? "text-hero"}`}

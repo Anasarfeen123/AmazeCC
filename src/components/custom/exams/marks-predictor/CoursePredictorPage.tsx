@@ -1,5 +1,6 @@
 "use client";
 
+import { predictionConfidence } from "@/lib/predictionConfidence";
 import { effectiveClassStats, isEarlyEstimate, MIN_CURVE_SAMPLE } from "@/lib/gradeBoundaries";
 import ClassCurveEditor from "./ClassCurveEditor";
 import { gradeMargin } from "@/lib/gradeInsights";
@@ -151,6 +152,8 @@ function AssessmentStatRow({
 /* ------------------------------------------------------------------ */
 /* The page                                                             */
 /* ------------------------------------------------------------------ */
+
+const CONFIDENCE_STEP = { low: 0, medium: 1, high: 2 } as const;
 
 /**
  * The predictor for a single course: one fixed stat card beside one carousel
@@ -426,6 +429,7 @@ function CoursePredictorPageInner({
       null)
     : null;
 
+  const confidence = predictionConfidence(prediction, classStats, course.courseType);
   const openDetails = () => setDetailsOpen(true);
 
   const theoryRemaining = remainingWeightFor(config.theory);
@@ -599,13 +603,33 @@ function CoursePredictorPageInner({
               </button>
             </div>
 
-            {/* The one generic warning, where the predicted numbers are first read. */}
-            <p className="flex items-center gap-2 px-1 text-xs leading-relaxed text-warning-foreground font-medium">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                <strong className="font-bold">Just a prediction,</strong> not an official result.
-              </span>
-            </p>
+            {/* The one generic warning, where the predicted numbers are first read,
+                with how far to trust them. */}
+            <div className="flex items-start gap-2.5 px-1 text-xs leading-relaxed text-text-muted">
+              {confidence ? (
+                <span className="mt-1 flex shrink-0 gap-0.5" aria-hidden="true">
+                  {(["low", "medium", "high"] as const).map((step, index) => (
+                    <span
+                      key={step}
+                      className={`h-3 w-1.5 rounded-full ${index <= CONFIDENCE_STEP[confidence.level] ? "bg-warning-foreground" : "bg-border-muted"}`}
+                    />
+                  ))}
+                </span>
+              ) : (
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning-foreground" aria-hidden="true" />
+              )}
+              <p>
+                {confidence ? (
+                  <>
+                    <strong className="inline-block font-bold first-letter:uppercase text-warning-foreground">
+                      {confidence.level} confidence.
+                    </strong>{" "}
+                    {confidence.reason}{" "}
+                  </>
+                ) : null}
+                Just a prediction, not an official result.
+              </p>
+            </div>
 
             {/* The meter sits on the page, not only in the phone sheet: the
               bands are the same engine ladder, and the button cycles which

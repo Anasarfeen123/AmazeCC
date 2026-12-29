@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { umamiConfigured } from "@/lib/umami";
 import LegalLayout, { type LegalSection } from "@/components/custom/legal/LegalLayout";
 
 /*
@@ -168,17 +169,27 @@ const sections: LegalSection[] = [
     title: "Analytics and error tracking",
     body: (
       <>
+        {umamiConfigured() ? (
+          <p>
+            We count which pages and features are used with <strong>Umami</strong>, which runs on our own server. It
+            receives the pages and features you open, your device and browser type, and a rough location worked out from
+            your network address. It does not keep the address itself. <strong>PostHog</strong> receives error reports,
+            page speed, feedback and support chats. <strong>Google Analytics</strong> also counts visits. We do not send
+            your name, registration number, passwords, marks or attendance with usage analytics.
+          </p>
+        ) : (
+          <p>
+            We use <strong>PostHog</strong> and <strong>Google Analytics</strong> to see which features are used and to
+            find errors. They receive the pages and features you open, your device and browser type, and error reports.
+            We do not send your name, registration number, passwords, marks or attendance with usage analytics.
+          </p>
+        )}
         <p>
-          We use <strong>PostHog</strong> and <strong>Google Analytics</strong> to see which features are used and to
-          find errors. They receive the pages and features you open, your device and browser type, and error reports. We
-          do not send your name, registration number, passwords, marks or attendance with usage analytics.
-        </p>
-        <p>
-          PostHog files your usage under a <strong>code</strong>, with your admission year, branch, semester, whether
-          you are a hosteller or day scholar, and some app settings. Our server makes the code from your VTOP ID using a
-          secret key, so it stays the same on all your devices but does not show who you are. Someone with that key
-          could work out which code belongs to a student. We keep the key on our server and do not use it for this.
-          Google Analytics uses a random ID instead.
+          {umamiConfigured() ? "Umami and PostHog file" : "PostHog files"} your usage under a <strong>code</strong>,
+          with your admission year, branch, semester, whether you are a hosteller or day scholar, and some app settings.
+          Our server makes the code from your VTOP ID using a secret key, so it stays the same on all your devices but
+          does not show who you are. Someone with that key could work out which code belongs to a student. We keep the
+          key on our server and do not use it for this. Google Analytics uses a random ID instead.
         </p>
         <p>
           Earlier versions of the app did send your name, registration number and application number to PostHog. This

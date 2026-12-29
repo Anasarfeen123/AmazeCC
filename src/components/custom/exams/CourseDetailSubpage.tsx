@@ -1,4 +1,5 @@
 "use client";
+import { parseDayDate } from "@/lib/calendarDay";
 import { courseCredits } from "@/lib/credits";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { downloadCourseMaterialProxy } from "@/lib/courseMaterials";
@@ -815,7 +816,7 @@ export default function CourseDetailSubpage({
       theoryAttItem: theoryItem,
       labAttItem: labItem,
     };
-  }, [attendanceData, selectedCode]);
+  }, [attendanceData, selectedCode, selectedGroup?.semesterSubId, pastSemesterData]);
 
   const normalizedTheoryCourse = useMemo<NormalizedCourse | null>(() => {
     if (!theoryAttItem && !selectedGroup?.theory) return null;
@@ -1214,7 +1215,7 @@ export default function CourseDetailSubpage({
     const heatmapData = useMemo(() => {
       const dateMap: Record<string, { present: number; absent: number; od: number }> = {};
       historyList.forEach((d: any) => {
-        const dateObj = new Date(d.date);
+        const dateObj = parseDayDate(d.date);
         const dateStr = `${dateObj.getFullYear()}/${String(dateObj.getMonth() + 1).padStart(2, "0")}/${String(dateObj.getDate()).padStart(2, "0")}`;
         if (!dateMap[dateStr]) dateMap[dateStr] = { present: 0, absent: 0, od: 0 };
         const status = d.status.toLowerCase();

@@ -1,4 +1,7 @@
 "use client";
+import AttendanceBar from "../attendance/AttendanceBar";
+import SubjectSkipPlan, { type SkipWindow } from "../attendance/SubjectSkipPlan";
+import { CAT_LOCK_OFFSET_DAYS, lockDateFor } from "@/lib/attendancePredictor";
 import { parseDayDate } from "@/lib/calendarDay";
 import { formatPercent } from "@/lib/percent";
 import { plainErrorMessage } from "@/lib/plainError";
@@ -29,17 +32,14 @@ import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 import {
   XCircle,
   BookOpen,
-  Clock,
   Activity,
   ChevronRight,
   FileText,
   Calendar,
-  Calendar as CalendarIcon,
   MessageSquare,
   CheckCircle2,
   Gauge,
   FileText as FileTextIcon,
-  StickyNote,
   Download,
   FileDown,
   Paperclip,
@@ -73,17 +73,16 @@ import {
 import { AnimatePresence, m } from "framer-motion";
 import { useOverlayBack } from "@/lib/overlayStack";
 import { analyzeAllCalendars } from "@/lib/analyzeCalendar";
-import { countRemainingClasses, UpcomingClassesList } from "@/lib/attendanceRemainingClasses";
+import { countRemainingClasses } from "@/lib/attendanceRemainingClasses";
 import dynamic from "next/dynamic";
 import CoursePredictorPage from "./marks-predictor/CoursePredictorPage";
 import CourseGradeInsightCard from "./marks-predictor/CourseGradeInsightCard";
 import { getTargetAttendancePct } from "@/store/settingsAtoms";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { ATT_DOT, ATT_TONE, historyLetter, historyScore, historyTermLabel, scoreBarTone } from "./courseDetailHelpers";
+import { ATT_DOT, historyLetter, historyScore, historyTermLabel, scoreBarTone } from "./courseDetailHelpers";
 
 // Dedicated whitespace between the heatmap card and the log section.
 // Nulls out the parent stack gap so the total separation is exactly its height.
-const LogGap = () => <div aria-hidden="true" className="h-3" style={{ marginBlockStart: 0 }} />;
 import {
   Creds,
   formatNumber,
@@ -1221,27 +1220,21 @@ export default function CourseDetailSubpage({
     const pct = total > 0 ? (attended / total) * 100 : 0;
     const status =
       total === 0 ? "N/A" : pct >= thresholdPct + 5 ? "Safe" : pct >= thresholdPct ? "Warning" : "Critical";
-    let marginHeadline = "—";
-    let marginSubline = "No classes held yet";
-    let marginTone: "emerald" | "amber" | "red" | "zinc" = "zinc";
+    // Right now, before any planning: the same reading Home gives.
+    let verdict = "No classes held yet.";
     if (total > 0 && pct < thresholdPct) {
       const needed = Math.ceil((thresholdDec * total - attended) / (1 - thresholdDec));
-      const neededValue = isLab ? Math.ceil(needed / 2) : needed;
-      marginHeadline = `Need ${neededValue}`;
-      marginSubline = `more ${isLab ? "lab" : "class"}${neededValue > 1 ? (isLab ? "s" : "es") : ""} to reach ${thresholdPct}%`;
-      marginTone = "red";
+      const n = isLab ? Math.ceil(needed / 2) : needed;
+      const what = isLab ? (n === 1 ? "lab" : `${n} labs`) : n === 1 ? "class" : `${n} classes`;
+      verdict = `Attend the next ${what} to get back to ${thresholdPct}%.`;
     } else if (total > 0) {
-      const canMiss = Math.floor(attended / thresholdDec - total);
-      const canMissValue = isLab ? Math.floor(canMiss / 2) : canMiss;
-      if (canMissValue <= 0) {
-        marginHeadline = "On edge";
-        marginSubline = `No misses left · at ${thresholdPct}% margin`;
-        marginTone = "amber";
-      } else {
-        marginHeadline = `${canMissValue} bunkable`;
-        marginSubline = `safe above ${thresholdPct}%`;
-        marginTone = "emerald";
-      }
+      const spare = Math.floor(attended / thresholdDec - total);
+      const n = isLab ? Math.floor(spare / 2) : spare;
+      const what = isLab ? (n === 1 ? "lab" : `${n} labs`) : n === 1 ? "class" : `${n} classes`;
+      verdict =
+        n > 0
+          ? `Miss the next ${what} and you are still at ${thresholdPct}% or above.`
+          : `Missing the next ${isLab ? "lab" : "class"} takes you below ${thresholdPct}%.`;
     }
 
     return {
@@ -1259,9 +1252,7 @@ export default function CourseDetailSubpage({
       total,
       pct,
       status,
-      marginHeadline,
-      marginSubline,
-      marginTone,
+      verdict,
       isLab,
     };
   };
@@ -1554,70 +1545,65 @@ export default function CourseDetailSubpage({
       </div>
     );
   };
-  const renderAttHeroes = (d: any) => (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4">
-      <StatTile
-        label="Attendance"
-        value={d.total > 0 ? `${formatPercent(d.pct, decimalValues)}%` : "—"}
-        badge={<span data-private="attendance">{d.status}</span>}
-        tone={ATT_TONE[d.status] ?? "zinc"}
-        privacyCategory="attendance"
-        sub={
-          d.total > 0 ? (
-            <span data-private="attendance">{`${d.attended}/${d.total} attended`}</span>
-          ) : (
-            "No attendance data"
-          )
-        }
-      />
-      <StatTile
-        label="Margin"
-        value={d.marginHeadline}
-        wrapSub
-        tone={d.marginTone}
-        privacyCategory="attendance"
-        sub={<span data-private="attendance">{d.marginSubline}</span>}
-      />
+  const renderAttHero = (d: any) => (
+    <div className={`${TILE_CARD} space-y-3`} data-private="attendance">
+      <div className="flex items-end justify-between gap-3">
+        <span
+          className={`font-title text-5xl font-extrabold leading-none tabular-nums ${
+            d.total === 0
+              ? "text-text-muted"
+              : d.pct < thresholdPct
+                ? "text-danger-foreground"
+                : d.status === "Warning"
+                  ? "text-warning-foreground"
+                  : "text-success-foreground"
+          }`}
+        >
+          {d.total > 0 ? `${formatPercent(d.pct, decimalValues)}%` : "—"}
+        </span>
+        <span className="text-right text-sm text-text-muted">
+          <span className="block font-bold tabular-nums text-text-primary">
+            {d.attended}/{d.total}
+          </span>
+          attended
+        </span>
+      </div>
+      <AttendanceBar value={d.pct} target={thresholdPct} />
+      <p className="text-sm text-text-secondary">{d.verdict}</p>
     </div>
   );
 
-  const milestoneBlocks = (d: any) => [
-    { key: "CAT1", label: "Classes before CAT I", data: d.classesTillCAT1 },
-    { key: "CAT2", label: "Classes before CAT II", data: d.classesTillCAT2 },
-    { key: "MIDSEM", label: "Classes before Mid Term Test", data: d.classesTillMidSem },
-    { key: "LID", label: "Classes before FAT", data: d.classesTillLID },
-  ];
-
-  const renderSkipPlan = (item: any, d: any) => {
-    const blocks = milestoneBlocks(d).filter((b) => Array.isArray(b.data) && b.data.length > 0);
-    if (blocks.length === 0) return null;
-    return (
-      <div className="space-y-4">
-        <SectionHeader icon={Activity} title="Skip plan" count={d.upcomingTotal} />
-        <div className="space-y-2.5">
-          {blocks.map(({ key, label, data }) => (
-            <div key={key} className={TILE_CARD}>
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <h3 className="font-label text-xs font-bold text-text-heading flex items-center gap-2">
-                  <CalendarIcon size={16} className="text-primary" />
-                  <span>{label}</span>
-                </h3>
-                <ToneBadge tone="blue">{data.length} left</ToneBadge>
-              </div>
-              <UpcomingClassesList
-                classes={data}
-                attendedClasses={item.attendedClasses}
-                totalClasses={item.totalClasses}
-                isLab={item.courseCode?.endsWith("(L)") || false}
-                impDates={impDates}
-                isDayscholarWithBus={isDayscholarWithBus}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  };
+  /** Each window stops where attendance freezes, as on the Skip plan page. */
+  const skipWindows = (d: any): SkipWindow[] =>
+    [
+      {
+        id: "CAT1",
+        label: "CAT I",
+        classes: d.classesTillCAT1,
+        lock: lockDateFor(impDates.cat1Date, CAT_LOCK_OFFSET_DAYS),
+      },
+      {
+        id: "CAT2",
+        label: "CAT II",
+        classes: d.classesTillCAT2,
+        lock: lockDateFor(impDates.cat2Date, CAT_LOCK_OFFSET_DAYS),
+      },
+      { id: "MIDSEM", label: "Mid Term", classes: d.classesTillMidSem, lock: lockDateFor(impDates.midsemStart) },
+      {
+        id: "LID",
+        label: "FAT",
+        classes: d.classesTillLID,
+        lock: lockDateFor(d.isLab ? impDates.lidLabDate : impDates.lidTheoryDate),
+      },
+    ]
+      .map(({ id, label, classes, lock }) => ({
+        id,
+        label,
+        dates: (Array.isArray(classes) ? classes : [])
+          .map((c: any) => new Date(c.fullDate))
+          .filter((date: Date) => !lock || date < lock),
+      }))
+      .filter((w) => w.dates.length > 0);
 
   const renderLogPage = (item: any, d: any, badge: "Theory" | "Lab") => {
     if (!item) {
@@ -1625,7 +1611,16 @@ export default function CourseDetailSubpage({
     }
     return (
       <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-        {renderAttHeroes(d)}
+        {renderAttHero(d)}
+        <SubjectSkipPlan
+          key={item.courseCode}
+          windows={skipWindows(d)}
+          attended={d.attended}
+          total={d.total}
+          isLab={d.isLab}
+          target={thresholdPct}
+          decimalValues={decimalValues}
+        />
         <div className="space-y-3">
           <SectionHeader icon={Calendar} title="Class history" />
           <div className={TILE_CARD}>
@@ -1641,75 +1636,68 @@ export default function CourseDetailSubpage({
             />
           </div>
         </div>
-        {renderSkipPlan(item, d)}
-        <LogGap />
-        <div className="space-y-3" style={{ marginBlockStart: 0 }}>
-          <SectionHeader
-            icon={Clock}
-            title="Log"
-            count={d.historyList.length}
-            right={
-              d.missingNotesCount > 0 ? (
-                <ToneBadge tone="red">
-                  <StickyNote className="h-3 w-3" />
-                  {d.missingNotesCount} missing
-                </ToneBadge>
-              ) : null
-            }
-          />
-          <div className="px-1">
-            <SegmentedControl
-              scroll
-              value={attFilter}
-              onChange={setAttFilter}
-              options={[
-                { value: "All", label: "All" },
-                { value: "Present", label: "Present" },
-                { value: "Absent", label: "Absent" },
-                { value: "On Duty", label: "On Duty" },
-              ]}
-            />
-          </div>
-          {d.filteredHistory.length === 0 ? (
-            <EmptyPanel variant="dashed" title="No records under this filter." />
-          ) : (
-            <ListShell>
-              {d.filteredHistory.map((h: any, i: number) => {
-                const st = h.status.toLowerCase();
-                const isPresent = st === "present";
-                const isAbsent = st === "absent";
-                const tone = isPresent ? "emerald" : isAbsent ? "red" : "amber";
-                const hasNotes = notesTracker[item?.courseCode || ""]?.[h.date] === true;
-                return (
-                  <div key={i} className={LIST_ROW}>
-                    <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${ATT_DOT[st] ?? "bg-ochre"}`} />
-                      <span className="min-w-0">
-                        <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">
-                          {h.date}
+        {d.historyList.length > 0 ? (
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border-muted bg-surface px-4 text-sm font-semibold text-text-heading">
+              {d.historyList.length === 1 ? "1 class" : `All ${d.historyList.length} classes`} as a list
+              <ChevronRight className="h-4 w-4 text-text-muted transition-transform group-open:rotate-90" aria-hidden />
+            </summary>
+            <div className="space-y-3 pt-3">
+              <div className="px-1">
+                <SegmentedControl
+                  scroll
+                  value={attFilter}
+                  onChange={setAttFilter}
+                  options={[
+                    { value: "All", label: "All" },
+                    { value: "Present", label: "Present" },
+                    { value: "Absent", label: "Absent" },
+                    { value: "On Duty", label: "On Duty" },
+                  ]}
+                />
+              </div>
+              {d.filteredHistory.length === 0 ? (
+                <EmptyPanel variant="dashed" title="No records under this filter." />
+              ) : (
+                <ListShell>
+                  {d.filteredHistory.map((h: any, i: number) => {
+                    const st = h.status.toLowerCase();
+                    const isPresent = st === "present";
+                    const isAbsent = st === "absent";
+                    const tone = isPresent ? "emerald" : isAbsent ? "red" : "amber";
+                    const hasNotes = notesTracker[item?.courseCode || ""]?.[h.date] === true;
+                    return (
+                      <div key={i} className={LIST_ROW}>
+                        <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${ATT_DOT[st] ?? "bg-ochre"}`} />
+                          <span className="min-w-0">
+                            <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">
+                              {h.date}
+                            </span>
+                            <span className={`block text-xs font-medium mt-0.5 ${TONE_TEXT[tone]}`}>{h.status}</span>
+                          </span>
                         </span>
-                        <span className={`block text-xs font-medium mt-0.5 ${TONE_TEXT[tone]}`}>{h.status}</span>
-                      </span>
-                    </span>
-                    {!isPresent && (
-                      <button
-                        onClick={() => toggleNotes(h.date, item?.courseCode || "")}
-                        className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shrink-0 cursor-pointer ${
-                          hasNotes
-                            ? TONE_BADGE.emerald
-                            : "bg-surface-secondary text-text-secondary border-border-muted dark:border-border"
-                        }`}
-                      >
-                        {hasNotes ? <CheckCircle2 size={14} /> : <FileTextIcon size={14} />}
-                        <span className="hidden sm:inline">{hasNotes ? "Secured" : "Get Notes"}</span>
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </ListShell>
-          )}
-        </div>
+                        {!isPresent && (
+                          <button
+                            onClick={() => toggleNotes(h.date, item?.courseCode || "")}
+                            className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shrink-0 cursor-pointer ${
+                              hasNotes
+                                ? TONE_BADGE.emerald
+                                : "bg-surface-secondary text-text-secondary border-border-muted dark:border-border"
+                            }`}
+                          >
+                            {hasNotes ? <CheckCircle2 size={14} /> : <FileTextIcon size={14} />}
+                            <span className="hidden sm:inline">{hasNotes ? "Secured" : "Get Notes"}</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </ListShell>
+              )}
+            </div>
+          </details>
+        ) : null}
       </div>
     );
   };

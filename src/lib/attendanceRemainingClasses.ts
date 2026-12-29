@@ -119,15 +119,3 @@ export function countRemainingClasses(
 
   return remainingWorkingDays;
 }
-
-export function getEffectiveState(
-  time: number,
-  dateStates: Record<number, number>,
-  attendanceLockDates?: Set<number>,
-): number {
-  if (dateStates[time] !== undefined) return dateStates[time];
-  if (attendanceLockDates?.has(time)) return 2; // default ignored
-  return 0; // default attending
-}
-
-export { UpcomingClassesList } from "@/components/custom/attendance/UpcomingClassesList";

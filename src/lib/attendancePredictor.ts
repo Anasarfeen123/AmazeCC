@@ -365,12 +365,47 @@ export type ScheduleResult = {
   predictedTotal: number;
   predictedPct: number;
   deltaPct: number;
+  /** How many more of the classes left in the window can be skipped. */
   safeBunks: number;
   /** Additional sessions needed after the projected window (date) or after the planned skips (count). */
   classesNeeded: number;
   isLab: boolean;
   skippedCount: number;
 };
+
+/**
+ * How many of the `left` scheduled classes can be skipped with the course still
+ * ending on target, beyond the ones already being skipped.
+ *
+ * A skipped class was going to be held anyway, so it only leaves the top of the
+ * fraction. This used to divide the slack by the target as if every skip added
+ * a class, which said 4 where the fourth skip ended at 71%.
+ */
+export function skipAllowance({
+  attended,
+  total,
+  left,
+  skipping = 0,
+  isLab,
+  target,
+}: {
+  attended: number;
+  total: number;
+  left: number;
+  skipping?: number;
+  isLab: boolean;
+  target: number;
+}): { canSkip: number; finalPct: number } {
+  const weight = isLab ? 2 : 1;
+  const finalAttended = attended + (left - skipping) * weight;
+  const finalTotal = total + left * weight;
+  // Whole numbers until the last step, so 75% exactly is not lost to rounding.
+  const slack = Math.floor((100 * finalAttended - target * finalTotal) / (100 * weight));
+  return {
+    canSkip: Math.max(0, Math.min(left - skipping, slack)),
+    finalPct: finalTotal > 0 ? (finalAttended / finalTotal) * 100 : 0,
+  };
+}
 
 /** The weekdays a course is timetabled on. */
 export function courseMeetingDays(courseCode: string, dayCardsMap: Record<string, any[]> | null | undefined): string[] {
@@ -523,10 +558,14 @@ export function projectCourse(input: ScheduleInput): ScheduleResult {
   let safeBunks = 0;
   let classesNeeded = 0;
   if (ratio > 0 && ratio < 1) {
-    if (predictedPct >= threshold) {
-      const raw = Math.floor((predictedAttended - ratio * predictedTotal) / ratio);
-      safeBunks = Math.max(0, isLab ? Math.floor(raw / weight) : raw);
-    }
+    safeBunks = skipAllowance({
+      attended,
+      total,
+      left: futureDays,
+      skipping: missedDays,
+      isLab,
+      target: threshold,
+    }).canSkip;
     const recoveryAttended = input.skipCount === undefined ? predictedAttended : attended;
     const recoveryTotal = input.skipCount === undefined ? predictedTotal : total + missedClasses;
     classesNeeded = Math.max(

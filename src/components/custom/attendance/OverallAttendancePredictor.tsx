@@ -1,6 +1,7 @@
 "use client";
+import AttendanceBar from "./AttendanceBar";
+import SkipDates from "./SkipDates";
 import { formatPercent } from "@/lib/percent";
-import { cn } from "@/lib/utils";
 import SelectField from "../shared/primitives/SelectField";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { haptic } from "@/lib/haptics";
@@ -10,8 +11,8 @@ import { useSetAtom, useAtomValue } from "jotai";
 import { unifiedAcademicsAtom } from "@/store";
 import type { NormalizedCourse } from "@/types/course";
 import { normalizeCourse } from "@/lib/courseNormalizer";
-import { EmptyPanel, GhostButton, ListShell, PageShell } from "../shared/primitives";
-import { SEARCH_FIELD, TILE_CARD } from "@/lib/uiTokens";
+import { SegmentedControl, EmptyPanel, GhostButton, PageShell } from "../shared/primitives";
+import { TILE_CARD } from "@/lib/uiTokens";
 import { getTargetAttendancePct, settingsAtom } from "@/store/settingsAtoms";
 import {
   buildEffectiveDayMap,
@@ -33,14 +34,12 @@ import {
   type DayStates,
   type SimulationMode,
 } from "@/lib/attendancePredictor";
-import { Calendar, ChevronLeft, ChevronRight, RotateCcw, Search, BookOpen, Snowflake } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, RotateCcw, BookOpen, Snowflake } from "lucide-react";
 import { clickable } from "@/lib/a11y";
 
 /** The four attendance targets the picker offers, and their option values. */
 const THRESHOLD_OPTIONS = [75, 80, 85, 90] as const;
 type TargetThresholdOption = `${(typeof THRESHOLD_OPTIONS)[number]}`;
-
-type FilterType = "all" | "safe" | "risk" | "theory" | "lab";
 
 /** `5 Aug`, the form a milestone date reads well in. */
 function formatShortDate(d: Date): string {
@@ -109,14 +108,24 @@ const THIN_TRIGGER =
 /** Target and Count until read in the regular font (team review 2026-12-20). */
 const THIN_TRIGGER_SANS =
   "w-full [&>button:first-child]:w-full [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:shadow-none [&>button:first-child]:font-sans";
-/** The "All courses" filter: same, with the value in ochre (dark ochre on light). */
-const FILTER_TRIGGER = `${THIN_TRIGGER} [&>button:first-child]:text-warning-foreground`;
-const WHAT_IF_CHIP =
-  "min-h-11 rounded-[8px] border px-3.5 font-label text-sm font-semibold brutal-press cursor-pointer";
-
 /** Some calendars already put the year in `month` ("NOVEMBER 2026"); add it only when missing. */
 function monthLabel(d: { month: string; year: string | number }): string {
   return String(d.month).includes(String(d.year)) ? String(d.month) : `${d.month} ${d.year}`;
+}
+
+/** The answer for one course, in the width of a phone row. */
+function skipAnswer(course: Prediction, target: number): string {
+  const left = course.futureClasses;
+  if (course.locked) return "Frozen";
+  if (left === 0) return "No classes left";
+  const skipping = course.missedClasses;
+  const under = course.predictedPct < target;
+  if (skipping > 0) {
+    if (under) return `Skipping ${skipping}, too many`;
+    return course.safeBunks > 0 ? `Skipping ${skipping}, ${course.safeBunks} more ok` : `Skipping ${skipping}, no more`;
+  }
+  if (under) return `Attend all ${left}, still short`;
+  return course.safeBunks > 0 ? `Can skip ${course.safeBunks} of ${left}` : `Attend all ${left}`;
 }
 
 export default function OverallAttendancePredictor({
@@ -199,9 +208,7 @@ export default function OverallAttendancePredictor({
   // Active calendar month index
   const [monthIdx, setMonthIdx] = useState<number>(0);
   const swipeStart = useRef<number | null>(null);
-  // Search and Filter
-  const [searchTerm, setSearchTerm] = useState<string>("");
-  const [filterType, setFilterType] = useState<FilterType>("all");
+  const [planBy, setPlanBy] = useState<"subject" | "day">("subject");
 
   const today = useMemo(() => {
     const d = new Date();
@@ -329,18 +336,6 @@ export default function OverallAttendancePredictor({
     setOpenSubject(null);
   }, []);
 
-  // Quick Action: Mark all upcoming Fridays as absent
-  const handleAttendAll = useCallback(() => {
-    const newStates = { ...dateStates };
-    allWorkingDays.forEach((d) => {
-      if (!cutoffDate || d.date <= cutoffDate) {
-        newStates[d.date.getTime()] = 0;
-      }
-    });
-    setDateStates(newStates);
-    setCourseSkips({});
-  }, [allWorkingDays, cutoffDate, dateStates]);
-
   // Main Course-by-Course Attendance Predictions
   const predictions: Prediction[] = useMemo(() => {
     const validCourses = normalizedAttendance.filter((c) => isProjectableCourse(c));
@@ -421,23 +416,14 @@ export default function OverallAttendancePredictor({
   // One distinct colour per course over the whole list (not just the filtered rows).
   useMemo(() => assignCourseAccents(predictions.map((p) => p.courseCode)), [predictions]);
 
-  // Filtered courses based on search and status filter
-  const filteredCourses = useMemo(() => {
-    return predictions.filter((p) => {
-      const facultyStr = typeof p.faculty === "object" ? p.faculty?.name || p.faculty?.raw || "" : p.faculty || "";
-      const matchesSearch =
-        p.courseCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.courseTitle?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        facultyStr.toLowerCase().includes(searchTerm.toLowerCase());
-      if (!matchesSearch) return false;
-
-      if (filterType === "safe") return p.predictedPct >= targetThreshold;
-      if (filterType === "risk") return p.predictedPct < targetThreshold;
-      if (filterType === "theory") return !p.isLab;
-      if (filterType === "lab") return p.isLab;
-      return true;
-    });
-  }, [predictions, searchTerm, filterType, targetThreshold]);
+  // Subjects that end below target first; the rest keep their order.
+  const orderedCourses = useMemo(
+    () =>
+      [...predictions].sort(
+        (a, b) => Number(a.predictedPct >= targetThreshold) - Number(b.predictedPct >= targetThreshold),
+      ),
+    [predictions, targetThreshold],
+  );
 
   // Milestone button options. The date shown is the last day attendance can
   // still move in that mode, which is three days before a CAT. The dependency
@@ -511,35 +497,19 @@ export default function OverallAttendancePredictor({
 
   const dateSimulation = !countMode && (
     <>
-      {/* What if: two short actions on one line (owner: "Skip N classes",
-          concise; the Fridays preset went, a day tap does the same). */}
-      <div className="-mt-1 flex flex-wrap items-center gap-2 px-1">
-        <span className="font-label text-sm font-semibold text-text-muted">What if</span>
-        <button
-          type="button"
-          onClick={() => {
-            haptic();
-            handleAttendAll();
-          }}
-          className={`${WHAT_IF_CHIP} border-success-foreground/50 bg-success-surface text-success-foreground`}
-        >
-          Attend all
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            haptic();
-            setPredictionView("count");
-          }}
-          className={`${WHAT_IF_CHIP} border-warning-foreground/50 bg-warning-surface text-warning-foreground`}
-        >
-          Skip N classes
-        </button>
-      </div>
+      <SegmentedControl
+        grow
+        options={[
+          { value: "subject", label: "By subject" },
+          { value: "day", label: "By day" },
+        ]}
+        value={planBy}
+        onChange={setPlanBy}
+      />
 
       {/* ── INTERACTIVE CALENDAR SIMULATOR SECTION ── */}
       {/* Hidden when no working days remain (a big empty box otherwise). */}
-      {totalRemainingWorkingDays > 0 && (
+      {planBy === "day" && totalRemainingWorkingDays > 0 && (
         <div className={`${TILE_CARD} p-5 space-y-4`}>
           {/* Header: what it is, then the month with arrows (swipe works too). */}
           <div className="space-y-2">
@@ -547,9 +517,11 @@ export default function OverallAttendancePredictor({
               <div className="min-w-0">
                 <h3 className="flex items-center gap-2 font-label text-sm font-bold text-text-heading">
                   <Calendar className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-                  Day by day
+                  Days off
                 </h3>
-                <p className="mt-0.5 text-xs font-medium text-text-muted">Tap a day: present, absent, off.</p>
+                <p className="mt-0.5 text-xs font-medium text-text-muted">
+                  Tap a day to miss it, tap again if it is a holiday.
+                </p>
               </div>
               {monthsAvailable.length > 1 ? (
                 <div className="flex shrink-0 items-center rounded-[10px] border border-border-muted">
@@ -698,48 +670,12 @@ export default function OverallAttendancePredictor({
 
       {/* ── COURSE SIMULATION BREAKDOWN ── */}
       <div className="space-y-4 pt-2">
-        {/* Search & Filter Bar */}
-        <div className="flex flex-col sm:flex-row items-center gap-3">
-          {/* Search Input */}
-          <div className="relative w-full flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search courses by code, title, or faculty..."
-              className={cn(
-                SEARCH_FIELD,
-                "border border-border-muted bg-secondary/25 pl-9 pr-4 text-xs sm:text-sm focus:border-border-ink focus:bg-surface focus:shadow-none",
-              )}
-            />
-          </div>
-
-          {/* One dropdown, not five chips (owner: too many buttons). */}
-          <SelectField<FilterType>
-            triggerClassName={FILTER_TRIGGER}
-            aria-label="Show courses"
-            size="md"
-            searchable={false}
-            className="w-full sm:w-44 shrink-0"
-            value={filterType}
-            options={[
-              { value: "all", label: "All courses" },
-              { value: "safe", label: `Safe (≥${targetThreshold}%)` },
-              { value: "risk", label: `At risk (<${targetThreshold}%)` },
-              { value: "theory", label: "Theory only" },
-              { value: "lab", label: "Labs only" },
-            ]}
-            onChange={setFilterType}
-          />
-        </div>
-
         {/* Course menu: one row per subject, each opening its own date skipper. */}
-        {filteredCourses.length === 0 ? (
+        {orderedCourses.length === 0 ? (
           <EmptyPanel
             icon={<BookOpen className="w-7 h-7" />}
-            title="No courses match your filter"
-            description="Try a different filter, or clear the search."
+            title="No courses to plan"
+            description="Your courses show here after a sync."
             variant="dashed"
           />
         ) : (
@@ -748,16 +684,15 @@ export default function OverallAttendancePredictor({
           <div className="space-y-2.5">
             {/* Theory and lab of one course share a block (owner). */}
             {Object.values(
-              filteredCourses.reduce<Record<string, typeof filteredCourses>>((acc, c) => {
+              orderedCourses.reduce<Record<string, typeof orderedCourses>>((acc, c) => {
                 const base = String(c.courseCode).replace(/\((T|L|P|E|TH|LO)\)$/i, "");
                 (acc[base] ||= []).push(c);
                 return acc;
               }, {}),
             ).map((parts) => {
               const base = String(parts[0].courseCode).replace(/\((T|L|P|E|TH|LO)\)$/i, "");
-              const renderPart = (course: (typeof filteredCourses)[number]) => {
+              const renderPart = (course: (typeof orderedCourses)[number]) => {
                 const isSafe = course.predictedPct >= targetThreshold;
-                const isClose = isSafe && course.predictedPct < targetThreshold + 4;
                 const expanded = openSubject?.courseCode === course.courseCode;
                 const dates = expanded
                   ? courseMeetingDates(
@@ -773,8 +708,6 @@ export default function OverallAttendancePredictor({
 
                 return (
                   <div key={course.courseCode} className={expanded ? "rounded-[10px] bg-surface-secondary" : ""}>
-                    {/* One compact line per part, like the Marks list: part,
-                  detail, projected %, thin bar (owner: make it smaller). */}
                     <button
                       type="button"
                       onClick={() => setOpenSubject(expanded ? null : course)}
@@ -786,25 +719,16 @@ export default function OverallAttendancePredictor({
                         <span className="w-14 shrink-0 font-label text-xs font-bold text-text-heading">
                           {course.isLab ? "Lab" : "Theory"}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-xs text-text-muted">
-                          {[
-                            course.slotName,
-                            course.locked ? "locked" : "",
-                            course.skippedCount > 0
-                              ? `${course.skippedCount} skip${course.skippedCount === 1 ? "" : "s"}`
-                              : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
+                        <span
+                          data-private="attendance"
+                          className={`min-w-0 flex-1 truncate text-sm ${isSafe ? "text-text-secondary" : "text-danger-foreground"}`}
+                        >
+                          {skipAnswer(course, targetThreshold)}
                         </span>
                         <span
                           data-private="attendance"
                           className={`shrink-0 font-display text-base font-bold leading-none ${
-                            isSafe
-                              ? isClose
-                                ? "text-warning-foreground"
-                                : "text-success-foreground"
-                              : "text-danger-foreground"
+                            isSafe ? "text-success-foreground" : "text-danger-foreground"
                           }`}
                         >
                           {formatPercent(course.predictedPct, decimalValues)}%
@@ -814,11 +738,8 @@ export default function OverallAttendancePredictor({
                           aria-hidden
                         />
                       </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-tertiary">
-                        <div
-                          className={`h-full rounded-full ${isSafe ? (isClose ? "bg-ochre" : "bg-primary") : "bg-coral"}`}
-                          style={{ width: `${Math.max(0, Math.min(100, course.predictedPct))}%` }}
-                        />
+                      <div className="mt-2">
+                        <AttendanceBar value={course.predictedPct} target={targetThreshold} />
                       </div>
                     </button>
 
@@ -842,60 +763,16 @@ export default function OverallAttendancePredictor({
                           />
                         ) : (
                           <>
-                            <p className="px-1 pb-2 text-xs leading-relaxed text-text-muted font-medium">
+                            <p className="px-1 pb-2 text-xs text-text-muted">
                               {course.isLab
-                                ? "A lab session counts as two hours, so skipping one costs two classes."
-                                : "Skipped dates count as absent for this subject only — nothing else on the timetable moves."}
+                                ? "Tap the labs you want to skip. Each counts as two classes."
+                                : "Tap the classes you want to skip."}
                             </p>
-                            <ListShell>
-                              {dates.map((date) => {
-                                const time = date.getTime();
-                                const skipped = skips.has(time);
-                                return (
-                                  <button
-                                    key={time}
-                                    type="button"
-                                    onClick={() => toggleSubjectSkip(course.courseCode, date)}
-                                    aria-pressed={skipped}
-                                    className="w-full py-2 px-3 flex items-center gap-3 text-left cursor-pointer transition-colors hover:bg-surface-hover active:bg-surface-tertiary "
-                                  >
-                                    <span
-                                      className={`flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-xl border ${
-                                        skipped
-                                          ? "border-border-ink bg-ochre text-white"
-                                          : "border-border-muted bg-surface-secondary"
-                                      }`}
-                                    >
-                                      <span className="text-xs font-bold uppercase leading-none opacity-80">
-                                        {date.toLocaleDateString("en-GB", { weekday: "short" })}
-                                      </span>
-                                      <span className="text-sm font-bold font-outfit leading-tight">
-                                        {date.getDate()}
-                                      </span>
-                                    </span>
-                                    <span className="min-w-0 flex-1">
-                                      <span className="block truncate text-sm font-bold text-text-heading dark:text-text-heading">
-                                        {date.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}
-                                      </span>
-                                      <span className="block text-xs font-medium text-text-muted dark:text-text-muted">
-                                        {skipped
-                                          ? `Will be marked absent${course.isLab ? " (2 hrs)" : ""}`
-                                          : "Scheduled class"}
-                                      </span>
-                                    </span>
-                                    <span
-                                      className={`shrink-0 rounded-[6px] px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${
-                                        skipped
-                                          ? "bg-warning-surface text-warning-foreground"
-                                          : "bg-surface-secondary text-text-muted "
-                                      }`}
-                                    >
-                                      {skipped ? "Skipped" : "Skip"}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </ListShell>
+                            <SkipDates
+                              dates={dates}
+                              skipped={skips}
+                              onToggle={(date) => toggleSubjectSkip(course.courseCode, date)}
+                            />
                             {course.skippedCount > 0 && (
                               <div className="pt-2">
                                 <GhostButton
@@ -944,6 +821,17 @@ export default function OverallAttendancePredictor({
           </div>
         )}
       </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          haptic();
+          setPredictionView("count");
+        }}
+        className="min-h-11 w-full cursor-pointer text-sm font-semibold text-primary"
+      >
+        Skip N classes
+      </button>
 
       {/* The rules, folded away and quiet (owner: the yellow box was loud). */}
       <details className="group rounded-[14px] border border-border-muted bg-surface px-4 py-1 text-sm">
@@ -1009,7 +897,7 @@ export default function OverallAttendancePredictor({
           className="-mb-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 self-start font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-secondary hover:text-text-primary"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden />
-          Back to day by day
+          Back to the plan
         </button>
       ) : null}
       {/* One compact panel, not a tile plus a 6-slide carousel (owner: too dense). */}
@@ -1056,10 +944,8 @@ export default function OverallAttendancePredictor({
         <span>
           {mode === "CAT1" || mode === "CAT2" ? (
             <>
-              Attendance freezes <strong>{CAT_LOCK_OFFSET_DAYS} days before</strong>{" "}
-              {mode === "CAT1" ? "CAT I" : "CAT II"}
-              {activeMilestone.date ? <> — {formatShortDate(activeMilestone.date)}</> : null}. Classes from that day on
-              are not counted.
+              Attendance freezes {CAT_LOCK_OFFSET_DAYS} days before {mode === "CAT1" ? "CAT I" : "CAT II"}
+              {activeMilestone.date ? <>, on {formatShortDate(activeMilestone.date)}</> : null}.
             </>
           ) : mode === "LID" || mode === "ALL" ? (
             <>

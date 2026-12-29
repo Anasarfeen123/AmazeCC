@@ -46,7 +46,7 @@ const THEORY_ROW = {
   slotName: "A1",
   faculty: "DR A",
   attendancePercentage: "85",
-  viewLink: [],
+  viewLink: [{ date: "07/12/2026", status: "Present" }],
 };
 
 const LAB_ROW = {
@@ -98,8 +98,8 @@ describe("course detail day map", () => {
 
     // The Predictor/Log pages render their sections from the same component;
     // if the swap broke the render, nothing below would land.
-    expect(await screen.findByText("Log")).toBeDefined();
-    expect(screen.getByText("Margin")).toBeDefined();
+    expect(await screen.findByText("1 class as a list")).toBeDefined();
+    expect(screen.getByText("Class history")).toBeDefined();
   });
 
   it("opens on content with every tab one tap away, and back leaves the course", () => {
@@ -116,10 +116,10 @@ describe("course detail day map", () => {
       />,
     );
     // No marks yet, so attendance is what is useful.
-    expect(screen.getByText("Margin")).toBeDefined();
+    expect(screen.getByText("Class history")).toBeDefined();
     expect(screen.queryByText("Course sections")).toBeNull();
     fireEvent.click(screen.getByText("Marks"));
-    expect(screen.queryByText("Margin")).toBeNull();
+    expect(screen.queryByText("Class history")).toBeNull();
     expect(screen.getByText("Total Score")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /back/i }));
     expect(onBack).toHaveBeenCalledTimes(1);

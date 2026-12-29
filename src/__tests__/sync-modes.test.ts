@@ -23,6 +23,24 @@ import {
 } from "../lib/sync-engine/sync-modes";
 import { syncEngine } from "../lib/sync-engine/index";
 
+describe("past semester sync", () => {
+  it("stores attendance and marks from the server response, skips the current semester, and reuses saved data", async () => {
+    const attendance = { attendance: [{ courseCode: "TEST1001" }] };
+    const marks = { courses: [{ courseCode: "TEST1001" }] };
+    const request = vi.fn().mockResolvedValue({ attRes: attendance, marksRes: marks });
+    const ctx = { request } as any;
+    const args = { semesterId: "current", allGradesRes: { grades: { old: {}, current: {} } } };
+
+    await getOp("pastAttendance")!.run(ctx, args);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][1]).toEqual({ semesterId: "old" });
+    expect(JSON.parse(localStorage.getItem("frozen_att_old")!)).toEqual(attendance);
+    expect(JSON.parse(localStorage.getItem("frozen_marks_old")!)).toEqual(marks);
+    await getOp("pastAttendance")!.run(ctx, args);
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+});
+
 const KNOWN = [
   "attendanceMarks",
   "marksStats",

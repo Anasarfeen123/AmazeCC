@@ -10,7 +10,6 @@ import {
   GraduationCap,
   Grid,
   Home,
-  ListChecks,
   Percent,
   RefreshCcw,
   Server,
@@ -372,8 +371,8 @@ export function SyncSettings({
   settings,
   update,
   customModes,
-  onOpenCustom,
-}: Base & { customModes: SyncMode[]; onOpenCustom: () => void }) {
+  onOpen,
+}: Base & { customModes: SyncMode[]; onOpen: (screen: "sync-modes" | "sync-skip") => void }) {
   const current = resolveMode(settings?.defaultSyncMode || DEFAULT_MODE, customModes)?.id ?? DEFAULT_MODE;
   return (
     <div className="space-y-6">
@@ -389,7 +388,16 @@ export function SyncSettings({
             />
           ))}
         </div>
-        <SettingLink title="Make your own sync" hint="Pick exactly what it gets." onClick={onOpenCustom} />
+        <SettingLink
+          title="Make your own sync"
+          hint="Pick exactly what it gets."
+          onClick={() => onOpen("sync-modes")}
+        />
+        <SettingLink
+          title="Leave things out"
+          hint="Skip what you never use, like bus routes."
+          onClick={() => onOpen("sync-skip")}
+        />
       </SettingBox>
 
       <SettingBox name="Automatic sync" icon={Clock} tone="amber">
@@ -420,27 +428,17 @@ export function CustomSyncSettings({
   onRun,
 }: Base & { onChanged: (modes: SyncMode[]) => void; onRun?: (id: string) => void }) {
   return (
-    <div className="space-y-6">
-      <SettingBox name="Your syncs" icon={RefreshCcw} tone="emerald">
-        <div className="p-4">
-          <SyncModeEditorContent
-            onChanged={onChanged}
-            defaultId={settings?.defaultSyncMode || DEFAULT_MODE}
-            onSetDefault={(id) => update("defaultSyncMode", id)}
-            onRun={onRun}
-          />
-        </div>
-      </SettingBox>
-      <SettingBox
-        name="Leave things out"
-        icon={ListChecks}
-        tone="sky"
-        note="Turn off what you never use. The built-in syncs then skip it."
-      >
-        <SyncCadenceGuide />
-      </SettingBox>
-    </div>
+    <SyncModeEditorContent
+      onChanged={onChanged}
+      defaultId={settings?.defaultSyncMode || DEFAULT_MODE}
+      onSetDefault={(id) => update("defaultSyncMode", id)}
+      onRun={onRun}
+    />
   );
+}
+
+export function LeaveOutSettings() {
+  return <SyncCadenceGuide />;
 }
 
 /** The server that is asked first. The public cache is only a few open lists, so it is never a choice. */

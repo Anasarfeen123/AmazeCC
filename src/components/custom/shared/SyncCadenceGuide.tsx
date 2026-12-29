@@ -1,33 +1,45 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { BUILT_IN_MODES, loadCadenceOverrides, setCadenceOverride } from "@/lib/sync-engine/sync-modes";
+import { useState } from "react";
+import { loadCadenceOverrides, resetCadenceOverrides, setCadenceOverride } from "@/lib/sync-engine/sync-modes";
 import { SYNC_ITEMS } from "@/lib/sync-engine/syncItems";
-import { formatSyncAge, getSyncTimes } from "@/lib/syncTimes";
-import { SettingSwitch } from "../header/settings/SettingBox";
+import { ACTION_BUTTON } from "../header/settings/SettingBox";
+import SyncItemPicker from "./SyncItemPicker";
 
-/** One switch for each thing the four built-in syncs get. Off leaves it out of all of them. */
+/** What the built-in syncs get. Anything turned off here is left out of all of them. */
 export default function SyncCadenceGuide() {
   const [overrides, setOverrides] = useState(() => loadCadenceOverrides());
-  const times = getSyncTimes();
-  const items = useMemo(() => {
-    const used = new Set(BUILT_IN_MODES.flatMap((m) => m.steps.map((s) => s.op)));
-    return SYNC_ITEMS.filter((item) => used.has(item.op));
-  }, []);
+  const off = SYNC_ITEMS.filter((item) => overrides[item.op] === false).length;
 
-  return items.map((item) => {
-    const at = times[item.op];
-    return (
-      <SettingSwitch
-        key={item.op}
-        title={item.label}
-        hint={typeof at === "number" ? `${item.hint}. Last: ${formatSyncAge(at, Date.now())}` : item.hint}
-        checked={overrides[item.op] !== false}
-        onChange={(on) => {
-          setCadenceOverride(item.op, on);
-          setOverrides((prev) => ({ ...prev, [item.op]: on }));
+  return (
+    <div className="space-y-5">
+      <p className="px-1 text-sm leading-relaxed text-text-muted">
+        Tap anything you never use to leave it out. Syncs you made yourself don&apos;t change.
+      </p>
+      <SyncItemPicker
+        isOn={(op) => overrides[op] !== false}
+        onToggle={(op, on) => {
+          setCadenceOverride(op, on);
+          setOverrides((prev) => ({ ...prev, [op]: on }));
         }}
       />
-    );
-  });
+      <div className="flex min-h-11 items-center justify-between gap-3  px-1">
+        <p role="status" className="text-sm font-semibold text-text-primary">
+          {off === 0 ? "Nothing is left out" : `${off} left out`}
+        </p>
+        {off > 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              resetCadenceOverrides();
+              setOverrides({});
+            }}
+            className={`${ACTION_BUTTON} bg-surface text-text-primary`}
+          >
+            Get everything
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
 }

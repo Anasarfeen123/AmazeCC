@@ -14,6 +14,7 @@ export type SectionId =
   | "academic"
   | "sync"
   | "sync-modes"
+  | "sync-skip"
   | "navigation"
   | "notifications"
   | "advanced";
@@ -138,7 +139,16 @@ export const SECTIONS: SectionConfig[] = [
   {
     id: "sync-modes",
     label: "Your own syncs",
-    subtitle: "Make your own, leave things out",
+    subtitle: "Make your own",
+    words: "custom",
+    icon: Sliders,
+    iconBg: "bg-secondary",
+    iconColor: "text-secondary-foreground",
+  },
+  {
+    id: "sync-skip",
+    label: "Leave things out",
+    subtitle: "Skip what you never use",
     words: "custom",
     icon: Sliders,
     iconBg: "bg-secondary",

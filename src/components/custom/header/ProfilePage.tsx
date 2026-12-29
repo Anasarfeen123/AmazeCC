@@ -61,6 +61,7 @@ import {
   CustomSyncSettings,
   DataSettings,
   HomePrivacySettings,
+  LeaveOutSettings,
   NotificationSettings,
   SemesterSettings,
   SyncSettings,
@@ -528,7 +529,7 @@ export default function ProfilePage({
 
   // Unified available sections
   // Sync and its modes live inside Advanced, not on the hub; search still finds them.
-  const availableSections = useMemo(() => SECTIONS.filter((s) => s.id !== "sync-modes"), []);
+  const availableSections = useMemo(() => SECTIONS.filter((s) => s.id !== "sync-modes" && s.id !== "sync-skip"), []);
   const hubSections = useMemo(() => availableSections.filter((s) => s.id !== "sync"), [availableSections]);
 
   const filteredSections = useMemo(() => {
@@ -570,6 +571,7 @@ export default function ProfilePage({
         ),
       },
       "sync-modes": { value: "" },
+      "sync-skip": { value: "" },
       navigation: { value: `${pinnedTabs.length} of 4` },
       notifications: { value: "" },
       advanced: { value: onBackup ? "Backup server" : "" },
@@ -1170,9 +1172,11 @@ export default function ProfilePage({
           />
         );
       case "sync":
-        return <SyncSettings {...base} customModes={customSyncModes} onOpenCustom={() => setScreen("sync-modes")} />;
+        return <SyncSettings {...base} customModes={customSyncModes} onOpen={setScreen} />;
       case "sync-modes":
         return <CustomSyncSettings {...base} onChanged={setCustomSyncModes} onRun={onRunSyncMode} />;
+      case "sync-skip":
+        return <LeaveOutSettings />;
       case "navigation":
         return <BottomBarSettings {...base} />;
       case "notifications":

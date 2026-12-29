@@ -5,14 +5,16 @@ import {
   BottomBarSettings,
   DataSettings,
   HomePrivacySettings,
+  LeaveOutSettings,
   SemesterSettings,
   SyncSettings,
 } from "../components/custom/header/settings/SettingsScreens";
+import { SyncModeEditorContent } from "../components/custom/shared/SyncModeEditor";
 import { listMounts, preferMount } from "../lib/apis/registry";
 import { getOp } from "../lib/sync-engine/operation-registry";
 import "../lib/sync-engine/operations";
 import { SYNC_ITEMS } from "../lib/sync-engine/syncItems";
-import { BUILT_IN_MODES } from "../lib/sync-engine/sync-modes";
+import { BUILT_IN_MODES, loadCadenceOverrides } from "../lib/sync-engine/sync-modes";
 
 beforeEach(() => localStorage.clear());
 
@@ -62,7 +64,7 @@ describe("settings pages", () => {
 
   it("changes what the Sync button gets", () => {
     const update = vi.fn();
-    render(<SyncSettings settings={{}} update={update} customModes={[]} onOpenCustom={vi.fn()} />);
+    render(<SyncSettings settings={{}} update={update} customModes={[]} onOpen={vi.fn()} />);
     expect(screen.getByRole("radio", { name: /Full sync/ }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: /^Attendance sync/ }));
     expect(update).toHaveBeenCalledWith("defaultSyncMode", "daily");
@@ -74,6 +76,29 @@ describe("settings pages", () => {
     const used = new Set(BUILT_IN_MODES.flatMap((m) => m.steps.map((s) => s.op)));
     // Event Hub was removed from the app.
     expect([...used].filter((op) => !named.has(op))).toEqual(["events"]);
+  });
+
+  it("makes a sync from the picked things", () => {
+    const onChanged = vi.fn();
+    render(<SyncModeEditorContent onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "New sync" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Exam week" } });
+    fireEvent.click(screen.getByRole("button", { name: "Moodle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make sync" }));
+    expect(onChanged.mock.calls[0][0][0]).toMatchObject({
+      label: "Exam week",
+      steps: [{ op: "attendanceMarks" }, { op: "lms" }],
+    });
+    expect(screen.getByText("Attendance & marks, Moodle")).toBeTruthy();
+  });
+
+  it("leaves things out of the built-in syncs and brings them back", () => {
+    render(<LeaveOutSettings />);
+    fireEvent.click(screen.getByRole("button", { name: "Bus routes" }));
+    expect(loadCadenceOverrides().buses).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Get everything" }));
+    expect(loadCadenceOverrides()).toEqual({});
+    expect(screen.getByText("Nothing is left out")).toBeTruthy();
   });
 
   it("lists each page once", () => {

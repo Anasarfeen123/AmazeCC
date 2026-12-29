@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Pencil, Play, Plus, Trash2 } from "lucide-react";
-import { cn } from "@amazecontinuityprojects/amazeui";
+import { Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { plainErrorMessage } from "@/lib/plainError";
-import { FIELD_INPUT, FOCUS_RING_INSET } from "@/lib/uiTokens";
+import { FIELD_INPUT } from "@/lib/uiTokens";
 import {
   createCustomMode,
   deleteCustomMode,
@@ -16,6 +15,7 @@ import {
 import { SYNC_ITEMS } from "@/lib/sync-engine/syncItems";
 import { ACTION_BUTTON } from "../header/settings/SettingBox";
 import BottomSheet from "./BottomSheet";
+import SyncItemPicker from "./SyncItemPicker";
 
 interface Draft {
   id: string | null;
@@ -85,8 +85,9 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
     );
 
   if (draft) {
+    const picked = SYNC_ITEMS.filter((item) => draft.steps.some((s) => s.op === item.op)).length;
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <label className="block space-y-1.5">
           <span className="text-sm font-bold text-text-heading">Name</span>
           <input
@@ -97,41 +98,11 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
             maxLength={40}
           />
         </label>
-        <div>
-          <p className="mb-1.5 text-sm font-bold text-text-heading">What it gets</p>
-          <div className="divide-y divide-border-muted overflow-hidden rounded-[12px] border-2 border-border-ink">
-            {SYNC_ITEMS.map((item) => {
-              const on = draft.steps.some((s) => s.op === item.op);
-              return (
-                <button
-                  key={item.op}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
-                  onClick={() => toggle(item.op)}
-                  className={cn(
-                    "flex min-h-14 w-full cursor-pointer items-center gap-3 bg-surface px-3.5 py-2.5 text-left hover:bg-surface-secondary",
-                    FOCUS_RING_INSET,
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 border-border-ink",
-                      on ? "bg-primary text-primary-foreground" : "bg-surface",
-                    )}
-                  >
-                    {on ? <Check className="h-4 w-4" strokeWidth={3} /> : null}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-bold leading-snug text-text-heading">{item.label}</span>
-                    <span className="block text-sm leading-snug text-text-muted">{item.hint}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <p className="flex items-baseline justify-between gap-3 px-1 text-sm text-text-muted">
+          Pick what it gets
+          <span className="font-bold text-text-primary">{picked} picked</span>
+        </p>
+        <SyncItemPicker isOn={(op) => draft.steps.some((s) => s.op === op)} onToggle={toggle} />
         {error ? (
           <p role="alert" className="text-sm font-semibold text-danger-foreground">
             {error}
@@ -146,7 +117,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
             Cancel
           </button>
           <button type="button" onClick={save} className={`${ACTION_BUTTON} flex-1 bg-primary text-primary-foreground`}>
-            Save
+            {draft.id ? "Save" : "Make sync"}
           </button>
         </div>
       </div>
@@ -156,13 +127,16 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
   return (
     <div className="space-y-4">
       {customs.length === 0 ? (
-        <p className="text-sm leading-relaxed text-text-muted">
-          Nothing here yet. Make a sync that gets only what you want, such as just Moodle and exams.
+        <p className="px-1 text-sm leading-relaxed text-text-muted">
+          Make a sync that gets only what you want, like just Moodle and exams.
         </p>
       ) : (
         <ul className="space-y-3">
           {customs.map((m) => (
-            <li key={m.id} className="space-y-3 rounded-[12px] border-2 border-border-ink bg-surface-secondary p-3.5">
+            <li
+              key={m.id}
+              className="space-y-3 rounded-[16px] border-2 border-border-ink bg-surface p-4 shadow-brutal-sm"
+            >
               <div>
                 <p className="break-words text-base font-bold text-text-heading">{m.label}</p>
                 <p className="text-sm leading-snug text-text-muted">{contents(m)}</p>
@@ -216,7 +190,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
       <button
         type="button"
         onClick={() => edit({ id: null, label: "", steps: [{ op: "attendanceMarks" }] })}
-        className={`${ACTION_BUTTON} w-full bg-surface text-text-primary`}
+        className={`${ACTION_BUTTON} w-full bg-primary text-primary-foreground`}
       >
         <Plus className="h-4 w-4" aria-hidden />
         New sync

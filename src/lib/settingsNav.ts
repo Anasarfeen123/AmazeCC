@@ -31,6 +31,7 @@ export const DRILLDOWN_PARENT: Readonly<Record<string, string>> = {
   sync: "advanced",
   // Sync modes are part of Sync (they were a second hub entry beside it).
   "sync-modes": "sync",
+  "sync-skip": "sync",
 };
 
 /**

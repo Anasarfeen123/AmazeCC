@@ -70,7 +70,8 @@ const EXPECTED: ReadonlyArray<{
   {
     file: "src/components/custom/attendance/ODTrackerSubpage.tsx",
     // Official records are folded into History (no separate card).
-    shells: [["div:div", "p:div", "div:stack", "TabHelpFooter:control"]],
+    // The explainer shows only when some hours were wasted.
+    shells: [["div:div", "ternary", "div:stack", "TabHelpFooter:control"]],
   },
   {
     file: "src/components/custom/qbank/QBankSubpage.tsx",

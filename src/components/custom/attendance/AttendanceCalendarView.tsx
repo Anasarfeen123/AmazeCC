@@ -31,6 +31,7 @@ export default function AttendanceCalendarView({
   compact = false,
 }: AttendanceCalendarViewProps) {
   const [pickedIdx, setActiveIdx] = useState<number | null>(null);
+  const [openDay, setOpenDay] = useState<number | null>(null);
   const [selectedOverallDate, setSelectedOverallDate] = useState(null);
 
   const safeCalendars = useMemo(() => {
@@ -38,19 +39,25 @@ export default function AttendanceCalendarView({
     return analyzeCalendars;
   }, [analyzeCalendars]);
 
-  // Opens on this month, or the first one when today is outside the semester.
+  // Opens on this month. When it has no classes marked yet, the latest month
+  // that does (people read an empty grid as broken).
   const openIdx = useMemo(() => {
-    const today = new Date();
-    const name = today.toLocaleString("en-US", { month: "long" }).toLowerCase();
-    const i = safeCalendars.findIndex(
-      (c) =>
-        String(c?.month ?? "")
-          .toLowerCase()
-          .includes(name) &&
-        (!c.year || Number(c.year) === today.getFullYear()),
-    );
-    return i === -1 ? 0 : i;
-  }, [safeCalendars]);
+    const indexOf = (d: Date) => {
+      const name = d.toLocaleString("en-US", { month: "long" }).toLowerCase();
+      return safeCalendars.findIndex(
+        (c) =>
+          String(c?.month ?? "")
+            .toLowerCase()
+            .includes(name) &&
+          (!c.year || Number(c.year) === d.getFullYear()),
+      );
+    };
+    const now = indexOf(new Date());
+    const marked = historyList.map((h) => new Date(h.date)).filter((d) => !Number.isNaN(d.getTime()));
+    const withClasses = marked.map(indexOf).filter((n) => n !== -1);
+    if (withClasses.length === 0 || withClasses.includes(now)) return Math.max(now, 0);
+    return Math.max(...withClasses);
+  }, [safeCalendars, historyList]);
   const activeIdx = pickedIdx ?? openIdx;
   const activeMonth = safeCalendars[activeIdx];
   // Mon-first weekday headers from the canonical day order/labels.
@@ -152,6 +159,21 @@ export default function AttendanceCalendarView({
   };
 
   if (compact) {
+    const inMonth = historyList.filter((h) => {
+      const d = new Date(h.date);
+      return d.getFullYear() === monthData.year && d.getMonth() === monthData.mIndex;
+    });
+    const statusOf = (h: any) => String((isOverall ? h.overallStatus : h.status) ?? "").toLowerCase();
+    // A day can hold two classes of one subject; name both.
+    const openClasses = openDay === null ? [] : inMonth.filter((h) => new Date(h.date).getDate() === openDay);
+    const openLabel =
+      openDay === null
+        ? ""
+        : new Date(monthData.year, monthData.mIndex, openDay).toLocaleDateString("en-GB", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+          });
     return (
       <div className="w-full min-w-0 flex flex-col">
         {/* Month Selector */}
@@ -164,7 +186,10 @@ export default function AttendanceCalendarView({
                 if (el && idx === activeIdx && el.parentElement)
                   el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.offsetLeft;
               }}
-              onClick={() => setActiveIdx(idx)}
+              onClick={() => {
+                setActiveIdx(idx);
+                setOpenDay(null);
+              }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 idx === activeIdx
                   ? "bg-primary text-primary-foreground shadow-xs"
@@ -202,10 +227,12 @@ export default function AttendanceCalendarView({
                 const dataObj = monthData.historyMap[date];
                 const tint = statusTint(dataObj?.status);
                 return (
-                  <div
+                  <button
                     key={date}
-                    title={dataObj?.status ? `${date}: ${dataObj.status}` : undefined}
-                    className={`aspect-square rounded-xl flex flex-col items-center justify-center gap-1 transition-all ${tint.bg}`}
+                    type="button"
+                    onClick={() => setOpenDay(date === openDay ? null : date)}
+                    aria-pressed={date === openDay}
+                    className={`aspect-square rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${tint.bg} ${date === openDay ? "border-border-ink" : "border-transparent"}`}
                   >
                     <span
                       className={`text-xs font-bold font-outfit leading-none ${dataObj ? "text-text-heading" : "text-text-muted"}`}
@@ -220,32 +247,41 @@ export default function AttendanceCalendarView({
                       <span className="w-1.5 h-1.5" />
                     )}
                     {dataObj?.status ? <span className="sr-only">{dataObj.status}</span> : null}
-                  </div>
+                  </button>
                 );
               })}
             </m.div>
           </AnimatePresence>
         </div>
 
-        {/* Says what the marks mean; without it people asked what this is for. */}
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border-muted pt-3 text-xs text-text-muted">
-          {(isODTracker
-            ? [
-                ["valid od", "Valid"],
-                ["wasted od", "Wasted"],
-              ]
-            : [
-                ["present", "Present"],
-                ["absent", "Absent"],
-                ["on duty", "On duty"],
-              ]
-          ).map(([status, label]) => (
-            <li key={status} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={`${dotShape(status)} ${statusTint(status).dot}`} />
-              {label}
-            </li>
-          ))}
-        </ul>
+        {/* The key doubles as the month's count, and a tapped day answers here. */}
+        <div className="mt-3 space-y-2 border-t border-border-muted pt-3 text-sm">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-text-muted">
+            {(isODTracker
+              ? [
+                  ["valid od", "Valid"],
+                  ["wasted od", "Wasted"],
+                ]
+              : [
+                  ["present", "Present"],
+                  ["absent", "Absent"],
+                  ["on duty", "On duty"],
+                ]
+            ).map(([status, label]) => (
+              <li key={status} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className={`${dotShape(status)} ${statusTint(status).dot}`} />
+                {label} {inMonth.filter((h) => statusOf(h) === status).length}
+              </li>
+            ))}
+          </ul>
+          <p className="text-text-secondary" aria-live="polite">
+            {openDay === null
+              ? "Tap a day to see that class."
+              : openClasses.length > 0
+                ? `${openLabel}: ${openClasses.map((h) => (isOverall ? h.overallStatus : h.status)).join(", ")}`
+                : `${openLabel}: no class marked`}
+          </p>
+        </div>
 
         {/* Individual Notes Sheet for Overall Mode */}
         <AnimatePresence>

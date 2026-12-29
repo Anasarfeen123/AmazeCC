@@ -581,7 +581,6 @@ function CoursePredictorPageInner({
                   value={maximisableGrade.letter}
                   tone={maximisableGrade.tone}
                   sub={`Max ${maxPossibleScaled.toFixed(1)} / 100`}
-                  badge="Ceiling"
                   height="h-full min-h-28"
                   wrapSub
                 />

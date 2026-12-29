@@ -67,3 +67,34 @@ export function courseCredits(
   const total = [...parts.values()].reduce((sum, n) => sum + n, 0);
   return total || creditsOf(course?.theory) + creditsOf(course?.lab) || creditsOf(course);
 }
+
+const titleKey = (title: unknown) =>
+  String(title ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+
+/**
+ * What a finished semester was worth, or null when any course's credits are
+ * unknown: a total that quietly leaves one out would be wrong.
+ *
+ * VTOP's semester grades carry no credits. They come from the semester's saved
+ * class rows, else from the degree-wide grade list, which names a course only by
+ * its title.
+ */
+export function semesterCredits(
+  courses: readonly { courseCode?: string; courseTitle?: string; credits?: string | number | null }[],
+  savedRows: readonly CreditRow[] | null | undefined,
+  gradeList: readonly { basketTitle?: string; creditsEarned?: string }[],
+): number | null {
+  if (courses.length === 0) return null;
+  const byTitle = new Map(
+    gradeList.map((row) => [titleKey(row.basketTitle), creditsOf({ credits: row.creditsEarned })]),
+  );
+  let total = 0;
+  for (const course of courses) {
+    const credits = courseCredits(course, savedRows) || byTitle.get(titleKey(course.courseTitle)) || 0;
+    if (!credits) return null;
+    total += credits;
+  }
+  return total;
+}

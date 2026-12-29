@@ -1,4 +1,4 @@
-import { courseCredits } from "@/lib/credits";
+import { courseCredits, semesterCredits } from "@/lib/credits";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { EmptyPanel, IconButton, OptionPicker, PageShell, SegmentedControl, StatTile } from "../shared/primitives";
@@ -18,7 +18,7 @@ import { clickable } from "@/lib/a11y";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
-import { resolveCgpa } from "@/lib/gradesEffective";
+import { effectiveGradeRows, resolveCgpa } from "@/lib/gradesEffective";
 import { cumulativeGpa, semesterRows, toneForGrade } from "@/lib/gradeHistory";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { AnimatePresence } from "framer-motion";
@@ -609,6 +609,14 @@ export default function SimplifiedAcademicsPage({
   const showingRegisteredCourses = currentCourses.some((c) => c.theory?.registeredOnly || c.lab?.registeredOnly);
 
   const pastSemester = pastSemesters.find((s) => s.semesterId === pickedSemId);
+  // The picker already names the semester, so its bar can say what it was worth.
+  const pastCredits = pastSemester
+    ? semesterCredits(
+        pastSemester.courses,
+        resolvedPastSemesterData?.[pastSemester.semesterId]?.attendance?.attendance,
+        effectiveGradeRows(gradesData),
+      )
+    : null;
   const shownSemesters = (pastSemester ? [pastSemester] : pastSemesters)
     .map((s) => ({ ...s, courses: filterCourseList(s.courses) }))
     .filter((s) => s.courses.length > 0);
@@ -816,7 +824,9 @@ export default function SimplifiedAcademicsPage({
               </span>{" "}
               GPA
             </p>
-            <p className="shrink-0 text-sm text-text-muted">{pastSemester.semesterName}</p>
+            <p className="shrink-0 text-sm text-text-muted">
+              {pastCredits ? `${pastCredits} ${pastCredits === 1 ? "credit" : "credits"}` : pastSemester.semesterName}
+            </p>
           </div>
         ) : term === "past" && pastSemesters.length > 0 ? (
           <div className="summary-row grid grid-cols-2 gap-3">

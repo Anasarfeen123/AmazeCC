@@ -1,136 +1,139 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { PRIMARY_API_URL } from "@/lib/fetch-utils";
-import { pingVtopDirectly, VTOP_PORTAL_URL } from "@/lib/vtopHealth";
+import type { ComponentType } from "react";
+import {
+  ArrowLeft,
+  Bus,
+  CircleCheck,
+  CircleX,
+  GraduationCap,
+  Loader2,
+  RefreshCw,
+  Server,
+  Smartphone,
+  TriangleAlert,
+} from "lucide-react";
+import { type ServiceState, type Verdict, verdict, vtopState } from "@/lib/serviceStatus";
+import { useServiceChecks } from "@/lib/useServiceChecks";
 import { getAssetPath } from "@/lib/utils";
 
-type State = "checking" | "up" | "slow" | "down";
-interface Check {
-  state: State;
-  ms?: number;
-}
+type Icon = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 
-const WORD: Record<State, string> = { checking: "Checking", up: "Working", slow: "Slow", down: "Not responding" };
-const BADGE: Record<State, string> = {
+const WORD: Record<ServiceState, string> = {
+  checking: "Checking",
+  up: "Working",
+  slow: "Slow",
+  down: "Down",
+  unsure: "Not sure",
+};
+const BADGE: Record<ServiceState, string> = {
   checking: "bg-surface-secondary text-text-muted",
   up: "bg-success-surface text-success-foreground",
   slow: "bg-warning-surface text-warning-foreground",
+  unsure: "bg-warning-surface text-warning-foreground",
   down: "bg-danger-surface text-danger-foreground",
 };
-
-async function timed(run: () => Promise<boolean>): Promise<Check> {
-  const t = performance.now();
-  try {
-    const ok = await run();
-    const ms = Math.round(performance.now() - t);
-    return { state: !ok ? "down" : ms > 3000 ? "slow" : "up", ms };
-  } catch {
-    return { state: "down" };
-  }
-}
-
-async function pingApi(): Promise<boolean> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const res = await fetch(`${PRIMARY_API_URL}/api/status`, { cache: "no-store", signal: ctrl.signal });
-    return res.ok;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const TONE: Record<Verdict["tone"], { icon: Icon; card: string }> = {
+  checking: { icon: Loader2, card: "bg-surface text-text-muted" },
+  good: { icon: CircleCheck, card: "bg-success-surface text-success-foreground" },
+  warning: { icon: TriangleAlert, card: "bg-warning-surface text-warning-foreground" },
+  bad: { icon: CircleX, card: "bg-danger-surface text-danger-foreground" },
+};
 
 /**
- * Public status page (backlog #57): checks run live from the visitor's own
- * device, so "VTOP is down" and "my Wi-Fi is down" read differently.
+ * Public status page: is it AmazeCC, VTOP or my own internet? One answer first,
+ * then each part. It keeps itself up to date while it is open.
  */
 export default function StatusView() {
-  const [api, setApi] = useState<Check>({ state: "checking" });
-  const [vtop, setVtop] = useState<Check>({ state: "checking" });
-  const [online, setOnline] = useState(true);
-  const [at, setAt] = useState<Date | null>(null);
-
-  const run = useCallback(async () => {
-    setApi({ state: "checking" });
-    setVtop({ state: "checking" });
-    setOnline(navigator.onLine);
-    const [a, v] = await Promise.all([timed(pingApi), timed(() => pingVtopDirectly(6000))]);
-    setApi(a);
-    setVtop(v);
-    setAt(new Date());
-  }, []);
-
-  useEffect(() => {
-    void run();
-  }, [run]);
-
-  const rows: { name: string; what: string; check: Check }[] = [
-    { name: "Your connection", what: "This device can reach the internet", check: { state: online ? "up" : "down" } },
-    { name: "AmazeCC server", what: "Signs you in and syncs your data", check: api },
-    { name: "VTOP", what: VTOP_PORTAL_URL.replace("https://", ""), check: vtop },
+  const { checks, busy, at, run } = useServiceChecks();
+  const answer = verdict(checks);
+  const { icon: AnswerIcon, card } = TONE[answer.tone];
+  const reach = (state: ServiceState): ServiceState => (checks.online ? state : "unsure");
+  const rows: { name: string; what: string; icon: Icon; state: ServiceState }[] = [
+    { name: "Your internet", what: "This device", icon: Smartphone, state: checks.online ? "up" : "down" },
+    { name: "AmazeCC", what: "Signing in and syncing", icon: Server, state: reach(checks.api) },
+    { name: "VTOP", what: "Marks, attendance, timetable", icon: GraduationCap, state: vtopState(checks) },
+    { name: "Campus info", what: "Mess menus and buses", icon: Bus, state: reach(checks.campus) },
   ];
-  const summary = !online
-    ? "You're offline. Connect to the internet and check again."
-    : api.state === "down"
-      ? "The AmazeCC server isn't responding. Your saved data still opens; syncing waits."
-      : vtop.state === "down"
-        ? "VTOP isn't responding, so nothing can sync right now. AmazeCC is fine."
-        : api.state === "checking" || vtop.state === "checking"
-          ? "Checking…"
-          : "Everything is working.";
 
   return (
-    <main className="min-h-screen bg-background px-4 py-10 text-text-primary">
+    <main className="min-h-[100dvh] bg-background px-4 pb-10 pt-[calc(env(safe-area-inset-top,0px)+1.5rem)] text-text-primary">
       <div className="mx-auto max-w-lg space-y-5">
         <a
           href={getAssetPath("/")}
-          className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted underline underline-offset-4"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-border-ink bg-primary px-3.5 text-sm font-bold text-primary-foreground shadow-brutal-sm brutal-press"
         >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
           Back to AmazeCC
         </a>
-        <h1 className="font-display text-3xl font-bold uppercase">Status</h1>
-        <p role="status" className="text-base font-semibold">
-          {summary}
-        </p>
-        <ul className="divide-y-2 divide-border-muted rounded-[14px] border-2 border-border-ink bg-surface shadow-brutal-md">
-          {rows.map(({ name, what, check }) => (
+
+        <h1 className="font-title text-3xl font-extrabold text-text-heading">Status</h1>
+
+        <section
+          role="status"
+          className={`flex items-start gap-3 rounded-[14px] border border-border-ink p-4 shadow-brutal-md ${card}`}
+        >
+          <AnswerIcon
+            className={`mt-0.5 h-7 w-7 shrink-0 ${answer.tone === "checking" ? "motion-safe:animate-spin" : ""}`}
+            aria-hidden
+          />
+          <div className="min-w-0">
+            <p className="font-title text-xl font-extrabold leading-tight">{answer.title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-text-primary">{answer.detail}</p>
+          </div>
+        </section>
+
+        <ul className="divide-y divide-border-muted rounded-[14px] border border-border-ink bg-surface shadow-brutal-md">
+          {rows.map(({ name, what, icon: RowIcon, state }) => (
             <li key={name} className="flex items-center gap-3 px-4 py-3">
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{name}</span>
-                <span className="block font-mono text-xs text-text-muted">{what}</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-border-ink bg-secondary text-secondary-foreground">
+                <RowIcon className="h-5 w-5" aria-hidden />
               </span>
-              {check.ms != null && check.state !== "down" ? (
-                <span className="font-mono text-xs text-text-muted tabular-nums">{check.ms} ms</span>
-              ) : null}
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">{name}</span>
+                <span className="block text-xs text-text-muted">{what}</span>
+              </span>
               <span
-                className={`rounded-[6px] border-2 border-border-ink px-1.5 font-mono text-xs font-bold uppercase tracking-[0.06em] ${BADGE[check.state]}`}
+                className={`shrink-0 rounded-[6px] border border-border-ink px-2 py-0.5 text-xs font-bold ${BADGE[state]}`}
               >
-                {WORD[check.state]}
+                {WORD[state]}
               </span>
             </li>
           ))}
         </ul>
+
         <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-xs text-text-muted">
-            {at
-              ? `Checked at ${at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`
-              : ""}
-          </span>
+          <p className="text-xs leading-relaxed text-text-muted">
+            {at ? (
+              <>
+                Checked at {at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                <br />
+                Updates every minute
+              </>
+            ) : null}
+          </p>
           <button
             type="button"
+            disabled={busy}
             onClick={() => void run()}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-4 font-mono text-sm font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-border-ink bg-surface px-4 text-sm font-bold shadow-brutal-sm brutal-press disabled:opacity-70"
           >
-            <RefreshCw className="h-4 w-4" aria-hidden />
-            Check again
+            <RefreshCw className={`h-4 w-4 ${busy ? "motion-safe:animate-spin" : ""}`} aria-hidden />
+            {busy ? "Checking" : "Check again"}
           </button>
         </div>
-        <p className="text-sm text-text-muted">
-          These checks run from your device. If VTOP works in your browser but not here, report it from the app&apos;s
-          bug button.
-        </p>
+
+        {answer.tone === "good" || answer.tone === "warning" ? (
+          <p className="text-sm text-text-muted">
+            Still having trouble?{" "}
+            <a
+              href={getAssetPath("/?tab=feedback&category=bug")}
+              className="font-bold text-text-primary underline underline-offset-4"
+            >
+              Report a problem
+            </a>
+          </p>
+        ) : null}
       </div>
     </main>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { getAssetPath } from "@/lib/utils";
+import { rebaseDemoDates } from "@/lib/demoDates";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useSetAtom } from "jotai";
 import {
@@ -98,6 +100,24 @@ export function useAppBootstrap() {
     const storedRegisteredEvents = storage.registeredEvents.get();
 
     if (storedAttendance?.attendance) setAttendanceAndOD(storedAttendance);
+    // Demo data lives in memory, so restore it after a reload when there is no saved attendance.
+    if (isDemoStored && !storedAttendance?.attendance) {
+      void fetch(getAssetPath("/data/demoData.json"))
+        .then((res) => (res.ok ? res.json() : null))
+        .then((raw: any) => {
+          if (!raw) return;
+          const demo = rebaseDemoDates(raw);
+          if (demo.attendance) setAttendanceAndOD(demo.attendance);
+          if (demo.marks) setMarksData(demo.marks);
+          if (demo.grades) setGradesData(demo.grades);
+          if (demo.allGrades) setAllGradesData(demo.allGrades);
+          if (demo.schedule) setScheduleData(demo.schedule);
+          if (demo.hostel) setHostelData(demo.hostel);
+          if (demo.calendar) setCalendarData(demo.calendar);
+          if (demo.registeredEvents) setRegisteredEvents(demo.registeredEvents);
+        })
+        .catch(() => {});
+    }
     if (storedMarks) setMarksData(storedMarks as object);
     if (storedMarksStats) setMarksStats(storedMarksStats as Record<string, unknown>);
     if (storedSchedule) setScheduleData(storedSchedule as object);

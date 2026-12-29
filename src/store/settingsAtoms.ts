@@ -58,19 +58,13 @@ export type Settings = {
   /** Open Modules by swiping up on the mobile navigation bar. */
   swipeUpModules?: boolean;
   hideHomeSearchBar?: boolean;
-  reloadAllData?: boolean;
   isSidebarCollapsed?: boolean;
   residentialStatus?: "hosteller" | "dayscholar";
   friendlyName?: string;
-  syncProfileData?: boolean;
-  syncAdditionalData?: boolean;
-  syncExcRegistration?: boolean;
-  syncCourseCompletion?: boolean;
   defaultSyncMode?: string;
   pinnedNavTabs?: string[];
   defaultAcademicsTab?: string;
   autoSyncInterval?: string;
-  lowDataMode?: boolean;
   soundEnabled?: boolean;
   smartMessFilter?: boolean;
   timetablePillStyle?: "compact" | "detailed";
@@ -161,19 +155,13 @@ export const defaultSettings: Settings = {
   privacyCoverStyle: "comic",
   swipeUpModules: true,
   hideHomeSearchBar: false,
-  reloadAllData: false,
   isSidebarCollapsed: false,
   residentialStatus: "hosteller",
   friendlyName: "",
-  syncProfileData: true,
-  syncAdditionalData: true,
-  syncExcRegistration: true,
-  syncCourseCompletion: true,
   defaultSyncMode: "quarterly",
   pinnedNavTabs: ["attendance", "academics"],
   defaultAcademicsTab: "overview",
   autoSyncInterval: "off",
-  lowDataMode: false,
   soundEnabled: true,
   smartMessFilter: true,
   timetablePillStyle: "compact",

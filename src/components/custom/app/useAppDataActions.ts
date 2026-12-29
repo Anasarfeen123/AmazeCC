@@ -7,7 +7,6 @@ import { useCallback } from "react";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { syncEngine, cancelAllRequests } from "@/lib/sync-engine";
 import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
-import { syncPastSemesters } from "@/lib/pastDataSync";
 import { loadActivityTree, saveActivityTree } from "@/lib/activity-tree";
 import { reportError } from "@/lib/error-utils";
 import { AuthError } from "@/lib/sync-engine/errors";
@@ -272,27 +271,6 @@ export function useAppDataActions({
     [IDs, demoMode, settings, setAttendanceAndOD],
   );
 
-  const fetchTransportData = useCallback(async () => {
-    try {
-      await syncEngine.sync("transport");
-      const result = storage.transportData.get() as any;
-
-      if (result?.success && result?.hasRegistration === true) {
-        if (true !== settings.isDayscholarWithBus) {
-          setSettings((prev) => ({
-            ...prev,
-            isDayscholarWithBus: true,
-            residentialStatus: "dayscholar",
-          }));
-        }
-      }
-
-      // Logged automatically via the engine op feed.
-    } catch (err) {
-      console.error("Failed to fetch transport data:", err);
-    }
-  }, [settings]);
-
   // --- Event Handlers ---
   // `modeId` selects a sync mode (built-in or custom). An explicit pick runs
   // the whole tier, now — the cadence gate is for unattended/default reloads.
@@ -388,22 +366,6 @@ export function useAppDataActions({
       }
 
       try {
-        if ((settings as any).reloadAllData) {
-          await handleLogin(activeSem);
-          await fetchTransportData();
-
-          try {
-            const { cookies, authorizedID, csrf } = await syncEngine.login(IDs, demoMode);
-            const allGradesData = (getTypedStorageItem("allGrades", {}) as any) || {};
-            await syncPastSemesters(allGradesData, { cookies, authorizedID, csrf });
-          } catch (err) {
-            console.error("Failed to sync past semesters on global reload", err);
-          }
-
-          closeSyncSession();
-          return;
-        }
-
         await syncEngine.login(IDs, demoMode);
 
         // The FFCS pickers match catalogue codes against the student's
@@ -521,7 +483,7 @@ export function useAppDataActions({
         closeSyncSession(4000, "error");
       }
     },
-    [settings, demoMode, IDs, loginToVTOP, fetchTransportData, setAttendanceAndOD, handleLogin, customModes],
+    [settings, demoMode, IDs, loginToVTOP, setAttendanceAndOD, handleLogin, customModes],
   );
 
   return { loginToVTOP, handleLogin, handleReloadRequest };

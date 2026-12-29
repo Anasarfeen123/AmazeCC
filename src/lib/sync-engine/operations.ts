@@ -1,5 +1,5 @@
 import { isPrivateSignIn } from "../privateSignIn/preference";
-import { storage } from "../storage";
+import { setTypedStorageItem, storage } from "../storage";
 import { predictorData } from "../predictorData";
 import { credentialManager } from "./credential-manager";
 import { apiRequest } from "./request-layer";
@@ -955,8 +955,8 @@ defineOp({
   name: "pastAttendance",
   auth: "vtop",
   meta: {
-    label: "Past semester attendance",
-    description: "Freezes attendance for every older semester.",
+    label: "Past semesters",
+    description: "Attendance and marks of every older semester.",
     category: "profile",
     cost: "heavy",
     needsSemester: true,
@@ -967,16 +967,19 @@ defineOp({
     const currSemesterID = args?.semesterId as string;
     const pastSemesters = Object.keys(allGradesRes?.grades || {}).filter((s) => s !== currSemesterID);
     if (pastSemesters.length === 0) return;
-    await Promise.allSettled(
-      pastSemesters.map((sem) =>
-        ctx
-          .request("attendance", { semesterId: sem }, { auth: "vtop", retry: { max: 0 } })
-          .then((d: any) => {
-            if (d?.attendance) storage.frozenAttendance.set(sem, d);
-          })
-          .catch(() => {}),
-      ),
-    );
+    // One at a time: a finished semester never changes, so each is asked for once and then kept.
+    for (const sem of pastSemesters) {
+      const attKey = `frozen_att_${sem}` as const;
+      const marksKey = `frozen_marks_${sem}` as const;
+      if (localStorage.getItem(attKey) && localStorage.getItem(marksKey)) continue;
+      try {
+        const d: any = await ctx.request("attendance", { semesterId: sem }, { auth: "vtop", retry: { max: 0 } });
+        if (d?.attRes?.attendance?.length) setTypedStorageItem(attKey, d.attRes);
+        if (d?.marksRes?.courses?.length) setTypedStorageItem(marksKey, d.marksRes);
+      } catch {
+        // The next sync asks again for the ones that are missing.
+      }
+    }
   },
 });
 
@@ -1097,21 +1100,8 @@ defineOp({
   },
 });
 
-/** Bulk endpoints gated by `syncAdditionalData` (registrations). `minor-honour`
- * is intentionally absent — the current API does not serve it. */
-export const BULK_ADDITIONAL_ENDPOINTS = ["exc-registration", "course-completion"] as const;
-
-/** Bulk endpoints gated by `syncProfileData` (profile + payments + library). */
-export const BULK_PROFILE_ENDPOINTS = [
-  "registration-schedule",
-  "library-due",
-  "hostel-counselling",
-  "payments",
-  "payment-receipts",
-  "wallet",
-] as const;
-
-export const ALL_BULK_ENDPOINTS: readonly string[] = [...BULK_ADDITIONAL_ENDPOINTS, ...BULK_PROFILE_ENDPOINTS];
+/** The extra VTOP records a sync gets: only the ones a page or feature still reads. */
+export const ALL_BULK_ENDPOINTS: readonly string[] = ["registration-schedule", "payments"];
 
 /**
  * The bulk endpoints `/api/bulk` can run inside one invocation (see the API's
@@ -1152,29 +1142,13 @@ defineOp({
   auth: "vtop",
   meta: {
     label: "Additional records cache",
-    description: "Registrations, credentials, library dues and payments cache.",
+    description: "Registration schedule and fee dues.",
     category: "profile",
     cost: "heavy",
   },
   async run(ctx, args) {
-    const settings = (args?.settings as Record<string, unknown>) || {};
-    const bulkEndpoints: string[] = [];
-    if (settings.syncAdditionalData !== false) {
-      if (settings.syncExcRegistration !== false) bulkEndpoints.push("exc-registration");
-      if (settings.syncCourseCompletion !== false) bulkEndpoints.push("course-completion");
-    }
-    if (settings.syncProfileData !== false) {
-      bulkEndpoints.push(
-        "registration-schedule",
-        "library-due",
-        "hostel-counselling",
-        "payments",
-        "payment-receipts",
-        "wallet",
-      );
-    }
     const only = args?.only as string[] | undefined;
-    const wanted = only && only.length > 0 ? bulkEndpoints.filter((p) => only.includes(p)) : bulkEndpoints;
+    const wanted = ALL_BULK_ENDPOINTS.filter((p) => !only?.length || only.includes(p));
 
     const financeWanted = wanted.filter((p) => FINANCE_ENDPOINTS.has(p));
     const batched: string[] = [];

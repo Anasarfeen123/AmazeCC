@@ -243,14 +243,8 @@ export interface BulkEndpointMeta {
 }
 
 export const BULK_ENDPOINT_META: BulkEndpointMeta[] = [
-  { endpoint: "exc-registration", label: "EXC registration", description: "Extra-curricular registrations" },
-  { endpoint: "course-completion", label: "Course completion", description: "Completed coursework records" },
   { endpoint: "registration-schedule", label: "Registration schedule", description: "Course registration windows" },
-  { endpoint: "library-due", label: "Library dues", description: "Borrowed books and fines" },
-  { endpoint: "hostel-counselling", label: "Hostel counselling", description: "Counselling sessions" },
   { endpoint: "payments", label: "Payments & dues", description: "Fee dues" },
-  { endpoint: "payment-receipts", label: "Payment receipts", description: "Paid fee receipts" },
-  { endpoint: "wallet", label: "Wallet", description: "Campus wallet balance" },
 ];
 
 /** Endpoints the engine actually knows, for validating editor selections. */

@@ -213,11 +213,10 @@ describe("granular op subsets", () => {
     const calls: string[] = [];
     const res = (await getOp("bulk")!.run(fakeCtx(calls), {
       settings: {},
-      only: ["library-due", "bogus-endpoint"],
+      only: ["registration-schedule", "bogus-endpoint"],
     })) as { endpoints: string[] };
-    expect(res.endpoints).toEqual(["library-due"]);
-    // library-due is a finance section, so it rides in one /api/finance call.
-    expect(calls).toEqual(["finance"]);
+    expect(res.endpoints).toEqual(["registration-schedule"]);
+    expect(calls).toEqual(["bulk"]);
   });
 
   it("bulk sends batchable endpoints to /api/bulk in a single call", async () => {
@@ -357,8 +356,8 @@ describe("bulk endpoint expand/collapse", () => {
   });
 
   it("expands an `only` bulk step to just those endpoints", () => {
-    const { bulkEndpoints } = expandBulkSteps([{ op: "bulk", args: { only: ["library-due", "wallet"] } }]);
-    expect(bulkEndpoints).toEqual(["library-due", "wallet"]);
+    const { bulkEndpoints } = expandBulkSteps([{ op: "bulk", args: { only: ["registration-schedule", "payments"] } }]);
+    expect(bulkEndpoints).toEqual(["registration-schedule", "payments"]);
   });
 
   it("collapses a full house back to a bare bulk step", () => {
@@ -367,12 +366,8 @@ describe("bulk endpoint expand/collapse", () => {
   });
 
   it("collapses a subset into `only`, preserving position", () => {
-    const steps = collapseBulkSteps([{ op: "grades" }, { op: "events" }], ["library-due", "wallet"], 1);
-    expect(steps).toEqual([
-      { op: "grades" },
-      { op: "bulk", args: { only: ["library-due", "wallet"] } },
-      { op: "events" },
-    ]);
+    const steps = collapseBulkSteps([{ op: "grades" }, { op: "events" }], ["payments"], 1);
+    expect(steps).toEqual([{ op: "grades" }, { op: "bulk", args: { only: ["payments"] } }, { op: "events" }]);
   });
 
   it("drops unknown endpoints and the bulk step when empty", () => {
@@ -383,15 +378,19 @@ describe("bulk endpoint expand/collapse", () => {
   it("round-trips edit -> save without losing order", () => {
     const mode = createCustomMode({
       label: "Roundtrip",
-      steps: [{ op: "grades" }, { op: "bulk", args: { only: ["library-due"] } }, { op: "events", background: true }],
+      steps: [
+        { op: "grades" },
+        { op: "bulk", args: { only: ["registration-schedule"] } },
+        { op: "events", background: true },
+      ],
     });
     const stored = loadCustomModes().find((m) => m.id === mode.id)!;
     const { steps, bulkEndpoints, bulkPos } = expandBulkSteps(stored.steps);
-    const collapsed = collapseBulkSteps(steps, [...bulkEndpoints, "wallet"], bulkPos);
+    const collapsed = collapseBulkSteps(steps, [...bulkEndpoints, "payments"], bulkPos);
     updateCustomMode(mode.id, { steps: collapsed });
     expect(loadCustomModes().find((m) => m.id === mode.id)!.steps).toEqual([
       { op: "grades" },
-      { op: "bulk", args: { only: ["library-due", "wallet"] } },
+      { op: "bulk" },
       { op: "events", background: true },
     ]);
   });

@@ -459,24 +459,6 @@ export default function AmazeOnboardingFlow({
             );
           })}
         </div>
-
-        {/* College bus: day scholars only (user: a hosteller was asked if
-            they use the college bus). */}
-        {temp.residentialStatus === "dayscholar" ? (
-          <div className="p-3 rounded-[12px] bg-surface-secondary border-2 border-border-ink flex items-center justify-between mt-1">
-            <div className="flex items-center gap-2">
-              <div>
-                <p className="text-sm font-bold text-text-heading">College bus user?</p>
-                <p className="text-xs text-text-muted">Show bus routes and stops</p>
-              </div>
-            </div>
-            <Switch
-              checked={!!temp.isDayscholarWithBus}
-              onCheckedChange={(v) => update("isDayscholarWithBus", v)}
-              label="College bus user"
-            />
-          </div>
-        ) : null}
       </div>
     </div>
   );

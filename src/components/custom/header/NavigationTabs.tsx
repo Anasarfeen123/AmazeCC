@@ -25,7 +25,6 @@ import type { UnifiedUserIdentity } from "@/types";
 import OptionPicker from "../shared/primitives/OptionPicker";
 import AppLibraryPortal from "./AppLibraryPortal";
 
-import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { privacyCategories, togglePrivacyCategory } from "@/lib/privacyMode";
 
@@ -304,7 +303,6 @@ function NavigationTabs({
   const flyoutRef = useRef<HTMLDivElement | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
   const [isThemeExpanded, setIsThemeExpanded] = useState(false);
-  const [currentIcon, setCurrentIcon] = useState(getAssetPath("/logo.png"));
   const [profileData, setProfileData] = useState<any>(null);
 
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
@@ -380,22 +378,10 @@ function NavigationTabs({
   }, [onOpenCommandPalette]);
 
   useEffect(() => {
-    const updateIcon = () => {
-      const savedIcon = localStorage.getItem("app-icon") || "default";
-      setCurrentIcon(getAssetPath(savedIcon === "fire" ? "/images/icons/fire.png" : "/logo.png"));
-    };
-
-    updateIcon();
-    window.addEventListener("app-icon-changed", updateIcon);
-
     try {
       const stored = localStorage.getItem("profile");
       if (stored) setProfileData(JSON.parse(stored));
     } catch (e) {}
-
-    return () => {
-      window.removeEventListener("app-icon-changed", updateIcon);
-    };
   }, []);
 
   // Keep the matching drill-in panel open for section-level destinations.
@@ -1097,7 +1083,6 @@ function NavigationTabs({
               <BrandLogo
                 variant={isOpen ? "lockup" : "mark"}
                 size={isOpen ? "sm" : "md"}
-                markSrc={currentIcon.includes("fire") ? currentIcon : undefined}
                 wordClassName="text-cream"
                 syncing={isSpinning}
               />

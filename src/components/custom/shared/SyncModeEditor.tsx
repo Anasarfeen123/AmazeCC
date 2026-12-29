@@ -1,127 +1,52 @@
 "use client";
 
+import { useState } from "react";
+import { Check, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { cn } from "@amazecontinuityprojects/amazeui";
 import { plainErrorMessage } from "@/lib/plainError";
-import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, Pencil, Play, Plus, Star, Trash2 } from "lucide-react";
-import BottomSheet from "./BottomSheet";
-import { Switch } from "./primitives";
-import { FIELD_INPUT } from "@/lib/uiTokens";
-import { listOpMeta, type SyncOpCategory } from "@/lib/sync-engine/operation-registry";
-import { getOpLabel } from "@/lib/sync-engine/sync-session";
+import { FIELD_INPUT, FOCUS_RING_INSET } from "@/lib/uiTokens";
 import {
-  BULK_ENDPOINT_META,
-  BUILT_IN_MODES,
-  collapseBulkSteps,
   createCustomMode,
   deleteCustomMode,
-  duplicateMode,
-  estimateModeCost,
-  expandBulkSteps,
   loadCustomModes,
   updateCustomMode,
-  validateMode,
   type SyncMode,
   type SyncModeStep,
 } from "@/lib/sync-engine/sync-modes";
-
-const CATEGORY_LABEL: Record<SyncOpCategory, string> = {
-  academics: "Academics",
-  stay: "Stay & Transport",
-  campus: "Campus Life",
-  profile: "Profile & Records",
-  social: "Social",
-};
-
-const COST_CHIP: Record<string, string> = {
-  light: "bg-success-surface text-success-foreground",
-  medium: "bg-secondary text-secondary-foreground",
-  heavy: "bg-warning-surface text-warning-foreground",
-};
-
-const AUTH_BADGE: Record<string, string> = {
-  vtop: "bg-secondary text-secondary-foreground",
-  eventhub: "bg-secondary text-text-primary dark:text-text-primary",
-  none: "bg-surface-secondary text-text-muted",
-};
-
-const AUTH_LABEL: Record<string, string> = {
-  vtop: "VTOP",
-  eventhub: "HUB",
-  none: "OPEN",
-};
+import { SYNC_ITEMS } from "@/lib/sync-engine/syncItems";
+import { ACTION_BUTTON } from "../header/settings/SettingBox";
+import BottomSheet from "./BottomSheet";
 
 interface Draft {
   id: string | null;
   label: string;
-  description: string;
   steps: SyncModeStep[];
-  /** Selected `bulk` cache endpoints; collapses to one bulk step on save. */
-  bulkSel: string[];
-  bulkBg: boolean;
-  bulkPos: number;
 }
 
 export interface SyncModeEditorContentProps {
-  /** Fired after any create/update/delete/duplicate with the fresh customs. */
+  /** Fired after any create/update/delete with the fresh list. */
   onChanged?: (modes: SyncMode[]) => void;
   /** Optional: run a mode immediately. */
   onRun?: (modeId: string) => void;
-  /** Currently-default mode id; starred in the lists. */
+  /** The mode the Sync button uses now. */
   defaultId?: string;
   /** Set a mode as default without running it. */
   onSetDefault?: (modeId: string) => void;
 }
 
-/**
- * The full editor UI without any overlay chrome, so the settings page can
- * render it inline while the sheet wrapper stays for modal use.
- */
+const contents = (mode: SyncMode) =>
+  SYNC_ITEMS.filter((item) => mode.steps.some((s) => s.op === item.op))
+    .map((item) => item.label)
+    .join(", ");
+
+const ICON_BUTTON =
+  "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface text-text-primary";
+
+/** The student's own syncs: a name and a checklist. */
 export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefault }: SyncModeEditorContentProps) {
   const [customs, setCustoms] = useState<SyncMode[]>(() => loadCustomModes());
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-
-  const ops = useMemo(() => {
-    try {
-      // `bulk` is expanded into its endpoints below, so the single row hides. Social was removed.
-      return listOpMeta().filter((o) => o.name !== "bulk" && o.name !== "social");
-    } catch {
-      return [];
-    }
-  }, []);
-
-  const endpointQuery = query.trim().toLowerCase();
-  const visibleEndpoints = useMemo(
-    () =>
-      !endpointQuery
-        ? BULK_ENDPOINT_META
-        : BULK_ENDPOINT_META.filter(
-            (m) =>
-              m.label.toLowerCase().includes(endpointQuery) ||
-              m.endpoint.toLowerCase().includes(endpointQuery) ||
-              m.description.toLowerCase().includes(endpointQuery),
-          ),
-    [endpointQuery],
-  );
-
-  const grouped = useMemo(() => {
-    const list = !endpointQuery
-      ? ops
-      : ops.filter(
-          (o) =>
-            o.label.toLowerCase().includes(endpointQuery) ||
-            o.name.toLowerCase().includes(endpointQuery) ||
-            o.description.toLowerCase().includes(endpointQuery),
-        );
-    const groups = new Map<SyncOpCategory, typeof list>();
-    for (const o of list) {
-      const g = groups.get(o.category) ?? [];
-      g.push(o);
-      groups.set(o.category, g);
-    }
-    return [...groups.entries()];
-  }, [ops, endpointQuery]);
 
   const refresh = () => {
     const next = loadCustomModes();
@@ -129,530 +54,182 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
     onChanged?.(next);
   };
 
-  const startCreate = () => {
+  const edit = (next: Draft | null) => {
     setError(null);
-    setDraft({
-      id: null,
-      label: "",
-      description: "",
-      steps: [{ op: "attendanceMarks" }],
-      bulkSel: [],
-      bulkBg: true,
-      bulkPos: -1,
-    });
+    setDraft(next);
   };
 
-  const startEdit = (m: SyncMode) => {
-    setError(null);
-    const expanded = expandBulkSteps(m.steps);
-    const firstBulk = m.steps.find((s) => s.op === "bulk");
-    setDraft({
-      id: m.id,
-      label: m.label,
-      description: m.description,
-      steps: expanded.steps,
-      bulkSel: expanded.bulkEndpoints,
-      bulkBg: !!firstBulk?.background,
-      bulkPos: expanded.bulkPos,
-    });
-  };
-
-  const saveDraft = () => {
+  const save = () => {
     if (!draft) return;
-    const steps = collapseBulkSteps(draft.steps, draft.bulkSel, draft.bulkPos).map((s) =>
-      s.op === "bulk" ? { ...s, background: draft.bulkBg || undefined } : s,
-    );
-    const candidate = {
-      id: draft.id ?? "new",
-      label: draft.label.trim(),
-      description: draft.description.trim(),
-      builtIn: false as const,
-      steps,
-    };
-    // Validate against the live op list so typos fail here, not at sync time.
-    const v = validateMode(candidate, [...ops.map((o) => o.name), "bulk"]);
-    if (!v.ok) {
-      setError(v.errors[0] ?? "Invalid mode");
-      return;
-    }
+    if (!draft.label.trim()) return setError("Give it a name.");
+    if (draft.steps.length === 0) return setError("Choose at least one thing to get.");
+    const mode = { label: draft.label.trim(), steps: draft.steps };
     try {
-      if (draft.id) {
-        updateCustomMode(draft.id, {
-          label: candidate.label,
-          description: candidate.description,
-          steps: candidate.steps,
-        });
-      } else {
-        createCustomMode({
-          label: candidate.label,
-          description: candidate.description,
-          steps: candidate.steps,
-        });
-      }
-      setDraft(null);
-      setError(null);
+      if (draft.id) updateCustomMode(draft.id, mode);
+      else createCustomMode(mode);
+      edit(null);
       refresh();
     } catch (e) {
-      setError(plainErrorMessage(e, "Could not save mode."));
+      setError(plainErrorMessage(e, "Could not save this sync."));
     }
   };
 
-  const toggleStepOp = (op: string) => {
-    if (!draft) return;
-    setDraft((d) => {
-      if (!d) return d;
-      const has = d.steps.some((s) => s.op === op);
-      return {
-        ...d,
-        steps: has ? d.steps.filter((s) => s.op !== op) : [...d.steps, { op }],
-      };
-    });
-  };
-
-  const toggleEndpoint = (endpoint: string) => {
-    if (!draft) return;
-    setDraft((d) => {
-      if (!d) return d;
-      const has = d.bulkSel.includes(endpoint);
-      const bulkSel = has ? d.bulkSel.filter((e) => e !== endpoint) : [...d.bulkSel, endpoint];
-      // First endpoint picked lands the bulk step at the end of the order.
-      const bulkPos = d.bulkPos >= 0 || bulkSel.length === 0 ? d.bulkPos : d.steps.length;
-      return { ...d, bulkSel, bulkPos };
-    });
-  };
-
-  const selectAllEndpoints = () => {
-    if (!draft) return;
+  const toggle = (op: string) =>
     setDraft((d) =>
       d
         ? {
             ...d,
-            bulkSel: BULK_ENDPOINT_META.map((m) => m.endpoint),
-            bulkPos: d.bulkPos >= 0 ? d.bulkPos : d.steps.length,
+            steps: d.steps.some((s) => s.op === op) ? d.steps.filter((s) => s.op !== op) : [...d.steps, { op }],
           }
         : d,
     );
-  };
 
-  const clearEndpoints = () => {
-    if (!draft) return;
-    setDraft((d) => (d ? { ...d, bulkSel: [], bulkPos: -1 } : d));
-  };
-
-  // Combined order list: op steps with the bulk pseudo-row at its position.
-  const ordered: Array<{ key: string; kind: "op" | "bulk"; step?: SyncModeStep }> = (() => {
-    if (!draft) return [];
-    const rows: Array<{ key: string; kind: "op" | "bulk"; step?: SyncModeStep }> = draft.steps.map((s, i) => ({
-      key: `${s.op}-${i}`,
-      kind: "op",
-      step: s,
-    }));
-    if (draft.bulkSel.length > 0) {
-      const at = draft.bulkPos >= 0 ? Math.min(draft.bulkPos, rows.length) : rows.length;
-      rows.splice(at, 0, { key: "__bulk", kind: "bulk" as const });
-    }
-    return rows;
-  })();
-
-  const moveRow = (idx: number, dir: -1 | 1) => {
-    if (!draft) return;
-    setDraft((d) => {
-      if (!d) return d;
-      const rows = [...ordered];
-      const j = idx + dir;
-      if (j < 0 || j >= rows.length) return d;
-      [rows[idx], rows[j]] = [rows[j], rows[idx]];
-      return {
-        ...d,
-        steps: rows.filter((r) => r.kind === "op").map((r) => r.step!),
-        bulkPos: rows.findIndex((r) => r.kind === "bulk"),
-      };
-    });
-  };
-
-  const setStepBackground = (opIndex: number, background: boolean) => {
-    if (!draft) return;
-    setDraft((d) => {
-      if (!d) return d;
-      // opIndex counts op rows only, skipping the bulk pseudo-row.
-      let seen = -1;
-      const steps = d.steps.map((s) => {
-        seen += 1;
-        return seen === opIndex ? { ...s, background } : s;
-      });
-      return { ...d, steps };
-    });
-  };
-
-  const stepSet = new Set(draft?.steps.map((s) => s.op) ?? []);
-  const bulkSet = new Set(draft?.bulkSel ?? []);
-
-  const starButton = (m: SyncMode) => {
-    if (!onSetDefault) return null;
-    const isDefault = defaultId === m.id;
+  if (draft) {
     return (
-      <button
-        onClick={() => onSetDefault(m.id)}
-        className={`p-1.5 rounded-lg cursor-pointer ${
-          isDefault ? "text-warning-foreground" : "text-text-muted hover:text-warning-foreground"
-        }`}
-        title={isDefault ? "Default sync mode" : "Set as default"}
-      >
-        <Star size={13} fill={isDefault ? "currentColor" : "none"} />
-      </button>
-    );
-  };
-
-  return (
-    <div className="flex flex-col gap-4 w-full">
-      <div className="flex justify-end">
-        <button
-          onClick={startCreate}
-          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold transition-colors cursor-pointer shrink-0"
-        >
-          <Plus size={12} /> New
-        </button>
-      </div>
-
-      {draft ? (
-        <div className="flex flex-col gap-3">
+      <div className="space-y-4">
+        <label className="block space-y-1.5">
+          <span className="text-sm font-bold text-text-heading">Name</span>
           <input
             value={draft.label}
             onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-            placeholder="Mode name — e.g. Exam week"
+            placeholder="Exam week"
             className={FIELD_INPUT}
             maxLength={40}
           />
-          <input
-            value={draft.description}
-            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-            placeholder="What is this for? (optional)"
-            className={FIELD_INPUT}
-            maxLength={120}
-          />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search modules and endpoints…"
-            className={FIELD_INPUT}
-          />
-          <div className="max-h-[220px] overflow-y-auto space-y-3 pr-0.5">
-            {grouped.map(([cat, list]) => (
-              <div key={cat}>
-                <p className="font-label text-xs font-bold text-text-muted mb-1">{CATEGORY_LABEL[cat]}</p>
-                <div className="space-y-1">
-                  {list.map((o) => {
-                    const checked = stepSet.has(o.name);
-                    return (
-                      <button
-                        key={o.name}
-                        onClick={() => toggleStepOp(o.name)}
-                        className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
-                          checked ? "bg-secondary border-border-ink" : "bg-surface-secondary border-border-ink"
-                        }`}
-                      >
-                        <span
-                          className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 text-xs font-bold ${
-                            checked
-                              ? "bg-primary border-border-ink text-primary-foreground"
-                              : "border-border-ink text-transparent"
-                          }`}
-                        >
-                          ✓
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-text-primary truncate">{o.label}</span>
-                            <code className="text-xs font-mono px-1 py-px rounded bg-surface-tertiary text-text-muted shrink-0">
-                              {o.name}
-                            </code>
-                            <span className={`text-xs font-bold px-1 py-px rounded shrink-0 ${AUTH_BADGE[o.auth]}`}>
-                              {AUTH_LABEL[o.auth]}
-                            </span>
-                          </span>
-                          <span className="block text-xs text-text-muted truncate">{o.description}</span>
-                        </span>
-                        <span
-                          className={`text-xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md shrink-0 ${COST_CHIP[o.cost]}`}
-                        >
-                          {o.cost}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-
-            {visibleEndpoints.length > 0 && (
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <p className="font-label text-xs font-bold text-text-muted">
-                    Additional records · bulk endpoints ({bulkSet.size}/{BULK_ENDPOINT_META.length})
-                  </p>
-                  <div className="flex gap-1">
-                    <button
-                      onClick={selectAllEndpoints}
-                      className="text-xs font-bold text-primary hover:underline cursor-pointer"
-                    >
-                      All
-                    </button>
-                    <button
-                      onClick={clearEndpoints}
-                      className="text-xs font-bold text-text-muted hover:underline cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  {visibleEndpoints.map((m) => {
-                    const checked = bulkSet.has(m.endpoint);
-                    return (
-                      <button
-                        key={m.endpoint}
-                        onClick={() => toggleEndpoint(m.endpoint)}
-                        className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
-                          checked ? "bg-secondary border-border-ink" : "bg-surface-secondary border-border-ink"
-                        }`}
-                      >
-                        <span
-                          className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 text-xs font-bold ${
-                            checked
-                              ? "bg-primary border-border-ink text-primary-foreground"
-                              : "border-border-ink text-transparent"
-                          }`}
-                        >
-                          ✓
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-text-primary truncate">{m.label}</span>
-                            <code className="text-xs font-mono px-1 py-px rounded bg-surface-tertiary text-text-muted shrink-0">
-                              bulk:{m.endpoint}
-                            </code>
-                          </span>
-                          <span className="block text-xs text-text-muted truncate">{m.description}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {ordered.length > 0 && (
-            <div>
-              <p className="font-label text-xs font-bold text-text-muted mb-1">
-                Order & background ({ordered.length} steps ·{" "}
-                {
-                  estimateModeCost({
-                    id: "",
-                    label: "",
-                    description: "",
-                    builtIn: false,
-                    steps: collapseBulkSteps(draft.steps, draft.bulkSel, draft.bulkPos),
-                  }).label
-                }
-                )
-              </p>
-              <div className="space-y-1 max-h-[140px] overflow-y-auto">
-                {ordered.map((row, i) =>
-                  row.kind === "bulk" ? (
-                    <div
-                      key={row.key}
-                      className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-secondary border border-border-ink"
-                    >
-                      <span className="text-xs font-bold text-text-muted w-4 shrink-0">{i + 1}</span>
-                      <span className="text-xs font-bold text-text-primary flex-1 truncate">
-                        Additional records ({draft.bulkSel.length} endpoints)
-                      </span>
-                      <span className="text-xs font-bold text-text-muted uppercase">bg</span>
-                      <Switch checked={draft.bulkBg} onCheckedChange={(v) => setDraft({ ...draft, bulkBg: !!v })} />
-                      <button
-                        onClick={() => moveRow(i, -1)}
-                        disabled={i === 0}
-                        className="p-1 rounded-md text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
-                        aria-label="Move up"
-                      >
-                        <ArrowUp size={12} />
-                      </button>
-                      <button
-                        onClick={() => moveRow(i, 1)}
-                        disabled={i === ordered.length - 1}
-                        className="p-1 rounded-md text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
-                        aria-label="Move down"
-                      >
-                        <ArrowDown size={12} />
-                      </button>
-                    </div>
-                  ) : (
-                    <div
-                      key={row.key}
-                      className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-surface-secondary border-2 border-border-ink"
-                    >
-                      <span className="text-xs font-bold text-text-muted w-4 shrink-0">{i + 1}</span>
-                      <span className="text-xs font-bold text-text-primary flex-1 truncate">
-                        {getOpLabel(row.step!.op)}
-                      </span>
-                      <span className="text-xs font-bold text-text-muted uppercase">bg</span>
-                      <Switch
-                        checked={!!row.step!.background}
-                        onCheckedChange={(v) => {
-                          // Index among op rows, skipping the bulk pseudo-row.
-                          const opIndex = ordered.slice(0, i).filter((r) => r.kind === "op").length;
-                          setStepBackground(opIndex, !!v);
-                        }}
-                      />
-                      <button
-                        onClick={() => moveRow(i, -1)}
-                        disabled={i === 0}
-                        className="p-1 rounded-md text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
-                        aria-label="Move up"
-                      >
-                        <ArrowUp size={12} />
-                      </button>
-                      <button
-                        onClick={() => moveRow(i, 1)}
-                        disabled={i === ordered.length - 1}
-                        className="p-1 rounded-md text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
-                        aria-label="Move down"
-                      >
-                        <ArrowDown size={12} />
-                      </button>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-          )}
-
-          {error && <p className="text-xs font-bold text-danger-foreground">{error}</p>}
-
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                setDraft(null);
-                setError(null);
-              }}
-              className="flex-1 py-2.5 rounded-xl bg-surface-secondary text-text-primary text-xs font-bold cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={saveDraft}
-              className="flex-1 py-2.5 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold cursor-pointer"
-            >
-              {draft.id ? "Save" : "Create"}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3 max-h-[50vh] overflow-y-auto">
-          {customs.length > 0 && (
-            <div>
-              <p className="font-label text-xs font-bold text-text-muted mb-1">Custom</p>
-              <div className="space-y-1.5">
-                {customs.map((m) => (
-                  <div
-                    key={m.id}
-                    className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-secondary border border-border-ink"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-text-primary truncate">{m.label}</p>
-                      <p className="text-xs text-text-muted truncate">
-                        {m.steps.length} ops · {estimateModeCost(m).label}
-                      </p>
-                    </div>
-                    {starButton(m)}
-                    {onRun && (
-                      <button
-                        onClick={() => onRun(m.id)}
-                        className="p-1.5 rounded-lg text-success-foreground hover:bg-success-surface cursor-pointer"
-                        title="Run now"
-                      >
-                        <Play size={13} />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => startEdit(m)}
-                      className="p-1.5 rounded-lg text-text-muted hover:bg-surface-secondary cursor-pointer"
-                      title="Edit"
-                    >
-                      <Pencil size={13} />
-                    </button>
-                    <button
-                      onClick={() => {
-                        deleteCustomMode(m.id);
-                        refresh();
-                      }}
-                      className="p-1.5 rounded-lg text-danger-foreground hover:bg-danger-surface cursor-pointer"
-                      title="Delete"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <p className="font-label text-xs font-bold text-text-muted mb-1">Built-in</p>
-            <div className="space-y-1.5">
-              {BUILT_IN_MODES.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-surface-secondary border-2 border-border-ink"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-text-primary truncate">{m.label}</p>
-                    <p className="text-xs text-text-muted truncate">
-                      {m.description} · {m.steps.length} ops
-                    </p>
-                  </div>
-                  {starButton(m)}
-                  {onRun && (
-                    <button
-                      onClick={() => onRun(m.id)}
-                      className="p-1.5 rounded-lg text-success-foreground hover:bg-success-surface cursor-pointer"
-                      title="Run now"
-                    >
-                      <Play size={13} />
-                    </button>
+        </label>
+        <div>
+          <p className="mb-1.5 text-sm font-bold text-text-heading">What it gets</p>
+          <div className="divide-y divide-border-muted overflow-hidden rounded-[12px] border-2 border-border-ink">
+            {SYNC_ITEMS.map((item) => {
+              const on = draft.steps.some((s) => s.op === item.op);
+              return (
+                <button
+                  key={item.op}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  onClick={() => toggle(item.op)}
+                  className={cn(
+                    "flex min-h-14 w-full cursor-pointer items-center gap-3 bg-surface px-3.5 py-2.5 text-left hover:bg-surface-secondary",
+                    FOCUS_RING_INSET,
                   )}
-                  <button
-                    onClick={() => {
-                      duplicateMode(m);
-                      refresh();
-                    }}
-                    className="p-1.5 rounded-lg text-text-muted hover:bg-surface-secondary cursor-pointer"
-                    title="Duplicate as custom"
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 border-border-ink",
+                      on ? "bg-primary text-primary-foreground" : "bg-surface",
+                    )}
                   >
-                    <Copy size={13} />
-                  </button>
-                </div>
-              ))}
-            </div>
+                    {on ? <Check className="h-4 w-4" strokeWidth={3} /> : null}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-bold leading-snug text-text-heading">{item.label}</span>
+                    <span className="block text-sm leading-snug text-text-muted">{item.hint}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
+        {error ? (
+          <p role="alert" className="text-sm font-semibold text-danger-foreground">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => edit(null)}
+            className={`${ACTION_BUTTON} flex-1 bg-surface text-text-primary`}
+          >
+            Cancel
+          </button>
+          <button type="button" onClick={save} className={`${ACTION_BUTTON} flex-1 bg-primary text-primary-foreground`}>
+            Save
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {customs.length === 0 ? (
+        <p className="text-sm leading-relaxed text-text-muted">
+          Nothing here yet. Make a sync that gets only what you want, such as just Moodle and exams.
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {customs.map((m) => (
+            <li key={m.id} className="space-y-3 rounded-[12px] border-2 border-border-ink bg-surface-secondary p-3.5">
+              <div>
+                <p className="break-words text-base font-bold text-text-heading">{m.label}</p>
+                <p className="text-sm leading-snug text-text-muted">{contents(m)}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {onRun ? (
+                  <button
+                    type="button"
+                    onClick={() => onRun(m.id)}
+                    className={`${ACTION_BUTTON} bg-primary !px-3 text-primary-foreground`}
+                  >
+                    <Play className="h-4 w-4" aria-hidden />
+                    Run
+                  </button>
+                ) : null}
+                {onSetDefault ? (
+                  <button
+                    type="button"
+                    disabled={defaultId === m.id}
+                    onClick={() => onSetDefault(m.id)}
+                    className={`${ACTION_BUTTON} min-w-0 flex-1 bg-surface !px-2 text-text-primary`}
+                  >
+                    {defaultId === m.id ? "In use" : "Use for Sync"}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label={`Edit ${m.label}`}
+                  onClick={() => edit({ id: m.id, label: m.label, steps: m.steps })}
+                  className={ICON_BUTTON}
+                >
+                  <Pencil className="h-4 w-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Delete ${m.label}`}
+                  onClick={() => {
+                    deleteCustomMode(m.id);
+                    if (defaultId === m.id) onSetDefault?.("quarterly");
+                    refresh();
+                  }}
+                  className={`${ICON_BUTTON} !text-danger-foreground`}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
+      <button
+        type="button"
+        onClick={() => edit({ id: null, label: "", steps: [{ op: "attendanceMarks" }] })}
+        className={`${ACTION_BUTTON} w-full bg-surface text-text-primary`}
+      >
+        <Plus className="h-4 w-4" aria-hidden />
+        New sync
+      </button>
     </div>
   );
 }
 
-/**
- * Create, edit, duplicate and delete custom sync modes. Rendered inside a
- * BottomSheet so it stacks with the sync sheet and settings pages.
- */
+/** The same list in a sheet, opened from the sync sheet. */
 export default function SyncModeEditor({
   open,
   onClose,
-  onChanged,
-  onRun,
-  defaultId,
-  onSetDefault,
+  ...content
 }: SyncModeEditorContentProps & {
   open: boolean;
   onClose: () => void;
@@ -664,13 +241,10 @@ export default function SyncModeEditor({
       onClose={onClose}
       overlayId="sync-mode-editor"
       maxWidth="max-w-md"
-      title="Sync Modes"
-      subtitle="Pick what a sync fetches. Star a mode to make it the default."
-      closeLabel="Close sync mode editor"
+      title="Your own syncs"
+      closeLabel="Close your own syncs"
     >
-      <div className="relative">
-        <SyncModeEditorContent onChanged={onChanged} onRun={onRun} defaultId={defaultId} onSetDefault={onSetDefault} />
-      </div>
+      <SyncModeEditorContent {...content} />
     </BottomSheet>
   );
 }

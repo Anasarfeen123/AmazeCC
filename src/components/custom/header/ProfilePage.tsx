@@ -1,14 +1,8 @@
 "use client";
 
-import { resetSyncedData } from "@/lib/storageRepair";
 import { confirmItsYou } from "@/lib/appLock";
-import { clearStorageKeepingPrivateSignIn } from "@/lib/privateSignIn/preference";
-import { quickPinTabs } from "@/lib/navigation/registry";
 import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import { syncEngine } from "@/lib/sync-engine";
-import { switchApiHost, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
-import { isUniccAllowed, subscribeUniccPermission, withdrawUniccPermission } from "@/lib/uniccPermission";
-import { getMountOrder, listMounts, preferMount, resetMountOrder, setMountOrder } from "@/lib/apis/registry";
 import {
   X,
   Save,
@@ -16,20 +10,17 @@ import {
   Eye,
   EyeOff,
   User,
-  Link2,
-  Database,
   Shield,
   ChevronRight,
   RefreshCcw,
   Key,
   Search,
   Keyboard,
-  Check,
   Edit3,
   Copy,
   KeyRound,
 } from "lucide-react";
-import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
@@ -45,40 +36,36 @@ import {
   ListShell,
   PageShell,
   SectionHeader,
-  SegmentedControl,
-  SelectField,
-  StatTile,
   SubpageScreen,
-  Switch,
 } from "../shared/primitives";
 // `TILE` was already dead here; `TILE_INTERACTIVE` went with the settings tile
 // grid. `LIST_ROW` is the row shell the course overview uses for the same shape.
 import { FIELD_INPUT, LIST_ROW, TEXT_BLOCK, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
-import { getAssetPath } from "@/lib/utils";
-import { formatSemesterName } from "@/lib/formatSemesterName";
 import { parentOf } from "@/lib/settingsNav";
 import { RegistrationModalContent, BankDayStatusModal } from "./ProfileModals";
-import config from "../../../../config.json";
-import PushNotificationManager from "./PushNotificationManager";
-import LookSwitchCard from "../shared/LookSwitchCard";
-import PwaInstallCard from "../shared/PwaInstallCard";
 import LocalStorageSubpage from "../footer/LocalStorageSubpage";
 import ProfileStatusCards from "../profile/ProfileStatusCards";
 import AcknowledgementCards from "../profile/AcknowledgementCards";
-import SyncLogCard from "../shared/SyncLogCard";
-import LocalDataBackupCard from "./LocalDataBackupCard";
-import { useIsMobile } from "../shared";
 import BottomSheet from "../shared/BottomSheet";
 import AppLockOption from "../shared/AppLockOption";
 import PrivateSignInOption, { usePrivateSignIn } from "../shared/PrivateSignInOption";
-import { effectiveCellDensity } from "../timetable/useTimetableViewMode";
-import { SyncModeEditorContent } from "../shared/SyncModeEditor";
-import SyncCadenceGuide from "../shared/SyncCadenceGuide";
-import { listModes, loadCustomModes, resolveMode, type SyncMode } from "@/lib/sync-engine/sync-modes";
+import { loadCustomModes, resolveMode, type SyncMode } from "@/lib/sync-engine/sync-modes";
 import { clearApiCache } from "../exams/GenericApiView";
 import { useTheme } from "next-themes";
-import { privacyCategories, setPrivacyMode } from "@/lib/privacyMode";
+import { privacyCategories } from "@/lib/privacyMode";
 
+import { ACTION_BUTTON, SettingBox, SettingLink } from "./settings/SettingBox";
+import {
+  AppearanceSettings,
+  BottomBarSettings,
+  CustomSyncSettings,
+  DataSettings,
+  HomePrivacySettings,
+  NotificationSettings,
+  SemesterSettings,
+  SyncSettings,
+  firstServer,
+} from "./settings/SettingsScreens";
 import {
   DRILLDOWNS,
   SECTIONS,
@@ -106,8 +93,6 @@ export default function ProfilePage({
   setResidentialStatus,
   calendarType,
   setCalendarType,
-  reloadAllData,
-  setReloadAllData,
   isLoggedIn,
   friendlyName,
   setFriendlyName,
@@ -123,7 +108,6 @@ export default function ProfilePage({
   onOpenShortcutsHelp,
 }: any) {
   const handleForgetCredentials = useForgetCredentialsAction();
-  const isMobile = useIsMobile();
   // One navigation state for both breakpoints. `null` is the category hub;
   // anything else is that section's page. `mode` is the profile screen's
   // history key, so it decides whether we arrive deep-linked on a section
@@ -175,30 +159,9 @@ export default function ProfilePage({
   const resolvedDisplayName = resolvedFriendlyName || unifiedIdentity.name || resolvedUsername || "Student";
 
   const [selectedSemester, setSelectedSemester] = useState<string>(currSemesterID);
-  const [appIcon, setAppIcon] = useState<string>("default");
   const [isEditingName, setIsEditingName] = useState<boolean>(false);
   const [tempFriendlyName, setTempFriendlyName] = useState<string>(resolvedFriendlyName || "");
   const [searchQuery, setSearchQuery] = useState("");
-
-  /**
-   * Which API host the app is pointed at.
-   *
-   * Derived from storage at mount rather than assumed, so the control shows the
-   * real state after a reload: the active key,
-   * with the main server as the default.
-   */
-  const [apiChoice, setApiChoice] = useState<ApiHostChoice>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const active = localStorage.getItem("amazecc_active_api_url");
-        if (active === BACKUP_API_URL) return "backup";
-      } catch {}
-    }
-    return "default";
-  });
-
-  const uniccAllowed = useSyncExternalStore(subscribeUniccPermission, isUniccAllowed, () => false);
-  const [, setMountOrderState] = useState<string[]>(() => getMountOrder());
 
   const [profileData, setProfileData] = useState<any>(null);
   const [profileImages, setProfileImages] = useState<any>(null);
@@ -210,12 +173,6 @@ export default function ProfilePage({
   // Destructive sign-out is confirmed explicitly: the sheet lists what goes and
   // what stays before the one-way action runs.
   const [forgetConfirmOpen, setForgetConfirmOpen] = useState(false);
-  const [pinNotice, setPinNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!pinNotice) return;
-    const id = window.setTimeout(() => setPinNotice(null), 2600);
-    return () => window.clearTimeout(id);
-  }, [pinNotice]);
   const confirmForgetCredentials = () => {
     setForgetConfirmOpen(false);
     handleForgetCredentials();
@@ -237,6 +194,7 @@ export default function ProfilePage({
   const [lmsPassword, setLmsPassword] = useState("");
   const [showLmsPassword, setShowLmsPassword] = useState(false);
   const [lmsSaved, setLmsSaved] = useState(false);
+  const [vtopSaved, setVtopSaved] = useState(false);
   const [customSyncModes, setCustomSyncModes] = useState<SyncMode[]>(() => loadCustomModes());
 
   // `resolvedTheme` is the theme actually rendered — `theme` is undefined until
@@ -249,35 +207,6 @@ export default function ProfilePage({
   const updateSetting = (key: string, value: any) => {
     setSettings((prev: any) => {
       const next = { ...prev, [key]: value };
-      return next;
-    });
-  };
-
-  /**
-   * A density pick here counts like an in-grid pick: it stamps
-   * `timetableDensityTouched`, so the choice beats the phone's compact default
-   * everywhere from now on. Single-key `updateSetting` can't stamp two keys.
-   */
-  const setTimetableDensity = (value: "full" | "compact") => {
-    setSettings((prev: any) => {
-      const next = {
-        ...prev,
-        timetableCellDensity: value,
-        timetableDensityTouched: true,
-      };
-      return next;
-    });
-  };
-
-  const handleToggleAllSync = (enable: boolean) => {
-    setSettings((prev: any) => {
-      const next = {
-        ...prev,
-        syncAdditionalData: enable,
-        syncExcRegistration: enable,
-        syncCourseCompletion: enable,
-        syncProfileData: enable,
-      };
       return next;
     });
   };
@@ -297,40 +226,6 @@ export default function ProfilePage({
       });
     } else {
       setTheme(val);
-    }
-  };
-
-  const handleIconChange = (icon: string) => {
-    setAppIcon(icon);
-    localStorage.setItem("app-icon", icon);
-    window.dispatchEvent(new Event("app-icon-changed"));
-  };
-
-  const applyApiChoice = (choice: ApiHostChoice) => {
-    switchApiHost(choice);
-    setApiChoice(choice);
-    // Keep the server order in step with the older single-host switch.
-    if (choice === "default") {
-      preferMount("legacy");
-      setMountOrderState(getMountOrder());
-    }
-    if (choice === "backup") {
-      preferMount("hono");
-      setMountOrderState(getMountOrder());
-    }
-  };
-
-  const handleReloadMyData = () => {
-    if (confirm("Download your data from VTOP again? You stay signed in, and your tasks and plans are kept.")) {
-      resetSyncedData();
-      window.location.reload();
-    }
-  };
-
-  const handleResetCache = () => {
-    if (confirm("Clear everything saved on this device? You will need to sign in again.")) {
-      clearStorageKeepingPrivateSignIn();
-      window.location.reload();
     }
   };
 
@@ -501,7 +396,6 @@ export default function ProfilePage({
 
   useEffect(() => {
     setSelectedSemester(currSemesterID);
-    setAppIcon(localStorage.getItem("app-icon") || "default");
 
     if (username === "demo") {
       setProfileData({
@@ -640,10 +534,7 @@ export default function ProfilePage({
   const filteredSections = useMemo(() => {
     if (!searchQuery.trim()) return hubSections;
     const q = searchQuery.toLowerCase().trim();
-    return availableSections.filter(
-      (s) =>
-        s.label.toLowerCase().includes(q) || s.subtitle.toLowerCase().includes(q) || s.id.toLowerCase().includes(q),
-    );
+    return availableSections.filter((s) => `${s.label} ${s.subtitle} ${s.words}`.toLowerCase().includes(q));
   }, [availableSections, hubSections, searchQuery]);
 
   /**
@@ -660,36 +551,31 @@ export default function ProfilePage({
     [settings?.pinnedNavTabs, shownFeatures],
   );
   const sectionSummary = useMemo((): Record<SectionId, { value: string; tone?: "emerald" | "amber" | "red" }> => {
-    const sync = settings?.autoSyncInterval || "off";
+    const onBackup = firstServer() === "hono";
     return {
-      profile: { value: unifiedIdentity.programme || profileData?.branch || "" },
-      credentials: isLoggedIn ? { value: "Active", tone: "emerald" } : { value: "Signed out", tone: "red" },
+      profile: { value: "" },
+      credentials: isLoggedIn ? { value: "Signed in", tone: "emerald" } : { value: "Signed out", tone: "red" },
       preferences: {
         // A pinned "System" is worth showing as such rather than as the theme
         // the OS happens to be in right now.
         value:
           (theme ?? resolvedTheme) === "system" ? "System" : (resolvedTheme ?? theme) === "dark" ? "Dark" : "Light",
       },
-      "home-privacy": { value: privacyCategories(settings).length ? "Private" : "Off" },
-      academic: { value: semesterLabel(currSemesterID) },
+      "home-privacy": { value: privacyCategories(settings).length ? "Private" : "" },
+      academic: { value: semesterLabel(currSemesterID).split(" ")[0] },
       sync: {
-        value: `${(resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Full sync").replace(/ sync$/i, "")} · ${
-          sync === "off" ? "manual" : sync === "15m" ? "15 min" : sync === "30m" ? "30 min" : "hourly"
-        }`,
+        value: (resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Full sync").replace(
+          / sync$/i,
+          "",
+        ),
       },
-      "sync-modes": {
-        value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Full sync"}${customSyncModes.length > 0 ? ` · ${customSyncModes.length} custom` : ""}`,
-      },
-      navigation: {
-        value: `${pinnedTabs.length} pinned`,
-      },
-      advanced: {
-        value: apiChoice === "backup" ? "Backup server" : "Main server",
-      },
+      "sync-modes": { value: "" },
+      navigation: { value: `${pinnedTabs.length} of 4` },
+      notifications: { value: "" },
+      advanced: { value: onBackup ? "Backup server" : "" },
     };
   }, [
-    settings?.autoSyncInterval,
-    settings?.defaultSyncMode,
+    settings,
     customSyncModes,
     pinnedTabs,
     isLoggedIn,
@@ -698,7 +584,7 @@ export default function ProfilePage({
     currSemesterID,
     profileData?.branch,
     unifiedIdentity.programme,
-    apiChoice,
+    screen,
   ]);
 
   const privateSignIn = usePrivateSignIn();
@@ -1022,31 +908,9 @@ export default function ProfilePage({
   // 2. VTOP Credentials & Security Section
   const renderCredentialsContent = () => (
     <div className="space-y-6">
-      {/* HERO — who is signed in, and how many portals follow */}
-      <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
-        <StatTile
-          label="Signed in as"
-          value={username || "—"}
-          badge="VTOP"
-          tone="neutral"
-          sub="active portal session"
-        />
-        <StatTile
-          label="Linked accounts"
-          value={credAccounts.length}
-          badge="Portals"
-          tone="indigo"
-          sub={
-            credAccounts.length === 0
-              ? "none synced yet"
-              : `${credAccounts.length} portal${credAccounts.length === 1 ? "" : "s"} synced`
-          }
-        />
-      </div>
-
       {/* Stored logins — editable, on this device */}
       <div className="space-y-3">
-        <SectionHeader icon={Shield} title="Stored logins" count={3} />
+        <SectionHeader icon={Shield} title="Your logins" />
         <p className="px-1 -mt-1 text-xs leading-relaxed text-text-muted font-medium">
           {privateSignIn
             ? "Saved encrypted on this device so you stay signed in. When you sign in or sync, your passwords are encrypted here and only VIT can open them."
@@ -1055,10 +919,10 @@ export default function ProfilePage({
         <PrivateSignInOption />
         <AppLockOption />
         <div className={TILE_CARD}>
-          <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">VTOP portal</p>
+          <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">VTOP</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1.5">
-              <span className="font-label text-xs font-bold text-text-muted block">VTOP registration / username</span>
+              <span className="font-label text-xs font-bold text-text-muted block">VTOP username</span>
               <input
                 type="text"
                 value={changedUsername}
@@ -1095,21 +959,22 @@ export default function ProfilePage({
               type="button"
               onClick={() => {
                 setPassword([changedUsername, changedPassword]);
-                alert("Credentials saved locally!");
+                setVtopSaved(true);
+                window.setTimeout(() => setVtopSaved(false), 2500);
               }}
               disabled={!changedUsername || !changedPassword}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 disabled:opacity-50 cursor-pointer"
+              className={`${ACTION_BUTTON} bg-primary text-primary-foreground`}
             >
-              <Save className="w-3.5 h-3.5" />
-              Save stored credentials
+              <Save className="w-4 h-4" aria-hidden />
+              <span role="status">{vtopSaved ? "Saved" : "Save VTOP login"}</span>
             </button>
           </div>
         </div>
         <div className={TILE_CARD}>
-          <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">LMS (Moodle)</p>
+          <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">Moodle (LMS)</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1.5">
-              <span className="font-label text-xs font-bold text-text-muted block">LMS username</span>
+              <span className="font-label text-xs font-bold text-text-muted block">Moodle username</span>
               <input
                 type="text"
                 value={lmsUsername}
@@ -1120,7 +985,7 @@ export default function ProfilePage({
             </label>
 
             <label className="block space-y-1.5">
-              <span className="font-label text-xs font-bold text-text-muted block">LMS password</span>
+              <span className="font-label text-xs font-bold text-text-muted block">Moodle password</span>
               <span className="relative block">
                 <input
                   type={showLmsPassword ? "text" : "password"}
@@ -1143,44 +1008,42 @@ export default function ProfilePage({
           </div>
 
           <div className="mt-4">
-            <GhostButton onClick={saveLms} title="Save LMS credentials">
-              <Save className="w-3.5 h-3.5" />
-              {lmsSaved ? "Saved!" : "Save LMS credentials"}
-            </GhostButton>
+            <button type="button" onClick={saveLms} className={`${ACTION_BUTTON} bg-surface text-text-primary`}>
+              <Save className="w-4 h-4" aria-hidden />
+              <span role="status">{lmsSaved ? "Saved" : "Save Moodle login"}</span>
+            </button>
           </div>
           <p className="mt-3 text-xs text-text-secondary dark:text-text-muted font-medium">
-            Used for course materials and deadline tracking. The app reloads once after saving so the new login takes
-            effect.
+            Used for your assignments and course materials. AmazeCC reloads once after you save.
           </p>
         </div>
       </div>
-
-      <p className="px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
-        These are the logins VTOP itself lists for your account, with their default passwords. A copy is kept on this
-        device. If you still use a default password, change it.
-      </p>
 
       {/* Linked portal accounts */}
       <div className="space-y-3">
         <SectionHeader
           icon={Key}
-          title="Linked portal accounts"
+          title="Other VIT accounts"
           count={credAccounts.length}
           right={
-            <GhostButton onClick={handleRefreshCreds} title="Sync portal keys">
+            <GhostButton onClick={handleRefreshCreds} title="Refresh this list">
               <RefreshCcw className={`w-3.5 h-3.5 ${refreshingCreds ? "animate-spin" : ""}`} />
-              {refreshingCreds ? "Syncing" : "Sync"}
+              {refreshingCreds ? "Refreshing" : "Refresh"}
             </GhostButton>
           }
         />
+
+        <p className="px-1 -mt-1 text-sm leading-relaxed text-text-muted">
+          VTOP lists these for you, with their default passwords. If you still use a default password, change it.
+        </p>
 
         {credAccounts.length === 0 ? (
           <EmptyPanel
             icon={<Key className="w-7 h-7" />}
             tone="indigo"
             variant="dashed"
-            title="No linked accounts yet"
-            description="Pull your portal keys from VTOP and every login it reports for you will collect here."
+            title="No accounts yet"
+            description="VTOP keeps a list of your other VIT logins. Get it once and it stays on this device."
             action={
               <button
                 type="button"
@@ -1189,7 +1052,7 @@ export default function ProfilePage({
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCcw className={`h-4 w-4 ${refreshingCreds ? "animate-spin" : ""}`} />
-                Sync portal keys
+                Get the list
               </button>
             }
           />
@@ -1266,960 +1129,23 @@ export default function ProfilePage({
         )}
       </div>
 
-      {/* Sign out */}
-      <div className="space-y-3">
-        <SectionHeader icon={LogOut} title="Sign out & end session" />
-        <p className="px-1 -mt-1 text-xs leading-relaxed text-text-muted font-medium">
-          Two ways to sign out of this device. Both remove your saved logins.
-        </p>
-        <div className={TILE_CARD}>
-          <div className="flex items-center gap-3">
-            <span
-              className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.amber}`}
-            >
-              <KeyRound className="w-5 h-5" />
-            </span>
-            <div className={TEXT_BLOCK}>
-              <p className="text-sm font-bold text-text-heading font-outfit tracking-tight">Forget my logins</p>
-              <p className="text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5">
-                Removes your VTOP, Moodle, library and VITOL logins from this device. Your tasks, FFCS plans, friends
-                and settings stay here for next time.
-              </p>
-            </div>
-          </div>
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={() => setForgetConfirmOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-border-ink bg-warning-surface px-4 py-2.5 text-sm font-bold text-warning-foreground transition-colors hover:bg-warning-surface cursor-pointer"
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              Forget logins and sign out
-            </button>
-          </div>
-        </div>
-        <div className={TILE_CARD}>
-          <div className="flex items-center gap-3">
-            <span
-              className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.red}`}
-            >
-              <LogOut className="w-5 h-5" />
-            </span>
-            <div className={TEXT_BLOCK}>
-              <p className="text-sm font-bold text-text-heading font-outfit tracking-tight">
-                Sign out and clear everything
-              </p>
-              <p className="text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5">
-                Removes your logins and everything AmazeCC has stored on this device, including tasks and FFCS plans.
-                Only your theme is kept.
-              </p>
-            </div>
-          </div>
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={handleLogOutRequest}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border-2 border-border-ink bg-danger-surface px-4 py-2.5 text-sm font-bold text-danger-foreground transition-colors hover:brightness-95 cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Sign out and clear
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  // 2. Appearance & Theme Section
-  const selectedPrivacyCategories = privacyCategories(settings);
-
-  const renderPreferencesContent = () => (
-    <div className="space-y-6">
-      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
-        <div>
-          <h3 className="font-display text-base font-bold uppercase text-text-heading">Look & feel</h3>
-          <p className="text-xs text-text-muted">Theme, sounds and how numbers are shown.</p>
-        </div>
-        <LookSwitchCard />
-        {/* Theme Mode Switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Theme</p>
-            <p className="text-xs text-text-muted">Dark is pure black, easier on the eyes at night</p>
-          </div>
-          <SegmentedControl
-            grow
-            className="w-full shrink-0 sm:w-72"
-            value={theme === "light" ? "light" : "dark"}
-            onChange={(v) => handleThemeChange(v as string)}
-            options={[
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
-            ]}
-          />
-        </div>
-
-        {/* Display size: root font-size via data-ui-size (UiSizeSync). */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Display size</p>
-            <p className="text-xs text-text-muted">How big text and buttons are. Compact fits more on screen</p>
-          </div>
-          <SegmentedControl
-            grow
-            className="w-full shrink-0 sm:w-72"
-            value={settings?.uiSize === "compact" || settings?.uiSize === "large" ? settings.uiSize : "default"}
-            onChange={(v) => updateSetting("uiSize", v)}
-            options={[
-              { value: "compact", label: "Compact" },
-              { value: "default", label: "Default" },
-              { value: "large", label: "Large" },
-            ]}
-          />
-        </div>
-
-        {/* Home class rows: moved here from a toggle on Home (owner);
-            Compact by default. */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Home class rows</p>
-            <p className="text-xs text-text-muted">Compact fits more classes; Detailed shows bigger cards</p>
-          </div>
-          <SegmentedControl
-            grow
-            className="w-full shrink-0 sm:w-72"
-            value={settings?.timetablePillStyle === "detailed" ? "detailed" : "compact"}
-            onChange={(v) => updateSetting("timetablePillStyle", v)}
-            options={[
-              { value: "compact", label: "Compact" },
-              { value: "detailed", label: "Detailed" },
-            ]}
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Sounds</p>
-            <p className="text-xs text-text-muted">Small sounds when you finish a task or flip a switch</p>
-          </div>
-          <Switch
-            checked={settings?.soundEnabled ?? true}
-            onCheckedChange={(val) => updateSetting("soundEnabled", val)}
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">One decimal place</p>
-            <p className="text-xs text-text-muted">Show 82.5% instead of 82.47%</p>
-          </div>
-          <Switch checked={decimalValues} onCheckedChange={setDecimalValues} />
-        </div>
-      </div>
-    </div>
-  );
-
-  // Home and privacy: what Home shows, and what is covered when someone is
-  // looking at your screen. Split out of "Appearance & Privacy" (2026-11-20),
-  // where these sat between theme and sound settings.
-  const renderHomePrivacyContent = () => (
-    <div className="space-y-6">
-      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
-        <div>
-          <h3 className="font-display text-base font-bold uppercase text-text-heading">Home</h3>
-          <p className="text-xs text-text-muted">What the Home screen shows.</p>
-        </div>
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Swipe up to open Modules</p>
-            <p className="text-xs text-text-muted">Swipe up on the phone navigation bar to open Modules.</p>
-          </div>
-          <Switch
-            label="Swipe up to open Modules"
-            checked={settings?.swipeUpModules !== false}
-            onCheckedChange={(val) => updateSetting("swipeUpModules", val)}
-          />
-        </div>
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Show GPA on Home</p>
-            <p className="text-xs text-text-muted">Display cumulative CGPA score cards on the home page and sidebar</p>
-          </div>
-          <Switch checked={settings?.showGpa ?? false} onCheckedChange={(val) => updateSetting("showGpa", val)} />
-        </div>
-
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Show my VTOP photo</p>
-            <p className="text-xs text-text-muted">
-              Off: the AmazeCC logo shows instead. On: your VTOP photo shows on Home, the sidebar and your profile
-            </p>
-          </div>
-          <Switch
-            checked={settings?.showProfilePhoto ?? false}
-            onCheckedChange={(val) => {
-              updateSetting("profilePhotoChosen", true);
-              updateSetting("showProfilePhoto", val);
-            }}
-          />
-        </div>
-      </div>
-
-      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
-        <div>
-          <h3 className="font-display text-base font-bold uppercase text-text-heading">Privacy</h3>
-          <p className="text-xs text-text-muted">
-            Cover your CGPA and GPA on Home and in the sidebar when someone can see your screen. Every other page shows
-            them. Hover or tap a covered value to peek.
-          </p>
-        </div>
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Privacy mode</p>
-            <p className="text-xs text-text-muted">Hides CGPA and GPA. Shortcut: Alt/Option + P</p>
-          </div>
-          <Switch
-            label="Privacy mode"
-            checked={selectedPrivacyCategories.length > 0}
-            onCheckedChange={(val) => setSettings((prev: any) => setPrivacyMode(prev, val))}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Cover style</p>
-            <p className="mt-0.5 text-xs text-text-muted">Comic is text; Marker is an opaque scribble.</p>
-          </div>
-          <SelectField
-            aria-label="Cover style"
-            value={settings?.privacyCoverStyle ?? "comic"}
-            onChange={(style) => updateSetting("privacyCoverStyle", style as "comic" | "marker")}
-            options={[
-              { value: "comic", label: "Comic  #@%!" },
-              { value: "marker", label: "Marker" },
-            ]}
-            searchable={false}
-            className="w-36 shrink-0"
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Remove the CGPA card from Home</p>
-            <p className="text-xs text-text-muted">
-              With privacy mode on, Home leaves the card out instead of covering it
-            </p>
-          </div>
-          <Switch
-            label="Remove the CGPA card from Home"
-            checked={settings?.privacyRemoveCgpaCard !== false}
-            onCheckedChange={(val) => updateSetting("privacyRemoveCgpaCard", val)}
-          />
-        </div>
-      </div>
-    </div>
-  );
-
-  // 3. Academic & Schedule Section
-  const renderAcademicContent = () => (
-    <div className="space-y-6">
-      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-5 shadow-2xs">
-        <h3 className="font-display text-base font-bold uppercase text-text-heading">Semester</h3>
-
-        {/* Active Semester Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Semester</p>
-            <p className="text-xs text-text-muted">Select term to fetch attendance, marks, and timetable</p>
-          </div>
-          <div className="flex gap-2 w-full sm:w-80 shrink-0">
-            <SelectField
-              value={selectedSemester}
-              onChange={(val) => setSelectedSemester(val)}
-              options={(config.semesterIDs ?? []).map((id: string) => ({
-                value: id,
-                label: formatSemesterName(id),
-              }))}
-              searchable
-              className="flex-1 sm:w-auto"
-            />
-            <Button
-              onClick={handleSaveSemester}
-              disabled={!selectedSemester || selectedSemester === currSemesterID}
-              className="bg-primary hover:brightness-110 text-primary-foreground text-xs px-3.5 py-2 rounded-xl"
-            >
-              <Save size={14} className="mr-1.5" /> Save
-            </Button>
-          </div>
-        </div>
-
-        {/* Academic Calendar Dropdown */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Academic calendar</p>
-            <p className="text-xs text-text-muted">Default calendar scheme for exam dates and working days</p>
-          </div>
-          <SelectField
-            value={calendarType || "ALL"}
-            onChange={(val) => setCalendarType(val)}
-            options={[
-              { value: "ALL", label: "General Semester" },
-              { value: "ALL02", label: "General Flexible" },
-              { value: "ALL03", label: "General Freshers" },
-              { value: "ALL05", label: "General LAW" },
-              { value: "ALL06", label: "Flexible Freshers" },
-              { value: "ALL08", label: "Cohort LAW" },
-              { value: "ALL11", label: "Flexible Research" },
-              { value: "WEI", label: "Weekend Intra Semester" },
-            ]}
-            className="sm:w-80 shrink-0"
-          />
-        </div>
-
-        {/* Target Attendance Threshold */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Attendance goal</p>
-            <p className="text-xs text-text-muted">Target threshold for safe bunk margin calculations</p>
-          </div>
-          <SelectField
-            value={String(settings?.targetAttendance ?? 75)}
-            onChange={(val) => updateSetting("targetAttendance", parseInt(val, 10))}
-            options={[
-              { value: "75", label: "75% (Standard Exam Eligibility)" },
-              { value: "80", label: "80% (Safety Buffer)" },
-              { value: "85", label: "85% (Bus Registration / Dayscholar Goal)" },
-              { value: "90", label: "90% (Distinction Honor Target)" },
-            ]}
-            className="sm:w-80 shrink-0"
-          />
-        </div>
-      </div>
-
-      {/* Residential & Hostel Card */}
-      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-4 shadow-2xs">
-        <h3 className="font-display text-base font-bold uppercase text-text-heading">Hostel & mess</h3>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Hostel or day scholar</p>
-            <p className="text-xs text-text-muted">Affects mess menu shortcuts and gate pass integrations</p>
-          </div>
-          <div className="flex rounded-xl bg-surface-tertiary p-1 w-full sm:w-56 shrink-0">
-            <button
-              onClick={() => {
-                setResidentialStatus("hosteller");
-                setIsDayscholarWithBus(false);
-              }}
-              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                residentialStatus === "hosteller"
-                  ? "bg-surface text-primary shadow-xs"
-                  : "text-text-muted hover:text-text-primary "
-              }`}
-            >
-              Hosteller
-            </button>
-            <button
-              onClick={() => setResidentialStatus("dayscholar")}
-              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                residentialStatus === "dayscholar"
-                  ? "bg-surface text-primary shadow-xs"
-                  : "text-text-muted hover:text-text-primary "
-              }`}
-            >
-              Dayscholar
-            </button>
-          </div>
-        </div>
-
-        {residentialStatus === "dayscholar" && (
-          <label className="flex items-center gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isDayscholarWithBus}
-              onChange={(e) => setIsDayscholarWithBus(e.target.checked)}
-              className="w-4 h-4 rounded text-primary focus:ring-border-ink"
-            />
-            <span className="text-xs font-bold text-text-primary">Registered for University Transport / Bus</span>
-          </label>
-        )}
-
-        <div className="flex items-center justify-between py-1">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Show only my mess menu</p>
-            <p className="text-xs text-text-muted">Auto-select meal schedule based on current week of the month</p>
-          </div>
-          <Switch
-            checked={settings?.smartMessFilter ?? false}
-            onCheckedChange={(val) => updateSetting("smartMessFilter", val)}
-          />
-        </div>
-      </div>
-    </div>
-  );
-
-  // 4b. Sync Modes page: default picker plus the full editor inline.
-  const renderSyncModesPage = () => (
-    <div className="space-y-6">
-      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 shadow-2xs">
-        <SyncCadenceGuide />
-      </div>
-
-      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-5 shadow-2xs">
-        <div>
-          <h3 className="font-display text-base font-bold uppercase text-text-heading">Sync mode</h3>
-          <p className="text-xs text-text-muted mt-0.5">
-            Used by the reload button, the sync sheet and the command palette. The starred mode below is the current
-            default — picking here, starring a row, or tapping a mode in the sync sheet all change it.
-          </p>
-        </div>
-        <SelectField
-          value={settings?.defaultSyncMode || "quarterly"}
-          onChange={(val) => updateSetting("defaultSyncMode", val)}
-          options={listModes(customSyncModes).map((m) => ({
-            value: m.id,
-            label: m.builtIn ? m.label : `${m.label} (custom)`,
-          }))}
+      <SettingBox name="Sign out" icon={LogOut} tone="red" note="Both remove your saved logins from this device.">
+        <SettingLink
+          title="Sign out, keep my data"
+          hint="Tasks, plans and settings stay here for next time."
+          onClick={() => setForgetConfirmOpen(true)}
         />
-      </div>
-
-      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 shadow-2xs">
-        <SyncModeEditorContent
-          onChanged={setCustomSyncModes}
-          defaultId={settings?.defaultSyncMode || "quarterly"}
-          onSetDefault={(id) => updateSetting("defaultSyncMode", id)}
-          onRun={onRunSyncMode}
+        <SettingLink
+          danger
+          title="Sign out and clear everything"
+          hint="Also removes tasks, plans and synced data. Only your theme is kept."
+          onClick={handleLogOutRequest}
         />
-      </div>
-    </div>
-  );
-  // 4. Data Sync Section
-  const renderSyncContent = () => (
-    <div className="space-y-6">
-      <SyncLogCard />
-      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
-        <div>
-          <h3 className="font-display text-base font-bold uppercase text-text-heading">When to sync</h3>
-          <p className="text-xs text-text-muted">How often AmazeCC refreshes from VTOP, and how much it pulls.</p>
-        </div>
-
-        {/* Background Sync Frequency */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Refresh in the background</p>
-            <p className="text-xs text-text-muted">
-              Off: only when you tap Sync. On: refreshes on that timer, and only what is due.
-            </p>
-          </div>
-          <SelectField
-            value={(settings?.autoSyncInterval as string) || "off"}
-            onChange={(val) => updateSetting("autoSyncInterval", val)}
-            options={[
-              { value: "off", label: "Off (Sync Only When You Press It)" },
-              { value: "15m", label: "Every 15 Minutes (Gated)" },
-              { value: "30m", label: "Every 30 Minutes (Gated)" },
-              { value: "1h", label: "Every 1 Hour (Gated)" },
-            ]}
-            className="shrink-0"
-          />
-        </div>
-
-        {/* Sync mode: chosen and managed on the Sync modes page (one place). */}
-        <button
-          type="button"
-          onClick={() => setScreen("sync-modes")}
-          className="flex w-full items-center justify-between gap-3 rounded-[12px] border-2 border-border-ink bg-surface-secondary p-3.5 text-left shadow-brutal-sm brutal-press"
-        >
-          <span>
-            <span className="block text-sm font-bold text-text-primary">Sync mode</span>
-            <span className="block text-xs text-text-muted">
-              What a sync pulls: Attendance, Exams, Academic, Full or your own mode.
-            </span>
-          </span>
-          <span className="flex shrink-0 items-center gap-2 font-label text-xs font-bold text-text-primary">
-            {resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Full sync"}
-            <ChevronRight className="h-4 w-4" aria-hidden />
-          </span>
-        </button>
-
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Data saver</p>
-            <p className="text-xs text-text-muted">Skips preloading big files on mobile data</p>
-          </div>
-          <Switch
-            checked={settings?.lowDataMode ?? false}
-            onCheckedChange={(val) => updateSetting("lowDataMode", val)}
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Full reload when syncing</p>
-            <p className="text-xs text-text-muted">
-              Every Sync pulls everything, past semesters too. Slow; use it if something looks wrong.
-            </p>
-          </div>
-          <Switch checked={reloadAllData} onCheckedChange={setReloadAllData} />
-        </div>
-      </div>
-
-      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-5 shadow-brutal-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-ink pb-4">
-          <div>
-            <h3 className="font-display text-base font-bold uppercase text-text-heading">What to sync</h3>
-            <p className="text-xs text-text-muted mt-0.5">Pick what gets refreshed. Fewer items sync faster.</p>
-          </div>
-          <div className="flex gap-2 shrink-0">
-            <button
-              onClick={() => handleToggleAllSync(true)}
-              className="min-h-9 rounded-[8px] border-2 border-border-ink px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] shadow-brutal-sm brutal-press cursor-pointer bg-secondary text-secondary-foreground"
-            >
-              Turn all on
-            </button>
-            <button
-              onClick={() => handleToggleAllSync(false)}
-              className="min-h-9 rounded-[8px] border-2 border-border-ink px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] shadow-brutal-sm brutal-press cursor-pointer bg-surface text-text-primary"
-            >
-              Turn all off
-            </button>
-          </div>
-        </div>
-
-        <div className="divide-y divide-border-ink ">
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-text-primary">Profile & hostel details</p>
-              <p className="text-xs text-text-muted">Your contact details and hostel room</p>
-            </div>
-            <Switch
-              checked={settings?.syncProfileData ?? true}
-              onCheckedChange={(val) => updateSetting("syncProfileData", val)}
-            />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-text-primary">Extra records</p>
-              <p className="text-xs text-text-muted">Turns the three below on or off together</p>
-            </div>
-            <Switch
-              checked={settings?.syncAdditionalData ?? true}
-              onCheckedChange={(val) => updateSetting("syncAdditionalData", val)}
-            />
-          </div>
-
-          <div
-            className={`flex items-center justify-between py-3 pl-5 border-l-2 border-border-ink ml-1 ${
-              (settings?.syncAdditionalData ?? true) ? "" : "opacity-50"
-            }`}
-          >
-            <div>
-              <p className="text-sm font-bold text-text-primary">Extra-curricular (EXC)</p>
-              <p className="text-xs text-text-muted">Clubs, chapters, and co-curricular credit allocations</p>
-            </div>
-            <Switch
-              checked={settings?.syncExcRegistration ?? true}
-              disabled={!(settings?.syncAdditionalData ?? true)}
-              onCheckedChange={(val) => updateSetting("syncExcRegistration", val)}
-            />
-          </div>
-
-          <div
-            className={`flex items-center justify-between py-3 pl-5 border-l-2 border-border-ink ml-1 ${
-              (settings?.syncAdditionalData ?? true) ? "" : "opacity-50"
-            }`}
-          >
-            <div>
-              <p className="text-sm font-bold text-text-primary">Course completion</p>
-              <p className="text-xs text-text-muted">Completed coursework and credit eligibility records</p>
-            </div>
-            <Switch
-              checked={settings?.syncCourseCompletion ?? true}
-              disabled={!(settings?.syncAdditionalData ?? true)}
-              onCheckedChange={(val) => updateSetting("syncCourseCompletion", val)}
-            />
-          </div>
-        </div>
-      </div>
+      </SettingBox>
     </div>
   );
 
-  // 5. Navigation & Mobile Section
-  const renderNavigationContent = () => (
-    <div className="space-y-6">
-      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-5 shadow-2xs">
-        <h3 className="font-display text-base font-bold uppercase text-text-heading">Bottom bar shortcuts</h3>
-        <p className="text-xs text-text-muted">
-          Pick up to 4 screens for the bottom bar on phones. Home is always there.
-        </p>
-
-        <div className="flex flex-wrap gap-2 pt-1">
-          {shownPins(quickPinTabs, shownFeatures).map((tab) => {
-            const tabId = tab.id;
-            const pinned = settings?.pinnedNavTabs ?? [];
-            const isPinned = pinned.includes(tabId);
-            const atLimit = !isPinned && pinned.length >= 4;
-            const label = tab.label;
-
-            return (
-              <button
-                key={tabId}
-                onClick={() => {
-                  if (atLimit) {
-                    setPinNotice("4 of 4 pins used — unpin one first");
-                    return;
-                  }
-                  const next = isPinned ? pinned.filter((id) => id !== tabId) : [...pinned, tabId];
-                  setPinNotice(null);
-                  updateSetting("pinnedNavTabs", next);
-                }}
-                className={`hit-expand flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold border transition-all cursor-pointer ${
-                  isPinned
-                    ? "bg-primary border-border-ink text-primary-foreground shadow-xs"
-                    : atLimit
-                      ? "bg-surface-secondary border-border-ink text-text-muted cursor-not-allowed opacity-50"
-                      : "bg-surface-secondary border-border-ink text-text-primary hover:border-border-ink"
-                }`}
-                title={atLimit ? "4 of 4 pins used — unpin one first" : undefined}
-              >
-                {isPinned && <Check className="w-3.5 h-3.5" />}
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-        {pinNotice && (
-          <p role="status" className="font-mono text-xs font-bold text-text-secondary">
-            {pinNotice}
-          </p>
-        )}
-      </div>
-
-      {/* Push Notifications Card */}
-      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-4 shadow-2xs">
-        <h3 className="font-display text-base font-bold uppercase text-text-heading">Notifications</h3>
-        <p className="text-xs text-text-muted">
-          Receive exam reminders, attendance alerts, and moodle deadline notifications
-        </p>
-        <div className="pt-2">
-          <PushNotificationManager />
-        </div>
-      </div>
-
-      {/* Install — only rendered when the browser offers the prompt. */}
-      <PwaInstallCard />
-    </div>
-  );
-
-  // 6. Advanced & System Section
-  const renderAdvancedContent = () => (
-    <div className="space-y-6">
-      <div className="bg-surface rounded-2xl border-2 border-border-ink divide-y divide-border-muted dark:divide-border-muted overflow-hidden shadow-2xs">
-        <button
-          type="button"
-          onClick={() => screens.go("sync")}
-          className="w-full flex items-center justify-between p-4 text-left hover:bg-surface-hover transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-success-surface text-success-foreground shrink-0">
-              <RefreshCcw size={18} />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-xs text-text-heading block">Sync options</span>
-              <span className="text-xs text-text-muted block mt-0.5">
-                Background refresh, what a sync pulls, your own sync modes
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-text-muted shrink-0" />
-        </button>
-
-        {/* Local Storage — a drill-down, so it pushes a screen on the settings
-            stack and inherits this page's header and back button, rather than
-            opening an overlay with a second copy of both. */}
-        <button
-          type="button"
-          onClick={() => screens.go("storage")}
-          className="w-full flex items-center justify-between p-4 text-left hover:bg-surface-hover transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-secondary text-secondary-foreground shrink-0">
-              <Database size={18} />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-xs text-text-heading block">Data on this device</span>
-              <span className="text-xs text-text-muted block truncate mt-0.5">
-                See everything AmazeCC has saved in this browser
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-text-muted shrink-0" />
-        </button>
-
-        {/* API Endpoint */}
-        <div className="p-4 space-y-3 bg-surface-secondary">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className={`p-2.5 rounded-xl border shrink-0 ${TONE_ICON_TILE.violet}`}>
-              <Link2 size={18} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="font-bold text-xs text-text-heading block">Server order</span>
-              <span className="text-xs text-text-muted block mt-0.5">
-                Which server is tried first. The next one is used only if that one is down
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {listMounts().map((m, idx) => {
-              const order = getMountOrder();
-              return (
-                <div
-                  key={m.id}
-                  className="flex flex-wrap items-center gap-2 rounded-[12px] border-2 border-border-ink bg-surface px-3 py-2"
-                >
-                  <div className="min-w-0 flex-1 basis-40">
-                    <div className="truncate text-sm font-bold text-text-heading">
-                      {idx + 1}. {m.name}
-                    </div>
-                    <div className="truncate font-mono text-xs text-text-muted">{m.baseUrl}</div>
-                  </div>
-                  <button
-                    type="button"
-                    className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
-                    onClick={() => {
-                      preferMount(m.id);
-                      setMountOrderState(getMountOrder());
-                      if (m.id === "legacy") applyApiChoice("default");
-                      else if (m.id === "hono") applyApiChoice("backup");
-                    }}
-                  >
-                    Use first
-                  </button>
-                  <button
-                    type="button"
-                    className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
-                    disabled={idx === 0}
-                    onClick={() => {
-                      const next = [...order];
-                      if (idx <= 0) return;
-                      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                      setMountOrder(next);
-                      setMountOrderState(getMountOrder());
-                    }}
-                  >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
-                    disabled={idx === order.length - 1}
-                    onClick={() => {
-                      const next = [...order];
-                      if (idx >= next.length - 1) return;
-                      [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
-                      setMountOrder(next);
-                      setMountOrderState(getMountOrder());
-                    }}
-                  >
-                    Down
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
-              onClick={() => {
-                resetMountOrder();
-                setMountOrderState(getMountOrder());
-                applyApiChoice("default");
-              }}
-            >
-              Reset order
-            </button>
-            {uniccAllowed && (
-              <button
-                type="button"
-                className="min-h-11 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-xs font-bold text-text-primary hover:bg-surface-hover disabled:opacity-40 cursor-pointer"
-                onClick={withdrawUniccPermission}
-              >
-                Stop allowing UniCC
-              </button>
-            )}
-          </div>
-        </div>
-
-        <LocalDataBackupCard />
-
-        {/* Milder than clearing everything: re-download your data, stay signed
-            in (owner: a cut-off sync once left the app empty). */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={handleReloadMyData}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleReloadMyData();
-            }
-          }}
-          className="flex items-center justify-between border-b-2 border-border-muted p-4 hover:bg-surface-hover transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-secondary text-secondary-foreground shrink-0">
-              <RefreshCcw size={18} />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-xs text-text-primary block">Reload my data from VTOP</span>
-              <span className="text-xs text-text-muted block mt-0.5">
-                Fixes missing or wrong data. You stay signed in; tasks and plans are kept.
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-text-muted shrink-0" />
-        </div>
-
-        {/* Reset Cache */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={handleResetCache}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleResetCache();
-            }
-          }}
-          className="flex items-center justify-between p-4 hover:bg-danger-surface transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-danger-surface text-danger-foreground shrink-0">
-              <RefreshCcw size={18} />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-xs text-danger-foreground block">Clear everything on this device</span>
-              <span className="text-xs text-danger-foreground block truncate mt-0.5">
-                Removes saved data and signs you out
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-danger-foreground shrink-0" />
-        </div>
-      </div>
-
-      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
-        <div>
-          <h3 className="font-display text-base font-bold uppercase text-text-heading">Timetable</h3>
-          <p className="text-xs text-text-muted">How the timetable grid draws your classes.</p>
-        </div>
-        {/* Timetable Pill Style */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Class density</p>
-            <p className="text-xs text-text-muted">Choose between compact 2-line cards or spacious multi-line cards</p>
-          </div>
-          <SelectField
-            value={(settings?.timetablePillStyle as string) || "compact"}
-            onChange={(val) => updateSetting("timetablePillStyle", val)}
-            options={[
-              { value: "compact", label: "Compact (2-Line Info + Percentage on Right)" },
-              { value: "detailed", label: "Detailed (Spacious Multi-line Card)" },
-            ]}
-            className="shrink-0"
-          />
-        </div>
-
-        {/* Timetable Grid Layout */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Grid layout</p>
-            <p className="text-xs text-text-muted">
-              Auto uses the vertical day-by-time heatmap on phones and the full grid on larger screens
-            </p>
-          </div>
-          <SelectField
-            value={(settings?.timetableViewMode as string) || "auto"}
-            onChange={(val) => updateSetting("timetableViewMode", val)}
-            options={[
-              { value: "auto", label: "Auto (recommended)" },
-              { value: "vertical", label: "Vertical Heatmap (Days × Times)" },
-              { value: "horizontal", label: "Full Grid (Days × Periods)" },
-            ]}
-            className="shrink-0"
-          />
-        </div>
-
-        {/* Vertical Grid Cell Density */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
-          <div>
-            <p className="text-sm font-bold text-text-primary">Vertical grid density</p>
-            <p className="text-xs text-text-muted">
-              Compact shows the slot only and fits the whole week on screen without swiping — phones default to it until
-              you pick
-            </p>
-          </div>
-          <SelectField
-            value={effectiveCellDensity(settings?.timetableCellDensity, settings?.timetableDensityTouched, isMobile)}
-            onChange={(val) => setTimetableDensity(val as "full" | "compact")}
-            options={[
-              { value: "full", label: "Full (Slot + Course Code)" },
-              { value: "compact", label: "Compact (Slot Only, Fits Screen)" },
-            ]}
-            className="shrink-0"
-          />
-        </div>
-      </div>
-
-      {/* App Icon Card */}
-      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-4 shadow-2xs">
-        <h3 className="font-display text-base font-bold uppercase text-text-heading">App icon</h3>
-        <p className="text-xs text-text-muted">The logo shown in the app header. Most people keep the default.</p>
-
-        <div className="flex gap-4 pt-1">
-          <button
-            onClick={() => handleIconChange("default")}
-            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
-              appIcon === "default"
-                ? "border-border-ink bg-secondary ring-1 ring-border-ink"
-                : "border-border-ink hover:bg-surface-hover"
-            }`}
-          >
-            <img
-              loading="lazy"
-              decoding="async"
-              src={getAssetPath("/logo.png")}
-              alt="Default Icon"
-              className="w-12 h-12 rounded-xl shadow-xs object-cover"
-            />
-            <span className="text-xs font-bold text-text-primary">Default</span>
-          </button>
-          <button
-            onClick={() => handleIconChange("fire")}
-            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
-              appIcon === "fire"
-                ? "border-border-ink bg-secondary ring-1 ring-border-ink"
-                : "border-border-ink hover:bg-surface-hover"
-            }`}
-          >
-            <img
-              loading="lazy"
-              decoding="async"
-              src={getAssetPath("/images/icons/fire.png")}
-              alt="Fire Icon"
-              className="w-12 h-12 rounded-xl shadow-xs object-cover"
-            />
-            <span className="text-xs font-bold text-text-primary">Fire</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
+  const base = { settings, update: updateSetting };
   const getSectionContent = (id: SectionId) => {
     switch (id) {
       case "profile":
@@ -2227,19 +1153,32 @@ export default function ProfilePage({
       case "credentials":
         return renderCredentialsContent();
       case "preferences":
-        return renderPreferencesContent();
+        return (
+          <AppearanceSettings {...base} theme={theme === "light" ? "light" : "dark"} onTheme={handleThemeChange} />
+        );
       case "home-privacy":
-        return renderHomePrivacyContent();
+        return <HomePrivacySettings {...base} setSettings={setSettings} />;
       case "academic":
-        return renderAcademicContent();
+        return (
+          <SemesterSettings
+            {...base}
+            semester={currSemesterID}
+            selectedSemester={selectedSemester}
+            onSelectSemester={setSelectedSemester}
+            onSwitchSemester={handleSaveSemester}
+            residentialStatus={residentialStatus}
+          />
+        );
       case "sync":
-        return renderSyncContent();
+        return <SyncSettings {...base} customModes={customSyncModes} onOpenCustom={() => setScreen("sync-modes")} />;
       case "sync-modes":
-        return renderSyncModesPage();
+        return <CustomSyncSettings {...base} onChanged={setCustomSyncModes} onRun={onRunSyncMode} />;
       case "navigation":
-        return renderNavigationContent();
+        return <BottomBarSettings {...base} />;
+      case "notifications":
+        return <NotificationSettings />;
       case "advanced":
-        return renderAdvancedContent();
+        return <DataSettings syncValue={sectionSummary.sync.value} onOpen={setScreen} />;
       default:
         return null;
     }
@@ -2455,7 +1394,7 @@ export default function ProfilePage({
         return (
           <PageShell
             title={sec?.label ?? drill?.label ?? "Settings"}
-            subtitle={sec ? sec.subtitle : drill ? drill.subtitle : "Your account, how the app looks, sync"}
+            subtitle={drill?.subtitle}
             onBack={screens.canGoBack ? screens.back : undefined}
           >
             <SubpageScreen id={screens.screen}>
@@ -2484,7 +1423,8 @@ export default function ProfilePage({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search settings"
-                      className="w-full pl-9 pr-4 py-2 text-xs font-medium rounded-xl border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface text-text-heading placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-border-ink transition-all"
+                      aria-label="Search settings"
+                      className={`${FIELD_INPUT} pl-9 pr-10`}
                     />
                     {searchQuery && (
                       <button
@@ -2584,20 +1524,21 @@ export default function ProfilePage({
                       )}
 
                       {/* Quick actions */}
-                      <div className="space-y-2">
-                        <GhostButton
+                      <div className="space-y-3">
+                        <button
+                          type="button"
                           onClick={onOpenShortcutsHelp}
-                          className="hidden w-full justify-center py-2.5 md:flex"
+                          className={`${ACTION_BUTTON} !hidden w-full bg-surface text-text-primary md:!inline-flex`}
                         >
-                          <Keyboard size={14} className="text-primary" />
-                          <span>Keyboard Hotkeys &amp; Shortcuts</span>
-                        </GhostButton>
+                          <Keyboard className="h-4 w-4" aria-hidden />
+                          Keyboard shortcuts
+                        </button>
                         <button
                           onClick={handleLogOutRequest}
-                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-danger-surface border border-border-ink text-xs font-bold text-danger-foreground transition-colors cursor-pointer"
+                          className={`${ACTION_BUTTON} w-full bg-danger-surface text-danger-foreground`}
                         >
-                          <LogOut size={14} />
-                          <span>Sign Out of Account</span>
+                          <LogOut className="h-4 w-4" aria-hidden />
+                          Sign out
                         </button>
                       </div>
                     </>

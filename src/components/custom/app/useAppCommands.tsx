@@ -13,6 +13,7 @@ import type { Settings } from "@/store/settingsAtoms";
 import { getRegistryPaletteCommands } from "@/lib/navigation/registry";
 import { isNavEntryEnabled, normalizeCommandNavId } from "@/lib/navigation/navGating";
 import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
+import { useShownFeatures } from "@/lib/featureSwitches";
 import {
   allGradesDataAtom,
   attendanceDataAtom,
@@ -47,6 +48,7 @@ interface AppCommandInputs {
 /** Builds search commands only while the command palette is open. */
 export function useAppCommands(input: AppCommandInputs) {
   const { enabled, handleReloadRequest, handleLogOutRequest, setModeEditorOpen, customModes } = input;
+  const shownFeatures = useShownFeatures();
   const attendanceData = useAtomValue(attendanceDataAtom);
   const attendancePercentage = useAtomValue(attendancePercentageAtom);
   const marksData = useAtomValue(marksDataAtom);
@@ -356,6 +358,7 @@ export function useAppCommands(input: AppCommandInputs) {
         handleLogOutRequest,
         setIsFeedbackOpen,
         setGradesDisplayIsOpen,
+        shownFeatures,
       } as any).filter((cmd: any) => navAllowedCommand(cmd.id)),
     );
 
@@ -1820,6 +1823,7 @@ export function useAppCommands(input: AppCommandInputs) {
     isLoggedIn,
     demoMode,
     setIsFeedbackOpen,
+    shownFeatures,
   ]);
 
   return cmds;

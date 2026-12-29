@@ -1,8 +1,10 @@
 "use client";
 
+import LookSwitchCard from "../shared/LookSwitchCard";
+import { clearStorageKeepingPrivateSignIn } from "@/lib/privateSignIn/preference";
 import { syncEngine } from "@/lib/sync-engine";
-import { updatePostHogPersonName } from "@/lib/posthog";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
+import { isUniccAllowed, subscribeUniccPermission, withdrawUniccPermission } from "@/lib/uniccPermission";
 import { getMountOrder, listMounts, preferMount, resetMountOrder, setMountOrder } from "@/lib/apis/registry";
 import {
   X,
@@ -26,7 +28,7 @@ import {
   Copy,
   KeyRound,
 } from "lucide-react";
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
@@ -102,6 +104,7 @@ import {
 } from "@/lib/uiTokens";
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import { getPinLabel } from "@/lib/navigation/registry";
 import { parentOf } from "@/lib/settingsNav";
 import { privacyCategories, setPrivacyMode } from "@/lib/privacyMode";
@@ -121,6 +124,7 @@ import ProfileStatusCards from "../profile/ProfileStatusCards";
 import AcknowledgementCards from "../profile/AcknowledgementCards";
 import { useIsMobile } from "../shared";
 import BottomSheet from "../shared/BottomSheet";
+import PrivateSignInOption, { usePrivateSignIn } from "../shared/PrivateSignInOption";
 import { effectiveCellDensity } from "../timetable/useTimetableViewMode";
 import SyncModeEditor, { SyncModeEditorContent } from "../shared/SyncModeEditor";
 import SyncCadenceGuide from "../shared/SyncCadenceGuide";
@@ -279,6 +283,7 @@ export default function ProfilePage({
     }
     return "";
   });
+  const uniccAllowed = useSyncExternalStore(subscribeUniccPermission, isUniccAllowed, () => false);
   const [, setMountOrderState] = useState<string[]>(() => getMountOrder());
 
   const [profileData, setProfileData] = useState<any>(null);
@@ -435,7 +440,7 @@ export default function ProfilePage({
 
   const handleResetCache = () => {
     if (confirm("Are you sure you want to reset all cached data? You will need to log in again.")) {
-      localStorage.clear();
+      clearStorageKeepingPrivateSignIn();
       window.location.reload();
     }
   };
@@ -751,7 +756,6 @@ export default function ProfilePage({
           };
           setProfileData(profile as any);
           localStorage.setItem("profile", JSON.stringify(profile));
-          updatePostHogPersonName();
         }
       } catch (e) {
         console.error("Failed to fetch profile", e);
@@ -800,6 +804,11 @@ export default function ProfilePage({
    * nothing about what is currently set. With it you can read the term, the
    * theme, the sync cadence and the sign-in state without opening a section.
    */
+  const shownFeatures = useShownFeatures();
+  const pinnedTabs = useMemo<string[]>(
+    () => shownPins(settings?.pinnedNavTabs ?? [], shownFeatures),
+    [settings?.pinnedNavTabs, shownFeatures],
+  );
   const sectionSummary = useMemo((): Record<SectionId, { value: string; tone?: "emerald" | "amber" | "red" }> => {
     const sync = settings?.autoSyncInterval || "off";
     return {
@@ -828,7 +837,7 @@ export default function ProfilePage({
         value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}${customSyncModes.length > 0 ? ` Â· ${customSyncModes.length} custom` : ""}`,
       },
       navigation: {
-        value: `${(settings?.pinnedNavTabs ?? []).length} pinned`,
+        value: `${pinnedTabs.length} pinned`,
       },
       advanced: {
         value: apiChoice === "backup" ? "Mirror API" : apiChoice === "custom" ? "Custom API" : "Default API",
@@ -839,7 +848,7 @@ export default function ProfilePage({
     settings?.autoSyncInterval,
     settings?.defaultSyncMode,
     customSyncModes,
-    settings?.pinnedNavTabs,
+    pinnedTabs,
     isLoggedIn,
     theme,
     resolvedTheme,
@@ -850,6 +859,7 @@ export default function ProfilePage({
     designSystemId,
   ]);
 
+  const privateSignIn = usePrivateSignIn();
   const credAccounts =
     credData?.credentials ||
     credData?.tables?.[0]?.rows?.map((r: any) => {
@@ -1179,8 +1189,11 @@ export default function ProfilePage({
       <div className="space-y-3">
         <SectionHeader icon={Shield} title="Stored logins" count={3} />
         <p className="px-1 -mt-1 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-          Saved on this device alone for autofill and auto-login. Nothing here ever leaves your phone.
+          {privateSignIn
+            ? "Saved encrypted on this device so you stay signed in. When you sign in or sync, your passwords are encrypted here and only VIT can open them."
+            : "Saved encrypted on this device so you stay signed in. When you sign in or sync, they are sent to VTOP through the AmazeCC server, which does not keep them."}
         </p>
+        <PrivateSignInOption />
         <div className={TILE_CARD}>
           <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">VTOP portal</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1313,7 +1326,8 @@ export default function ProfilePage({
       </div>
 
       <p className="px-1 -mt-3 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-        These are the logins VTOP itself reports for your account â€” read live from your session, never stored.
+        These are the logins VTOP itself lists for your account, with their default passwords. A copy is kept on this
+        device. If you still use a default password, change it.
       </p>
 
       {/* Linked portal accounts */}
@@ -1354,7 +1368,7 @@ export default function ProfilePage({
             {credAccounts.map((row: any, idx: number) => {
               const accountName = row.account || "Portal Account";
               const userName = row.username || "";
-              const pass = row.defaultCredentials || "";
+              const pass = row.password || row.defaultCredentials || "";
               const url = row.url || "";
 
               return (
@@ -1489,6 +1503,7 @@ export default function ProfilePage({
   // 2. Appearance & Theme Section
   const renderPreferencesContent = () => (
     <div className="space-y-6">
+      <LookSwitchCard />
       {/* Theme & Layout Card */}
       <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-5">
         <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Theme & Display Mode</h3>
@@ -2281,19 +2296,22 @@ export default function ProfilePage({
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          {[
-            "attendance",
-            "academics",
-            "tools",
-            "payments",
-            "libraries",
-            "cabshare",
-            "transport",
-            "more",
-            "profile",
-            "credentials",
-          ].map((tabId) => {
-            const pinned = settings?.pinnedNavTabs ?? [];
+          {shownPins(
+            [
+              "attendance",
+              "academics",
+              "tools",
+              "payments",
+              "libraries",
+              "cabshare",
+              "transport",
+              "more",
+              "profile",
+              "credentials",
+            ],
+            shownFeatures,
+          ).map((tabId) => {
+            const pinned = pinnedTabs;
             const isPinned = pinned.includes(tabId);
             const atLimit = !isPinned && pinned.length >= 4;
             const label = getPinLabel(tabId);
@@ -2306,8 +2324,7 @@ export default function ProfilePage({
                     setPinNotice("4 of 4 pins used â€” unpin one first");
                     return;
                   }
-                  const current = settings?.pinnedNavTabs ?? [];
-                  const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
+                  const next = isPinned ? pinned.filter((id) => id !== tabId) : [...pinned, tabId];
                   setPinNotice(null);
                   updateSetting("pinnedNavTabs", next);
                 }}
@@ -2502,6 +2519,15 @@ export default function ProfilePage({
             >
               Reset order
             </button>
+            {uniccAllowed && (
+              <button
+                type="button"
+                className="px-3 py-2 text-xs font-bold rounded-xl border border-zinc-200 dark:border-zinc-700"
+                onClick={withdrawUniccPermission}
+              >
+                Stop allowing UniCC
+              </button>
+            )}
           </div>
 
           <details className="text-sm">

@@ -19,10 +19,11 @@ describe("shell/route reachability smoke", () => {
   });
 
   it("surfaces more and feedback in App Library search", () => {
-    const registry = getModuleRegistry(ctx);
+    const registry = getModuleRegistry({ ...ctx, shownFeatures: ["social"] });
     const more = registry.find((e) => e.id === "more");
     const feedback = registry.find((e) => e.id === "feedback");
     expect(more?.surfaces.appLibrarySearch).toBe(true);
     expect(feedback?.surfaces.appLibrarySearch).toBe(true);
+    expect(getModuleRegistry(ctx).find((e) => e.id === "more")).toBeUndefined();
   });
 });

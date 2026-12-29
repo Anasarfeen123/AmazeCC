@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
+import LookSwitchCard from "../shared/LookSwitchCard";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
@@ -68,6 +69,7 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
     <ScreenFrame screenId="home">
       <AppLockGate enabled={appLockEnabled}>
         <div className="space-y-4">
+          <LookSwitchCard dismissible />
           {tasksEnabled ? <TasksPanel /> : null}
           {gamesEnabled ? <GamesPanel /> : null}
           <SimplifiedHome

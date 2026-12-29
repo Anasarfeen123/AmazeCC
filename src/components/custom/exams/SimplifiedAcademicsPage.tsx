@@ -18,7 +18,7 @@ import { clickable } from "@/lib/a11y";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
-import { effectiveGradeRows, resolveCgpa } from "@/lib/gradesEffective";
+import { resolveCgpa } from "@/lib/gradesEffective";
 import { cumulativeGpa, semesterRows, toneForGrade } from "@/lib/gradeHistory";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { AnimatePresence } from "framer-motion";
@@ -614,7 +614,7 @@ export default function SimplifiedAcademicsPage({
     ? semesterCredits(
         pastSemester.courses,
         resolvedPastSemesterData?.[pastSemester.semesterId]?.attendance?.attendance,
-        effectiveGradeRows(gradesData),
+        Array.isArray(gradesData?.effectiveGrades) ? gradesData.effectiveGrades : [],
       )
     : null;
   const shownSemesters = (pastSemester ? [pastSemester] : pastSemesters)

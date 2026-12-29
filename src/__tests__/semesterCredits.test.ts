@@ -24,6 +24,26 @@ describe("what a finished semester was worth", () => {
     expect(semesterCredits(courses, null, list)).toBe(7);
   });
 
+  it("counts a pass/fail course and skips the table's repeated headings", () => {
+    const list = [
+      { basketTitle: "Computer Programming: Python", creditsEarned: "3.0", grade: "A" },
+      { basketTitle: "Course Title", creditsEarned: "Credits", grade: "Grade" },
+      { basketTitle: "Calculus", creditsEarned: "1.0", grade: "P" },
+    ];
+    expect(semesterCredits(courses, null, list)).toBe(4);
+  });
+
+  it("does not guess between two courses that share a title", () => {
+    const list = [
+      { basketTitle: "Physics", creditsEarned: "3.0" },
+      { basketTitle: "Physics", creditsEarned: "1.0" },
+    ];
+    const theory = { courseCode: "BPHY101L", courseTitle: "Physics" };
+    const lab = { courseCode: "BPHY101P", courseTitle: "Physics" };
+    expect(semesterCredits([theory, lab], null, list)).toBe(4);
+    expect(semesterCredits([theory], null, list)).toBeNull();
+  });
+
   it("says nothing when one course is unknown", () => {
     expect(semesterCredits(courses, null, [{ basketTitle: "Calculus", creditsEarned: "4.0" }])).toBeNull();
     expect(semesterCredits([], null, [])).toBeNull();

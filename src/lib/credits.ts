@@ -87,12 +87,26 @@ export function semesterCredits(
   gradeList: readonly { basketTitle?: string; creditsEarned?: string }[],
 ): number | null {
   if (courses.length === 0) return null;
-  const byTitle = new Map(
-    gradeList.map((row) => [titleKey(row.basketTitle), creditsOf({ credits: row.creditsEarned })]),
-  );
+  // Every row with real credits: a pass/fail course (grade P) counts here, though
+  // not towards a GPA. The table's repeated headings have no number and drop out.
+  const listed = new Map<string, number[]>();
+  for (const row of gradeList) {
+    const credits = creditsOf({ credits: row?.creditsEarned });
+    const title = titleKey(row?.basketTitle);
+    if (credits && title) listed.set(title, [...(listed.get(title) ?? []), credits]);
+  }
+  const fromList = (title: string): number => {
+    const found = listed.get(title) ?? [];
+    if (found.length === 0) return 0;
+    if (found.every((n) => n === found[0])) return found[0];
+    // Different courses under one title: only safe when this semester has them all.
+    const here = courses.filter((c) => titleKey(c.courseTitle) === title).length;
+    return here === found.length ? found.reduce((sum, n) => sum + n, 0) / here : 0;
+  };
+
   let total = 0;
   for (const course of courses) {
-    const credits = courseCredits(course, savedRows) || byTitle.get(titleKey(course.courseTitle)) || 0;
+    const credits = courseCredits(course, savedRows) || fromList(titleKey(course.courseTitle));
     if (!credits) return null;
     total += credits;
   }

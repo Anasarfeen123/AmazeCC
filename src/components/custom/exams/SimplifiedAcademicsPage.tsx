@@ -625,7 +625,6 @@ export default function SimplifiedAcademicsPage({
     (top, s) => (Number(s.gpa) > Number(top?.gpa ?? 0) ? s : top),
     undefined,
   );
-  const gpaSemester = pastSemester ?? best;
 
   const handleCourseClick = (courseCode: string) => {
     rememberSemester(term === "past" ? (pastSemester?.semesterId ?? ALL_SEMESTERS) : null);
@@ -798,7 +797,7 @@ export default function SimplifiedAcademicsPage({
       }
     >
       {/* ── SEARCH & FILTER STRIP ── */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         <SegmentedControl
           grow
           options={[
@@ -809,7 +808,17 @@ export default function SimplifiedAcademicsPage({
           onChange={setTerm}
         />
 
-        {term === "past" && pastSemesters.length > 0 ? (
+        {term === "past" && pastSemester ? (
+          <div className="flex items-baseline justify-between gap-3 rounded-[14px] border border-border-ink bg-surface px-4 py-3">
+            <p className="font-title text-base font-bold text-text-heading">{pastSemester.semesterName}</p>
+            <p className="shrink-0 text-xs text-text-muted">
+              GPA{" "}
+              <span data-private="cgpa" className="ml-1 font-display text-base font-bold tabular-nums text-hero">
+                {Number(pastSemester.gpa) > 0 ? Number(pastSemester.gpa).toFixed(2) : "—"}
+              </span>
+            </p>
+          </div>
+        ) : term === "past" && pastSemesters.length > 0 ? (
           <div className="summary-row grid grid-cols-2 gap-3">
             <StatTile
               label="CGPA"
@@ -826,17 +835,18 @@ export default function SimplifiedAcademicsPage({
               privacyCategory="cgpa"
             />
             <StatTile
-              label={pastSemester ? "GPA" : "Best GPA"}
-              value={Number(gpaSemester?.gpa) > 0 ? Number(gpaSemester?.gpa).toFixed(2) : "—"}
-              sub={gpaSemester?.semesterName}
+              label="Best GPA"
+              value={Number(best?.gpa) > 0 ? Number(best?.gpa).toFixed(2) : "—"}
+              sub={best?.semesterName}
               inlineSub
               privacyCategory="cgpa"
             />
           </div>
         ) : null}
 
-        {/* Search, with the one filter this tab has beside it */}
-        <div className="flex items-center gap-2">
+        {/* Search, with the one filter this tab has beside it. The cards' hard shadow eats
+            into the gap, so this row sits a little lower under them. */}
+        <div className={`flex items-center gap-2 ${term === "past" ? "pt-1" : ""}`.trim()}>
           <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
             <input
@@ -885,14 +895,17 @@ export default function SimplifiedAcademicsPage({
             <div className="space-y-5">
               {shownSemesters.map((s) => (
                 <section key={s.semesterId} className="space-y-2" aria-label={s.semesterName}>
-                  <div className="flex items-baseline justify-between gap-3 px-1">
-                    <h2 className="font-outfit text-sm font-bold text-text-heading">{s.semesterName}</h2>
-                    {Number(s.gpa) > 0 ? (
-                      <p data-private="cgpa" className="text-xs font-semibold text-text-muted tabular-nums">
-                        GPA {s.gpa}
-                      </p>
-                    ) : null}
-                  </div>
+                  {/* One semester: the bar above already names it. */}
+                  {pastSemester ? null : (
+                    <div className="flex items-baseline justify-between gap-3 px-1">
+                      <h2 className="font-outfit text-sm font-bold text-text-heading">{s.semesterName}</h2>
+                      {Number(s.gpa) > 0 ? (
+                        <p data-private="cgpa" className="text-xs font-semibold text-text-muted tabular-nums">
+                          GPA {s.gpa}
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
                   <div className={LIST_SHELL}>{s.courses.map((c) => renderPastRow(c, s.semesterName))}</div>
                 </section>
               ))}

@@ -40,6 +40,8 @@ describe("past semester marks", () => {
     fireEvent.click(screen.getByRole("button", { name: "Semester" }));
     fireEvent.click(screen.getAllByRole("option")[2]);
     expect(screen.queryByText("Physics")).toBeNull();
+    // One semester: its GPA in a bar, not the CGPA cards.
+    expect(screen.queryByText("CGPA")).toBeNull();
     fireEvent.click(screen.getByText("Calculus"));
     expect(open).toHaveBeenCalledWith("BMAT101L");
 

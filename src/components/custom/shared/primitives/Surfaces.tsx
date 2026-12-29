@@ -257,14 +257,14 @@ export function StatTile({
           {sub ? <div className={`min-w-0 font-label text-xs leading-tight ${subTone}`}>{sub}</div> : null}
         </div>
       ) : inlineSub ? (
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2">
           <p
             data-private={privacyCategory ?? "all"}
             className={`font-display text-xl font-bold leading-tight tabular-nums ${valueTone}`}
           >
             {value}
           </p>
-          {sub ? <p className={`min-w-0 text-xs ${subTone}`}>{sub}</p> : null}
+          {sub ? <p className={`ml-auto min-w-0 text-right text-xs ${subTone}`}>{sub}</p> : null}
         </div>
       ) : (
         <>

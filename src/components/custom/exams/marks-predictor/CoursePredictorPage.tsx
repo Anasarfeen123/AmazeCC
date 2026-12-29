@@ -599,6 +599,14 @@ function CoursePredictorPageInner({
               </button>
             </div>
 
+            {/* The one generic warning, where the predicted numbers are first read. */}
+            <p className="flex items-center gap-2 px-1 text-xs leading-relaxed text-warning-foreground font-medium">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                <strong className="font-bold">Just a prediction,</strong> not an official result.
+              </span>
+            </p>
+
             {/* The meter sits on the page, not only in the phone sheet: the
               bands are the same engine ladder, and the button cycles which
               server's statistics they are drawn from. */}
@@ -813,16 +821,6 @@ function CoursePredictorPageInner({
           </aside>
         ) : null}
       </div>
-
-      {/* The one generic warning, at the page's end: the specifics above
-          (pass conditions, bands) already say what each number is. */}
-      <p className="flex items-start gap-2 px-1 text-xs text-pretty leading-relaxed text-warning-foreground dark:text-warning-foreground font-medium">
-        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
-        <span>
-          <strong className="font-bold">Just a prediction.</strong> Based on marks you entered, not an official result —
-          your actual grade may differ.
-        </span>
-      </p>
 
       {/* Sheets — the one route in and out of assessment editing. The mark
           sheet binds the live assessment (resolved by id from the current

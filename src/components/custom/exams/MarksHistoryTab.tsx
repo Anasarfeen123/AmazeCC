@@ -25,7 +25,6 @@ import {
   ChipTabs,
   EmptyPanel,
   IconButton,
-  InsightCarousel,
   ListRowText,
   ListShell,
   ListSkeleton,
@@ -35,9 +34,7 @@ import {
   StatTile,
   SubpageScreen,
   ToneBadge,
-  useCarousel,
   useSubpageStack,
-  type InsightSlide,
 } from "../shared/primitives";
 import { LIST_ROW, TILE_CARD } from "@/lib/uiTokens";
 import {
@@ -233,48 +230,6 @@ export default function MarksHistoryTab({
   const showReconciliation =
     blendDelta != null ? blendDelta > 0.5 : assessmentGroups ? false : course ? weightedTotalDiffers(course) : false;
 
-  const insightSlides = useMemo<InsightSlide[]>(() => {
-    const out: InsightSlide[] = [];
-    if (active && active.courses.length > 0) {
-      out.push({
-        id: "term",
-        label: "This term",
-        value: active.gpa > 0 ? active.gpa.toFixed(2) : "—",
-        sub: `${active.label} · ${active.courses.length} courses`,
-        badge: "GPA",
-        privacyCategory: "cgpa",
-        tone: active.gpa >= 9 ? "emerald" : active.gpa >= 8 ? "indigo" : "amber",
-      });
-    }
-    if (best) {
-      out.push({
-        id: "best",
-        label: "Best term",
-        value: best.gpa.toFixed(2),
-        sub: best.label,
-        badge: "Peak",
-        privacyCategory: "cgpa",
-        tone: "emerald",
-      });
-    }
-    out.push({
-      id: "terms",
-      label: "Terms recorded",
-      value: String(rows.filter((r) => r.courses.length > 0).length),
-      // The total graded courses, not the term count again (critique #34:
-      // "3 / across 3 published" said the same thing twice).
-      sub: (() => {
-        const n = rows.reduce((acc, r) => acc + r.courses.length, 0);
-        return `${n} ${n === 1 ? "course" : "courses"} graded`;
-      })(),
-      badge: "History",
-      tone: "neutral",
-    });
-    return out;
-  }, [active, best, rows]);
-
-  const carousel = useCarousel(insightSlides.length);
-
   // ── Nothing to show ──────────────────────────────────────────────────
   // A payload that has not arrived yet is a different state from one that
   // arrived empty, and only the second is something to offer the reader.
@@ -310,7 +265,7 @@ export default function MarksHistoryTab({
     );
   }
 
-  // ── Hero: cumulative CGPA + a rotating read on where the standing is ──
+  // ── Hero: cumulative CGPA + the open term ──
   const hero = (
     <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
       <StatTile
@@ -327,14 +282,22 @@ export default function MarksHistoryTab({
         // are this app's arithmetic, and the reader should know which it is.
         sub={
           cumulative.source === "marks" || cumulative.source === "grades"
-            ? "From VTOP, credit-weighted"
+            ? "From VTOP"
             : cumulative.source === "derived"
-              ? "Worked out from your grades"
-              : "Average of terms (not weighted)"
+              ? "Worked out here"
+              : "Average of terms"
         }
       />
 
-      <InsightCarousel slides={insightSlides} carousel={carousel} height="min-h-32 sm:min-h-36" />
+      <StatTile
+        label="This term"
+        value={active && active.gpa > 0 ? active.gpa.toFixed(2) : "—"}
+        sub={active?.label}
+        wrapSub
+        tone={!active ? "neutral" : active.gpa >= 9 ? "emerald" : active.gpa >= 8 ? "indigo" : "amber"}
+        privacyCategory="cgpa"
+        height="min-h-32 sm:min-h-36"
+      />
     </div>
   );
 

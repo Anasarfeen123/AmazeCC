@@ -130,6 +130,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           </button>
           <button
             type="button"
+            data-entry="demo"
             onClick={onTryDemo}
             className="hidden min-h-10 items-center rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press sm:inline-flex"
           >
@@ -137,6 +138,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           </button>
           <button
             type="button"
+            data-entry="login"
             onClick={onGetStarted}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-highlight px-3.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-sm brutal-press"
           >
@@ -348,6 +350,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
               <button
                 type="button"
+                data-entry="login"
                 onClick={onGetStarted}
                 className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[10px] border-3 border-border-ink bg-highlight px-7 font-mono text-sm font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-lg brutal-press"
               >
@@ -356,6 +359,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
               </button>
               <button
                 type="button"
+                data-entry="demo"
                 onClick={onTryDemo}
                 className="inline-flex min-h-11 items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface px-5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
               >
@@ -542,6 +546,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
+              data-entry="login"
               onClick={onGetStarted}
               className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[10px] border-3 border-obsidian bg-teal px-7 font-mono text-sm font-bold uppercase tracking-[0.06em] text-cream shadow-brutal-lg brutal-press"
             >
@@ -550,6 +555,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             </button>
             <button
               type="button"
+              data-entry="demo"
               onClick={onTryDemo}
               className="inline-flex min-h-14 items-center justify-center rounded-[10px] border-3 border-obsidian bg-cream px-7 font-mono text-sm font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-lg brutal-press"
             >

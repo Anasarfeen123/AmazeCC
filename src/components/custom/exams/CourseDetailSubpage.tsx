@@ -1626,7 +1626,7 @@ export default function CourseDetailSubpage({
       <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
         {renderAttHeroes(d)}
         <div className="space-y-3">
-          <SectionHeader icon={Calendar} title="Calendar" />
+          <SectionHeader icon={Calendar} title="Class history" />
           <div className={TILE_CARD}>
             <AttendanceCalendarView
               analyzeCalendars={analyzeCalendars}

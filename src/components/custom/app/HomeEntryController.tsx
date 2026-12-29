@@ -95,6 +95,16 @@ export default function HomeEntryController() {
     setIntent("demo");
   }, []);
 
+  // The prerendered buttons are on screen before React answers them. The early
+  // script in layout.tsx remembers a tap made in that gap; act on it once.
+  useEffect(() => {
+    const w = window as Window & { __amazeEntryReady?: boolean; __amazeEarlyEntry?: string };
+    if (w.__amazeEntryReady) return;
+    w.__amazeEntryReady = true;
+    if (w.__amazeEarlyEntry === "demo") handleTryDemo();
+    else if (w.__amazeEarlyEntry === "login") handleGetStarted();
+  }, [handleGetStarted, handleTryDemo]);
+
   // When an active session is detected or the user initiated an entry flow, load the authenticated workspace.
   if (hasActiveSession || intent) {
     return <AuthenticatedRuntime initialIntent={intent ?? undefined} onSignedOut={handleSignedOut} />;

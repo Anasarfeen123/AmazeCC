@@ -35,7 +35,6 @@ const PAGES = [
   ["Mess Menu", "/?tab=hostel-mess", []],
   // The sample room is not on the laundry list.
   ["Laundry", "/?tab=hostel-laundry", [/No matching dates/i]],
-  ["Clubs", "/?tab=clubs", []],
   ["Free classrooms", "/?tab=free-class", []],
   ["Faculty schedule", "/?tab=faculty-schedule", []],
   // Your own content starts empty for everyone.

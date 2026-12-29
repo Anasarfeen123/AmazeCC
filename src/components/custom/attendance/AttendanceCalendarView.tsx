@@ -227,6 +227,26 @@ export default function AttendanceCalendarView({
           </AnimatePresence>
         </div>
 
+        {/* Says what the marks mean; without it people asked what this is for. */}
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border-muted pt-3 text-xs text-text-muted">
+          {(isODTracker
+            ? [
+                ["valid od", "Valid"],
+                ["wasted od", "Wasted"],
+              ]
+            : [
+                ["present", "Present"],
+                ["absent", "Absent"],
+                ["on duty", "On duty"],
+              ]
+          ).map(([status, label]) => (
+            <li key={status} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={`${dotShape(status)} ${statusTint(status).dot}`} />
+              {label}
+            </li>
+          ))}
+        </ul>
+
         {/* Individual Notes Sheet for Overall Mode */}
         <AnimatePresence>
           {selectedOverallDate && (

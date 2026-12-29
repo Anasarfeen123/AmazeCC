@@ -471,8 +471,8 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
             activeModeId={activeModeId}
             modes={allModes}
             modeLabel={activeMode.label}
-            // Only people who made their own sync modes get the picker.
-            onSelectMode={customModes.length > 0 ? selectSyncMode : undefined}
+            onSelectMode={selectSyncMode}
+            onOpenEditor={() => setModeEditorOpen(true)}
             onChangePassword={() => setCredEditorOpen(true)}
             onRetry={() => handleReloadRequest()}
           />

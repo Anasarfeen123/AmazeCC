@@ -71,12 +71,15 @@ export function StatTile({
   privacyCategory,
   meter,
   meterStyle = "ring",
+  meterNote,
   wrapSub = false,
 }: {
   /** `bar`: the number large with a thin bar under it (Home; team review: shorter cards). */
   meterStyle?: "ring" | "bar";
   /** Attendance ring; the target is announced alongside the current value. */
   meter?: { value: number; target: number };
+  /** One line under the bar-style meter. */
+  meterNote?: ReactNode;
   /** Allow supporting text to wrap when the tile has room to grow. */
   wrapSub?: boolean;
   /**
@@ -172,6 +175,11 @@ export function StatTile({
             />
             <span className="absolute -inset-y-1 left-[75%] w-0.5 bg-text-primary" data-target-tick="75" aria-hidden />
           </div>
+          {meterNote ? (
+            <p data-private={privacyCategory ?? "all"} className={`text-xs ${subTone}`}>
+              {meterNote}
+            </p>
+          ) : null}
         </div>
       ) : meter ? (
         <div className="flex min-w-0 flex-1 items-center gap-1 py-1">

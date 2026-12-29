@@ -41,6 +41,17 @@ describe("HomeEntryController", () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.className = "";
+    delete (window as any).__amazeEntryReady;
+    delete (window as any).__amazeEarlyEntry;
+  });
+
+  it("acts once on a demo tap made before React was ready", async () => {
+    (window as any).__amazeEarlyEntry = "demo";
+    render(<HomeEntryController />);
+    expect((await screen.findByTestId("initial-intent")).textContent).toBe("demo");
+    // Signing out must not replay it.
+    fireEvent.click(screen.getByTestId("sign-out-btn"));
+    expect(screen.queryByTestId("authenticated-workspace")).toBeNull();
   });
 
   it("immediately shows guest screen the moment it recognizes no login key in storage", () => {

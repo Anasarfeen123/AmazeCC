@@ -27,7 +27,7 @@ import { runPageSync } from "@/lib/sync-engine/single-sync";
 import {
   EmptyPanel,
   IconButton,
-  InsightCarousel,
+  StatTile,
   ListRowText,
   MiniBar,
   PageShell,
@@ -35,9 +35,7 @@ import {
   SegmentedControl,
   SubpageScreen,
   ToneBadge,
-  useCarousel,
   useSubpageStack,
-  type InsightSlide,
 } from "../shared/primitives";
 import SelectField from "../shared/primitives/SelectField";
 import { CHIP, LIST_ROW, LIST_SHELL, SEARCH_FIELD, TILE } from "@/lib/uiTokens";
@@ -591,8 +589,6 @@ export default function CurriculumPage({
   const remainingCredits = Math.max(totalRequired - totalEarned - totalOngoing, 0);
   const expectedGraduation = remainingCredits <= 0 ? "Ready" : `${Math.max(Math.ceil(remainingCredits / 24), 1)} sem`;
 
-  const inProgressCount = ongoingCourseCodes.size;
-  const completedCount = completedCourseCodes.size;
   const totalCourses = useMemo(
     () =>
       (curricDetails || []).reduce(
@@ -661,84 +657,6 @@ export default function CurriculumPage({
     }
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [effectiveGrades]);
-
-  // ─ Landing carousel slides (each one lands somewhere real) ─
-  const slides = useMemo(() => {
-    const list: {
-      id: string;
-      title: string;
-      headline: string;
-      subline: string;
-      badge: string;
-      badgeClass: string;
-      tone: string;
-      onClick: () => void;
-    }[] = [];
-
-    if (currentCgpa > 0) {
-      list.push({
-        id: "cgpa",
-        title: "CGPA",
-        headline: currentCgpa.toFixed(2),
-        subline: "Cumulative so far",
-        badge: "",
-        badgeClass: "bg-secondary text-secondary-foreground border-2 border-border-ink",
-        tone: "",
-        onClick: () => setActiveSubTab("grades"),
-      });
-    }
-    list.push({
-      id: "ongoing",
-      title: "In progress",
-      headline: String(inProgressCount),
-      subline: "courses this term",
-      badge: "",
-      badgeClass: "bg-warning-surface text-warning-foreground border border-border-ink",
-      tone: "text-warning-foreground",
-      onClick: () => {
-        setStatusFilter("in_progress");
-        setScreen("catalog");
-      },
-    });
-    list.push({
-      id: "completed",
-      title: "Cleared",
-      headline: String(completedCount),
-      subline: "courses completed",
-      badge: "",
-      badgeClass: "bg-success-surface text-success-foreground border border-border-ink",
-      tone: "text-success-foreground",
-      onClick: () => setScreen("completed"),
-    });
-    list.push({
-      id: "graduation",
-      title: "Graduation",
-      headline: expectedGraduation,
-      subline: `${remainingCredits.toFixed(1)} credits remaining`,
-      badge: "ETA",
-      badgeClass: "bg-surface-secondary text-text-muted border border-border-muted",
-      tone: "text-text-primary",
-      onClick: () => setScreen("planner"),
-    });
-    return list;
-  }, [currentCgpa, inProgressCount, completedCount, expectedGraduation, remainingCredits, setActiveSubTab]);
-
-  const carousel = useCarousel(slides.length);
-  const insightSlides = useMemo<InsightSlide[]>(
-    () =>
-      slides.map((s) => ({
-        id: s.id,
-        label: s.title,
-        value: s.headline,
-        sub: s.subline,
-        badge: s.badge,
-        badgeClassName: s.badgeClass,
-        valueClassName: s.tone,
-        blur: s.id === "cgpa" && isCgpaBlurred ? "crayon-hide" : undefined,
-        onClick: s.onClick,
-      })),
-    [slides, isCgpaBlurred],
-  );
 
   const hasAnyData =
     curriculum.length > 0 ||
@@ -1410,11 +1328,10 @@ export default function CurriculumPage({
 
   // ─ Page chrome ───────────────────────────────────────────────────────
   // Identical on the landing and on every section page: same back slot, same
-  // action buttons, same eyebrow + title. Only the back target differs.
+  // action buttons, same title. Only the back target differs.
   const topBar = (inSubpage: boolean) => (
     <PageShell
       syncedOps={["curriculum"]}
-      eyebrow={inSubpage ? "Degree curriculum" : "Academics"}
       title={
         inSubpage
           ? screen === "overview"
@@ -1487,7 +1404,6 @@ export default function CurriculumPage({
   // ─ Landing ───────────────────────────────────────────────────────────
   const landing = (
     <>
-      {/* Two cards: credits + rotating insight carousel */}
       <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4 px-1">
         <button
           type="button"
@@ -1520,7 +1436,13 @@ export default function CurriculumPage({
           </div>
         </button>
 
-        <InsightCarousel slides={insightSlides} carousel={carousel} />
+        <StatTile
+          label="CGPA"
+          value={currentCgpa > 0 ? currentCgpa.toFixed(2) : "—"}
+          sub={remainingCredits > 0 ? `About ${expectedGraduation} left` : "Credits complete"}
+          privacyCategory="cgpa"
+          className={isCgpaBlurred ? "crayon-hide" : ""}
+        />
       </div>
 
       {/* Single slim credits bar — same px-1 inset as the cards above */}

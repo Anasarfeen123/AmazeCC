@@ -11,14 +11,12 @@ import { cn } from "@amazecontinuityprojects/amazeui";
 import { LIST_ROW, TILE, TEXT_BLOCK } from "@/lib/uiTokens";
 import {
   EmptyPanel,
-  InsightCarousel,
+  StatTile,
   ListRowText,
   ListShell,
   PageShell,
   SectionHeader,
   SegmentedControl,
-  useCarousel,
-  type InsightSlide,
 } from "../shared/primitives";
 import { parseAttendanceTime } from "@/lib/attendanceTimetable";
 import { SLOT_MAP } from "@/lib/generated/timetable";
@@ -264,11 +262,6 @@ export default function ODTrackerSubpage({
     syncEngine.sync("officialOd", { semesterId: currSemesterID }).catch(() => {});
   }, [currSemesterID, officialRecords.length]);
 
-  const matchedDaysCount = useMemo(
-    () => masterODHistory.filter((d) => d.officialWhy && d.officialWhy.length > 0).length,
-    [masterODHistory],
-  );
-
   const visibleHistory = useMemo(() => {
     if (filter === "valid") return masterODHistory.filter((d) => !d.hasWasted);
     if (filter === "wasted") return masterODHistory.filter((d) => d.hasWasted);
@@ -276,77 +269,6 @@ export default function ODTrackerSubpage({
   }, [masterODHistory, filter]);
 
   const wastedDaysCount = useMemo(() => masterODHistory.filter((d) => d.hasWasted).length, [masterODHistory]);
-
-  // Rotating insight slides for the second hero card (same pattern as the home dashboard carousel)
-  const insightSlides = useMemo(() => {
-    const slides: Array<{
-      id: string;
-      title: string;
-      headline: string;
-      subline: string;
-      badge: string;
-      badgeColor?: string;
-      headlineColor?: string;
-    }> = [];
-
-    if (officialTotalCount !== null) {
-      slides.push({
-        id: "official",
-        title: "VTOP Official",
-        headline: `${officialTotalCount}`,
-        subline: `${matchedDaysCount} of ${masterODHistory.length} days matched`,
-        badge: "VTOP",
-      });
-    }
-
-    slides.push({
-      id: "valid",
-      title: "Valid",
-      headline: `${validODsCount} hrs`,
-      subline: "Counted from your timetable",
-      badge: "Valid",
-      badgeColor: "bg-success-surface text-success-foreground border-border-ink",
-      headlineColor: "text-success-foreground",
-    });
-
-    slides.push({
-      id: "wasted",
-      title: "Wasted",
-      headline: `${wastedODsCount} hrs`,
-      subline: "OD credited while you were present",
-      badge: "Wasted",
-      badgeColor: "bg-danger-surface text-danger-foreground border-border-ink",
-      headlineColor: wastedODsCount > 0 ? "text-danger-foreground" : "text-text-heading",
-    });
-
-    slides.push({
-      id: "recovered",
-      title: "Recovered",
-      headline: `${recoveredODsCount} hrs`,
-      subline: "Credited back as present since",
-      badge: "Back",
-      badgeColor: "bg-secondary text-secondary-foreground border-border-ink",
-      headlineColor: "text-primary",
-    });
-
-    return slides;
-  }, [officialTotalCount, matchedDaysCount, masterODHistory.length, validODsCount, wastedODsCount, recoveredODsCount]);
-
-  const carousel = useCarousel(insightSlides.length);
-  const odInsightSlides = useMemo<InsightSlide[]>(
-    () =>
-      insightSlides.map((s) => ({
-        id: s.id,
-        label: s.title,
-        value: s.headline,
-        sub: s.subline,
-        // No badge: on these slides it only repeated the title
-        // ("WASTED" / Wasted). Colour carries the meaning, and only when
-        // there is something to flag.
-        valueClassName: s.headlineColor,
-      })),
-    [insightSlides],
-  );
 
   const prettyDate = (dateStr: string) => {
     const d = new Date(dateStr);
@@ -377,14 +299,18 @@ export default function ODTrackerSubpage({
           </p>
         </div>
 
-        <InsightCarousel slides={odInsightSlides} carousel={carousel} height="min-h-32 sm:min-h-36" />
+        <StatTile label="Valid" value={`${validODsCount} hrs`} tone="emerald" height="min-h-32 sm:min-h-36" />
+        {officialTotalCount !== null ? <StatTile label="VTOP total" value={`${officialTotalCount}`} /> : null}
+        {wastedODsCount > 0 ? <StatTile label="Wasted" value={`${wastedODsCount} hrs`} tone="rose" /> : null}
+        {recoveredODsCount > 0 ? <StatTile label="Back as present" value={`${recoveredODsCount} hrs`} /> : null}
       </div>
 
       {/* ── WASTED-OD EXPLAINER ── */}
-      <p className="px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
-        Wasted ODs were credited even though you were present in class — detected when VTOP flips a session from present
-        to on-duty after the fact.
-      </p>
+      {wastedODsCount > 0 ? (
+        <p className="px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
+          Wasted means VTOP used an OD for a class you were marked present in.
+        </p>
+      ) : null}
 
       {/* ── HISTORY ── */}
       <div className="space-y-4">

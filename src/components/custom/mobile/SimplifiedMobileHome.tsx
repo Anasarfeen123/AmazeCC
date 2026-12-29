@@ -1,5 +1,6 @@
 "use client";
 
+import { startOfDay } from "@/lib/attendancePredictor";
 import { formatPercent } from "@/lib/percent";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { lastInstructionalDay, type ExamPaper, type SemesterDay } from "@/lib/ics";
@@ -707,7 +708,6 @@ export default function SimplifiedMobileHome({
 
   // Exam week (backlog #40) and revision tasks (#44).
   const examWeekInfo = useMemo(() => examWeek(scheduleRows, minuteNow), [scheduleRows, minuteNow]);
-  // Next upcoming moodle deadline
   const attendanceTile = useMemo(
     () => ({
       id: "attendance",
@@ -723,17 +723,16 @@ export default function SimplifiedMobileHome({
               <span className="font-bold tabular-nums">
                 {overallAttendance.attended}/{overallAttendance.total}
               </span>
-              {criticalCount > 0 ? (
-                <span className="block">
-                  {criticalCount} {criticalCount === 1 ? "course" : "courses"} below {targetAttendancePct}%
-                </span>
-              ) : null}
             </>
           ) : (
             <span className="block">No attendance yet</span>
           )}
         </span>
       ),
+      note:
+        overallAttendance.total > 0 && criticalCount > 0
+          ? `${criticalCount} ${criticalCount === 1 ? "course" : "courses"} below ${targetAttendancePct}%`
+          : undefined,
       // Say why: "Warning" on 79% read as an error with no reason (critique).
       badge:
         overallAttendance.status === "Warning"
@@ -773,7 +772,39 @@ export default function SimplifiedMobileHome({
       }
     },
   };
-  const statTiles = showCgpaTile ? [attendanceTile, cgpaTile] : [attendanceTile];
+  // Always two cards, and the second never rotates (owner): CGPA for students
+  // who turned it on, else the next exam, else on-duty hours. In exam week the
+  // card at the top already names the exam.
+  const examDays = nextUpcomingExam
+    ? Math.round((startOfDay(nextUpcomingExam.date).getTime() - startOfDay(minuteNow).getTime()) / 86_400_000)
+    : 0;
+  const examTile = {
+    ...cgpaTile,
+    id: "exam",
+    label: nextUpcomingExam ? `Next exam · ${nextUpcomingExam.examType}` : "Next exam",
+    value: examDays <= 0 ? "Today" : examDays === 1 ? "Tomorrow" : `${examDays} days`,
+    sub: nextUpcomingExam ? nextUpcomingExam.raw.courseTitle || nextUpcomingExam.raw.courseCode : null,
+    privacyCategory: undefined as PrivacyCategory | undefined,
+    tone: "neutral",
+    blur: undefined as string | undefined,
+    onClick: () => {
+      setActiveTab("academics");
+      setActiveSubTab("schedule");
+    },
+  };
+  const odHours = Array.isArray(ODhoursData)
+    ? ODhoursData.reduce((sum: number, day: any) => sum + (Number(day?.total) || 0), 0)
+    : 0;
+  const odTile = {
+    ...examTile,
+    id: "od",
+    label: "On-duty",
+    value: `${odHours}/40`,
+    sub: "hours used",
+    onClick: () => setActiveTab("od"),
+  };
+  const secondTile = showCgpaTile ? cgpaTile : nextUpcomingExam && !examWeekInfo ? examTile : odTile;
+  const statTiles = [attendanceTile, secondTile];
 
   // All weekly timetable cards map
   const timetableMap = useMemo(() => {
@@ -1471,9 +1502,7 @@ export default function SimplifiedMobileHome({
                 </button>
               </div>
             ) : null}
-            {/* Attendance, plus CGPA for students who turned it on. Credits,
-                on-duty, exams and assignments have their own pages. */}
-            <div className={cn("grid gap-3 text-left sm:gap-4", statTiles.length > 1 && "grid-cols-2")}>
+            <div className="grid grid-cols-2 gap-3 text-left sm:gap-4">
               {statTiles.map((tile) => (
                 <div
                   key={tile.id}
@@ -1486,6 +1515,7 @@ export default function SimplifiedMobileHome({
                     // classes should show without scrolling).
                     height="h-full"
                     meterStyle="bar"
+                    meterNote={tile.id === "attendance" ? attendanceTile.note : undefined}
                     wrapSub
                     // The hide goes on the number only; on the card it scribbled
                     // over the whole tile.
@@ -2389,7 +2419,8 @@ export default function SimplifiedMobileHome({
               </div>
 
               {/* Next exam with where to sit. In exam week the exam card at the
-                  top already says it, so phones skip this one. */}
+                  top already says it, and otherwise the second stat card does, so
+                  phones only get this row when CGPA has that card. */}
               {nextUpcomingExam ? (
                 <button
                   type="button"
@@ -2399,7 +2430,7 @@ export default function SimplifiedMobileHome({
                   }}
                   className={cn(
                     "w-full cursor-pointer items-center gap-3 rounded-[12px] border-2 border-border-ink bg-surface p-3 text-left shadow-brutal-sm brutal-press xl:flex",
-                    examWeekInfo ? "hidden" : "flex",
+                    examWeekInfo || secondTile.id === "exam" ? "hidden" : "flex",
                   )}
                 >
                   <span

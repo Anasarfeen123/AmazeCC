@@ -6,6 +6,7 @@ import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import LookSwitchCard from "../shared/LookSwitchCard";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
+import NewLookHome from "../mobile/NewLookHome";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { isFeatureEnabled } from "@/lib/designSystem/features";
@@ -74,12 +75,20 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
             <LookSwitchCard dismissible />
             {tasksEnabled ? <TasksPanel /> : null}
             {gamesEnabled ? <GamesPanel /> : null}
-            <SimplifiedHome
-              {...enhancedProps}
-              quickActionsEnabled={quickActionsEnabled}
-              attendanceSummaryEnabled={attendanceSummaryEnabled && designSystem !== "minimalist"}
-              upcomingClassesEnabled={upcomingClassesEnabled}
-            />
+            {designSystem === "neobrutalism" ? (
+              <NewLookHome
+                {...enhancedProps}
+                attendanceSummaryEnabled={attendanceSummaryEnabled}
+                upcomingClassesEnabled={upcomingClassesEnabled}
+              />
+            ) : (
+              <SimplifiedHome
+                {...enhancedProps}
+                quickActionsEnabled={quickActionsEnabled}
+                attendanceSummaryEnabled={attendanceSummaryEnabled && designSystem !== "minimalist"}
+                upcomingClassesEnabled={upcomingClassesEnabled}
+              />
+            )}
           </div>
         </AppLockGate>
       </div>

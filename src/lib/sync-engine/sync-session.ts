@@ -66,6 +66,18 @@ interface SyncSessionState {
 
 const MAX_LINES = 60;
 const DEFAULT_HOLD_MS = 2500;
+export const LAST_SYNC_KEY = "amazecc.lastSyncAt";
+export const LAST_SYNC_EVENT = "amazecc:last-sync";
+
+/** The time of the last successful sync, when storage is available. */
+export function readLastSyncAt(): number | null {
+  try {
+    const value = Number(localStorage.getItem(LAST_SYNC_KEY));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 function isRoutineSyncInfo(text: string): boolean {
   return /^(starting background sync|loading past semester data from cache)/i.test(text.trim());
@@ -272,6 +284,14 @@ export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Excl
       /* the log is a convenience */
     }
     runSnapshot = null;
+  }
+  if (outcome === "success" && !state.notice && state.outcome === null) {
+    try {
+      localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
+      window.dispatchEvent(new Event(LAST_SYNC_EVENT));
+    } catch {
+      // The last-sync label is optional when storage is unavailable.
+    }
   }
   state = { ...state, outcome };
   emit();

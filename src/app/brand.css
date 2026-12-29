@@ -2077,3 +2077,38 @@ html[data-motion="reduced"] .brutal-press {
   --theme-accent: #f9bc60;
   color-scheme: dark;
 }
+
+/* Match the current new look without changing Classic or UniCC. */
+[data-design-system="neobrutalism"] .border-2 {
+  border-width: 1px;
+}
+[data-design-system="neobrutalism"] .border-3 {
+  border-width: 1.5px;
+}
+[data-design-system="neobrutalism"] .dashboard-content,
+[data-design-system="neobrutalism"] .page-dots {
+  background-image: radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
+  background-size: 22px 22px;
+  background-position: 11px 11px;
+  background-repeat: repeat;
+  background-attachment: fixed;
+}
+.dark.night[data-design-system="neobrutalism"] {
+  --page-dot: transparent;
+}
+.dark[data-design-system="neobrutalism"] .stat-loud {
+  --highlight-foreground: var(--text-primary);
+  color: var(--text-primary);
+}
+.dark[data-design-system="neobrutalism"] .stat-loud .text-highlight-foreground {
+  color: var(--text-primary);
+}
+.dark[data-design-system="neobrutalism"] .stat-loud .font-display.font-display {
+  color: var(--hero-number);
+}
+.dark[data-design-system="neobrutalism"] .stat-loud [role="meter"] {
+  border-color: var(--border-ink);
+}
+.dark[data-design-system="neobrutalism"] .stat-loud [data-attendance-arc].bg-teal {
+  background-color: var(--hero-number);
+}

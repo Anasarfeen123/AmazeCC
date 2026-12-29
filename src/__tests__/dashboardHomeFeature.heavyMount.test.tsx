@@ -85,8 +85,8 @@ describe("DashboardHomeFeature (heavy real route/component mount)", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(TODAY);
     installLocalStorage().clear();
-    localStorage.setItem("designSystem", "neobrutalism");
-    document.documentElement.dataset.designSystem = "neobrutalism";
+    localStorage.setItem("designSystem", "classic");
+    document.documentElement.dataset.designSystem = "classic";
     Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 1200 });
   });
 
@@ -109,8 +109,8 @@ describe("DashboardHomeFeature (heavy real route/component mount)", () => {
     expect(screen.getByText("Attendance")).toBeTruthy();
     expect(screen.getAllByText("Compact").length).toBeGreaterThan(0);
 
-    setFeatureDecision("attendance-summary", { enabled: false }, "neobrutalism");
-    setFeatureDecision("upcoming-classes", { enabled: false }, "neobrutalism");
+    setFeatureDecision("attendance-summary", { enabled: false }, "classic");
+    setFeatureDecision("upcoming-classes", { enabled: false }, "classic");
     rerender(<DashboardHomeFeature {...defaultProps()} />);
 
     expect(container.querySelector('[data-screen="home"]')).toBeTruthy();

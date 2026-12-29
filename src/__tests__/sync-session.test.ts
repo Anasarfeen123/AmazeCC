@@ -15,6 +15,9 @@ import {
   formatSessionMessage,
   handleEngineProgressEvent,
   getSyncSessionSnapshot,
+  LAST_SYNC_EVENT,
+  LAST_SYNC_KEY,
+  readLastSyncAt,
 } from "../lib/sync-engine/sync-session";
 
 function resetToClosedBaseline() {
@@ -40,6 +43,29 @@ afterEach(() => {
 });
 
 describe("sync session lifecycle", () => {
+  it("records a successful sync time but not a failed run or an offline notice", () => {
+    localStorage.removeItem(LAST_SYNC_KEY);
+    const listener = vi.fn();
+    window.addEventListener(LAST_SYNC_EVENT, listener);
+    try {
+      openSyncSession("VTOP Sync");
+      closeSyncSession(0, "success");
+      expect(readLastSyncAt()).toBe(Date.now());
+      expect(listener).toHaveBeenCalledTimes(1);
+      vi.runAllTimers();
+      localStorage.removeItem(LAST_SYNC_KEY);
+      openSyncSession("VTOP Sync");
+      closeSyncSession(0, "error");
+      expect(readLastSyncAt()).toBeNull();
+      vi.runAllTimers();
+      openOfflineSyncSession();
+      closeSyncSession(0, "success");
+      expect(readLastSyncAt()).toBeNull();
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(LAST_SYNC_EVENT, listener);
+    }
+  });
   it("opens with a visible title line and zero progress", () => {
     openSyncSession("VTOP Sync");
     const s = getSyncSessionSnapshot();

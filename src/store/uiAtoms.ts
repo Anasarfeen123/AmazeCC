@@ -1,6 +1,8 @@
 import { atom } from "jotai";
 
 export const activeTabAtom = atom<string>("home");
+/** A one-shot request to open the grade predictor on a particular course. */
+export const predictorStartCourseAtom = atom<string | null>(null as string | null);
 export const activeSubTabAtom = atom<string>("courses-simplified");
 export const activeAttendanceSubTabAtom = atom<string>("calendar");
 export const activeToolsSubTabAtom = atom<string>("overview");

@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useAtom } from "jotai";
+import { predictorStartCourseAtom } from "@/store/uiAtoms";
 import ToolsHub from "./ToolsHub";
 import FacultyInfoTab from "../exams/FacultyInfoTab";
 import FreeClassroomsTab from "../exams/FreeClassroomsTab";
@@ -57,6 +59,14 @@ export default function ToolsTab({
   isDayscholarWithBus,
   handleReloadRequest,
 }: ToolsTabProps) {
+  const [predictorStartRaw, setPredictorStart] = useAtom(predictorStartCourseAtom);
+  const [predictorStart, setPredictorCourse] = useState(predictorStartRaw);
+  useEffect(() => {
+    if (predictorStartRaw && activeToolsSubTab === "marks-predictor") {
+      setPredictorCourse(predictorStartRaw);
+      setPredictorStart(null);
+    }
+  }, [activeToolsSubTab, predictorStartRaw, setPredictorStart]);
   // The predictor's milestone dates and day-card map are the expensive part of
   // that screen; memoise them and keep them out of the eager path.
   const predictorBundle = useMemo(() => {
@@ -99,6 +109,8 @@ export default function ToolsTab({
         {activeToolsSubTab === "marks-predictor" && (
           <div>
             <MarksPredictorTab
+              key={predictorStart ?? "list"}
+              initialCourseCode={predictorStart ?? undefined}
               marksData={marksData}
               marksStats={marksStats}
               attendance={attendanceData?.attendance}

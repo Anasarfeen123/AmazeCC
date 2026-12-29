@@ -19,6 +19,48 @@ export interface AttendanceCalendarViewProps {
   compact?: boolean;
 }
 
+const MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+
+/** The calendar's months plus any month with a marked class, oldest first. */
+function withMarkedMonths(calendars: any[], history: any[]): any[] {
+  const position = (cal: any) => {
+    const month = MONTHS.findIndex((m) =>
+      String(cal?.month ?? "")
+        .toLowerCase()
+        .includes(m),
+    );
+    return Number(cal?.year || new Date().getFullYear()) * 12 + month;
+  };
+  const have = new Set(calendars.map(position));
+  const added: any[] = [];
+  for (const entry of history ?? []) {
+    const d = new Date(entry?.date);
+    const key = d.getFullYear() * 12 + d.getMonth();
+    if (Number.isNaN(key) || have.has(key)) continue;
+    have.add(key);
+    const length = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    added.push({
+      month: `${MONTHS[d.getMonth()].toUpperCase()} ${d.getFullYear()}`,
+      year: d.getFullYear(),
+      days: Array.from({ length }, (_, i) => ({ date: i + 1 })),
+    });
+  }
+  return added.length === 0 ? calendars : [...calendars, ...added].sort((a, b) => position(a) - position(b));
+}
+
 export default function AttendanceCalendarView({
   analyzeCalendars,
   historyList,
@@ -34,10 +76,12 @@ export default function AttendanceCalendarView({
   const [openDay, setOpenDay] = useState<number | null>(null);
   const [selectedOverallDate, setSelectedOverallDate] = useState(null);
 
-  const safeCalendars = useMemo(() => {
-    if (!analyzeCalendars || !Array.isArray(analyzeCalendars)) return [];
-    return analyzeCalendars;
-  }, [analyzeCalendars]);
+  // The published calendar covers one semester, and not always all of it. Add
+  // every other month that has a class marked, or those classes never show.
+  const safeCalendars = useMemo(
+    () => withMarkedMonths(Array.isArray(analyzeCalendars) ? analyzeCalendars : [], historyList),
+    [analyzeCalendars, historyList],
+  );
 
   // Opens on this month. When it has no classes marked yet, the latest month
   // that does (people read an empty grid as broken).

@@ -35,4 +35,32 @@ describe("subject calendar", () => {
     fireEvent.click(screen.getByRole("button", { name: /^15/ }));
     expect(screen.getByText(/15 Dec: no class marked/)).toBeTruthy();
   });
+
+  it("shows classes from months the published calendar leaves out", () => {
+    const { rerender } = render(
+      <AttendanceCalendarView
+        compact
+        analyzeCalendars={calendars}
+        historyList={[
+          { date: "12-Aug-2026", status: "Absent" },
+          { date: "14-Dec-2026", status: "Present" },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "AUGUST 2026" }));
+    expect(screen.getByText("Absent 1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^12/ }));
+    expect(screen.getByText(/12 Aug: Absent/)).toBeTruthy();
+
+    // No published calendar at all: the classes still show.
+    rerender(
+      <AttendanceCalendarView
+        compact
+        key="none"
+        analyzeCalendars={[]}
+        historyList={[{ date: "12-Aug-2026", status: "Absent" }]}
+      />,
+    );
+    expect(screen.getByText("Absent 1")).toBeTruthy();
+  });
 });

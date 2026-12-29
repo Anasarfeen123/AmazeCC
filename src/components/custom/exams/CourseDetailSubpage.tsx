@@ -802,7 +802,7 @@ export default function CourseDetailSubpage({
       theoryAttItem: theoryItem,
       labAttItem: labItem,
     };
-  }, [attendanceData, selectedCode]);
+  }, [attendanceData, selectedCode, selectedGroup?.semesterSubId, pastSemesterData]);
 
   const normalizedTheoryCourse = useMemo<NormalizedCourse | null>(() => {
     if (!theoryAttItem && !selectedGroup?.theory) return null;

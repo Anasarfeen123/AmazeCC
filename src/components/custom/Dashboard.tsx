@@ -407,6 +407,7 @@ function DashboardContent({
               settings={settings}
               loginToVTOP={loginToVTOP}
               handleFetchGrades={handleAllGradesFetch}
+              onSyncMarks={() => handleReloadRequest(undefined, "daily")}
               handleScheduleFetch={handleFetchSchedule}
               courseDashboardTarget={courseDashboardTarget}
               onClearCourseTarget={clearCourseTarget}

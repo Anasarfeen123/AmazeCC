@@ -23,6 +23,7 @@ export default function CourseDashboard({
   gradesData,
   startOnPast,
   onSyncGrades,
+  onSyncMarks,
 }: {
   marksData: any;
   attendanceData: any;
@@ -40,6 +41,7 @@ export default function CourseDashboard({
   gradesData?: any;
   startOnPast?: boolean;
   onSyncGrades?: () => void;
+  onSyncMarks?: () => void;
 }) {
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [initialTab, setInitialTab] = useState("auto");
@@ -107,6 +109,7 @@ export default function CourseDashboard({
         gradesData={gradesData}
         startOnPast={startOnPast}
         onSyncGrades={onSyncGrades}
+        onSyncMarks={onSyncMarks}
         onSelectCourse={(courseCode) => handleSelectCourse(courseCode)}
       />
     );

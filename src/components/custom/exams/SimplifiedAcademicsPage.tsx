@@ -49,6 +49,7 @@ interface SimplifiedAcademicsPageProps {
   /** Open on Past semesters (old Grade History links). */
   startOnPast?: boolean;
   onSyncGrades?: () => void;
+  onSyncMarks?: () => void;
 }
 
 const getNumericValue = (value: any, fallback = 0) => {
@@ -243,6 +244,7 @@ export default function SimplifiedAcademicsPage({
   gradesData,
   startOnPast = false,
   onSyncGrades,
+  onSyncMarks,
 }: SimplifiedAcademicsPageProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
@@ -770,6 +772,7 @@ export default function SimplifiedAcademicsPage({
     );
   };
 
+  const onSync = term === "past" ? onSyncGrades : onSyncMarks;
   const shownCount =
     term === "past" ? shownSemesters.reduce((n, s) => n + s.courses.length, 0) : filteredCurrentCourses.length;
 
@@ -777,10 +780,11 @@ export default function SimplifiedAcademicsPage({
     <PageShell
       syncedOps={term === "past" ? ["all-grades"] : ["attendanceMarks"]}
       title="My Courses & Marks"
+      layout="title-inline"
       subtitle={`${shownCount} ${shownCount === 1 ? "course" : "courses"}`}
       actions={
-        term === "past" && onSyncGrades ? (
-          <IconButton onClick={onSyncGrades} title="Sync grades">
+        onSync ? (
+          <IconButton onClick={onSync} title={term === "past" ? "Sync grades" : "Sync marks"}>
             <RefreshCcw className="h-4 w-4" />
           </IconButton>
         ) : null
@@ -801,19 +805,6 @@ export default function SimplifiedAcademicsPage({
           value={term}
           onChange={setTerm}
         />
-
-        {/* Search Input */}
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search course code or name..."
-            aria-label="Search your courses"
-            className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-9 pr-4 text-xs sm:text-sm`}
-          />
-        </div>
 
         {term === "past" ? (
           pastSemesters.length > 1 ? (
@@ -838,6 +829,44 @@ export default function SimplifiedAcademicsPage({
             onChange={setSelectedType}
           />
         )}
+
+        {term === "past" && pastSemesters.length > 0 ? (
+          <div className="summary-row grid grid-cols-2 gap-3">
+            <StatTile
+              label="CGPA"
+              value={cgpa.value > 0 ? cgpa.value.toFixed(2) : "—"}
+              badge={cgpa.required > 0 ? `${cgpa.earned.toFixed(0)}/${cgpa.required.toFixed(0)} cr` : undefined}
+              sub={
+                cgpa.source === "marks" || cgpa.source === "grades"
+                  ? "From VTOP"
+                  : cgpa.source === "derived"
+                    ? "Worked out here"
+                    : "Average of semesters"
+              }
+              privacyCategory="cgpa"
+            />
+            <StatTile
+              label={pastSemester ? "GPA" : "Best GPA"}
+              value={Number(gpaSemester?.gpa) > 0 ? Number(gpaSemester?.gpa).toFixed(2) : "—"}
+              sub={gpaSemester?.semesterName}
+              wrapSub
+              privacyCategory="cgpa"
+            />
+          </div>
+        ) : null}
+
+        {/* Search Input */}
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search course code or name..."
+            aria-label="Search your courses"
+            className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-9 pr-4 text-xs sm:text-sm`}
+          />
+        </div>
       </div>
 
       {/* ── CURRENT SEMESTER COURSES PILLS LIST ── */}
@@ -850,31 +879,6 @@ export default function SimplifiedAcademicsPage({
         {term === "past" ? (
           shownSemesters.length > 0 ? (
             <div className="space-y-5">
-              {/* A search is for one course, so the totals step aside. */}
-              {searchTerm.trim() ? null : (
-                <div className="summary-row grid grid-cols-2 gap-3">
-                  <StatTile
-                    label="CGPA"
-                    value={cgpa.value > 0 ? cgpa.value.toFixed(2) : "—"}
-                    badge={cgpa.required > 0 ? `${cgpa.earned.toFixed(0)}/${cgpa.required.toFixed(0)} cr` : undefined}
-                    sub={
-                      cgpa.source === "marks" || cgpa.source === "grades"
-                        ? "From VTOP"
-                        : cgpa.source === "derived"
-                          ? "Worked out here"
-                          : "Average of semesters"
-                    }
-                    privacyCategory="cgpa"
-                  />
-                  <StatTile
-                    label={pastSemester ? "GPA" : "Best GPA"}
-                    value={Number(gpaSemester?.gpa) > 0 ? Number(gpaSemester?.gpa).toFixed(2) : "—"}
-                    sub={gpaSemester?.semesterName}
-                    wrapSub
-                    privacyCategory="cgpa"
-                  />
-                </div>
-              )}
               {shownSemesters.map((s) => (
                 <section key={s.semesterId} className="space-y-2" aria-label={s.semesterName}>
                   <div className="flex items-baseline justify-between gap-3 px-1">

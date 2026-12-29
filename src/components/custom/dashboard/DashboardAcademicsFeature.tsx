@@ -24,6 +24,8 @@ interface DashboardAcademicsFeatureProps {
   settings: Settings;
   loginToVTOP: () => Promise<Creds>;
   handleFetchGrades: () => Promise<unknown>;
+  /** This semester's marks and attendance, as the Home refresh does. */
+  onSyncMarks?: () => void;
   handleScheduleFetch: () => Promise<unknown>;
   courseDashboardTarget: { courseCode: string; targetTab?: string } | null;
   onClearCourseTarget: () => void;
@@ -55,6 +57,7 @@ export default function DashboardAcademicsFeature({
   settings,
   loginToVTOP,
   handleFetchGrades,
+  onSyncMarks,
   handleScheduleFetch,
   courseDashboardTarget,
   onClearCourseTarget,
@@ -80,6 +83,7 @@ export default function DashboardAcademicsFeature({
           startOnPast={activeSubTab === "grades"}
           gradesData={gradesData}
           onSyncGrades={handleFetchGrades}
+          onSyncMarks={onSyncMarks}
           marksData={marksData}
           allGradesData={allGradesData}
           pastSemesterData={pastSemesterData}

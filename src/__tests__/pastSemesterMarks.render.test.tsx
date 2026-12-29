@@ -83,4 +83,32 @@ describe("past semester marks", () => {
       expect(screen.getByText(text), text).toBeTruthy();
     }
   });
+
+  it("syncs what the open tab shows, and searches below the totals", () => {
+    const marks = vi.fn();
+    const grades = vi.fn();
+    render(
+      <SimplifiedAcademicsPage
+        marksData={{ courses: [course("BCSE205L", "Computer Architecture", "9")] }}
+        attendanceData={{ semester: "CH20262705", attendance: [] }}
+        allGradesData={{ grades: {} }}
+        pastSemesterData={{ CH20252601: { marks: { courses: [course("BMAT101L", "Calculus", "11")] } } }}
+        onSyncMarks={marks}
+        onSyncGrades={grades}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sync marks" }));
+    expect(marks).toHaveBeenCalledOnce();
+    expect(grades).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Past semesters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sync grades" }));
+    expect(grades).toHaveBeenCalledOnce();
+    expect(marks).toHaveBeenCalledOnce();
+
+    const search = screen.getByRole("textbox", { name: "Search your courses" });
+    expect(screen.getByText("CGPA").compareDocumentPosition(search)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // The totals stay put while typing, so the box does not jump.
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.getByText("CGPA")).toBeTruthy();
+  });
 });

@@ -2011,7 +2011,7 @@ export default function SimplifiedMobileHome({
                       }}
                       className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-secondary-foreground bg-secondary border-2 border-border-ink px-3 py-1.5 rounded-[10px] cursor-pointer"
                     >
-                      Free classrooms <ChevronRight className="w-3.5 h-3.5" />
+                      Free classroom <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 );

@@ -50,6 +50,6 @@ describe("features behind a switch", () => {
     expect(screen.getByText("Cab Share")).toBeTruthy();
     act(() => flagsLoaded!([]));
     expect(screen.queryByText("Cab Share")).toBeNull();
-    expect(screen.getByText("Free Classrooms")).toBeTruthy();
+    expect(screen.getByText("Free Classroom")).toBeTruthy();
   });
 });

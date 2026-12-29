@@ -479,6 +479,66 @@
   color: var(--primary-foreground);
 }
 
+/* ...unless it sits on its own status tile (the icon in a selected feedback
+   card): that tile stays dark, so the icon keeps its status colour. */
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-success-surface:is(.text-success-foreground),
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-success-surface
+  .text-success-foreground {
+  color: var(--success-foreground);
+}
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-warning-surface:is(.text-warning-foreground),
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-warning-surface
+  .text-warning-foreground {
+  color: var(--warning-foreground);
+}
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-danger-surface:is(.text-danger-foreground),
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-danger-surface
+  .text-danger-foreground {
+  color: var(--danger-foreground);
+}
+
 /* Page summary row (two stat cards under a page title): the first card is
    the page's one loud card, ochre with ink, like Home's attendance card.
    Add `summary-row` to the grid. Children with their own fill (badges,

@@ -4,7 +4,7 @@
  * ProfilePage re-exports SECTIONS / SectionId / SectionConfig for older
  * imports.
  */
-import { EyeOff, GraduationCap, Grid, Info, Key, Palette, RefreshCcw, Shield, Sliders, User } from "lucide-react";
+import { EyeOff, GraduationCap, Grid, Key, Palette, RefreshCcw, Shield, Sliders, User } from "lucide-react";
 
 export type SectionId =
   | "profile"
@@ -15,8 +15,7 @@ export type SectionId =
   | "sync"
   | "sync-modes"
   | "navigation"
-  | "advanced"
-  | "about";
+  | "advanced";
 
 export interface SectionConfig {
   id: SectionId;
@@ -132,15 +131,6 @@ export const SECTIONS: SectionConfig[] = [
     icon: Shield,
     iconBg: "bg-danger-surface",
     iconColor: "text-danger-foreground",
-  },
-  {
-    id: "about",
-    label: "About",
-    subtitle: "What's new, the team, campus links",
-    group: "Data",
-    icon: Info,
-    iconBg: "bg-secondary",
-    iconColor: "text-secondary-foreground",
   },
 ];
 

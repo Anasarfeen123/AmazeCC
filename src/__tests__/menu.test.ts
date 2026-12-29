@@ -16,12 +16,12 @@ const ids = (ctx: Partial<Parameters<typeof getMenu>[0]> = {}) =>
   Object.fromEntries(getMenu({ ...base, ...ctx }).map((g) => [g.id, g.items.map((e) => e.id)]));
 
 describe("the menu", () => {
-  it("is short: three groups and Settings", () => {
+  it("is short: three groups, Settings and About us", () => {
     expect(ids({ isHosteller: true })).toEqual({
       attendance: ["calendar", "tools-attendance-predictor", "tool-od-hours"],
       academics: ["academics-courses", "academics-schedule", "academics-grades", "tools-marks-predictor"],
       campus: ["hostel-mess", "hostel-laundry", "free-class", "faculty-schedule"],
-      account: ["profile"],
+      account: ["profile", "about"],
     });
   });
 

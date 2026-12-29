@@ -274,7 +274,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "free-class",
-    label: "Free Classrooms",
+    label: "Free Classroom",
     description: "Find an empty classroom or lab",
     icon: DoorOpen,
     group: "Campus",
@@ -287,7 +287,7 @@ export const moduleRegistry: ModuleEntry[] = [
       commandPalette: true,
     },
     pinnable: true,
-    pinLabel: "Free Classrooms",
+    pinLabel: "Free Classroom",
     railLabel: "Free Class",
     keywords: ["free classroom", "search free classrooms"],
   },
@@ -595,8 +595,9 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "about",
-    label: "About & Resources",
-    description: "About AmazeCC and resources",
+    label: "About us",
+    description: "The team, our products, what's new and helpful links",
+    keywords: ["about", "team", "products", "resources", "changelog", "links"],
     icon: Info,
     group: "Account",
     searchGroup: "Account",
@@ -669,7 +670,7 @@ export function getRailLabel(pinId: string): string {
 export const quickPinTabs = [
   { id: "attendance", label: "Timetable" },
   { id: "academics", label: "Academics" },
-  { id: "free-class", label: "Free Classrooms" },
+  { id: "free-class", label: "Free Classroom" },
   { id: "hostel", label: "Mess Menu" },
   { id: "transport", label: "Bus Routes" },
   { id: "faculty-schedule", label: "Faculty Schedule" },
@@ -715,7 +716,7 @@ const MENU: { id: MenuGroup["id"]; label: string; items: string[] }[] = [
       "tools-cabshare",
     ],
   },
-  { id: "account", label: "Account", items: ["profile"] },
+  { id: "account", label: "Account", items: ["profile", "about"] },
 ];
 
 export function getMenu(ctx: NavContext = {} as NavContext): MenuGroup[] {

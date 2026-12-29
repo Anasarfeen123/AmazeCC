@@ -95,7 +95,7 @@ export default function DashboardUtilityRoutes({
         <FacultyScheduleTab onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
       </DashboardRoute>
       <DashboardRoute route="about">
-        <AboutTab />
+        <AboutTab onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="feedback">
         <FeedbackReportPage onBack={onSystemBack} />

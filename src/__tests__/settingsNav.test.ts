@@ -16,7 +16,7 @@ import { DRILLDOWN_PARENT, HUB, parentOf, settingsBackPath } from "../lib/settin
  */
 
 /** The hub sections, in the order the hub lists them. */
-const SECTIONS = ["profile", "credentials", "preferences", "academic", "navigation", "advanced", "about"] as const;
+const SECTIONS = ["profile", "credentials", "preferences", "academic", "navigation", "advanced"] as const;
 
 describe("parentOf", () => {
   it("sends any section straight back to the hub", () => {
@@ -34,7 +34,6 @@ describe("parentOf", () => {
 
   it("sends a drill-down to the section that owns it", () => {
     expect(parentOf("storage")).toBe("advanced");
-    expect(parentOf("storage")).not.toBe("about");
     expect(parentOf("sync")).toBe("advanced");
   });
 
@@ -56,7 +55,6 @@ describe("parentOf", () => {
 describe("settingsBackPath", () => {
   it("is one press from a section to the hub", () => {
     expect(settingsBackPath("preferences")).toEqual(["hub", "preferences"]);
-    expect(settingsBackPath("about")).toEqual(["hub", "about"]);
   });
 
   it("is two presses from a drill-down, via its own section", () => {

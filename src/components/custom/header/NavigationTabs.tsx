@@ -540,7 +540,7 @@ function NavigationTabs({
       tools: { icon: <Layers className="h-5 w-5 stroke-[2]" />, label: "Tools" },
       clubs: { icon: <LayoutGrid className="h-5 w-5 stroke-[2]" />, label: "Club Hub" },
       community: { icon: <Rss className="h-5 w-5 stroke-[2]" />, label: "Announcements" },
-      "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: "Free Classrooms" },
+      "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: "Free Classroom" },
       "faculty-schedule": { icon: <UserSearch className="h-5 w-5 stroke-[2]" />, label: "Faculty Schedule" },
       cabshare: { icon: <CarTaxiFront className="h-5 w-5 stroke-[2]" />, label: "Cab Share" },
       transport: { icon: <Bus className="h-5 w-5 stroke-[2]" />, label: "Transport" },
@@ -775,7 +775,6 @@ function NavigationTabs({
             ? !["schedule", "grades", "marks-predictor"].includes(activeSubTab)
             : activeSubTab === t.subtab;
     }
-    if (entry.id === "profile") isActive ||= activeTab === "about";
     if (entry.id === "calendar") isActive ||= activeTab === "circulars";
     if (entry.id === "tools-attendance-predictor") isActive ||= activeTab === "predictor";
     if (entry.id === "tools-marks-predictor")
@@ -861,7 +860,7 @@ function NavigationTabs({
         },
       },
       "free-class": {
-        label: "Free Classrooms",
+        label: "Free Classroom",
         icon: DoorOpen,
         isActive: activeTab === "free-class" || (activeTab === "tools" && activeToolsSubTab === "free-class"),
         onSelect: () => {

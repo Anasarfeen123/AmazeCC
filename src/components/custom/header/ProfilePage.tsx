@@ -63,10 +63,6 @@ import PushNotificationManager from "./PushNotificationManager";
 import LookSwitchCard from "../shared/LookSwitchCard";
 import PwaInstallCard from "../shared/PwaInstallCard";
 import LocalStorageSubpage from "../footer/LocalStorageSubpage";
-import ChangelogModal from "./ChangelogModal";
-import HallOfFameModal from "./HallOfFameModal";
-import TeamModal from "./TeamModal";
-import AboutBody from "./AboutBody";
 import ProfileStatusCards from "../profile/ProfileStatusCards";
 import AcknowledgementCards from "../profile/AcknowledgementCards";
 import SyncLogCard from "../shared/SyncLogCard";
@@ -228,13 +224,6 @@ export default function ProfilePage({
     setActiveModal(id);
     onCardClick?.(id);
   };
-
-  const [showChangelog, setShowChangelog] = useState<boolean>(false);
-  const [showHallOfFame, setShowHallOfFame] = useState<boolean>(false);
-  // The About body is shared with the About tab, which offers three drill-downs.
-  // Changelog and Hall of Fame were already reachable from here; the team page
-  // was not, so it gets the same treatment rather than a dead row.
-  const [showTeam, setShowTeam] = useState<boolean>(false);
 
   // Credentials Section States
   const [credData, setCredData] = useState<any>(null);
@@ -697,7 +686,6 @@ export default function ProfilePage({
       advanced: {
         value: apiChoice === "backup" ? "Backup server" : "Main server",
       },
-      about: { value: "v3.2.0" },
     };
   }, [
     settings?.autoSyncInterval,
@@ -2232,24 +2220,6 @@ export default function ProfilePage({
     </div>
   );
 
-  // 7. About & Community Section
-  //
-  // Was a hand-copy of the About tab: the same wordmark block, the same
-  // quickLinks, the same changelog / hall-of-fame / GitHub / privacy / terms
-  // rows, with its own version numbers that had already drifted out of date
-  // (v3.2.0 / 2026.0816). It now renders `AboutBody` — the same body the About
-  // tab shows — so the two cannot disagree, and the version comes from
-  // `package.json` and the generated `buildInfo.json` once, in one place.
-  const renderAboutContent = () => (
-    <AboutBody
-      setActiveSubpage={(page) => {
-        if (page === "changelog") setShowChangelog(true);
-        else if (page === "hallOfFame") setShowHallOfFame(true);
-        else if (page === "team") setShowTeam(true);
-      }}
-    />
-  );
-
   const getSectionContent = (id: SectionId) => {
     switch (id) {
       case "profile":
@@ -2270,8 +2240,6 @@ export default function ProfilePage({
         return renderNavigationContent();
       case "advanced":
         return renderAdvancedContent();
-      case "about":
-        return renderAboutContent();
       default:
         return null;
     }
@@ -2302,9 +2270,6 @@ export default function ProfilePage({
      */
     <div className="w-full pb-16 md:pb-0">
       {/* Footer Modals */}
-      {showChangelog && <ChangelogModal handleClose={() => setShowChangelog(false)} />}
-      {showHallOfFame && <HallOfFameModal handleClose={() => setShowHallOfFame(false)} />}
-      {showTeam && <TeamModal handleClose={() => setShowTeam(false)} />}
 
       {/* Detail sheets — bottom sheets instead of the desktop Modal so the
           full list works the same on a phone (swipe-down, system back, no

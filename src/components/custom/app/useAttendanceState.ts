@@ -1,5 +1,6 @@
 "use client";
 
+import { parseDayDate } from "@/lib/calendarDay";
 import { useCallback } from "react";
 import { useSetAtom } from "jotai";
 import { attendanceDataAtom, attendancePercentageAtom, odHoursDataAtom } from "@/store";
@@ -96,7 +97,7 @@ export function useAttendanceState() {
           courses: odCourses,
           total: odCourses.reduce((sum, course) => sum + course.hours, 0),
         }))
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+        .sort((a, b) => parseDayDate(a.date).getTime() - parseDayDate(b.date).getTime());
       setODhoursData(formattedList);
     },
     [setAttendanceData, setAttendancePercentage, setODhoursData],

@@ -1,5 +1,6 @@
 "use client";
 
+import { parseDayDate } from "@/lib/calendarDay";
 import { useMemo, useState } from "react";
 import { useAtom } from "jotai";
 import { officialOdDataAtom, unifiedAcademicsAtom } from "@/store";
@@ -123,7 +124,7 @@ export default function ODTrackerSubpage({
     };
 
     const history = ODhoursData.map((dayOD) => {
-      const dateObj = new Date(dayOD.date);
+      const dateObj = parseDayDate(dayOD.date);
       const dateStr = `${dateObj.getFullYear()}/${String(dateObj.getMonth() + 1).padStart(2, "0")}/${String(dateObj.getDate()).padStart(2, "0")}`;
       const displayDate = dayOD.date;
       const weekday = WEEKDAY_KEYS[isNaN(dateObj.getTime()) ? 1 : dateObj.getDay()];
@@ -330,7 +331,7 @@ export default function ODTrackerSubpage({
   );
 
   const prettyDate = (dateStr: string) => {
-    const d = new Date(dateStr);
+    const d = parseDayDate(dateStr);
     if (isNaN(d.getTime())) return dateStr;
     return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
   };

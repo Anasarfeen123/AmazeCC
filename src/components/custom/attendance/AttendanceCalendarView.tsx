@@ -1,3 +1,4 @@
+import { parseDayDate } from "@/lib/calendarDay";
 import { useState, useMemo } from "react";
 import { getDay } from "date-fns";
 import { AnimatePresence, m } from "framer-motion";
@@ -86,6 +87,48 @@ export interface AttendanceCalendarViewProps {
   compact?: boolean;
 }
 
+const MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+
+/** The calendar's months plus any month with a marked class, oldest first. */
+function withMarkedMonths(calendars: any[], history: any[]): any[] {
+  const position = (cal: any) => {
+    const month = MONTHS.findIndex((m) =>
+      String(cal?.month ?? "")
+        .toLowerCase()
+        .includes(m),
+    );
+    return Number(cal?.year || new Date().getFullYear()) * 12 + month;
+  };
+  const have = new Set(calendars.map(position));
+  const added: any[] = [];
+  for (const entry of history ?? []) {
+    const d = parseDayDate(entry?.date);
+    const key = d.getFullYear() * 12 + d.getMonth();
+    if (Number.isNaN(key) || have.has(key)) continue;
+    have.add(key);
+    const length = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    added.push({
+      month: `${MONTHS[d.getMonth()].toUpperCase()} ${d.getFullYear()}`,
+      year: d.getFullYear(),
+      days: Array.from({ length }, (_, i) => ({ date: i + 1 })),
+    });
+  }
+  return added.length === 0 ? calendars : [...calendars, ...added].sort((a, b) => position(a) - position(b));
+}
+
 export default function AttendanceCalendarView({
   analyzeCalendars,
   historyList,
@@ -97,14 +140,36 @@ export default function AttendanceCalendarView({
   isODTracker = false,
   compact = false,
 }: AttendanceCalendarViewProps) {
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [pickedIdx, setActiveIdx] = useState<number | null>(null);
   const [selectedOverallDate, setSelectedOverallDate] = useState(null);
 
-  const safeCalendars = useMemo(() => {
-    if (!analyzeCalendars || !Array.isArray(analyzeCalendars)) return [];
-    return analyzeCalendars;
-  }, [analyzeCalendars]);
+  // The published calendar covers one semester, and not always all of it. Add
+  // every other month that has a class marked, or those classes never show.
+  const safeCalendars = useMemo(
+    () => withMarkedMonths(Array.isArray(analyzeCalendars) ? analyzeCalendars : [], historyList),
+    [analyzeCalendars, historyList],
+  );
 
+  // Opens on this month. When it has no classes marked yet, the latest month
+  // that does (people read an empty grid as broken).
+  const openIdx = useMemo(() => {
+    const indexOf = (d: Date) => {
+      const name = d.toLocaleString("en-US", { month: "long" }).toLowerCase();
+      return safeCalendars.findIndex(
+        (c) =>
+          String(c?.month ?? "")
+            .toLowerCase()
+            .includes(name) &&
+          (!c.year || Number(c.year) === d.getFullYear()),
+      );
+    };
+    const now = indexOf(new Date());
+    const marked = (historyList ?? []).map((h) => parseDayDate(h.date)).filter((d) => !Number.isNaN(d.getTime()));
+    const withClasses = marked.map(indexOf).filter((n) => n !== -1);
+    if (withClasses.length === 0 || withClasses.includes(now)) return Math.max(now, 0);
+    return Math.max(...withClasses);
+  }, [safeCalendars, historyList]);
+  const activeIdx = pickedIdx ?? openIdx;
   const activeMonth = safeCalendars[activeIdx];
   // Mon-first weekday headers from the canonical day order/labels.
   const weekdays = DAY_ORDER.map((d) => DAY_LABELS[d].slice(0, 3));
@@ -146,7 +211,7 @@ export default function AttendanceCalendarView({
     // Let's create a map for history dates
     const historyMap = {};
     historyList.forEach((d) => {
-      const dateObj = new Date(d.date);
+      const dateObj = parseDayDate(d.date);
       if (dateObj.getFullYear() === year && dateObj.getMonth() === mIndex) {
         historyMap[dateObj.getDate()] = {
           status: isOverall ? d.overallStatus : d.status.toLowerCase(),

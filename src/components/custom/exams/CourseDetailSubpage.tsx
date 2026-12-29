@@ -1,4 +1,5 @@
 "use client";
+import { courseCredits } from "@/lib/credits";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { downloadCourseMaterialProxy } from "@/lib/courseMaterials";
 import { api } from "@/lib/sync-engine";
@@ -1541,6 +1542,13 @@ export default function CourseDetailSubpage({
   );
 
   const totalCredits = useMemo(() => {
+    // Every row VTOP lists for the course, so a project part counts too.
+    const past = pastSemesterData?.[selectedGroup?.semesterSubId]?.attendance?.attendance;
+    const fromRows = courseCredits(
+      { courseCode: selectedGroup?.courseCode },
+      selectedGroup?.semesterSubId === "Current" ? attendanceData?.attendance : past,
+    );
+    if (fromRows > 0) return fromRows;
     const thCreds = selectedGroup?.theory
       ? getCourseCredits(selectedGroup.theory)
       : Number(theoryAttItem?.credits) || 0;
@@ -1550,7 +1558,7 @@ export default function CourseDetailSubpage({
     const singleCred =
       Number(mainCourse?.credits) || Number(theoryAttItem?.credits) || Number(labAttItem?.credits) || 0;
     return singleCred > 0 ? singleCred : null;
-  }, [selectedGroup, theoryAttItem, labAttItem, mainCourse]);
+  }, [selectedGroup, theoryAttItem, labAttItem, mainCourse, attendanceData, pastSemesterData]);
 
   const totalWeeklyClassesCount = useMemo(() => {
     if (dayCardsMap) {
@@ -2442,7 +2450,7 @@ export default function CourseDetailSubpage({
                 courseCode: selectedGroup?.courseCode ?? selectedCode,
                 courseTitle: selectedGroup?.courseTitle ?? "",
                 courseType: mainCourse?.courseType ?? "Theory Only",
-                credits: Number(mainCourse?.credits ?? 0) || (isEmbedded ? 4 : 3),
+                credits: totalCredits || (isEmbedded ? 4 : 3),
                 courseSystem: mainCourse?.courseSystem,
                 theoryCourse: selectedGroup?.theory,
                 labCourse: selectedGroup?.lab,
@@ -2461,7 +2469,7 @@ export default function CourseDetailSubpage({
             courseCode: selectedGroup.courseCode ?? selectedCode,
             courseTitle: selectedGroup.courseTitle ?? "",
             courseType: mainCourse?.courseType ?? "Theory Only",
-            credits: Number(mainCourse?.credits ?? 0) || (isEmbedded ? 4 : 3),
+            credits: totalCredits || (isEmbedded ? 4 : 3),
             // The engine curves the ladder around `courseSystem`; omitting it
             // read ACE-embedded courses as absolute, so the predictor showed
             // the fixed ladder where marks curved the same course's bands.

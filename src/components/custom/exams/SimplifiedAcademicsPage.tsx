@@ -579,7 +579,7 @@ export default function SimplifiedAcademicsPage({
         ? "Lab Only"
         : "Theory Only";
 
-    const credits = courseCredits(course);
+    const credits = courseCredits(course, course.isCurrent ? attendanceData?.attendance : null);
     const grandWeightage = calculateGrandWeightage(course, decimalValues);
 
     // Stat styling based on performance percentage

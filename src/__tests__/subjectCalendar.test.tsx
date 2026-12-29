@@ -63,4 +63,25 @@ describe("subject calendar", () => {
     );
     expect(screen.getByText("Absent 1")).toBeTruthy();
   });
+
+  // VTOP sends 07/12/2026 for 7 December. Read month first, it showed in July
+  // and 14/12 vanished.
+  it.each(["/", "-"])("reads VTOP's day-first dates (%s)", (sep) => {
+    const on = (day: string) => [day, "12", "2026"].join(sep);
+    render(
+      <AttendanceCalendarView
+        compact
+        analyzeCalendars={calendars}
+        historyList={[
+          { date: on("07"), status: "Present" },
+          { date: on("14"), status: "Absent" },
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /JULY/ })).toBeNull();
+    expect(screen.getByText("Present 1")).toBeTruthy();
+    expect(screen.getByText("Absent 1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^7/ }));
+    expect(screen.getByText(/7 Dec: Present/)).toBeTruthy();
+  });
 });

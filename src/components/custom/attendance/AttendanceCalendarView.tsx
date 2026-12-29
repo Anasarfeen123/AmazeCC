@@ -1,3 +1,4 @@
+import { parseDayDate } from "@/lib/calendarDay";
 import { useState, useMemo } from "react";
 import { getDay } from "date-fns";
 import { AnimatePresence, m } from "framer-motion";
@@ -47,7 +48,7 @@ function withMarkedMonths(calendars: any[], history: any[]): any[] {
   const have = new Set(calendars.map(position));
   const added: any[] = [];
   for (const entry of history ?? []) {
-    const d = new Date(entry?.date);
+    const d = parseDayDate(entry?.date);
     const key = d.getFullYear() * 12 + d.getMonth();
     if (Number.isNaN(key) || have.has(key)) continue;
     have.add(key);
@@ -97,7 +98,7 @@ export default function AttendanceCalendarView({
       );
     };
     const now = indexOf(new Date());
-    const marked = historyList.map((h) => new Date(h.date)).filter((d) => !Number.isNaN(d.getTime()));
+    const marked = historyList.map((h) => parseDayDate(h.date)).filter((d) => !Number.isNaN(d.getTime()));
     const withClasses = marked.map(indexOf).filter((n) => n !== -1);
     if (withClasses.length === 0 || withClasses.includes(now)) return Math.max(now, 0);
     return Math.max(...withClasses);
@@ -144,7 +145,7 @@ export default function AttendanceCalendarView({
     // Let's create a map for history dates
     const historyMap = {};
     historyList.forEach((d) => {
-      const dateObj = new Date(d.date);
+      const dateObj = parseDayDate(d.date);
       if (dateObj.getFullYear() === year && dateObj.getMonth() === mIndex) {
         historyMap[dateObj.getDate()] = {
           status: isOverall ? d.overallStatus : d.status.toLowerCase(),
@@ -204,12 +205,12 @@ export default function AttendanceCalendarView({
 
   if (compact) {
     const inMonth = historyList.filter((h) => {
-      const d = new Date(h.date);
+      const d = parseDayDate(h.date);
       return d.getFullYear() === monthData.year && d.getMonth() === monthData.mIndex;
     });
     const statusOf = (h: any) => String((isOverall ? h.overallStatus : h.status) ?? "").toLowerCase();
     // A day can hold two classes of one subject; name both.
-    const openClasses = openDay === null ? [] : inMonth.filter((h) => new Date(h.date).getDate() === openDay);
+    const openClasses = openDay === null ? [] : inMonth.filter((h) => parseDayDate(h.date).getDate() === openDay);
     const openLabel =
       openDay === null
         ? ""

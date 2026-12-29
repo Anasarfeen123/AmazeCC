@@ -1,4 +1,5 @@
 "use client";
+import { parseDayDate } from "@/lib/calendarDay";
 import { formatPercent } from "@/lib/percent";
 import { plainErrorMessage } from "@/lib/plainError";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
@@ -1190,7 +1191,7 @@ export default function CourseDetailSubpage({
     const heatmapData = useMemo(() => {
       const dateMap: Record<string, { present: number; absent: number; od: number }> = {};
       historyList.forEach((d: any) => {
-        const dateObj = new Date(d.date);
+        const dateObj = parseDayDate(d.date);
         const dateStr = `${dateObj.getFullYear()}/${String(dateObj.getMonth() + 1).padStart(2, "0")}/${String(dateObj.getDate()).padStart(2, "0")}`;
         if (!dateMap[dateStr]) dateMap[dateStr] = { present: 0, absent: 0, od: 0 };
         const status = d.status.toLowerCase();

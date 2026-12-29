@@ -1767,6 +1767,12 @@ export default function CourseDetailSubpage({
     return best;
   }, [courseGradeHistory]);
 
+  // Latest, best and the list of terms only say something new when the subject
+  // was taken more than once, or is being retaken now.
+  const showAttempts = !selectedPastGrade || courseGradeHistory.length > 1;
+  const pastEntry = courseGradeHistory.find((h) => h.semester === selectedGroup?.semesterSubId);
+  const pastScore = pastEntry ? historyScore(pastEntry) : null;
+
   const renderAssessmentTable = (assessments: any[], typeLabel: string) => {
     if (!assessments || assessments.length === 0) return null;
     const totals = getAssessmentTotals(assessments);
@@ -1841,40 +1847,32 @@ export default function CourseDetailSubpage({
       {/* MARKS */}
       {innerTab === "marks" && (
         <div className="space-y-6 mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          {/* HERO STATS (overview format) */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            {isSelectedPastSemester && selectedPastGrade ? (
-              <>
-                <StatTile
-                  label="Final Grade"
-                  value={`Grade ${selectedPastGrade}`}
-                  badge="Final"
-                  tone="emerald"
-                  sub="Published grade"
-                />
-                <StatTile
-                  label="Grading"
-                  value={isRelative ? "Relative" : "Absolute"}
-                  tone="indigo"
-                  sub={
-                    courseGradeHistory.length > 0
-                      ? `${courseGradeHistory.length} record${courseGradeHistory.length === 1 ? "" : "s"}`
-                      : "Grade history"
-                  }
-                />
-              </>
-            ) : (
-              <>
-                <StatTile label="Total Score" value={String(courseTotalString)} tone="neutral" sub={courseTypeLabel} />
-                <StatTile
-                  label="Projected"
-                  value={`${courseStats.projected}%`}
-                  tone="blue"
-                  sub={`Max potential ${formatNumber(courseStats.maxPossible)}%`}
-                />
-              </>
-            )}
-          </div>
+          {/* A finished subject says its grade once; this semester shows two stats. */}
+          {isSelectedPastSemester && selectedPastGrade ? (
+            <div className="flex items-baseline justify-between gap-3 rounded-[14px] border border-border-ink bg-surface px-4 py-3">
+              <p data-private="marks" className="flex min-w-0 items-baseline gap-2">
+                <span
+                  className={`font-title text-lg font-bold ${TONE_TEXT[toneForGrade(selectedPastGrade)] ?? "text-hero"}`}
+                >
+                  Grade {selectedPastGrade}
+                </span>
+                {pastScore != null ? (
+                  <span className="text-xs tabular-nums text-text-muted">{formatNumber(pastScore)} / 100</span>
+                ) : null}
+              </p>
+              <p className="shrink-0 text-sm font-semibold text-text-muted">{isRelative ? "Relative" : "Absolute"}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <StatTile label="Total Score" value={String(courseTotalString)} tone="neutral" sub={courseTypeLabel} />
+              <StatTile
+                label="Projected"
+                value={`${courseStats.projected}%`}
+                tone="blue"
+                sub={`Max potential ${formatNumber(courseStats.maxPossible)}%`}
+              />
+            </div>
+          )}
 
           {renderAssessmentTable(selectedGroup?.theory?.assessments, "Theory")}
           {renderAssessmentTable(selectedGroup?.lab?.assessments, "Lab")}
@@ -2395,7 +2393,9 @@ export default function CourseDetailSubpage({
     tiles, an across-terms list, and the open term's assessments + scale. */}
       {innerTab === "marks" && (selectedPastGrade || courseGradeHistory.length > 0) && (
         <div className="mt-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <SectionHeader icon={BookOpen} title="Grade history" count={courseGradeHistory.length} />
+          {showAttempts ? (
+            <SectionHeader icon={BookOpen} title="Grade history" count={courseGradeHistory.length} />
+          ) : null}
           {courseGradeHistory.length === 0 ? (
             <EmptyPanel
               variant="dashed"
@@ -2404,81 +2404,85 @@ export default function CourseDetailSubpage({
             />
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                {[
-                  {
-                    label: "Latest",
-                    entry: latestHistory,
-                    note:
-                      latestHistory && historyScore(latestHistory) != null
-                        ? `${historyScore(latestHistory)!.toFixed(1)}% recorded`
-                        : "No score published",
-                  },
-                  {
-                    label: "Best",
-                    entry: bestHistory,
-                    note: `${courseGradeHistory.length} term${courseGradeHistory.length === 1 ? "" : "s"} on record`,
-                  },
-                ].map(({ label, entry, note }) => (
-                  // The grade first, what it is under it, then a gap before the details.
-                  <div key={label} className={TILE}>
-                    <div className="flex items-start justify-between gap-2">
-                      <p
-                        data-private="marks"
-                        className={`font-display text-4xl font-bold leading-none ${
-                          TONE_TEXT[entry ? toneForGrade(historyLetter(entry)) : "neutral"] ?? "text-hero"
-                        }`}
-                      >
-                        {(entry && historyLetter(entry)) || "—"}
-                      </p>
-                      {entry ? (
-                        <span className="shrink-0 whitespace-nowrap rounded-[6px] border border-border-ink bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground">
-                          {historyTermLabel(entry.semester)}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-1.5 text-sm font-semibold text-text-heading">{label}</p>
-                    <p data-private="marks" className="mt-4 text-xs text-text-muted">
-                      {note}
-                    </p>
+              {showAttempts ? (
+                <>
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                    {[
+                      {
+                        label: "Latest",
+                        entry: latestHistory,
+                        note:
+                          latestHistory && historyScore(latestHistory) != null
+                            ? `${historyScore(latestHistory)!.toFixed(1)}% recorded`
+                            : "No score published",
+                      },
+                      {
+                        label: "Best",
+                        entry: bestHistory,
+                        note: `${courseGradeHistory.length} term${courseGradeHistory.length === 1 ? "" : "s"} on record`,
+                      },
+                    ].map(({ label, entry, note }) => (
+                      // Semester, then the grade with its label on the same baseline, and a gap before the details.
+                      <div key={label} className={TILE}>
+                        {entry ? (
+                          <span className="mb-3 self-start whitespace-nowrap rounded-[6px] border border-border-ink bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground">
+                            {historyTermLabel(entry.semester)}
+                          </span>
+                        ) : null}
+                        <div className="flex items-baseline gap-2">
+                          <p
+                            data-private="marks"
+                            className={`font-display text-4xl font-bold leading-none ${
+                              TONE_TEXT[entry ? toneForGrade(historyLetter(entry)) : "neutral"] ?? "text-hero"
+                            }`}
+                          >
+                            {(entry && historyLetter(entry)) || "—"}
+                          </p>
+                          <p className="text-sm font-semibold text-text-heading">{label}</p>
+                        </div>
+                        <p data-private="marks" className="mt-4 text-xs text-text-muted">
+                          {note}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
 
-              <div className="space-y-3">
-                <SectionHeader icon={Activity} title="Across terms" count={courseGradeHistory.length} />
-                <ListShell>
-                  {courseGradeHistory.map((gh: any, idx: number) => {
-                    const letter = historyLetter(gh);
-                    const score = historyScore(gh);
-                    const isActive = activeHistory != null && gh.semester === activeHistory.semester;
-                    return (
-                      <button
-                        key={`${gh.semester}-${idx}`}
-                        type="button"
-                        onClick={() => setActiveHistoryTerm(gh.semester)}
-                        className={`${LIST_ROW} cursor-pointer`}
-                      >
-                        <span className="w-28 shrink-0 text-xs font-bold text-text-muted truncate">
-                          {historyTermLabel(gh.semester)}
-                        </span>
-                        <span className={TEXT_BLOCK}>
-                          <MiniBar pct={score ?? 0} tone={scoreBarTone(score)} />
-                        </span>
-                        <span
-                          className={cn(
-                            "shrink-0 text-sm font-black font-outfit tracking-tight leading-none w-16 text-right",
-                            isActive ? "text-primary " : "text-text-heading ",
-                          )}
-                        >
-                          {score != null ? `${score.toFixed(1)}%` : "—"}
-                        </span>
-                        <ToneBadge tone={toneForGrade(letter)}>{letter || "—"}</ToneBadge>
-                      </button>
-                    );
-                  })}
-                </ListShell>
-              </div>
+                  <div className="space-y-3">
+                    <SectionHeader icon={Activity} title="Across terms" count={courseGradeHistory.length} />
+                    <ListShell>
+                      {courseGradeHistory.map((gh: any, idx: number) => {
+                        const letter = historyLetter(gh);
+                        const score = historyScore(gh);
+                        const isActive = activeHistory != null && gh.semester === activeHistory.semester;
+                        return (
+                          <button
+                            key={`${gh.semester}-${idx}`}
+                            type="button"
+                            onClick={() => setActiveHistoryTerm(gh.semester)}
+                            className={`${LIST_ROW} cursor-pointer`}
+                          >
+                            <span className="w-28 shrink-0 text-xs font-bold text-text-muted truncate">
+                              {historyTermLabel(gh.semester)}
+                            </span>
+                            <span className={TEXT_BLOCK}>
+                              <MiniBar pct={score ?? 0} tone={scoreBarTone(score)} />
+                            </span>
+                            <span
+                              className={cn(
+                                "shrink-0 text-sm font-black font-outfit tracking-tight leading-none w-16 text-right",
+                                isActive ? "text-primary " : "text-text-heading ",
+                              )}
+                            >
+                              {score != null ? `${score.toFixed(1)}%` : "—"}
+                            </span>
+                            <ToneBadge tone={toneForGrade(letter)}>{letter || "—"}</ToneBadge>
+                          </button>
+                        );
+                      })}
+                    </ListShell>
+                  </div>
+                </>
+              ) : null}
 
               {activeHistory != null && (
                 <div className="space-y-6">
@@ -2491,7 +2495,7 @@ export default function CourseDetailSubpage({
                         <div className="space-y-3">
                           <SectionHeader
                             icon={FileText}
-                            title={`${historyTermLabel(gh.semester)} · assessments`}
+                            title={showAttempts ? `${historyTermLabel(gh.semester)} · assessments` : "Assessments"}
                             count={gh.details?.length ?? 0}
                           />
                           <PublishedBreakdown course={gh} termMarks={pastSemesterData?.[gh.semester]?.marks} />

@@ -750,10 +750,10 @@ export default function SimplifiedAcademicsPage({
             </div>
           </div>
           {grandWeightage.hasAssessments && grandWeightage.percentage !== null ? (
-            // Thicker bar with a visible track, filled in the course colour
+            // Thin bar with a visible track, filled in the course colour
             // (teammate review: the track was barely visible).
             <div
-              className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full border border-border-muted bg-surface-tertiary"
+              className="mt-2 h-1.5 w-full overflow-hidden rounded-full border border-border-muted bg-surface-tertiary"
               aria-hidden
             >
               <div

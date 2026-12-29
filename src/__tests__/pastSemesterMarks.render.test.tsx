@@ -82,7 +82,5 @@ describe("past semester marks", () => {
     for (const text of ["8.75", "43/151 cr", "9.10", "GPA 8.50", "GPA 9.10", "76 / 100", "93 / 100", "88 / 100"]) {
       expect(screen.getByText(text), text).toBeTruthy();
     }
-    fireEvent.click(screen.getByRole("button", { name: "Show as cards" }));
-    expect(screen.getByRole("button", { name: "English, grade S, 93" })).toBeTruthy();
   });
 });

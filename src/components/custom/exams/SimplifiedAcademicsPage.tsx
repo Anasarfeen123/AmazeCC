@@ -12,14 +12,12 @@ import { normalizeCourse } from "@/lib/courseNormalizer";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import { resolveCgpa } from "@/lib/gradesEffective";
 import { cumulativeGpa, semesterRows } from "@/lib/gradeHistory";
-import { CourseCard, CourseViewSwitch, type CourseView } from "./PastCourseCards";
 import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 
 /** The four course-type pills above the list. Ordered, so `ChipTabs` scrolls rather than wraps. */
 type CourseTypeFilter = "all" | "theory" | "lab" | "embedded";
 
 const ALL_SEMESTERS = "all";
-const COURSE_VIEW_KEY = "amazecc.gradesCourseView";
 
 /** The past semester (or "all") a course was opened from, so Back lands on it again. */
 let returnToSemester: string | null = null;
@@ -239,19 +237,6 @@ export default function SimplifiedAcademicsPage({
   const [selectedType, setSelectedType] = useState<string>("all");
   const [term, setTerm] = useState<"current" | "past">(startOnPast || returnToSemester ? "past" : "current");
   const [pickedSemId, setPickedSemId] = useState<string>(returnToSemester ?? ALL_SEMESTERS);
-  // Team review (ARIZA): a compact card per course, grade big and the total under it.
-  const [courseView, setCourseView] = useState<CourseView>("list");
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(COURSE_VIEW_KEY) === "cards") setCourseView("cards");
-    } catch {}
-  }, []);
-  const pickCourseView = (v: CourseView) => {
-    setCourseView(v);
-    try {
-      localStorage.setItem(COURSE_VIEW_KEY, v);
-    } catch {}
-  };
   useEffect(() => rememberSemester(null), []);
 
   // ── GROUP CURRENT SEMESTER COURSES WITH STRICT SANITIZATION ──
@@ -842,35 +827,17 @@ export default function SimplifiedAcademicsPage({
                   />
                 </div>
               )}
-              {shownSemesters.map((s, i) => (
+              {shownSemesters.map((s) => (
                 <section key={s.semesterId} className="space-y-2" aria-label={s.semesterName}>
-                  <div className="flex min-h-10 items-center justify-between gap-3 px-1">
-                    <div className="min-w-0">
-                      <h2 className="font-outfit text-sm font-bold text-text-heading">{s.semesterName}</h2>
-                      {Number(s.gpa) > 0 ? (
-                        <p data-private="cgpa" className="text-xs font-semibold text-text-muted tabular-nums">
-                          GPA {s.gpa}
-                        </p>
-                      ) : null}
-                    </div>
-                    {i === 0 ? <CourseViewSwitch value={courseView} onChange={pickCourseView} /> : null}
+                  <div className="flex items-baseline justify-between gap-3 px-1">
+                    <h2 className="font-outfit text-sm font-bold text-text-heading">{s.semesterName}</h2>
+                    {Number(s.gpa) > 0 ? (
+                      <p data-private="cgpa" className="text-xs font-semibold text-text-muted tabular-nums">
+                        GPA {s.gpa}
+                      </p>
+                    ) : null}
                   </div>
-                  {courseView === "cards" ? (
-                    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-                      {s.courses.map((c) => (
-                        <li key={c.courseCode}>
-                          <CourseCard
-                            title={c.courseTitle}
-                            grade={c.grade}
-                            total={finishedTotal(c, calculateGrandWeightage(c)).replace(" / 100", "") || "—"}
-                            onOpen={() => handleCourseClick(c.courseCode)}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className={`${LIST_SHELL} divide-y-0`}>{s.courses.map(renderCoursePill)}</div>
-                  )}
+                  <div className={`${LIST_SHELL} divide-y-0`}>{s.courses.map(renderCoursePill)}</div>
                 </section>
               ))}
             </div>

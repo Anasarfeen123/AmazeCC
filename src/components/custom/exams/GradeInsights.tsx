@@ -62,15 +62,13 @@ export default function GradeInsights({
             <StatTile
               label="Best term"
               value={best ? best.gpa.toFixed(2) : "—"}
-              badge={best?.label}
               tone="emerald"
               privacyCategory="cgpa"
-              sub={best ? "highest GPA on record" : "no GPA published yet"}
+              sub={best ? best.label : "No GPA published yet"}
             />
             <StatTile
               label="Terms recorded"
               value={rows.filter((r) => r.courses.length > 0).length}
-              badge="All time"
               tone="indigo"
               sub={(() => {
                 const n = rows.reduce((acc, r) => acc + r.courses.length, 0);

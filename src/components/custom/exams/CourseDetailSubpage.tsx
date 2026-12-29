@@ -26,7 +26,16 @@ import {
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
-import { LIST_ROW, TILE_CARD, TONE_BADGE, TONE_ICON_TILE, TONE_TEXT, TEXT_BLOCK, SPINNER_ICON } from "@/lib/uiTokens";
+import {
+  LIST_ROW,
+  TILE,
+  TILE_CARD,
+  TONE_BADGE,
+  TONE_ICON_TILE,
+  TONE_TEXT,
+  TEXT_BLOCK,
+  SPINNER_ICON,
+} from "@/lib/uiTokens";
 import PublishedBreakdown from "./PublishedBreakdown";
 import { toneForGrade, gradePoints } from "@/lib/gradeHistory";
 import { buildAttendanceDayCardsMap, ATTENDANCE_DAYS } from "@/lib/attendanceTimetable";
@@ -2396,28 +2405,40 @@ export default function CourseDetailSubpage({
           ) : (
             <>
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                <StatTile
-                  label="Latest"
-                  value={latestHistory ? historyLetter(latestHistory) || "—" : "—"}
-                  badge={latestHistory ? historyTermLabel(latestHistory.semester) : undefined}
-                  tone={latestHistory ? toneForGrade(historyLetter(latestHistory)) : "neutral"}
-                  sub={
-                    latestHistory && historyScore(latestHistory) != null
-                      ? `${historyScore(latestHistory)!.toFixed(1)}% recorded`
-                      : "No score published"
-                  }
-                />
-                <StatTile
-                  label="Best"
-                  value={bestHistory ? historyLetter(bestHistory) || "—" : "—"}
-                  badge={bestHistory ? historyTermLabel(bestHistory.semester) : undefined}
-                  tone={bestHistory ? toneForGrade(historyLetter(bestHistory)) : "neutral"}
-                  sub={
-                    bestHistory
-                      ? `${courseGradeHistory.length} term${courseGradeHistory.length === 1 ? "" : "s"} on record`
-                      : "No grades yet"
-                  }
-                />
+                {[
+                  {
+                    label: "Latest",
+                    entry: latestHistory,
+                    note:
+                      latestHistory && historyScore(latestHistory) != null
+                        ? `${historyScore(latestHistory)!.toFixed(1)}% recorded`
+                        : "No score published",
+                  },
+                  {
+                    label: "Best",
+                    entry: bestHistory,
+                    note: `${courseGradeHistory.length} term${courseGradeHistory.length === 1 ? "" : "s"} on record`,
+                  },
+                ].map(({ label, entry, note }) => (
+                  // The grade first, what it is under it, then a gap before the details.
+                  <div key={label} className={TILE}>
+                    <p
+                      data-private="marks"
+                      className={`font-display text-4xl font-bold leading-none ${
+                        TONE_TEXT[entry ? toneForGrade(historyLetter(entry)) : "neutral"] ?? "text-hero"
+                      }`}
+                    >
+                      {(entry && historyLetter(entry)) || "—"}
+                    </p>
+                    <p className="mt-1.5 text-sm font-semibold text-text-heading">{label}</p>
+                    <div className="mt-4 text-xs text-text-muted">
+                      {entry ? <p>{historyTermLabel(entry.semester)}</p> : null}
+                      <p data-private="marks" className="mt-0.5">
+                        {note}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               <div className="space-y-3">

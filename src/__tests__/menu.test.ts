@@ -19,7 +19,7 @@ describe("the menu", () => {
   it("is short: three groups, Settings and About us", () => {
     expect(ids({ isHosteller: true })).toEqual({
       attendance: ["calendar", "tools-attendance-predictor", "tool-od-hours"],
-      academics: ["academics-courses", "academics-schedule", "academics-grades", "tools-marks-predictor"],
+      academics: ["academics-courses", "academics-schedule", "tools-marks-predictor"],
       campus: ["hostel-mess", "hostel-laundry", "free-class", "faculty-schedule"],
       account: ["profile", "about"],
     });
@@ -67,7 +67,7 @@ describe("the menu", () => {
   it("opens the grade predictor inside Academics", () => {
     const opened: string[] = [];
     const ctx = { selectTab: (t: string) => opened.push(t), setActiveSubTab: (t: string) => opened.push(t) };
-    activateEntry(getMenu(ctx)[1].items[3], ctx);
+    activateEntry(getMenu(ctx)[1].items[2], ctx);
     expect(opened).toEqual(["academics", "marks-predictor"]);
   });
 });

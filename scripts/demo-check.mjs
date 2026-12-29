@@ -23,7 +23,7 @@ const WAIT_MS = Number(process.env.WAIT_MS || 30000);
 const PAGES = [
   ["Home", "/", []],
   ["My Courses & Marks", "/?tab=academics-courses", []],
-  ["Grade History", "/?tab=academics-grades", []],
+  ["Past semesters", "/?tab=academics-grades", []],
   ["Degree Curriculum", "/?tab=academics-curriculum", []],
   ["Exam Schedule", "/?tab=academics-schedule", []],
   ["Calendar", "/?tab=calendar", []],

@@ -772,7 +772,7 @@ function NavigationTabs({
       if (t.subtabKey === "academics")
         isActive =
           t.subtab === "courses-simplified"
-            ? !["schedule", "grades", "marks-predictor"].includes(activeSubTab)
+            ? !["schedule", "marks-predictor"].includes(activeSubTab)
             : activeSubTab === t.subtab;
     }
     if (entry.id === "calendar") isActive ||= activeTab === "circulars";

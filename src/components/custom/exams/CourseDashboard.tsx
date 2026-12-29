@@ -20,6 +20,9 @@ export default function CourseDashboard({
   targetTab,
   onClearTarget,
   resetKey,
+  gradesData,
+  startOnPast,
+  onSyncGrades,
 }: {
   marksData: any;
   attendanceData: any;
@@ -34,6 +37,9 @@ export default function CourseDashboard({
   targetTab?: string;
   onClearTarget?: () => void;
   resetKey?: number;
+  gradesData?: any;
+  startOnPast?: boolean;
+  onSyncGrades?: () => void;
 }) {
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [initialTab, setInitialTab] = useState("auto");
@@ -98,6 +104,9 @@ export default function CourseDashboard({
         attendanceData={attendanceData}
         loginToVTOP={loginToVTOP}
         setActiveSubTab={setActiveSubTab}
+        gradesData={gradesData}
+        startOnPast={startOnPast}
+        onSyncGrades={onSyncGrades}
         onSelectCourse={(courseCode) => handleSelectCourse(courseCode)}
       />
     );

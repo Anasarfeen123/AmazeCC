@@ -110,6 +110,7 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
       "overview",
       "course-dashboard",
       "grades",
+      "grade-insights",
       "curriculum",
       "cgpa-predictor",
       "schedule",

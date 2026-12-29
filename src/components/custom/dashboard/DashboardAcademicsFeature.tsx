@@ -35,7 +35,7 @@ function FeatureLoading() {
 }
 
 const CourseDashboard = dynamic(() => import("../exams/CourseDashboard"), { loading: FeatureLoading });
-const MarksHistoryTab = dynamic(() => import("../exams/MarksHistoryTab"), { loading: FeatureLoading });
+const GradeInsights = dynamic(() => import("../exams/GradeInsights"), { loading: FeatureLoading });
 const CurriculumPage = dynamic(() => import("../exams/CurriculumPage"), { loading: FeatureLoading });
 const ExamSchedule = dynamic(() => import("../exams/ScheduleDisplay"), { loading: FeatureLoading });
 const MarksPredictorTab = dynamic(() => import("../exams/MarksPredictorTab"), { loading: FeatureLoading });
@@ -72,8 +72,14 @@ export default function DashboardAcademicsFeature({
       {(activeSubTab === "courses-simplified" ||
         activeSubTab === "simplified-academics" ||
         activeSubTab === "overview" ||
+        activeSubTab === "grades" ||
         activeSubTab === "course-dashboard") && (
         <CourseDashboard
+          // "grades" was Grade History; it is now this page's Past semesters.
+          key={activeSubTab === "grades" ? "past" : "current"}
+          startOnPast={activeSubTab === "grades"}
+          gradesData={gradesData}
+          onSyncGrades={handleFetchGrades}
           marksData={marksData}
           allGradesData={allGradesData}
           pastSemesterData={pastSemesterData}
@@ -90,15 +96,8 @@ export default function DashboardAcademicsFeature({
         />
       )}
 
-      {activeSubTab === "grades" && (
-        <MarksHistoryTab
-          data={allGradesData}
-          marksData={marksData}
-          gradesData={gradesData}
-          pastSemesters={pastSemesterData}
-          onRefresh={handleFetchGrades}
-          onBack={() => setActiveSubTab("overview")}
-        />
+      {activeSubTab === "grade-insights" && (
+        <GradeInsights data={allGradesData} onBack={() => setActiveSubTab("grades")} />
       )}
 
       {(activeSubTab === "curriculum" || activeSubTab === "cgpa-predictor") && (

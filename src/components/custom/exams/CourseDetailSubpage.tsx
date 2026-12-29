@@ -27,6 +27,7 @@ import {
   type InsightSlide,
 } from "../shared/primitives";
 import { LIST_ROW, TILE_CARD, TONE_BADGE, TONE_ICON_TILE, TONE_TEXT, TEXT_BLOCK, SPINNER_ICON } from "@/lib/uiTokens";
+import PublishedBreakdown from "./PublishedBreakdown";
 import { toneForGrade, gradePoints } from "@/lib/gradeHistory";
 import { buildAttendanceDayCardsMap, ATTENDANCE_DAYS } from "@/lib/attendanceTimetable";
 import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
@@ -1869,32 +1870,39 @@ export default function CourseDetailSubpage({
           {renderAssessmentTable(selectedGroup?.theory?.assessments, "Theory")}
           {renderAssessmentTable(selectedGroup?.lab?.assessments, "Lab")}
 
-          {!selectedGroup?.theory?.assessments?.length && !selectedGroup?.lab?.assessments?.length && (
-            <EmptyPanel
-              icon={<Activity className="w-7 h-7" />}
-              tone="indigo"
-              variant="dashed"
-              title="No assessment data available"
-              description="Pull fresh marks from VTOP and every assessment, its weightage and your score will collect here."
-            />
-          )}
+          {!selectedPastGrade &&
+            !selectedGroup?.theory?.assessments?.length &&
+            !selectedGroup?.lab?.assessments?.length && (
+              <EmptyPanel
+                icon={<Activity className="w-7 h-7" />}
+                tone="indigo"
+                variant="dashed"
+                title="No assessment data available"
+                description="Pull fresh marks from VTOP and every assessment, its weightage and your score will collect here."
+              />
+            )}
 
-          {/* Grade Insights */}
-          <div className="space-y-3">
-            <SectionHeader icon={Gauge} title="Grade insights" right={<ToneBadge tone="blue">Beta</ToneBadge>} />
-            <CourseGradeInsightCard
-              course={{
-                courseCode: selectedGroup?.courseCode ?? selectedCode,
-                courseTitle: selectedGroup?.courseTitle ?? "",
-                courseType: mainCourse?.courseType ?? "Theory Only",
-                credits: totalCredits || (isEmbedded ? 4 : 3),
-                courseSystem: mainCourse?.courseSystem,
-                theoryCourse: selectedGroup?.theory,
-                labCourse: selectedGroup?.lab,
-              }}
-              baseStats={allStats}
-            />
-          </div>
+          {/* Grade insights. A finished course with no saved marks has nothing to
+              put on the meter; its published marks are just below. */}
+          {!selectedPastGrade ||
+          selectedGroup?.theory?.assessments?.length ||
+          selectedGroup?.lab?.assessments?.length ? (
+            <div className="space-y-3">
+              <SectionHeader icon={Gauge} title="Grade insights" right={<ToneBadge tone="blue">Beta</ToneBadge>} />
+              <CourseGradeInsightCard
+                course={{
+                  courseCode: selectedGroup?.courseCode ?? selectedCode,
+                  courseTitle: selectedGroup?.courseTitle ?? "",
+                  courseType: mainCourse?.courseType ?? "Theory Only",
+                  credits: totalCredits || (isEmbedded ? 4 : 3),
+                  courseSystem: mainCourse?.courseSystem,
+                  theoryCourse: selectedGroup?.theory,
+                  labCourse: selectedGroup?.lab,
+                }}
+                baseStats={allStats}
+              />
+            </div>
+          ) : null}
         </div>
       )}
 
@@ -2374,9 +2382,9 @@ export default function CourseDetailSubpage({
 
       {/* QBANK */}
 
-      {/* GRADES HISTORY — same grammar as the overall Grade History page: hero
+      {/* GRADES HISTORY — hero
     tiles, an across-terms list, and the open term's assessments + scale. */}
-      {innerTab === "marks" && selectedPastGrade && (
+      {innerTab === "marks" && (selectedPastGrade || courseGradeHistory.length > 0) && (
         <div className="mt-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
           <SectionHeader icon={BookOpen} title="Grade history" count={courseGradeHistory.length} />
           {courseGradeHistory.length === 0 ? (
@@ -2452,11 +2460,6 @@ export default function CourseDetailSubpage({
                   {(() => {
                     const gh = activeHistory;
                     const letter = historyLetter(gh);
-                    const details = Array.isArray(gh.details)
-                      ? [...gh.details].sort(
-                          (a: any, b: any) => (Number(b.weightagePercent) || 0) - (Number(a.weightagePercent) || 0),
-                        )
-                      : [];
                     const rangeEntries = gh.range && typeof gh.range === "object" ? Object.entries(gh.range) : [];
                     return (
                       <>
@@ -2464,36 +2467,9 @@ export default function CourseDetailSubpage({
                           <SectionHeader
                             icon={FileText}
                             title={`${historyTermLabel(gh.semester)} · assessments`}
-                            count={details.length}
+                            count={gh.details?.length ?? 0}
                           />
-                          {details.length === 0 ? (
-                            <EmptyPanel
-                              variant="dashed"
-                              title="No assessment breakdown"
-                              description="VTOP published a final grade for this term without the per-assessment marks behind it."
-                            />
-                          ) : (
-                            <ListShell>
-                              {details.map((d: any, dIdx: number) => (
-                                <div key={`${d.component}-${dIdx}`} className="flex items-center gap-3 py-2.5 px-4">
-                                  <ListRowText
-                                    title={d.component}
-                                    subtitle={
-                                      d.weightagePercent != null
-                                        ? `${d.weightagePercent}% weightage`
-                                        : d.type || "Theory"
-                                    }
-                                  />
-                                  <span className="shrink-0 text-sm font-bold font-outfit text-text-primary">
-                                    {d.scoredMark ?? "-"}
-                                    <span className="text-xs font-medium text-text-muted ml-0.5">
-                                      /{d.maxMark ?? "-"}
-                                    </span>
-                                  </span>
-                                </div>
-                              ))}
-                            </ListShell>
-                          )}
+                          <PublishedBreakdown course={gh} termMarks={pastSemesterData?.[gh.semester]?.marks} />
                         </div>
 
                         {rangeEntries.length > 0 && (

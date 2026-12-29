@@ -1,21 +1,27 @@
 import { courseCredits } from "@/lib/credits";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { ChipTabs, EmptyPanel, PageShell, SegmentedControl } from "../shared/primitives";
+import { ChipTabs, EmptyPanel, IconButton, PageShell, SegmentedControl, StatTile } from "../shared/primitives";
 import { LIST_ROW, LIST_SHELL, PRIMARY_BUTTON, SEARCH_FIELD, TEXT_CAPTION, TILE_INTERACTIVE_ROW } from "@/lib/uiTokens";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { loadFrozenPastSemesters } from "@/lib/pastDataSync";
-import { BookOpen, Search, ChevronRight, GraduationCap, History, Sparkles } from "lucide-react";
+import { BarChart3, BookOpen, ChevronRight, History, RefreshCcw, Search, Sparkles } from "lucide-react";
 import { clickable } from "@/lib/a11y";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
+import { resolveCgpa } from "@/lib/gradesEffective";
+import { cumulativeGpa, semesterRows } from "@/lib/gradeHistory";
+import { CourseCard, CourseViewSwitch, type CourseView } from "./PastCourseCards";
 import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 
 /** The four course-type pills above the list. Ordered, so `ChipTabs` scrolls rather than wraps. */
 type CourseTypeFilter = "all" | "theory" | "lab" | "embedded";
 
-/** The past semester a course was opened from, so Back lands on it again. */
+const ALL_SEMESTERS = "all";
+const COURSE_VIEW_KEY = "amazecc.gradesCourseView";
+
+/** The past semester (or "all") a course was opened from, so Back lands on it again. */
 let returnToSemester: string | null = null;
 const rememberSemester = (id: string | null) => {
   returnToSemester = id;
@@ -29,6 +35,11 @@ interface SimplifiedAcademicsPageProps {
   loginToVTOP?: any;
   setActiveSubTab?: (subTab: string) => void;
   onSelectCourse?: (courseCode: string) => void;
+  /** VTOP's published CGPA, used when the marks have none. */
+  gradesData?: any;
+  /** Open on Past semesters (old Grade History links). */
+  startOnPast?: boolean;
+  onSyncGrades?: () => void;
 }
 
 const getNumericValue = (value: any, fallback = 0) => {
@@ -178,6 +189,14 @@ const calculateGrandWeightage = (course: any): GrandWeightageResult => {
   };
 };
 
+/** VTOP's total for a finished course, or the marks it published on the way. */
+const finishedTotal = (course: any, marks: GrandWeightageResult): string => {
+  if (!isJunkOrEmpty(course.grandTotal) && Number.isFinite(Number(course.grandTotal))) {
+    return `${formatUpToTwoDecimals(Number(course.grandTotal))} / 100`;
+  }
+  return marks.hasAssessments && marks.maxWeight > 0 ? `${marks.displayScore} / ${marks.displayMax}` : "";
+};
+
 const safeObjectEntries = (obj: any): Array<[string, any]> => {
   if (!obj || typeof obj !== "object") return [];
   try {
@@ -212,11 +231,27 @@ export default function SimplifiedAcademicsPage({
   attendanceData,
   setActiveSubTab,
   onSelectCourse,
+  gradesData,
+  startOnPast = false,
+  onSyncGrades,
 }: SimplifiedAcademicsPageProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
-  const [term, setTerm] = useState<"current" | "past">(returnToSemester ? "past" : "current");
-  const [pickedSemId, setPickedSemId] = useState<string | null>(returnToSemester);
+  const [term, setTerm] = useState<"current" | "past">(startOnPast || returnToSemester ? "past" : "current");
+  const [pickedSemId, setPickedSemId] = useState<string>(returnToSemester ?? ALL_SEMESTERS);
+  // Team review (ARIZA): a compact card per course, grade big and the total under it.
+  const [courseView, setCourseView] = useState<CourseView>("list");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(COURSE_VIEW_KEY) === "cards") setCourseView("cards");
+    } catch {}
+  }, []);
+  const pickCourseView = (v: CourseView) => {
+    setCourseView(v);
+    try {
+      localStorage.setItem(COURSE_VIEW_KEY, v);
+    } catch {}
+  };
   useEffect(() => rememberSemester(null), []);
 
   // ── GROUP CURRENT SEMESTER COURSES WITH STRICT SANITIZATION ──
@@ -446,7 +481,8 @@ export default function SimplifiedAcademicsPage({
       });
     }
 
-    // 2. From resolvedAllGradesData if not already in resolvedPastSemesterData
+    // 2. Published grades: they fill in the semesters above (the saved marks
+    //    have no final grade) and add the ones that have no saved marks.
     if (resolvedAllGradesData?.grades) {
       const gradesObj = resolvedAllGradesData.grades;
       const semEntries: Array<[string, any]> = Array.isArray(gradesObj)
@@ -454,16 +490,7 @@ export default function SimplifiedAcademicsPage({
         : safeObjectEntries(gradesObj);
 
       semEntries.forEach(([semId, semVal]) => {
-        if (
-          !semId ||
-          semId === currentSemId ||
-          semId === "Current" ||
-          semId === "curriculum" ||
-          semId === "effectiveGrades" ||
-          !semVal
-        )
-          return;
-        if (list.some((s) => s.semesterId === semId)) return;
+        if (!semId || semId === "Current" || semId === "curriculum" || semId === "effectiveGrades" || !semVal) return;
 
         let items: any[] = [];
         if (Array.isArray(semVal)) {
@@ -479,8 +506,12 @@ export default function SimplifiedAcademicsPage({
           }
         }
 
+        // The semester still selected in VTOP is finished once its grades are out.
+        if (semId === currentSemId && !items.some((c) => !isJunkOrEmpty(c?.grade || c?.courseGrade))) return;
+
         if (items.length > 0) {
-          const semMap = new Map<string, any>();
+          const saved = list.find((s) => s.semesterId === semId);
+          const semMap = new Map<string, any>((saved?.courses ?? []).map((c) => [c.courseCode, { ...c }]));
           items.forEach((c: any) => {
             if (!c || typeof c !== "object") return;
             const code = sanitizeCourseCode(c.courseCode || c.code);
@@ -497,6 +528,7 @@ export default function SimplifiedAcademicsPage({
                 courseTitle,
                 credits: Number(c.creditsEarned || c.credits) || 0,
                 grade: c.grade || c.courseGrade,
+                grandTotal: c.grandTotal,
                 theory: {
                   courseType: c.courseType || "Theory",
                   courseCode: cleanCode,
@@ -509,6 +541,7 @@ export default function SimplifiedAcademicsPage({
             } else {
               const existing = semMap.get(cleanCode);
               if (c.grade || c.courseGrade) existing.grade = c.grade || c.courseGrade;
+              existing.grandTotal = c.grandTotal;
             }
           });
 
@@ -516,7 +549,9 @@ export default function SimplifiedAcademicsPage({
             (c) => !isJunkOrEmpty(c.courseCode) && !isJunkOrEmpty(c.courseTitle) && Boolean(c.theory || c.lab),
           );
 
-          if (validCourses.length > 0) {
+          if (saved) {
+            saved.courses = validCourses;
+          } else if (validCourses.length > 0) {
             list.push({
               semesterId: semId,
               semesterName: formatSemesterName(semId),
@@ -566,12 +601,27 @@ export default function SimplifiedAcademicsPage({
   useMemo(() => assignCourseAccents(currentCourses.map((c: any) => c.courseCode)), [currentCourses]);
   const showingRegisteredCourses = currentCourses.some((c) => c.theory?.registeredOnly || c.lab?.registeredOnly);
 
-  // Opens on the latest finished semester (the list is newest first).
-  const pastSemester = pastSemesters.find((s) => s.semesterId === pickedSemId) ?? pastSemesters[0];
-  const filteredPastCourses = pastSemester ? filterCourseList(pastSemester.courses) : [];
+  const pastSemester = pastSemesters.find((s) => s.semesterId === pickedSemId);
+  const shownSemesters = (pastSemester ? [pastSemester] : pastSemesters)
+    .map((s) => ({ ...s, courses: filterCourseList(s.courses) }))
+    .filter((s) => s.courses.length > 0);
+
+  // VTOP's own CGPA when it published one, otherwise worked out from the grades.
+  const cgpa = useMemo(() => {
+    const required = Number(marksData?.cgpa?.creditsRequired ?? 0);
+    const r = resolveCgpa(marksData?.cgpa, gradesData);
+    if (r.cgpa) return { value: Number(r.cgpa), earned: Number(r.creditsEarned ?? 0), required, source: r.source };
+    const f = cumulativeGpa(semesterRows(resolvedAllGradesData?.grades), marksData?.cgpa);
+    return { value: f.value, earned: f.creditsEarned, required, source: f.source };
+  }, [marksData, gradesData, resolvedAllGradesData]);
+  const best = pastSemesters.reduce<(typeof pastSemesters)[number] | undefined>(
+    (top, s) => (Number(s.gpa) > Number(top?.gpa ?? 0) ? s : top),
+    undefined,
+  );
+  const gpaSemester = pastSemester ?? best;
 
   const handleCourseClick = (courseCode: string) => {
-    rememberSemester(term === "past" ? (pastSemester?.semesterId ?? null) : null);
+    rememberSemester(term === "past" ? (pastSemester?.semesterId ?? ALL_SEMESTERS) : null);
     const cleanCode = courseCode.replace(/\([LPT]\)$/i, "").trim();
     if (onSelectCourse) {
       onSelectCourse(cleanCode);
@@ -641,9 +691,7 @@ export default function SimplifiedAcademicsPage({
                     {course.grade}
                   </p>
                   <p data-private="marks" className="mt-1 whitespace-nowrap text-xs text-text-muted tabular-nums">
-                    {grandWeightage.hasAssessments && grandWeightage.maxWeight > 0
-                      ? `${grandWeightage.displayScore} / ${grandWeightage.displayMax}`
-                      : "Final grade"}
+                    {finishedTotal(course, grandWeightage) || "Final grade"}
                   </p>
                 </div>
               ) : grandWeightage.hasAssessments ? (
@@ -689,13 +737,21 @@ export default function SimplifiedAcademicsPage({
     );
   };
 
-  const shownCourses = term === "past" ? filteredPastCourses : filteredCurrentCourses;
+  const shownCount =
+    term === "past" ? shownSemesters.reduce((n, s) => n + s.courses.length, 0) : filteredCurrentCourses.length;
 
   return (
     <PageShell
-      syncedOps={["attendanceMarks"]}
+      syncedOps={term === "past" ? ["all-grades"] : ["attendanceMarks"]}
       title="My Courses & Marks"
-      subtitle={`${shownCourses.length} ${shownCourses.length === 1 ? "course" : "courses"}`}
+      subtitle={`${shownCount} ${shownCount === 1 ? "course" : "courses"}`}
+      actions={
+        term === "past" && onSyncGrades ? (
+          <IconButton onClick={onSyncGrades} title="Sync grades">
+            <RefreshCcw className="h-4 w-4" />
+          </IconButton>
+        ) : null
+      }
     >
       {/* ── SEARCH & FILTER STRIP ── */}
       {/* A vertical stack, not a row: the house pattern (ClubHubTab, EventHubTab).
@@ -729,8 +785,11 @@ export default function SimplifiedAcademicsPage({
         {term === "past" ? (
           pastSemesters.length > 1 ? (
             <ChipTabs
-              options={pastSemesters.map((s) => ({ value: s.semesterId, label: s.semesterName }))}
-              value={pastSemester?.semesterId ?? ""}
+              options={[
+                { value: ALL_SEMESTERS, label: "All semesters" },
+                ...pastSemesters.map((s) => ({ value: s.semesterId, label: s.semesterName })),
+              ]}
+              value={pastSemester?.semesterId ?? ALL_SEMESTERS}
               onChange={setPickedSemId}
             />
           ) : null
@@ -756,24 +815,81 @@ export default function SimplifiedAcademicsPage({
           </p>
         )}
         {term === "past" ? (
-          filteredPastCourses.length > 0 ? (
-            <>
-              <div className="flex items-baseline justify-between gap-3 px-1">
-                <p className="font-outfit text-sm font-bold text-text-heading">{pastSemester?.semesterName}</p>
-                {pastSemester?.gpa ? (
-                  <p data-private="marks" className="text-xs font-semibold text-text-muted tabular-nums">
-                    GPA {pastSemester.gpa}
-                  </p>
-                ) : null}
-              </div>
-              <div className={`${LIST_SHELL} divide-y-0`}>{filteredPastCourses.map(renderCoursePill)}</div>
-            </>
+          shownSemesters.length > 0 ? (
+            <div className="space-y-5">
+              {/* A search is for one course, so the totals step aside. */}
+              {searchTerm.trim() ? null : (
+                <div className="summary-row grid grid-cols-2 gap-3">
+                  <StatTile
+                    label="CGPA"
+                    value={cgpa.value > 0 ? cgpa.value.toFixed(2) : "—"}
+                    badge={cgpa.required > 0 ? `${cgpa.earned.toFixed(0)}/${cgpa.required.toFixed(0)} cr` : undefined}
+                    sub={
+                      cgpa.source === "marks" || cgpa.source === "grades"
+                        ? "From VTOP"
+                        : cgpa.source === "derived"
+                          ? "Worked out here"
+                          : "Average of semesters"
+                    }
+                    privacyCategory="cgpa"
+                  />
+                  <StatTile
+                    label={pastSemester ? "GPA" : "Best GPA"}
+                    value={Number(gpaSemester?.gpa) > 0 ? Number(gpaSemester?.gpa).toFixed(2) : "—"}
+                    sub={gpaSemester?.semesterName}
+                    wrapSub
+                    privacyCategory="cgpa"
+                  />
+                </div>
+              )}
+              {shownSemesters.map((s, i) => (
+                <section key={s.semesterId} className="space-y-2" aria-label={s.semesterName}>
+                  <div className="flex min-h-10 items-center justify-between gap-3 px-1">
+                    <div className="min-w-0">
+                      <h2 className="font-outfit text-sm font-bold text-text-heading">{s.semesterName}</h2>
+                      {Number(s.gpa) > 0 ? (
+                        <p data-private="cgpa" className="text-xs font-semibold text-text-muted tabular-nums">
+                          GPA {s.gpa}
+                        </p>
+                      ) : null}
+                    </div>
+                    {i === 0 ? <CourseViewSwitch value={courseView} onChange={pickCourseView} /> : null}
+                  </div>
+                  {courseView === "cards" ? (
+                    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+                      {s.courses.map((c) => (
+                        <li key={c.courseCode}>
+                          <CourseCard
+                            title={c.courseTitle}
+                            grade={c.grade}
+                            total={finishedTotal(c, calculateGrandWeightage(c)).replace(" / 100", "") || "—"}
+                            onOpen={() => handleCourseClick(c.courseCode)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className={`${LIST_SHELL} divide-y-0`}>{s.courses.map(renderCoursePill)}</div>
+                  )}
+                </section>
+              ))}
+            </div>
           ) : (
             <EmptyPanel
               variant="dashed"
               icon={<History className="w-8 h-8 text-text-muted mx-auto" />}
-              title={pastSemester ? "No courses match your search." : "No past semesters here yet"}
-              description={pastSemester ? undefined : "They show here after a sync, once you have finished a semester."}
+              title={pastSemesters.length > 0 ? "No courses match your search." : "No past semesters here yet"}
+              description={
+                pastSemesters.length > 0 ? undefined : "They show here after a sync, once you have finished a semester."
+              }
+              action={
+                pastSemesters.length === 0 && onSyncGrades ? (
+                  <button type="button" onClick={onSyncGrades} className={PRIMARY_BUTTON}>
+                    <RefreshCcw className="h-4 w-4" />
+                    Sync grades
+                  </button>
+                ) : undefined
+              }
             />
           )
         ) : currentCourses.length === 0 ? (
@@ -800,7 +916,7 @@ export default function SimplifiedAcademicsPage({
         )}
       </div>
 
-      {/* ── ACADEMIC EXPLORER NAVIGATION CARDS (CURRICULUM & GRADE HISTORY & MARKS PREDICTOR) ── */}
+      {/* ── ACADEMIC EXPLORER NAVIGATION CARDS (CURRICULUM, GRADE INSIGHTS, GRADE PREDICTOR) ── */}
       <div className="pt-3 border-t border-border-ink space-y-2.5">
         {/* Marks Predictor Featured Hero Card */}
         <button
@@ -851,25 +967,27 @@ export default function SimplifiedAcademicsPage({
             </div>
           </button>
 
-          {/* Grade History Card */}
-          <button
-            onClick={() => setActiveSubTab?.("grades")}
-            className={`${TILE_INTERACTIVE_ROW} w-full p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
-                <GraduationCap className="w-5 h-5" />
+          {/* Past semesters only: this semester has nothing to compare yet. */}
+          {term === "past" && pastSemesters.length > 0 ? (
+            <button
+              onClick={() => setActiveSubTab?.("grade-insights")}
+              className={`${TILE_INTERACTIVE_ROW} w-full p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Grade insights</p>
+                  <p className="text-xs text-text-muted truncate">Compare semesters and grade spread</p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Grade History</p>
-                <p className="text-xs text-text-muted truncate">Cumulative GPA & past semesters</p>
+              <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
+                <span>Open</span>
+                <ChevronRight className="w-4 h-4" />
               </div>
-            </div>
-            <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
-              <span>Grades</span>
-              <ChevronRight className="w-4 h-4" />
-            </div>
-          </button>
+            </button>
+          ) : null}
         </div>
       </div>
     </PageShell>

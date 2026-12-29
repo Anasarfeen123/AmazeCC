@@ -35,15 +35,54 @@ describe("past semester marks", () => {
     expect(screen.getByText("12 / 15")).toBeTruthy();
     expect(screen.queryByText("Computer Architecture")).toBeNull();
 
-    fireEvent.click(screen.getAllByRole("tab")[1]);
+    // All semesters at once, then just one.
+    expect(screen.getByText("Calculus")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("tab")[2]);
+    expect(screen.queryByText("Physics")).toBeNull();
     fireEvent.click(screen.getByText("Calculus"));
     expect(open).toHaveBeenCalledWith("BMAT101L");
 
     unmount();
     const back = render(page());
     expect(screen.getByText("Calculus")).toBeTruthy();
+    expect(screen.queryByText("Physics")).toBeNull();
     back.unmount();
     render(page());
     expect(screen.getByText("Computer Architecture")).toBeTruthy();
+  });
+
+  it("shows everything Grade History did: final grades, totals, GPA and CGPA", () => {
+    const grade = (courseCode: string, courseTitle: string, g: string, grandTotal: string) => ({
+      courseCode,
+      courseTitle,
+      courseType: "Theory Only",
+      grade: g,
+      grandTotal,
+    });
+    render(
+      <SimplifiedAcademicsPage
+        startOnPast
+        marksData={{ courses: [], cgpa: { cgpa: "8.75", creditsEarned: "43", creditsRequired: "151" } }}
+        attendanceData={{ semester: "CH20262701", attendance: [] }}
+        pastSemesterData={{ CH20252601: { marks: { courses: [course("BMAT101L", "Calculus", "11")] } } }}
+        allGradesData={{
+          grades: {
+            // Saved marks have no grade, and one course was never saved.
+            CH20252601: {
+              gpa: "8.50",
+              grades: [grade("BMAT101L", "Calculus", "B", "76"), grade("BENG101L", "English", "S", "93")],
+            },
+            // Results are out but the semester is still the selected one.
+            CH20262701: { gpa: "9.10", grades: [grade("BCSE205L", "Computer Architecture", "A", "88")] },
+            CH20252605: null,
+          },
+        }}
+      />,
+    );
+    for (const text of ["8.75", "43/151 cr", "9.10", "GPA 8.50", "GPA 9.10", "76 / 100", "93 / 100", "88 / 100"]) {
+      expect(screen.getByText(text), text).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Show as cards" }));
+    expect(screen.getByRole("button", { name: "English, grade S, 93" })).toBeTruthy();
   });
 });

@@ -190,8 +190,10 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "academics-grades",
-    label: "Grade History",
-    description: "All semester grades & CGPA",
+    // Search only: opens Past semesters in Courses & Marks.
+    label: "Past semesters",
+    description: "Every semester's marks, grades and CGPA",
+    keywords: ["grade history", "grades", "cgpa", "gpa"],
     icon: GraduationCap,
     group: "Academics",
     searchGroup: "Academics",
@@ -700,7 +702,7 @@ const MENU: { id: MenuGroup["id"]; label: string; items: string[] }[] = [
   {
     id: "academics",
     label: "Academics",
-    items: ["academics-courses", "academics-schedule", "academics-grades", "tools-marks-predictor"],
+    items: ["academics-courses", "academics-schedule", "tools-marks-predictor"],
   },
   {
     id: "campus",

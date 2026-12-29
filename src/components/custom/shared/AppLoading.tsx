@@ -41,7 +41,7 @@ export const LOADING_TIPS: string[] = [
   "Pick a target in Skip plan (75, 80, 85%) to see how many classes you can miss.",
   "Exam schedule shows your seat and venue once VTOP publishes them.",
   "Grade predictor tells you exactly what you need in the FAT.",
-  "Grade History keeps every semester's grades in one place.",
+  "Courses & Marks → Past semesters keeps every grade in one place.",
   "Degree Curriculum shows the credits you still need, basket by basket.",
   "Faculty Schedule finds when a professor is free. Office-hours hunting, solved.",
   "The FFCS planner flags slot clashes before registration does.",

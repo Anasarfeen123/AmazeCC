@@ -1,4 +1,4 @@
-import { CONFIDENT_CURVE_SAMPLE, isRelativeGrading, type ClassStats } from "./gradeBoundaries";
+import { isRelativeGrading, type ClassStats } from "./gradeBoundaries";
 import type { ComponentStats, CoursePredictionResult } from "./marksPredictor";
 
 export type ConfidenceLevel = "low" | "medium" | "high";
@@ -8,8 +8,15 @@ export interface PredictionConfidence {
   reason: string;
 }
 
-/** Closer than this to a cut-off, one quiz mark can change the letter. */
-const NEAR_CUTOFF = 1.5;
+/** How far the current score must be from the nearest cut-off for each level.
+ *  Most grades are 10 wide, so 5 is as far as a score can be from both ends. */
+const MEDIUM_GAP = 1;
+const HIGH_GAP = 3;
+/** A full class. VTOP does not give the real size, so the text says "about". */
+export const CLASS_SIZE = 65;
+/** The share of a full class that has to be in the app for each level. */
+const MEDIUM_SHARE = 0.25;
+const HIGH_SHARE = 0.5;
 const RANK: Record<ConfidenceLevel, number> = { low: 0, medium: 1, high: 2 };
 
 type Prediction = Pick<
@@ -38,8 +45,8 @@ export function publishedMarks(parts: (ComponentStats | null)[]): number {
  *
  * Not a percentage: predictions have never been checked against final grades,
  * so a number would claim an accuracy nobody measured. The level is the lowest
- * of three things we do know: how many marks are in, how many classmates the
- * curve rests on, and how close the total is to a cut-off.
+ * of three things we do know: how much of the class the curve rests on, how
+ * many marks are in, and how close the total is to a cut-off.
  */
 export function predictionConfidence(
   prediction: Prediction,
@@ -50,29 +57,50 @@ export function predictionConfidence(
   const decided = prediction.passIssues.some((issue) => issue.certain);
   if (decided) return { level: "high", reason: "A pass rule already decides this." };
 
-  const marks = publishedMarks([prediction.theoryStats, prediction.labStats, prediction.projectStats]);
-  const limits: PredictionConfidence[] = [
-    {
-      level: marks >= 80 ? "high" : marks >= 45 ? "medium" : "low",
-      reason: marks > 0 ? `${marks} of 100 marks are in.` : "No marks are in yet.",
-    },
-  ];
+  const limits: PredictionConfidence[] = [];
 
   if (isRelativeGrading(null, courseType)) {
     if (!prediction.isCurved || !classStats) {
-      limits.push({ level: "low", reason: "Too few classmates have synced to see the curve." });
+      limits.push({ level: "low", reason: "Too few classmates have joined to see the curve." });
     } else if (classStats.manual) {
       limits.push({ level: "medium", reason: "It uses the class average you typed." });
-    } else if (classStats.count < CONFIDENT_CURVE_SAMPLE) {
-      limits.push({ level: "medium", reason: `Only ${classStats.count} classmates have synced.` });
+    } else {
+      const share = classStats.count / CLASS_SIZE;
+      limits.push({
+        level: share >= HIGH_SHARE ? "high" : share >= MEDIUM_SHARE ? "medium" : "low",
+        reason:
+          share < 1
+            ? `${classStats.count} of about ${CLASS_SIZE} classmates have joined.`
+            : `${classStats.count} classmates have joined.`,
+      });
     }
   }
 
-  const gap = Math.min(
-    ...prediction.boundaries.filter((b) => b.limit > 0).map((b) => Math.abs(prediction.pacePct - b.limit)),
-  );
-  if (gap <= NEAR_CUTOFF) limits.push({ level: "medium", reason: "You are very close to a cut-off." });
+  const marks = publishedMarks([prediction.theoryStats, prediction.labStats, prediction.projectStats]);
 
-  // The first of the lowest: missing marks explain more than the rest.
+  // With every mark in and fixed cut-offs, nothing can move across one.
+  if (marks < 100 || prediction.isCurved) {
+    const nearest = prediction.boundaries
+      .filter((b) => b.limit > 0)
+      .map((b) => ({ grade: b.grade, gap: prediction.pacePct - b.limit }))
+      .sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap))[0];
+    if (nearest) {
+      const gap = Math.abs(nearest.gap);
+      limits.push({
+        level: gap >= HIGH_GAP ? "high" : gap >= MEDIUM_GAP ? "medium" : "low",
+        reason:
+          gap < 0.05
+            ? `Your score is right on the ${nearest.grade} cut-off.`
+            : `Your score is ${Number(gap.toFixed(1))} ${nearest.gap > 0 ? "above" : "below"} the ${nearest.grade} cut-off.`,
+      });
+    }
+  }
+
+  limits.push({
+    level: marks >= 80 ? "high" : marks >= 45 ? "medium" : "low",
+    reason: marks > 0 ? `${marks} of 100 marks are in.` : "No marks are in yet.",
+  });
+
+  // The first of the lowest, so the class and the cut-off are named before the marks.
   return limits.reduce((lowest, next) => (RANK[next.level] < RANK[lowest.level] ? next : lowest));
 }

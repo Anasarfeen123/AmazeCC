@@ -44,11 +44,14 @@ describe("how far to trust a predicted grade", () => {
     expect(publishedMarks([part(3, [100, 80]), part(1, [100, null])])).toBe(75);
   });
 
-  it("falls when the class behind the curve is small or missing", () => {
-    expect(predictionConfidence(predict(FULL), cls(6), "Theory Only")).toEqual({
-      level: "medium",
-      reason: "Only 6 classmates have synced.",
-    });
+  it("rises as more of the class joins", () => {
+    const of = (count: number) => predictionConfidence(predict(FULL), cls(count), "Theory Only");
+    expect(of(6)).toEqual({ level: "low", reason: "6 of about 65 classmates have joined." });
+    expect(of(16)?.level).toBe("low");
+    expect(of(17)?.level).toBe("medium");
+    expect(of(32)?.level).toBe("medium");
+    expect(of(33)).toEqual({ level: "high", reason: "33 of about 65 classmates have joined." });
+    expect(of(70)?.reason).toBe("70 classmates have joined.");
     expect(predictionConfidence(predict(FULL, { isCurved: false }), null, "Theory Only")?.level).toBe("low");
   });
 
@@ -56,8 +59,21 @@ describe("how far to trust a predicted grade", () => {
     expect(predictionConfidence(predict(FULL, { isCurved: false }), null, "Lab Only")?.level).toBe("high");
   });
 
-  it("falls beside a cut-off, and says nothing without a grade", () => {
-    expect(predictionConfidence(predict(FULL, { pacePct: 80.5 }), cls(40), "Theory Only")?.reason).toContain("cut-off");
+  it("rises as the score moves away from the nearest cut-off", () => {
+    const at = (pacePct: number) => predictionConfidence(predict(FULL, { pacePct }), cls(60), "Theory Only");
+    expect(at(80)).toEqual({ level: "low", reason: "Your score is right on the A cut-off." });
+    expect(at(80.5)).toEqual({ level: "low", reason: "Your score is 0.5 above the A cut-off." });
+    expect(at(88)).toEqual({ level: "medium", reason: "Your score is 2 below the S cut-off." });
+    expect(at(83)?.level).toBe("high");
+    expect(at(97)?.level).toBe("high");
+  });
+
+  it("ignores the distance once fixed cut-offs and every mark are known", () => {
+    const lab = predictionConfidence(predict(FULL, { pacePct: 80.2, isCurved: false }), null, "Lab Only");
+    expect(lab?.level).toBe("high");
+  });
+
+  it("says nothing without a grade", () => {
     expect(predictionConfidence(predict(FULL, { optimalGrade: null }), cls(40), "Theory Only")).toBeNull();
   });
 });

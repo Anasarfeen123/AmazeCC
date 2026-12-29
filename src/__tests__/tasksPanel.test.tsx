@@ -38,10 +38,10 @@ describe("TasksPanel (redesign extra, both design systems)", () => {
     expect(screen.getByText("0 open")).toBeTruthy();
   });
 
-  it("home screen tasks feature is enabled by default and can be disabled", () => {
-    const enabled = resolveScreen("home", "neobrutalism");
+  it("keeps the optional task panel off by default and lets students enable it", () => {
+    const defaultHome = resolveScreen("home", "classic");
+    expect(defaultHome?.enabledFeatures).not.toContain("tasks");
+    const enabled = resolveScreen("home", "classic", { tasks: { enabled: true } });
     expect(enabled?.enabledFeatures).toContain("tasks");
-    const disabled = resolveScreen("home", "classic", { tasks: { enabled: false } });
-    expect(disabled?.enabledFeatures).not.toContain("tasks");
   });
 });

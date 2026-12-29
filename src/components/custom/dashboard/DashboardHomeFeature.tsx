@@ -7,7 +7,7 @@ import type { UnifiedUserIdentity } from "@/types";
 import LookSwitchCard from "../shared/LookSwitchCard";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
-import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { isFeatureEnabled } from "@/lib/designSystem/features";
 import { useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import TasksPanel from "../tasks/TasksPanel";
@@ -28,6 +28,7 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const homeScreen = useResolvedScreen("home");
+  const designSystem = useDesignSystemId();
   const decisions = useFeatureDecisions();
   const tasksEnabled = homeScreen?.enabledFeatures.includes("tasks") ?? true;
   const gamesEnabled = homeScreen?.enabledFeatures.includes("games") ?? true;
@@ -67,19 +68,21 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
 
   return (
     <ScreenFrame screenId="home">
-      <AppLockGate enabled={appLockEnabled}>
-        <div className="space-y-4">
-          <LookSwitchCard dismissible />
-          {tasksEnabled ? <TasksPanel /> : null}
-          {gamesEnabled ? <GamesPanel /> : null}
-          <SimplifiedHome
-            {...enhancedProps}
-            quickActionsEnabled={quickActionsEnabled}
-            attendanceSummaryEnabled={attendanceSummaryEnabled}
-            upcomingClassesEnabled={upcomingClassesEnabled}
-          />
-        </div>
-      </AppLockGate>
+      <div data-privacy-zone="home" className="contents">
+        <AppLockGate enabled={appLockEnabled}>
+          <div className="space-y-4">
+            <LookSwitchCard dismissible />
+            {tasksEnabled ? <TasksPanel /> : null}
+            {gamesEnabled ? <GamesPanel /> : null}
+            <SimplifiedHome
+              {...enhancedProps}
+              quickActionsEnabled={quickActionsEnabled}
+              attendanceSummaryEnabled={attendanceSummaryEnabled && designSystem !== "minimalist"}
+              upcomingClassesEnabled={upcomingClassesEnabled}
+            />
+          </div>
+        </AppLockGate>
+      </div>
     </ScreenFrame>
   );
 }

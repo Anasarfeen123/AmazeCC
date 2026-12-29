@@ -1737,7 +1737,7 @@ html[data-motion="reduced"] .brutal-press {
   color-scheme: dark;
 }
 .dark.night[data-design-system="minimalist"] {
-  --background: oklch(0.1 0 0);
+  --background: #000000;
   --foreground: oklch(0.985 0 0);
   --surface: oklch(0.15 0 0);
   --surface-raised: oklch(0.18 0 0);
@@ -1944,4 +1944,136 @@ html[data-motion="reduced"] .brutal-press {
   [data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]) {
     transition: none;
   }
+}
+
+/* Current Anas look tokens, scoped so Classic and UniCC keep their own palettes. */
+:root[data-design-system="neobrutalism"] {
+  --background: #f7f1e6;
+  --foreground: #001e1d;
+  --surface: #fffdf8;
+  --surface-raised: #fffdf8;
+  --surface-secondary: #efe7d8;
+  --surface-tertiary: #e6dccb;
+  --surface-hover: #f3ecdf;
+
+  --text-heading: #001e1d;
+  --text-primary: #001e1d;
+  --text-secondary: #2e4744;
+  --text-muted: #4a5f5c;
+  --text-disabled: #7d8c89;
+
+  --border-ink: #001e1d;
+  --shadow-ink: #001e1d;
+  /* Lines inside a card (dividers, nested rows) are softer than the outer
+     ink edge, so a card reads as one object, not a grid of boxes. */
+  --border-muted: color-mix(in oklab, #001e1d 30%, transparent);
+  --border-strong: #001e1d;
+
+  --primary: #004643;
+  --primary-foreground: #f7f1e6;
+  --secondary: #abd1c6;
+  --secondary-foreground: #001e1d;
+  --highlight: #f9bc60;
+  --highlight-foreground: #001e1d;
+  --hero-number: #004643;
+  --ring: #f9bc60;
+
+  --success: #1b6b4a;
+  --success-foreground: #14533a;
+  /* Course swatches. Keep the hex exports in courseColors.ts in sync. */
+  --course-deep-blue: #3465a3;
+  --course-light-blue: #a4d5f5;
+  --course-purple: #c3a0e7;
+
+  --success-surface: #dcefe4;
+  --warning: #f9bc60;
+  --warning-foreground: #7a4f00;
+  --warning-surface: #fdf0d6;
+  --danger: #b3261e;
+  --danger-foreground: #8c1d17;
+  --danger-surface: #fbe3e0;
+  --info: #004643;
+  --info-foreground: #004643;
+  --info-surface: #e8f1ee;
+
+  --sidebar: #fffdf8;
+  --sidebar-foreground: #001e1d;
+  --sidebar-border: #001e1d;
+  --sidebar-accent: #abd1c6;
+  --sidebar-accent-foreground: #001e1d;
+  --sidebar-primary: #004643;
+  --sidebar-primary-foreground: #f7f1e6;
+  --sidebar-ring: #f9bc60;
+
+  --chart-1: #004643;
+  --chart-2: #f9bc60;
+  --chart-3: #e16162;
+  --chart-4: #abd1c6;
+  --chart-5: #4f8f86;
+
+  /* Fills and text written as zinc-300 / zinc-200 must not turn ink: they are
+     disabled text, progress tracks and placeholder blocks. */
+  --neutral-200: #d9cfbe;
+  --neutral-300: #c4b9a6;
+
+  --theme-accent: #004643;
+  --radius: 10px;
+  color-scheme: light;
+}
+.dark.night[data-design-system="neobrutalism"] {
+  --background: #000000;
+  --foreground: #f4f1ea;
+  --surface: #090c0c;
+  --surface-raised: #0e1212;
+  --surface-secondary: #131818;
+  --surface-tertiary: #1b2221;
+  --surface-hover: #111616;
+  --text-heading: #f7f4ed;
+  --text-primary: #ece8df;
+  --text-secondary: #c3cfca;
+  --text-muted: #93a8a2;
+  --text-disabled: #64756f;
+  --border-ink: #33675f;
+  --shadow-ink: #14302c;
+  --border-muted: #1c2928;
+  --border-strong: #3a8f84;
+  --primary: #f9bc60;
+  --primary-foreground: #001e1d;
+  --secondary: #abd1c6;
+  --secondary-foreground: #001e1d;
+  --highlight: #f9bc60;
+  --highlight-foreground: #001e1d;
+  --hero-number: #f9bc60;
+  --ring: #f9bc60;
+  --success: #7fd6a5;
+  --success-foreground: #8fe0b3;
+  --success-surface: color-mix(in oklab, #7fd6a5 13%, #090c0c);
+  --warning: #f9bc60;
+  --warning-foreground: #f9c97f;
+  --warning-surface: color-mix(in oklab, #f9bc60 14%, #090c0c);
+  --danger: #ff9b8a;
+  --danger-foreground: #ffb4a8;
+  --danger-surface: color-mix(in oklab, #ff9b8a 15%, #090c0c);
+  --info: #abd1c6;
+  --info-foreground: #bfe0d6;
+  --info-surface: color-mix(in oklab, #abd1c6 11%, #090c0c);
+  --sidebar: #000000;
+  --sidebar-foreground: #f2ece0;
+  --sidebar-border: #33675f;
+  --sidebar-accent: #abd1c6;
+  --sidebar-accent-foreground: #001e1d;
+  --sidebar-primary: #f9bc60;
+  --sidebar-primary-foreground: #001e1d;
+  --sidebar-ring: #f9bc60;
+  --chart-1: #f9bc60;
+  --chart-2: #abd1c6;
+  --chart-3: #ff9b8a;
+  --chart-4: #e66a2c;
+  --chart-5: #f7f1e6;
+  --color-brand-700: #1c2323;
+  --color-brand-800: #161c1c;
+  --color-brand-900: #0d1010;
+  --color-brand-950: #070909;
+  --theme-accent: #f9bc60;
+  color-scheme: dark;
 }

@@ -16,8 +16,8 @@ export const FONT_PRESETS: { id: FontPresetId; label: string }[] = [
   { id: "system", label: "System" },
 ];
 
-/** The brand token layer (D1) is canonical, so neobrutalism is the default. */
-const DEFAULT_DESIGN_SYSTEM: DesignSystemId = "neobrutalism";
+/** Keep the familiar experience for students who have not chosen another look. */
+const DEFAULT_DESIGN_SYSTEM: DesignSystemId = "classic";
 const DEFAULT_FONT_PRESET: FontPresetId = "default";
 
 /**

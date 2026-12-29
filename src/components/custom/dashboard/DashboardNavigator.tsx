@@ -96,16 +96,8 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
     }
   }, [activeTab, setActiveAttendanceSubTabAtom]);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get("tab");
-      if (tabParam) {
-        setActiveTab(tabParam);
-      }
-    } catch {}
-  }, [setActiveTab]);
+  // NavigationTabs resolves links through the module registry once it is ready.
+  // Setting a raw registry id as a route here leaves the dashboard blank.
 
   useEffect(() => {
     const academicsHome = "courses-simplified";

@@ -77,6 +77,8 @@ import {
   type ModuleEntry,
 } from "@/lib/navigation/registry";
 import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
+import { resolveDeepLink } from "@/lib/navigation/deepLinks";
+import { privacyCategories, setPrivacyMode } from "@/lib/privacyMode";
 
 import { useDesignSystemId, useEngineConfig, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import { isNavEntryEnabled } from "@/lib/navigation/navGating";
@@ -658,6 +660,36 @@ function NavigationTabs({
   );
   const registry = useMemo(() => getModuleRegistry(navCtx), [navCtx]);
 
+  // Resolve a saved shortcut only after the registry and its feature gates are ready.
+  const deepLinkDone = useRef(false);
+  useEffect(() => {
+    if (deepLinkDone.current) return;
+    try {
+      const url = new URL(window.location.href);
+      const tab = url.searchParams.get("tab");
+      const sub = url.searchParams.get("sub");
+      if (!tab && !sub) {
+        deepLinkDone.current = true;
+        return;
+      }
+      const available = registry.filter((entry) => isScreenNavEnabled(entry.id));
+      const id = resolveDeepLink(
+        tab,
+        sub,
+        available.map((entry) => entry.id),
+      );
+      const entry = available.find((candidate) => candidate.id === id);
+      if (!entry) return;
+      deepLinkDone.current = true;
+      url.searchParams.delete("tab");
+      url.searchParams.delete("sub");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      activateEntry(entry, navCtx);
+    } catch {
+      deepLinkDone.current = true;
+    }
+  }, [registry, navCtx, isScreenNavEnabled]);
+
   const toNavItem = (entry: ModuleEntry): NavItem => {
     let isActive = false;
     const t = entry.target;
@@ -1213,9 +1245,13 @@ function NavigationTabs({
         <header
           data-shell-experience={shellExperience.shellId}
           data-shell-navigation={shellExperience.navigationLayout}
-          className="sticky top-0 z-30 flex w-full min-w-0 items-center gap-2 border-b border-border-muted bg-surface px-3 py-2 sm:px-4"
+          className="sticky top-0 z-30 flex w-full min-w-0 flex-wrap items-center gap-2 border-b border-border-muted bg-surface px-3 py-2 sm:flex-nowrap sm:px-4"
         >
-          <nav data-unicc-navigation="true" aria-label="Primary navigation" className="min-w-0 flex-1 overflow-x-auto">
+          <nav
+            data-unicc-navigation="true"
+            aria-label="Primary navigation"
+            className="order-2 min-w-0 basis-full overflow-x-auto sm:order-none sm:flex-1 sm:basis-auto"
+          >
             <div className="flex min-w-max items-center gap-1">
               {uniccPrimaryItems.map((item) => {
                 const ItemIcon = item.icon;
@@ -1232,7 +1268,7 @@ function NavigationTabs({
                         ? `${item.label} — double tap for home`
                         : item.label
                     }
-                    className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${item.isActive ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
+                    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info sm:gap-2 sm:px-3 sm:text-sm ${item.isActive ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
                   >
                     <ItemIcon className="h-4 w-4" aria-hidden="true" />
                     <span>{item.label}</span>
@@ -1241,7 +1277,12 @@ function NavigationTabs({
               })}
             </div>
           </nav>
-          <div role="group" aria-label="Navigation actions" className="flex shrink-0 items-center gap-1">
+          <div
+            role="group"
+            aria-label="Navigation actions"
+            className="order-1 flex w-full shrink-0 items-center gap-1 sm:order-none sm:w-auto"
+          >
+            <span className="mr-auto text-sm font-bold text-text-heading sm:hidden">AmazeCC</span>
             <button
               type="button"
               onClick={openCommandPalette}
@@ -1280,6 +1321,7 @@ function NavigationTabs({
         ref={sidebarRef}
         data-sidebar-root="true"
         data-sidebar-style={sidebarStyle}
+        data-privacy-zone="sidebar"
         aria-label="Primary navigation"
         className={isUniCC ? "hidden" : sidebarRootClass}
         isOpen={isOpen}
@@ -1429,15 +1471,17 @@ function NavigationTabs({
                         {shouldDisplayGpa && (
                           <button
                             onClick={() => {
-                              setSettings((prev: any) => ({ ...prev, CGPAHidden: !prev.CGPAHidden }));
+                              setSettings((prev: any) =>
+                                setPrivacyMode(prev, !privacyCategories(prev).includes("cgpa")),
+                              );
                             }}
                             className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
                             title="Click to show/hide CGPA"
                           >
                             <span className="font-label text-xs font-semibold text-text-muted">CGPA</span>
                             <span
-                              data-private
-                              className={`font-display text-base font-bold leading-none text-text-heading transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
+                              data-private="cgpa"
+                              className="font-display text-base font-bold leading-none text-text-heading"
                             >
                               {marksData?.cgpa?.cgpa || "-"}
                             </span>
@@ -1456,7 +1500,7 @@ function NavigationTabs({
                             const below = attendancePercentage?.percentage < target;
                             return (
                               <span
-                                data-private
+                                data-private="attendance"
                                 className={`inline-flex max-w-full items-baseline gap-1 font-display font-bold leading-none tabular-nums ${String(attendanceValue).length > 6 ? "text-[13px]" : "text-base"} ${below ? "text-danger-foreground" : "text-text-heading"}`}
                                 title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
                               >
@@ -1480,7 +1524,7 @@ function NavigationTabs({
                         >
                           <span className="font-label text-xs font-semibold text-text-muted">Credits</span>
                           <span
-                            data-private
+                            data-private="credits"
                             className="font-display text-base font-bold leading-none text-text-heading"
                           >
                             {credits}
@@ -1647,19 +1691,15 @@ function NavigationTabs({
                         {shouldDisplayGpa && (
                           <button
                             onClick={() => {
-                              setSettings((prev: any) => {
-                                const next = { ...prev, CGPAHidden: !prev.CGPAHidden };
-                                return next;
-                              });
+                              setSettings((prev: any) =>
+                                setPrivacyMode(prev, !privacyCategories(prev).includes("cgpa")),
+                              );
                             }}
                             className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
                             title="Click to show/hide CGPA"
                           >
                             <span className="text-sidebar-foreground/">CGPA</span>
-                            <span
-                              data-private
-                              className={`font-semibold text-sidebar-foreground transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
-                            >
+                            <span data-private="cgpa" className="font-semibold text-sidebar-foreground">
                               {marksData?.cgpa?.cgpa || "-"}
                             </span>
                           </button>
@@ -1684,7 +1724,7 @@ function NavigationTabs({
                             const below = attendancePercentage?.percentage < target;
                             return (
                               <span
-                                data-private
+                                data-private="attendance"
                                 className={`inline-flex items-center gap-1 font-semibold ${below ? "text-rose-400" : "text-emerald-400"}`}
                                 title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
                               >
@@ -1703,7 +1743,7 @@ function NavigationTabs({
                           title="Click to view credits & grades details"
                         >
                           <span className="text-sidebar-foreground/">Credits</span>
-                          <span data-private className="font-semibold text-sidebar-foreground">
+                          <span data-private="credits" className="font-semibold text-sidebar-foreground">
                             {credits}
                           </span>
                         </button>

@@ -26,10 +26,11 @@ import {
 import type { UnifiedUserIdentity } from "@/types";
 import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
-import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { resolveRouteScreenId } from "@/lib/designSystem/routeScreens";
 import { getShellExperience } from "@/lib/ui-engine/core/shells";
 import { shouldShowGpa } from "@/lib/settingsVisibility";
+import { privacyCategories } from "@/lib/privacyMode";
 
 import { useDashboardWelcomeState } from "./dashboard/useDashboardWelcomeState";
 import UniCCStatsStrip from "./dashboard/UniCCStatsStrip";
@@ -92,6 +93,7 @@ function DashboardContent({
   const [registeredEvents, setRegisteredEvents] = useAtom(registeredEventsAtom);
   const [settings, setSettings] = useAtom(settingsAtom);
   const designSystemId = useDesignSystemId();
+  const homeScreen = useResolvedScreen("home");
   const shellId = getShellExperience(designSystemId).shellId;
   const contentFrameSpacingClass =
     shellId === "unicc"
@@ -263,15 +265,21 @@ function DashboardContent({
           },
         ]
       : []),
-    ...(shouldShowGpa(settings)
+    ...(shouldShowGpa(settings) &&
+    !(privacyCategories(settings).includes("cgpa") && settings.privacyRemoveCgpaCard !== false)
       ? [
           {
             id: "cgpa",
             label: "CGPA",
+            privacyCategory: "cgpa",
             value: settings.CGPAHidden || settings.blurGrades ? "###" : String(cgpaValue ?? "—"),
             onSelect: () => setGradesDisplayIsOpen(true),
             ariaLabel: "Open grades",
           },
+        ]
+      : []),
+    ...(shouldShowGpa(settings)
+      ? [
           {
             id: "credits",
             label: "Credits Earned",
@@ -388,7 +396,13 @@ function DashboardContent({
         onOpenCommandPalette={onOpenCommandPalette}
       />
 
-      {shellId === "unicc" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
+      {shellId === "unicc" && activeTab === "home" ? (
+        <UniCCStatsStrip
+          cards={uniCCStatsCards.filter(
+            (card) => card.id !== "attendance" || homeScreen?.enabledFeatures.includes("attendance-summary") !== false,
+          )}
+        />
+      ) : null}
 
       <div
         className={`dashboard-content relative bg-background min-h-[100dvh] text-text-primary transition-[padding] duration-300 ${contentFrameSpacingClass} w-full overflow-x-clip`}

@@ -200,7 +200,7 @@ export default function ProfilePage({
   /**
    * Where "back" goes from here.
    *
-   * Settings is a two-level tree â€” hub â†’ section â†’ drill-down â€” not a linear
+   * Settings is a two-level tree — hub → section → drill-down — not a linear
    * chain of siblings. It was built on `useSubpageStack` with every screen as
    * its own entry, and that primitive walks the array backwards, so opening
    * "Appearance & Theme" (third in the list) made back go to "VTOP Credentials",
@@ -208,8 +208,8 @@ export default function ProfilePage({
    * a back step whether or not the reader had ever visited it.
    *
    * The primitive is right for the pages that *are* linear (Grade History's
-   * overview â†’ insights â†’ subject), so it stays untouched and this keeps the same
-   * call shape â€” `go`, `back`, `reset`, `isRoot`, `canGoBack`, `screen` â€” over the
+   * overview → insights → subject), so it stays untouched and this keeps the same
+   * call shape — `go`, `back`, `reset`, `isRoot`, `canGoBack`, `screen` — over the
    * hierarchy the page actually has.
    */
   const [screen, setScreen] = useState<SettingsScreen>(initialSection ?? "hub");
@@ -231,7 +231,7 @@ export default function ProfilePage({
   );
 
   // System back (incl. Android predictive back) walks drill-down -> section ->
-  // hub, and only then falls through to Main's screen history â€” same order as
+  // hub, and only then falls through to Main's screen history — same order as
   // the in-app BackButton in PageShell.
   useOverlayBack("profile-section", !screens.isRoot, screens.back);
 
@@ -261,7 +261,7 @@ export default function ProfilePage({
    * Which API host the app is pointed at.
    *
    * Derived from storage at mount rather than assumed, so the control shows the
-   * real state after a reload â€” a custom URL is the strongest signal, then the
+   * real state after a reload — a custom URL is the strongest signal, then the
    * active key, and primary is the default. The backup option is only offered
    * when `hasBackupApi()` says it is a real, distinct mirror.
    */
@@ -336,7 +336,7 @@ export default function ProfilePage({
   const [modeEditorOpen, setModeEditorOpen] = useState(false);
   const [customSyncModes, setCustomSyncModes] = useState<SyncMode[]>(() => loadCustomModes());
 
-  // `resolvedTheme` is the theme actually rendered â€” `theme` is undefined until
+  // `resolvedTheme` is the theme actually rendered — `theme` is undefined until
   // next-themes mounts, so reading it for a summary value would flash "Light"
   // at a dark-mode user on every first paint.
   const { theme, resolvedTheme, setTheme } = useTheme();
@@ -502,7 +502,7 @@ export default function ProfilePage({
 
   // Same persistence contract as `MoodleDisplay` and the Koha form above: the IDs
   // bucket plus the two dedicated keys the boot path reads. This page holds no IDs
-  // state of its own, so â€” like `MoodleDisplay` â€” it reloads after saving rather
+  // state of its own, so — like `MoodleDisplay` — it reloads after saving rather
   // than leaving the app's in-memory credentials stale.
   const saveLms = () => {
     try {
@@ -798,7 +798,7 @@ export default function ProfilePage({
 
   /**
    * The one value that summarises each section, shown on the right of its hub
-   * row â€” the same slot the course overview fills with a grade or a test count.
+   * row — the same slot the course overview fills with a grade or a test count.
    *
    * Without it a settings row is a label, a subtitle and a chevron, which says
    * nothing about what is currently set. With it you can read the term, the
@@ -812,7 +812,7 @@ export default function ProfilePage({
   const sectionSummary = useMemo((): Record<SectionId, { value: string; tone?: "emerald" | "amber" | "red" }> => {
     const sync = settings?.autoSyncInterval || "off";
     return {
-      profile: { value: unifiedIdentity.programme || profileData?.branch || "â€”" },
+      profile: { value: unifiedIdentity.programme || profileData?.branch || "—" },
       credentials: isLoggedIn ? { value: "Active", tone: "emerald" } : { value: "Signed out", tone: "red" },
       preferences: {
         // A pinned "System" is worth showing as such rather than as the theme
@@ -829,7 +829,7 @@ export default function ProfilePage({
               : "Anas Neobrutalism",
       },
       "home-privacy": { value: privacyCategories(settings).length ? "Private" : "Off" },
-      academic: { value: currSemesterID ? formatSemesterName(currSemesterID) : "â€”" },
+      academic: { value: currSemesterID ? formatSemesterName(currSemesterID) : "—" },
       sync: {
         value: sync === "off" ? "Manual" : sync === "15m" ? "15 min" : sync === "30m" ? "30 min" : "1 hour",
       },
@@ -875,21 +875,21 @@ export default function ProfilePage({
     }) ||
     [];
 
-  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  /* ─────────────────────────────────────────────────────────────
      RENDER: Category Specific Setting Blocks
-  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  ───────────────────────────────────────────────────────────── */
 
   // 1. Student Info Section
   const renderProfileContent = () => (
     <div className="space-y-6">
       {/* Identity header. This was the page-level "Top Profile Summary Header
-          Card" that sat above every settings screen â€” a photo, a name, a branch,
+          Card" that sat above every settings screen — a photo, a name, a branch,
           a residential badge, two quick actions and the search field, all of it
           repeated over Appearance, Academic, Sync, Advanced and About.
 
           It belonged here. The name is also editable here, the photo obeys the
           same `showProfilePhoto` privacy switch, and the Shortcuts / Sign Out
-          buttons it carried already exist on the settings hub â€” so removing it
+          buttons it carried already exist on the settings hub — so removing it
           lost no action, only the repetition. */}
       <div className="relative p-5 sm:p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/80">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
@@ -1163,11 +1163,11 @@ export default function ProfilePage({
   // 2. VTOP Credentials & Security Section
   const renderCredentialsContent = () => (
     <div className="space-y-6">
-      {/* HERO â€” who is signed in, and how many portals follow */}
+      {/* HERO — who is signed in, and how many portals follow */}
       <div className={STAT_GRID}>
         <StatTile
           label="Signed in as"
-          value={username || "â€”"}
+          value={username || "—"}
           badge="VTOP"
           tone="neutral"
           sub="active portal session"
@@ -1185,7 +1185,7 @@ export default function ProfilePage({
         />
       </div>
 
-      {/* Stored logins â€” editable, on this device */}
+      {/* Stored logins — editable, on this device */}
       <div className="space-y-3">
         <SectionHeader icon={Shield} title="Stored logins" count={3} />
         <p className="px-1 -mt-1 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
@@ -1392,7 +1392,7 @@ export default function ProfilePage({
                   <div className="grid grid-cols-1 gap-2.5">
                     <KeyValue
                       label="Username"
-                      value={userName || "â€”"}
+                      value={userName || "—"}
                       valueClassName="font-mono text-xs truncate block"
                     />
                     {pass && (
@@ -1400,7 +1400,7 @@ export default function ProfilePage({
                         <div className="flex-1 min-w-0">
                           <KeyValue
                             label="Password"
-                            value={showPasswords[idx] ? pass : "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"}
+                            value={showPasswords[idx] ? pass : "••••••••"}
                             valueClassName="font-mono text-xs truncate block"
                           />
                         </div>
@@ -1559,15 +1559,15 @@ export default function ProfilePage({
         {/* Design system / UX variants moved to dedicated settings page */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">
           <div>
-            <p className="text-sm font-bold text-text-primary">Design & UX</p>
-            <p className={TEXT_META}>Design system and component UX variants now have a dedicated settings page.</p>
+            <p className="text-sm font-bold text-text-primary">App look</p>
+            <p className={TEXT_META}>Choose how AmazeCC looks and feels.</p>
           </div>
           <button
             type="button"
             onClick={() => setScreen("design-ux" as SectionId)}
             className="inline-flex items-center gap-2 rounded-xl border border-border-muted bg-surface px-3 py-2 text-sm font-semibold text-text-primary hover:bg-surface-hover"
           >
-            Open Design & UX
+            Choose a look
           </button>
         </div>
 
@@ -1581,8 +1581,8 @@ export default function ProfilePage({
             value={(settings?.timetablePillStyle as string) || "compact"}
             onChange={(val) => updateSetting("timetablePillStyle", val)}
             options={[
-              { value: "compact", label: "ðŸ“‹ Compact (2-Line Info + Percentage on Right)" },
-              { value: "detailed", label: "ðŸƒ Detailed (Spacious Multi-line Card)" },
+              { value: "compact", label: "Compact (2-Line Info + Percentage on Right)" },
+              { value: "detailed", label: "Detailed (Spacious Multi-line Card)" },
             ]}
             className="shrink-0"
           />
@@ -1600,9 +1600,9 @@ export default function ProfilePage({
             value={(settings?.timetableViewMode as string) || "auto"}
             onChange={(val) => updateSetting("timetableViewMode", val)}
             options={[
-              { value: "auto", label: "âœ¨ Auto (Recommended)" },
-              { value: "vertical", label: "ðŸ“± Vertical Heatmap (Days Ã— Times)" },
-              { value: "horizontal", label: "ðŸ“Š Full Grid (Days Ã— Periods)" },
+              { value: "auto", label: "Auto (Recommended)" },
+              { value: "vertical", label: "Vertical Heatmap (Days × Times)" },
+              { value: "horizontal", label: "Full Grid (Days × Periods)" },
             ]}
             className="shrink-0"
           />
@@ -1613,16 +1613,16 @@ export default function ProfilePage({
           <div>
             <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Vertical Grid Cell Density</p>
             <p className={TEXT_META}>
-              Compact shows the slot only and fits the whole week on screen without swiping â€” phones default to it
-              until you pick
+              Compact shows the slot only and fits the whole week on screen without swiping — phones default to it until
+              you pick
             </p>
           </div>
           <SelectField
             value={effectiveCellDensity(settings?.timetableCellDensity, settings?.timetableDensityTouched, isMobile)}
             onChange={(val) => setTimetableDensity(val as "full" | "compact")}
             options={[
-              { value: "full", label: "ðŸ“‹ Full (Slot + Course Code)" },
-              { value: "compact", label: "ðŸ”¹ Compact (Slot Only, Fits Screen)" },
+              { value: "full", label: "Full (Slot + Course Code)" },
+              { value: "compact", label: "Compact (Slot Only, Fits Screen)" },
             ]}
             className="shrink-0"
           />
@@ -1640,8 +1640,8 @@ export default function ProfilePage({
             value={settings?.tasksInlineOnHome !== false ? "inline" : "separate"}
             onChange={(val) => updateSetting("tasksInlineOnHome", val === "inline")}
             options={[
-              { value: "inline", label: "âœ¨ Unified (Inline 3rd line on classes)" },
-              { value: "separate", label: "ðŸ“‘ Clean classes (Section below timetable)" },
+              { value: "inline", label: "Unified (Inline 3rd line on classes)" },
+              { value: "separate", label: "Clean classes (Section below timetable)" },
             ]}
             className="shrink-0"
           />
@@ -1727,7 +1727,7 @@ export default function ProfilePage({
           <div>
             <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Classic Zinc Glass Cards</p>
             <p className={TEXT_META}>
-              Off â€” the solid gray card interior the grade insights card uses. On â€” the older translucent zinc cards
+              Off — the solid gray card interior the grade insights card uses. On — the older translucent zinc cards
               with a backdrop blur.
             </p>
           </div>
@@ -2078,7 +2078,7 @@ export default function ProfilePage({
           <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Default Sync Mode</h3>
           <p className={`${TEXT_META} mt-0.5`}>
             Used by the reload button, the sync sheet and the command palette. The starred mode below is the current
-            default â€” picking here, starring a row, or tapping a mode in the sync sheet all change it.
+            default — picking here, starring a row, or tapping a mode in the sync sheet all change it.
           </p>
         </div>
         <SelectField
@@ -2135,7 +2135,7 @@ export default function ProfilePage({
           <div>
             <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Background Auto-Refresh</p>
             <p className={TEXT_META}>
-              When off, syncing only happens when you tap Sync â€” nothing hits the server otherwise. When a cadence is
+              When off, syncing only happens when you tap Sync — nothing hits the server otherwise. When a cadence is
               set, the sweep runs on that timer and pulls only what has come due (attendance at most once a day).
             </p>
           </div>
@@ -2321,7 +2321,7 @@ export default function ProfilePage({
                 key={tabId}
                 onClick={() => {
                   if (atLimit) {
-                    setPinNotice("4 of 4 pins used â€” unpin one first");
+                    setPinNotice("4 of 4 pins used — unpin one first");
                     return;
                   }
                   const next = isPinned ? pinned.filter((id) => id !== tabId) : [...pinned, tabId];
@@ -2335,7 +2335,7 @@ export default function ProfilePage({
                       ? "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600"
                       : "bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-info"
                 }`}
-                title={atLimit ? "4 of 4 pins used â€” unpin one first" : undefined}
+                title={atLimit ? "4 of 4 pins used — unpin one first" : undefined}
               >
                 {isPinned && <Check className="w-3.5 h-3.5" />}
                 <span>{label}</span>
@@ -2359,7 +2359,7 @@ export default function ProfilePage({
         </div>
       </div>
 
-      {/* Install â€” only rendered when the browser offers the prompt. */}
+      {/* Install — only rendered when the browser offers the prompt. */}
       <PwaInstallCard />
     </div>
   );
@@ -2412,7 +2412,7 @@ export default function ProfilePage({
         </div>
       </div>
       <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 divide-y divide-zinc-100 dark:divide-zinc-800/60 overflow-hidden">
-        {/* Local Storage â€” a drill-down, so it pushes a screen on the settings
+        {/* Local Storage — a drill-down, so it pushes a screen on the settings
             stack and inherits this page's header and back button, rather than
             opening an overlay with a second copy of both. */}
         <button
@@ -2722,8 +2722,8 @@ export default function ProfilePage({
   // Was a hand-copy of the About tab: the same wordmark block, the same
   // quickLinks, the same changelog / hall-of-fame / GitHub / privacy / terms
   // rows, with its own version numbers that had already drifted out of date
-  // (v3.2.0 / 2026.0816). It now renders `AboutBody` â€” the same body the About
-  // tab shows â€” so the two cannot disagree, and the version comes from
+  // (v3.2.0 / 2026.0816). It now renders `AboutBody` — the same body the About
+  // tab shows — so the two cannot disagree, and the version comes from
   // `package.json` and the generated `buildInfo.json` once, in one place.
   // 2b. Design & UX Section (separate page for DS + component UX variants)
   const renderDesignUxContent = () => {
@@ -2757,18 +2757,16 @@ export default function ProfilePage({
       <div className="space-y-6">
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-5">
           <div>
-            <h3 className="text-sm font-extrabold text-text-heading font-outfit">App experience</h3>
-            <p className={TEXT_META}>
-              Choose a complete shell and visual language. Your data and feature screens stay shared.
-            </p>
+            <h3 className="text-sm font-extrabold text-text-heading font-outfit">App look</h3>
+            <p className={TEXT_META}>Choose the look you prefer. Your data stays with you.</p>
           </div>
           {enabled ? (
             <fieldset aria-describedby="design-system-choice-help" className="min-w-0 space-y-3">
               <legend className="sr-only">Choose the app experience</legend>
               <div>
-                <p className="text-sm font-bold text-text-primary">Choose your app experience</p>
+                <p className="text-sm font-bold text-text-primary">Choose your look</p>
                 <p id="design-system-choice-help" className={TEXT_META}>
-                  The selected shell and visual language change together, while your app features remain available.
+                  You can change this any time.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -2812,360 +2810,328 @@ export default function ProfilePage({
             </fieldset>
           ) : null}
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">
-            <div>
-              <p className="text-sm font-bold text-text-primary">Font preset</p>
-              <p className={TEXT_META}>Switch the app font style (applies globally).</p>
+          <details className="space-y-3">
+            <summary className="cursor-pointer text-sm font-semibold text-text-primary">Advanced appearance</summary>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">
+              <div>
+                <p className="text-sm font-bold text-text-primary">Font preset</p>
+                <p className={TEXT_META}>Switch the app font style (applies globally).</p>
+              </div>
+              <SelectField
+                value={fontPreset}
+                onChange={(val) => setFontPreset(val as FontPresetId)}
+                options={FONT_PRESETS.map((f) => ({ value: f.id, label: f.label }))}
+                className="shrink-0"
+              />
             </div>
-            <SelectField
-              value={fontPreset}
-              onChange={(val) => setFontPreset(val as FontPresetId)}
-              options={FONT_PRESETS.map((f) => ({ value: f.id, label: f.label }))}
-              className="shrink-0"
-            />
-          </div>
-          <div className="p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted space-y-3">
-            <div>
-              <p className="text-sm font-bold text-text-primary">Component UX variants</p>
-              <p className={TEXT_META}>
-                Per-design component choices (active: <span className="font-semibold">{designSystemId}</span>).
-              </p>
-            </div>
-            {listKnownFeatures()
-              .filter((f) => f.variants && f.variants.length > 0)
-              .map((f) => {
-                const current = (featureDecisions[f.id]?.variant ??
-                  f.defaultVariant ??
-                  f.variants?.[0]?.value ??
-                  "") as string;
-                const enabledFeature = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
-                return (
-                  <div key={f.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-semibold text-text-primary">{f.label}</p>
-                      <p className="text-[11px] text-text-muted">{f.description}</p>
+            <div className="p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted space-y-3">
+              <div>
+                <p className="text-sm font-bold text-text-primary">Component UX variants</p>
+                <p className={TEXT_META}>
+                  Per-design component choices (active: <span className="font-semibold">{designSystemId}</span>).
+                </p>
+              </div>
+              {listKnownFeatures()
+                .filter((f) => f.variants && f.variants.length > 0)
+                .map((f) => {
+                  const current = (featureDecisions[f.id]?.variant ??
+                    f.defaultVariant ??
+                    f.variants?.[0]?.value ??
+                    "") as string;
+                  const enabledFeature = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
+                  return (
+                    <div key={f.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold text-text-primary">{f.label}</p>
+                        <p className="text-[11px] text-text-muted">{f.description}</p>
+                      </div>
+                      <SelectField
+                        value={current}
+                        onChange={(val) => {
+                          setFeatureDecisionState(f.id, { enabled: enabledFeature, variant: val }, designSystemId);
+                        }}
+                        options={(f.variants ?? []).map((v) => ({ value: v.value, label: v.label }))}
+                        className="shrink-0"
+                      />
                     </div>
-                    <SelectField
-                      value={current}
-                      onChange={(val) => {
-                        setFeatureDecisionState(f.id, { enabled: enabledFeature, variant: val }, designSystemId);
-                      }}
-                      options={(f.variants ?? []).map((v) => ({ value: v.value, label: v.label }))}
-                      className="shrink-0"
-                    />
-                  </div>
-                );
-              })}
-          </div>
-        </div>
-
-        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-extrabold text-text-heading font-outfit">Design &amp; UX overrides</h3>
-              <p className={TEXT_META}>
-                Reset provider, component, variant, UX, design-system, screen, and component-slot overrides to the
-                active design system defaults. Your design system, theme, and font preset stay as they are.
-              </p>
+                  );
+                })}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEngineConfig((prev) => resetDesignUxOverrides(prev));
-                setDesignUxResetStatus("Overrides reset to design-system defaults.");
-              }}
-              disabled={!hasDesignUxOverrides(engineConfig)}
-              className="shrink-0 rounded-xl border border-border-muted bg-surface px-3 py-2 text-xs font-bold text-text-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            >
-              Reset Design &amp; UX overrides
-            </button>
-          </div>
-          {designUxResetStatus ? (
-            <p role="status" className="text-[11px] text-text-muted">
-              {designUxResetStatus}
-            </p>
-          ) : null}
+          </details>
         </div>
 
         {resolved?.enabledFeatures.includes("status-page") ? <StatusPanel /> : null}
         {resolved?.enabledFeatures.includes("app-lock") ? <AppLockPanel /> : null}
 
-        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
-                Screen design system override (engine)
-              </h3>
-              <p className={TEXT_META}>
-                Optional per-screen DS override (engine config). Leave as ?Use global? for normal behavior.
-              </p>
+        <details className="space-y-4">
+          <summary className="cursor-pointer text-sm font-semibold text-text-primary">Advanced customization</summary>
+          <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-text-heading font-outfit">Design &amp; UX overrides</h3>
+                <p className={TEXT_META}>
+                  Reset provider, component, variant, UX, design-system, screen, and component-slot overrides to the
+                  active design system defaults. Your design system, theme, and font preset stay as they are.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEngineConfig((prev) => resetDesignUxOverrides(prev));
+                  setDesignUxResetStatus("Overrides reset to design-system defaults.");
+                }}
+                disabled={!hasDesignUxOverrides(engineConfig)}
+                className="shrink-0 rounded-xl border border-border-muted bg-surface px-3 py-2 text-xs font-bold text-text-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Reset Design &amp; UX overrides
+              </button>
             </div>
-            <SelectField
-              value={engineConfig.screens?.[featureScreenId]?.designSystem || "__global__"}
-              onChange={(val) =>
-                setEngineConfig((prev) =>
-                  setScreenDesignSystem(prev, featureScreenId, val === "__global__" ? undefined : val),
-                )
-              }
-              options={[
-                { value: "__global__", label: "Use global" },
-                ...listDesignSystems().map((s) => ({ value: s.id, label: s.label })),
-              ]}
-              className="shrink-0 min-w-[220px]"
-            />
-          </div>
-          <p className="text-[11px] text-text-muted">
-            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>. Global DS and other
-            overrides remain intact.
-          </p>
-        </div>
-
-        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
-                Screen UX pattern override (engine)
-              </h3>
-              <p className={TEXT_META}>
-                Optional per-screen sidebar UX pattern override (engine config). Leave as “Use global” for normal
-                behavior.
+            {designUxResetStatus ? (
+              <p role="status" className="text-[11px] text-text-muted">
+                {designUxResetStatus}
               </p>
-            </div>
-            <SelectField
-              value={engineConfig.screens?.[featureScreenId]?.ux?.sidebar || "__global__"}
-              onChange={(val) =>
-                setEngineConfig((prev) =>
-                  setScreenUxOverride(prev, featureScreenId, "sidebar", val === "__global__" ? undefined : val),
-                )
-              }
-              options={screenUxOptions("sidebar")}
-              className="shrink-0 min-w-[220px]"
-            />
+            ) : null}
           </div>
-          <p className="text-[11px] text-text-muted">
-            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
-          </p>
-          <p
-            className="text-[11px] text-text-muted"
-            data-ux-slot="sidebar"
-            data-ux-source={resolvedSidebarUx.source}
-          >{`Effective: ${resolvedSidebarUx.value} (source: ${resolvedSidebarUx.source})`}</p>
-        </div>
 
-        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
-                Screen mobile-nav UX pattern override (engine)
-              </h3>
-              <p className={TEXT_META}>
-                Optional per-screen mobile-nav UX pattern override (engine config). Leave as “Use global” for normal
-                behavior.
-              </p>
+          <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                  Screen design system override (engine)
+                </h3>
+                <p className={TEXT_META}>
+                  Optional per-screen DS override (engine config). Leave as ?Use global? for normal behavior.
+                </p>
+              </div>
+              <SelectField
+                value={engineConfig.screens?.[featureScreenId]?.designSystem || "__global__"}
+                onChange={(val) =>
+                  setEngineConfig((prev) =>
+                    setScreenDesignSystem(prev, featureScreenId, val === "__global__" ? undefined : val),
+                  )
+                }
+                options={[
+                  { value: "__global__", label: "Use global" },
+                  ...listDesignSystems().map((s) => ({ value: s.id, label: s.label })),
+                ]}
+                className="shrink-0 min-w-[220px]"
+              />
             </div>
-            <SelectField
-              value={engineConfig.screens?.[featureScreenId]?.ux?.["mobile-nav"] || "__global__"}
-              onChange={(val) =>
-                setEngineConfig((prev) =>
-                  setScreenUxOverride(prev, featureScreenId, "mobile-nav", val === "__global__" ? undefined : val),
-                )
-              }
-              options={screenUxOptions("mobile-nav")}
-              className="shrink-0 min-w-[220px]"
-            />
-          </div>
-          <p className="text-[11px] text-text-muted">
-            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
-          </p>
-          <p
-            className="text-[11px] text-text-muted"
-            data-ux-slot="mobile-nav"
-            data-ux-source={resolvedMobileNavUx.source}
-          >{`Effective: ${resolvedMobileNavUx.value} (source: ${resolvedMobileNavUx.source})`}</p>
-        </div>
-
-        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
-                Screen dialog UX pattern override (engine)
-              </h3>
-              <p className={TEXT_META}>
-                Optional per-screen engine UX pattern override. Leave as “Use global” for normal behavior.
-              </p>
-            </div>
-            <SelectField
-              value={engineConfig.screens?.[featureScreenId]?.ux?.["dialog"] || "__global__"}
-              onChange={(val) =>
-                setEngineConfig((prev) =>
-                  setScreenUxOverride(prev, featureScreenId, "dialog", val === "__global__" ? undefined : val),
-                )
-              }
-              options={screenUxOptions("dialog")}
-              className="shrink-0 min-w-[220px]"
-            />
-          </div>
-          <p className="text-[11px] text-text-muted">
-            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
-          </p>
-          <p
-            className="text-[11px] text-text-muted"
-            data-ux-slot="dialog"
-            data-ux-source={resolvedDialogUx.source}
-          >{`Effective: ${resolvedDialogUx.value} (source: ${resolvedDialogUx.source})`}</p>
-        </div>
-
-        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
-                Screen feedback UX pattern override (engine)
-              </h3>
-              <p className={TEXT_META}>
-                Optional per-screen engine UX pattern override. Leave as “Use global” for normal behavior.
-              </p>
-            </div>
-            <SelectField
-              value={engineConfig.screens?.[featureScreenId]?.ux?.["feedback"] || "__global__"}
-              onChange={(val) =>
-                setEngineConfig((prev) =>
-                  setScreenUxOverride(prev, featureScreenId, "feedback", val === "__global__" ? undefined : val),
-                )
-              }
-              options={screenUxOptions("feedback")}
-              className="shrink-0 min-w-[220px]"
-            />
-          </div>
-          <p className="text-[11px] text-text-muted">
-            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
-          </p>
-          <p
-            className="text-[11px] text-text-muted"
-            data-ux-slot="feedback"
-            data-ux-source={resolvedFeedbackUx.source}
-          >{`Effective: ${resolvedFeedbackUx.value} (source: ${resolvedFeedbackUx.source})`}</p>
-        </div>
-
-        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
-          <div>
-            <h3 className="text-sm font-extrabold text-text-heading font-outfit">
-              Component variant override (engine)
-            </h3>
-            <p className={TEXT_META}>
-              Override button/badge variant for selected screen (engine config). Precedence: component slot &gt; screen
-              &gt; DS/global.
+            <p className="text-[11px] text-text-muted">
+              Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>. Global DS and other
+              overrides remain intact.
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {(["button", "badge"] as const).map((contract) => {
-              const val = engineConfig.screens?.[featureScreenId]?.variants?.[contract] || "__default__";
-              const opts =
-                contract === "button"
-                  ? ["__default__", "default", "secondary", "outline", "ghost", "destructive", "link"]
-                  : ["__default__", "default", "secondary", "outline", "destructive"];
-              return (
-                <div key={contract} className="space-y-1">
-                  <p className="text-xs font-semibold text-text-primary capitalize">
-                    {contract} variant ({featureScreenId})
-                  </p>
-                  <SelectField
-                    value={val}
-                    onChange={(next) =>
-                      setEngineConfig((prev) =>
-                        setScreenVariantOverride(
-                          prev,
-                          featureScreenId,
-                          contract,
-                          next === "__default__" ? undefined : next,
-                        ),
-                      )
-                    }
-                    options={opts.map((o) => ({ value: o, label: o === "__default__" ? "Use default" : o }))}
-                  />
-                </div>
-              );
-            })}
+
+          <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                  Screen UX pattern override (engine)
+                </h3>
+                <p className={TEXT_META}>
+                  Optional per-screen sidebar UX pattern override (engine config). Leave as “Use global” for normal
+                  behavior.
+                </p>
+              </div>
+              <SelectField
+                value={engineConfig.screens?.[featureScreenId]?.ux?.sidebar || "__global__"}
+                onChange={(val) =>
+                  setEngineConfig((prev) =>
+                    setScreenUxOverride(prev, featureScreenId, "sidebar", val === "__global__" ? undefined : val),
+                  )
+                }
+                options={screenUxOptions("sidebar")}
+                className="shrink-0 min-w-[220px]"
+              />
+            </div>
+            <p className="text-[11px] text-text-muted">
+              Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
+            </p>
+            <p
+              className="text-[11px] text-text-muted"
+              data-ux-slot="sidebar"
+              data-ux-source={resolvedSidebarUx.source}
+            >{`Effective: ${resolvedSidebarUx.value} (source: ${resolvedSidebarUx.source})`}</p>
           </div>
-        </div>
 
-        <UiEngineRegistryPanel />
-        <MixedProviderProof />
+          <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                  Screen mobile-nav UX pattern override (engine)
+                </h3>
+                <p className={TEXT_META}>
+                  Optional per-screen mobile-nav UX pattern override (engine config). Leave as “Use global” for normal
+                  behavior.
+                </p>
+              </div>
+              <SelectField
+                value={engineConfig.screens?.[featureScreenId]?.ux?.["mobile-nav"] || "__global__"}
+                onChange={(val) =>
+                  setEngineConfig((prev) =>
+                    setScreenUxOverride(prev, featureScreenId, "mobile-nav", val === "__global__" ? undefined : val),
+                  )
+                }
+                options={screenUxOptions("mobile-nav")}
+                className="shrink-0 min-w-[220px]"
+              />
+            </div>
+            <p className="text-[11px] text-text-muted">
+              Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
+            </p>
+            <p
+              className="text-[11px] text-text-muted"
+              data-ux-slot="mobile-nav"
+              data-ux-source={resolvedMobileNavUx.source}
+            >{`Effective: ${resolvedMobileNavUx.value} (source: ${resolvedMobileNavUx.source})`}</p>
+          </div>
 
-        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                  Screen dialog UX pattern override (engine)
+                </h3>
+                <p className={TEXT_META}>
+                  Optional per-screen engine UX pattern override. Leave as “Use global” for normal behavior.
+                </p>
+              </div>
+              <SelectField
+                value={engineConfig.screens?.[featureScreenId]?.ux?.["dialog"] || "__global__"}
+                onChange={(val) =>
+                  setEngineConfig((prev) =>
+                    setScreenUxOverride(prev, featureScreenId, "dialog", val === "__global__" ? undefined : val),
+                  )
+                }
+                options={screenUxOptions("dialog")}
+                className="shrink-0 min-w-[220px]"
+              />
+            </div>
+            <p className="text-[11px] text-text-muted">
+              Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
+            </p>
+            <p
+              className="text-[11px] text-text-muted"
+              data-ux-slot="dialog"
+              data-ux-source={resolvedDialogUx.source}
+            >{`Effective: ${resolvedDialogUx.value} (source: ${resolvedDialogUx.source})`}</p>
+          </div>
+
+          <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                  Screen feedback UX pattern override (engine)
+                </h3>
+                <p className={TEXT_META}>
+                  Optional per-screen engine UX pattern override. Leave as “Use global” for normal behavior.
+                </p>
+              </div>
+              <SelectField
+                value={engineConfig.screens?.[featureScreenId]?.ux?.["feedback"] || "__global__"}
+                onChange={(val) =>
+                  setEngineConfig((prev) =>
+                    setScreenUxOverride(prev, featureScreenId, "feedback", val === "__global__" ? undefined : val),
+                  )
+                }
+                options={screenUxOptions("feedback")}
+                className="shrink-0 min-w-[220px]"
+              />
+            </div>
+            <p className="text-[11px] text-text-muted">
+              Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
+            </p>
+            <p
+              className="text-[11px] text-text-muted"
+              data-ux-slot="feedback"
+              data-ux-source={resolvedFeedbackUx.source}
+            >{`Effective: ${resolvedFeedbackUx.value} (source: ${resolvedFeedbackUx.source})`}</p>
+          </div>
+
+          <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
             <div>
-              <h3 className="text-sm font-extrabold text-text-heading font-outfit">Per-screen feature decisions</h3>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                Component variant override (engine)
+              </h3>
               <p className={TEXT_META}>
-                Enable/disable features for active design system (
-                <span className="font-semibold">{designSystemId}</span>).
+                Override button/badge variant for selected screen (engine config). Precedence: component slot &gt;
+                screen &gt; DS/global.
               </p>
             </div>
-            <SelectField
-              value={featureScreenId}
-              onChange={(val) => setFeatureScreenId(val as ScreenId)}
-              options={listScreens().map((s) => ({ value: s.id, label: s.label }))}
-              className="shrink-0"
-            />
-          </div>
-          <div className="space-y-2">
-            {(resolveScreen(featureScreenId, designSystemId, featureDecisions)?.features ?? []).map((featureId) => {
-              const def = getFeatureDef(featureId);
-              const enabled = (featureDecisions[featureId]?.enabled ?? def?.defaultEnabled ?? true) as boolean;
-              const variant = featureDecisions[featureId]?.variant ?? def?.defaultVariant;
-              return (
-                <div
-                  key={featureId}
-                  className="flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-surface-hover/60"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-text-primary">{def?.label ?? featureId}</p>
-                    {def?.description ? <p className="text-[11px] text-text-muted">{def.description}</p> : null}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {def?.variants?.length ? (
-                      <SelectField
-                        value={(variant as string) || def.defaultVariant || def.variants[0].value}
-                        onChange={(val) =>
-                          setFeatureDecisionState(featureId, { enabled, variant: val }, designSystemId)
-                        }
-                        options={def.variants.map((v) => ({ value: v.value, label: v.label }))}
-                        className="shrink-0 min-w-[140px]"
-                      />
-                    ) : null}
-                    <Switch
-                      checked={enabled}
-                      onCheckedChange={(checked) => {
-                        setFeatureDecisionState(
-                          featureId,
-                          { enabled: checked, ...(variant ? { variant } : {}) },
-                          designSystemId,
-                        );
-                      }}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(["button", "badge"] as const).map((contract) => {
+                const val = engineConfig.screens?.[featureScreenId]?.variants?.[contract] || "__default__";
+                const opts =
+                  contract === "button"
+                    ? ["__default__", "default", "secondary", "outline", "ghost", "destructive", "link"]
+                    : ["__default__", "default", "secondary", "outline", "destructive"];
+                return (
+                  <div key={contract} className="space-y-1">
+                    <p className="text-xs font-semibold text-text-primary capitalize">
+                      {contract} variant ({featureScreenId})
+                    </p>
+                    <SelectField
+                      value={val}
+                      onChange={(next) =>
+                        setEngineConfig((prev) =>
+                          setScreenVariantOverride(
+                            prev,
+                            featureScreenId,
+                            contract,
+                            next === "__default__" ? undefined : next,
+                          ),
+                        )
+                      }
+                      options={opts.map((o) => ({ value: o, label: o === "__default__" ? "Use default" : o }))}
                     />
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-          <div className="pt-2 border-t border-border-muted space-y-2">
-            <p className="text-xs font-bold text-text-primary">Extra features (per design system)</p>
-            {listKnownFeatures()
-              .filter((f) => f.extra)
-              .map((f) => {
-                const enabled = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
-                const variant = featureDecisions[f.id]?.variant ?? f.defaultVariant;
+
+          <UiEngineRegistryPanel />
+          <MixedProviderProof />
+
+          <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-text-heading font-outfit">Per-screen feature decisions</h3>
+                <p className={TEXT_META}>
+                  Enable/disable features for active design system (
+                  <span className="font-semibold">{designSystemId}</span>).
+                </p>
+              </div>
+              <SelectField
+                value={featureScreenId}
+                onChange={(val) => setFeatureScreenId(val as ScreenId)}
+                options={listScreens().map((s) => ({ value: s.id, label: s.label }))}
+                className="shrink-0"
+              />
+            </div>
+            <div className="space-y-2">
+              {(resolveScreen(featureScreenId, designSystemId, featureDecisions)?.features ?? []).map((featureId) => {
+                const def = getFeatureDef(featureId);
+                const enabled = (featureDecisions[featureId]?.enabled ?? def?.defaultEnabled ?? true) as boolean;
+                const variant = featureDecisions[featureId]?.variant ?? def?.defaultVariant;
                 return (
-                  <div key={f.id} className="flex items-center justify-between gap-3">
+                  <div
+                    key={featureId}
+                    className="flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-surface-hover/60"
+                  >
                     <div>
-                      <p className="text-xs font-semibold text-text-primary">{f.label}</p>
-                      <p className="text-[11px] text-text-muted">{f.description}</p>
+                      <p className="text-xs font-semibold text-text-primary">{def?.label ?? featureId}</p>
+                      {def?.description ? <p className="text-[11px] text-text-muted">{def.description}</p> : null}
                     </div>
                     <div className="flex items-center gap-2">
-                      {f.variants?.length ? (
+                      {def?.variants?.length ? (
                         <SelectField
-                          value={(variant as string) || f.defaultVariant || f.variants[0].value}
-                          onChange={(val) => setFeatureDecisionState(f.id, { enabled, variant: val }, designSystemId)}
-                          options={f.variants.map((v) => ({ value: v.value, label: v.label }))}
+                          value={(variant as string) || def.defaultVariant || def.variants[0].value}
+                          onChange={(val) =>
+                            setFeatureDecisionState(featureId, { enabled, variant: val }, designSystemId)
+                          }
+                          options={def.variants.map((v) => ({ value: v.value, label: v.label }))}
                           className="shrink-0 min-w-[140px]"
                         />
                       ) : null}
@@ -3173,7 +3139,7 @@ export default function ProfilePage({
                         checked={enabled}
                         onCheckedChange={(checked) => {
                           setFeatureDecisionState(
-                            f.id,
+                            featureId,
                             { enabled: checked, ...(variant ? { variant } : {}) },
                             designSystemId,
                           );
@@ -3183,8 +3149,46 @@ export default function ProfilePage({
                   </div>
                 );
               })}
+            </div>
+            <div className="pt-2 border-t border-border-muted space-y-2">
+              <p className="text-xs font-bold text-text-primary">Extra features (per design system)</p>
+              {listKnownFeatures()
+                .filter((f) => f.extra)
+                .map((f) => {
+                  const enabled = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
+                  const variant = featureDecisions[f.id]?.variant ?? f.defaultVariant;
+                  return (
+                    <div key={f.id} className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold text-text-primary">{f.label}</p>
+                        <p className="text-[11px] text-text-muted">{f.description}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {f.variants?.length ? (
+                          <SelectField
+                            value={(variant as string) || f.defaultVariant || f.variants[0].value}
+                            onChange={(val) => setFeatureDecisionState(f.id, { enabled, variant: val }, designSystemId)}
+                            options={f.variants.map((v) => ({ value: v.value, label: v.label }))}
+                            className="shrink-0 min-w-[140px]"
+                          />
+                        ) : null}
+                        <Switch
+                          checked={enabled}
+                          onCheckedChange={(checked) => {
+                            setFeatureDecisionState(
+                              f.id,
+                              { enabled: checked, ...(variant ? { variant } : {}) },
+                              designSystemId,
+                            );
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
           </div>
-        </div>
+        </details>
       </div>
     );
   };
@@ -3228,9 +3232,9 @@ export default function ProfilePage({
     }
   };
 
-  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  /* ─────────────────────────────────────────────────────────────
      MAIN RENDER
-  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  ───────────────────────────────────────────────────────────── */
 
   return (
     /*
@@ -3239,7 +3243,7 @@ export default function ProfilePage({
      * no max-width.
      *
      * It used to be `px-3 sm:px-6 md:px-8 max-w-6xl mx-auto`, wrapped around a
-     * `PageShell` that is *already* `max-w-4xl mx-auto` â€” so the settings
+     * `PageShell` that is *already* `max-w-4xl mx-auto` — so the settings
      * content was inset twice: once by the wrapper's own padding, and again by
      * centring a narrower column inside a wider capped one. Every other page
      * in the app (Event Hub, Club Hub, Free Classrooms) is mounted with no
@@ -3248,7 +3252,7 @@ export default function ProfilePage({
      *
      * `pb-16 md:pb-0` is the same single-source idea vertically: `PageShell`
      * already supplies `md:pb-8`, so the wrapper only adds clearance where
-     * `PageShell` has none â€” on a phone, where the bottom nav would otherwise
+     * `PageShell` has none — on a phone, where the bottom nav would otherwise
      * sit over the last row.
      */
     <div className="w-full pb-16 md:pb-0">
@@ -3257,7 +3261,7 @@ export default function ProfilePage({
       {showHallOfFame && <HallOfFameModal handleClose={() => setShowHallOfFame(false)} />}
       {showTeam && <TeamModal handleClose={() => setShowTeam(false)} />}
 
-      {/* Detail sheets â€” bottom sheets instead of the desktop Modal so the
+      {/* Detail sheets — bottom sheets instead of the desktop Modal so the
           full list works the same on a phone (swipe-down, system back, no
           centered dialog). */}
       {activeModal === "ept" && creds && (
@@ -3430,9 +3434,9 @@ export default function ProfilePage({
         </BottomSheet>
       )}
 
-      {/* â”€â”€ Settings: one hub â†’ section flow for every breakpoint â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-          One `PageShell` for the whole flow, so the header â€” eyebrow, title,
-          subtitle, back button â€” is described in one place and a section is
+      {/* ── Settings: one hub → section flow for every breakpoint ──────────
+          One `PageShell` for the whole flow, so the header — eyebrow, title,
+          subtitle, back button — is described in one place and a section is
           genuinely a subpage of this page rather than a sibling screen with a
           second copy of the same chrome. `onBack` is only passed off the hub,
           which is what makes the back button appear at all. System back walks
@@ -3458,7 +3462,7 @@ export default function ProfilePage({
                   /* `space-y-6` is load-bearing here, not decoration.
                    *
                    * `PageShell`'s own `space-y-6` only separates the header from
-                   * the screen body â€” `SubpageScreen` itself is a bare animated
+                   * the screen body — `SubpageScreen` itself is a bare animated
                    * wrapper with no spacing utility, so its children default to
                    * zero gap. That left the search field flush against the first
                    * section row and the shortcuts button flush against the last
@@ -3468,7 +3472,7 @@ export default function ProfilePage({
                   <div className="space-y-6">
                     {/* Search lives here, on the hub, and only here. It drives
                       `filteredSections`, which is read exclusively by the hub
-                      branch â€” a section renders `getSectionContent` and never
+                      branch — a section renders `getSectionContent` and never
                       consults it. While this field sat in the page-level header
                       it appeared over every section too, where typing into it
                       appeared to do nothing. */}
@@ -3504,14 +3508,14 @@ export default function ProfilePage({
                       </div>
                     ) : (
                       <>
-                        {/* Rows, not tiles â€” the same `ListShell` / row / `ListRowText` /
+                        {/* Rows, not tiles — the same `ListShell` / row / `ListRowText` /
                   value + chevron shape the course sub-page's overview uses
                   (`CourseDetailSubpage.tsx`). The 2-up tile grid this replaced
                   forced a line-clamped subtitle per card, truncated every
                   category name to three words on a phone, and had nowhere to put
                   the current value. */}
                         {/* The empty `ListShell` is only rendered when there is something
-                  to put in it â€” otherwise a search with no hits drew a bare
+                  to put in it — otherwise a search with no hits drew a bare
                   2px-bordered box above the "no match" panel. */}
                         {filteredSections.filter((sec) => sec.group).length > 0 ? (
                           GROUP_ORDER.map((group) => {

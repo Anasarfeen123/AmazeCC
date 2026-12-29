@@ -1,6 +1,7 @@
 "use client";
 
 import { effectiveClassStats, isEarlyEstimate, MIN_CURVE_SAMPLE } from "@/lib/gradeBoundaries";
+import { predictionConfidence } from "@/lib/predictionConfidence";
 import ClassCurveEditor from "./ClassCurveEditor";
 import { gradeMargin } from "@/lib/gradeInsights";
 import PredictionDetailsSheet from "./PredictionDetailsSheet";
@@ -382,6 +383,7 @@ function CoursePredictorPageInner({
   // came from the ladder (an F from a pass condition has no "next band").
   const margin =
     optimalGrade && prediction.passIssues.length === 0 ? gradeMargin(pacePct, prediction.boundaries) : null;
+  const confidence = predictionConfidence(prediction, classStats, course.courseType);
   // The engine's ladder, expanded into the chart's band rows. The predicted
   // letter above is read by ceil-ing the standing onto these exact limits (the
   // same read gradeAt makes), so this chart alone justifies the letter.
@@ -539,6 +541,18 @@ function CoursePredictorPageInner({
       {/* The type/credit facts live in the PageShell subtitle now, so only the
           controls remain here before they portal into the parent's action row. */}
       {actionsEl ? null : <div className="flex items-center justify-end gap-2 min-w-0">{predictorButtons}</div>}
+
+      <p className="flex items-start gap-2 px-1 text-xs text-pretty leading-relaxed text-warning-foreground font-medium">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
+        <span>
+          {confidence ? (
+            <>
+              <strong className="font-bold capitalize">{confidence.level} confidence.</strong> {confidence.reason}{" "}
+            </>
+          ) : null}
+          Just a prediction, not an official result.
+        </span>
+      </p>
 
       {/* One column through lg (the phone reading order), then the FFCS
           planner's desktop split: the working column at 2fr beside a 360px-min
@@ -803,16 +817,6 @@ function CoursePredictorPageInner({
           </aside>
         ) : null}
       </div>
-
-      {/* The one generic warning, at the page's end: the specifics above
-          (pass conditions, bands) already say what each number is. */}
-      <p className="flex items-start gap-2 px-1 text-xs text-pretty leading-relaxed text-amber-700 dark:text-amber-400 font-medium">
-        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
-        <span>
-          <strong className="font-black">Just a prediction.</strong> Based on marks you entered, not an official result
-          — your actual grade may differ.
-        </span>
-      </p>
 
       {/* Sheets — the one route in and out of assessment editing. The mark
           sheet binds the live assessment (resolved by id from the current

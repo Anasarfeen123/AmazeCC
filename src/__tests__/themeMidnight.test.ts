@@ -2,47 +2,38 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { runInNewContext } from "node:vm";
-import { isDarkTheme, isMidnightTheme, themeDisplayLabel } from "@/lib/theme";
+import { APP_THEMES, isDarkTheme, themeDisplayLabel } from "@/lib/theme";
 
 const layout = fs.readFileSync(path.resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
+const script = layout.match(/id="amaze-theme-midnight-early"[\s\S]*?__html: `([\s\S]*?)`,\s*}}/)?.[1];
 
-describe("theme helpers", () => {
-  it("identifies dark and midnight", () => {
+function earlyTheme(saved: string | null) {
+  if (!script) throw new Error("Early theme script not found");
+  let value = saved;
+  const classes = new Set<string>();
+  runInNewContext(script, {
+    localStorage: { getItem: () => value, setItem: (_key: string, next: string) => (value = next) },
+    document: {
+      documentElement: { classList: { add: (v: string) => classes.add(v), remove: (v: string) => classes.delete(v) } },
+    },
+  });
+  return { value, night: classes.has("night") };
+}
+
+describe("two-theme appearance", () => {
+  it("offers Light and Dark and recognizes older dark preferences", () => {
+    expect(APP_THEMES).toEqual(["light", "dark"]);
     expect(isDarkTheme("dark")).toBe(true);
     expect(isDarkTheme("midnight")).toBe(true);
-    expect(isDarkTheme("light")).toBe(false);
-    expect(isMidnightTheme("midnight")).toBe(true);
+    expect(themeDisplayLabel("midnight")).toBe("Dark");
+    expect(layout).toContain('themes={["light", "dark"]}');
   });
 
-  it("formats display labels", () => {
-    expect(themeDisplayLabel("midnight", "dark")).toBe("Midnight");
-    expect(themeDisplayLabel("dark", "dark")).toBe("Dark");
-    expect(themeDisplayLabel("light", "light")).toBe("Light");
-    expect(themeDisplayLabel("system", "dark")).toBe("System");
-  });
-});
-
-describe("layout midnight wiring", () => {
-  it("maps midnight theme and includes early sync hook", () => {
-    expect(layout).toContain('id="amaze-theme-midnight-early"');
-    expect(layout).toContain('themes={["light", "dark", "midnight"]}');
-    expect(layout).toContain('midnight: "dark"');
-    expect(layout).toContain("<ThemeMidnightSync />");
-  });
-
-  it("early script toggles night class only for midnight", () => {
-    const script = layout.match(/id="amaze-theme-midnight-early"[\s\S]*?__html: `([\s\S]*?)`,\s*}}/)?.[1];
-    expect(script).toBeTruthy();
-    const classSet = new Set<string>();
-    const document = {
-      documentElement: {
-        classList: { add: (v: string) => classSet.add(v), remove: (v: string) => classSet.delete(v) },
-      },
-    };
-    runInNewContext(script as string, { localStorage: { getItem: () => "midnight" }, document });
-    expect(classSet.has("night")).toBe(true);
-    classSet.clear();
-    runInNewContext(script as string, { localStorage: { getItem: () => "dark" }, document });
-    expect(classSet.has("night")).toBe(false);
+  it("applies black Dark early and migrates legacy Night and Midnight choices", () => {
+    expect(earlyTheme("light")).toEqual({ value: "light", night: false });
+    expect(earlyTheme("dark")).toEqual({ value: "dark", night: true });
+    expect(earlyTheme(null)).toEqual({ value: null, night: true });
+    expect(earlyTheme("midnight")).toEqual({ value: "dark", night: true });
+    expect(earlyTheme("night")).toEqual({ value: "dark", night: true });
   });
 });

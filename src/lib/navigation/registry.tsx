@@ -691,6 +691,17 @@ export const moduleRegistry: ModuleEntry[] = [
     surfaces: { commandPalette: true },
   },
   {
+    id: "tools-attendance-predictor",
+    label: "Skip plan",
+    description: "Plan upcoming classes and attendance",
+    icon: CalendarCheck,
+    group: "Attendance",
+    paletteCategory: "Attendance",
+    paletteIcon: "📅",
+    target: { kind: "tab", tab: "predictor" },
+    surfaces: { commandPalette: true },
+  },
+  {
     id: "tool-od-hours",
     label: "OD Hours",
     description: "View on-duty hours breakdown",

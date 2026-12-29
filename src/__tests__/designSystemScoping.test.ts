@@ -57,7 +57,7 @@ describe("design system scoping (D7)", () => {
 
     expect(applyEarlyDesignSystem({ "uiEngine.config.v1": config })).toBe("minimalist");
     expect(applyEarlyDesignSystem({ designSystem: "classic", "uiEngine.config.v1": config })).toBe("classic");
-    expect(applyEarlyDesignSystem({})).toBeUndefined();
+    expect(applyEarlyDesignSystem({})).toBe("classic");
   });
 
   it("accepts runtime-registered custom design-system ids by format", () => {

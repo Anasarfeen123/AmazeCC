@@ -38,6 +38,7 @@ describe("screen gating (mounted render)", () => {
   beforeEach(() => {
     ensureLocalStorage();
     localStorage.clear();
+    localStorage.setItem("designSystem", "neobrutalism");
     document.documentElement.dataset.designSystem = "neobrutalism";
   });
 

@@ -89,8 +89,8 @@ export const SECTIONS: SectionConfig[] = [
   },
   {
     id: "design-ux",
-    label: "Design & UX",
-    subtitle: "Design system, component variants, and per-feature UI choices",
+    label: "App look",
+    subtitle: "Choose a look for AmazeCC",
     group: "App",
     icon: Sliders,
     iconBg: SECTION_ICON_BG,

@@ -54,7 +54,7 @@ function subscribeFeatures(cb: () => void) {
 }
 
 export function useDesignSystemId(): DesignSystemId {
-  return useSyncExternalStore(subscribeDesignSystem, getDesignSystem, () => "neobrutalism");
+  return useSyncExternalStore(subscribeDesignSystem, getDesignSystem, () => "classic");
 }
 
 export function useFeatureDecisions(): FeatureDecisionMap {
@@ -95,9 +95,13 @@ function readEngineConfigCached(): EngineConfigV1 {
 function subscribeEngineConfig(cb: () => void) {
   if (typeof window === "undefined") return () => {};
   window.addEventListener(ENGINE_EVENT, cb);
+  window.addEventListener(DS_EVENT, cb);
+  window.addEventListener(FONT_EVENT, cb);
   window.addEventListener("storage", cb);
   return () => {
     window.removeEventListener(ENGINE_EVENT, cb);
+    window.removeEventListener(DS_EVENT, cb);
+    window.removeEventListener(FONT_EVENT, cb);
     window.removeEventListener("storage", cb);
   };
 }

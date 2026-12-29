@@ -73,6 +73,14 @@ describe("feature decisions (per-feature settings)", () => {
     expect(isFeatureEnabled("tasks", getFeatureDecisions("neobrutalism"))).toBe(true);
   });
 
+  it("uses UniCC's own saved feature decisions when it is the selected look", () => {
+    setFeatureDecision("tasks", { enabled: false }, "minimalist");
+    setFeatureDecision("tasks", { enabled: true }, "neobrutalism");
+    localStorage.setItem("designSystem", "minimalist");
+    expect(getFeatureDecisions()["tasks"]).toEqual({ enabled: false });
+    expect(isFeatureEnabled("tasks")).toBe(false);
+  });
+
   it("migrates legacy flat decisions to both design systems", () => {
     localStorage.setItem("designSystem.featureDecisions", JSON.stringify({ "od-tracker": { enabled: false } }));
     expect(getFeatureDecisions("classic")["od-tracker"]).toEqual({ enabled: false });

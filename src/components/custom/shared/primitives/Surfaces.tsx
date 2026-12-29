@@ -57,6 +57,8 @@ export function StatTile({
   tone = "emerald",
   height = "h-32 sm:h-36",
   className = "",
+  privacyCategory,
+  mobileBadgeBelow = false,
 }: {
   label: ReactNode;
   value: ReactNode;
@@ -74,6 +76,8 @@ export function StatTile({
   tone?: string;
   height?: string;
   className?: string;
+  privacyCategory?: string;
+  mobileBadgeBelow?: boolean;
 }) {
   // "neutral"/"default" means "no tint" — plain heading ink rather than a
   // toned-down grey, so an uncoloured tile does not look disabled.
@@ -90,7 +94,7 @@ export function StatTile({
         </span>
         {badge ? (
           <span
-            className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border shrink-0 ${
+            className={`${mobileBadgeBelow ? "hidden sm:inline-flex " : ""}text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border shrink-0 ${
               TONE_BADGE[tone] ?? TONE_BADGE.zinc
             }`}
           >
@@ -103,11 +107,14 @@ export function StatTile({
 
       <div className="my-auto min-w-0">
         <p
-          data-private
+          data-private={privacyCategory ?? ""}
           className={`text-[32px] font-black font-outfit tracking-tight leading-[1.15] tabular-nums truncate block ${valueTone}`}
         >
           {value}
         </p>
+        {badge && mobileBadgeBelow ? (
+          <span className="sm:hidden text-xs font-semibold text-text-secondary">{badge}</span>
+        ) : null}
       </div>
 
       {sub ? (

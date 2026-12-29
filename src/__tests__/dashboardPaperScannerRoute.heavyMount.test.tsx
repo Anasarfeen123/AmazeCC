@@ -27,6 +27,7 @@ describe("DashboardPaperScannerRoute (heavy real mount, no dynamic-child mock)",
   beforeEach(() => {
     ensureLocalStorage();
     localStorage.clear();
+    localStorage.setItem("designSystem", "neobrutalism");
     document.documentElement.dataset.designSystem = "neobrutalism";
   });
 

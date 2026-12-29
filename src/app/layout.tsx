@@ -126,10 +126,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         <Script
+          id="amaze-privacy-early"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=JSON.parse(localStorage.getItem("settings")||"{}");if(s&&(s.privacyMode||s.CGPAHidden||s.blurGrades))document.documentElement.classList.add("privacy-hide-cgpa");}catch(e){}})();`,
+          }}
+        />
+        <Script
           id="amaze-design-system-early"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=/^[a-z0-9][a-z0-9_-]*$/i;var ds=localStorage.getItem("designSystem");if(!(typeof ds==="string"&&p.test(ds))){var raw=localStorage.getItem("uiEngine.config.v1");if(raw){var cfg=JSON.parse(raw);var configured=cfg&&cfg.version===1&&cfg.global&&cfg.global.designSystem;if(typeof configured==="string"&&p.test(configured))ds=configured;}}if(typeof ds==="string"&&p.test(ds))document.documentElement.dataset.designSystem=ds;}catch(e){}})();`,
+            __html: `(function(){var ds="classic";try{var p=/^[a-z0-9][a-z0-9_-]*$/i;var saved=localStorage.getItem("designSystem");if(typeof saved==="string"&&p.test(saved))ds=saved;else{var raw=localStorage.getItem("uiEngine.config.v1");if(raw){var cfg=JSON.parse(raw);var configured=cfg&&cfg.version===1&&cfg.global&&cfg.global.designSystem;if(typeof configured==="string"&&p.test(configured))ds=configured;}}}catch(e){}document.documentElement.dataset.designSystem=ds;})();`,
           }}
         />
         <Script
@@ -143,7 +150,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           id="amaze-theme-midnight-early"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("theme");if(t==="midnight")document.documentElement.classList.add("night");else document.documentElement.classList.remove("night");}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem("theme");if(t==="midnight"||t==="night"){t="dark";localStorage.setItem("theme",t);}if(t!=="light")document.documentElement.classList.add("night");else document.documentElement.classList.remove("night");}catch(e){}})();`,
           }}
         />
       </head>
@@ -164,8 +171,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           defaultTheme="dark"
           enableSystem={false}
           disableTransitionOnChange
-          themes={["light", "dark", "midnight"]}
-          value={{ light: "light", dark: "dark", midnight: "dark" }}
+          themes={["light", "dark"]}
+          value={{ light: "light", dark: "dark" }}
         >
           <ThemeMidnightSync />
           <MotionConfig reducedMotion="user">

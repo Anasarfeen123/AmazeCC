@@ -44,6 +44,7 @@ import {
 } from "@/lib/attendanceTimetable";
 import { summariseAttendance } from "@/lib/attendanceSummary";
 import { shouldShowGpa, shouldShowProfilePhoto } from "@/lib/settingsVisibility";
+import { privacyCategories } from "@/lib/privacyMode";
 import { analyzeAllCalendars } from "@/lib/analyzeCalendar";
 import { getAssetPath } from "@/lib/utils";
 import { buildExamRows, classifyExamState } from "@/lib/examSchedule";
@@ -286,7 +287,15 @@ function LiveClassProgress({
 const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: { slides: readonly InsightSlide[] }) {
   const autoplayMs = useCarouselAutoplayPolicy();
   const carousel = useCarousel(slides.length, autoplayMs);
-  return <InsightCarousel slides={slides} carousel={carousel} ariaLabel="Rotating insights" className="min-w-0" />;
+  return (
+    <InsightCarousel
+      slides={slides}
+      carousel={carousel}
+      ariaLabel="Rotating insights"
+      className="min-w-0"
+      mobileBadgeBelow
+    />
+  );
 });
 
 export default function SimplifiedMobileHome({
@@ -575,7 +584,9 @@ export default function SimplifiedMobileHome({
   const profileImage =
     cachedProfile?.image || cachedProfile?.photo || cachedProfile?.photoBase64 || unifiedIdentity?.photo;
   const shouldDisplayProfilePhoto = shouldShowProfilePhoto(settings);
-  const shouldDisplayGpa = shouldShowGpa(settings);
+  const shouldDisplayGpa =
+    shouldShowGpa(settings) &&
+    !(privacyCategories(settings).includes("cgpa") && settings?.privacyRemoveCgpaCard !== false);
   const rawTargetAttendance = Number(settings?.targetAttendance);
   const targetAttendancePct =
     Number.isFinite(rawTargetAttendance) && rawTargetAttendance > 0 ? rawTargetAttendance : 75;
@@ -897,6 +908,7 @@ export default function SimplifiedMobileHome({
           badgeClassName: tile.badgeColor,
           tone: tile.tone,
           blur: tile.blur,
+          privacyCategory: tile.id === "cgpa" ? "cgpa" : undefined,
           onClick: tile.onClick,
         })),
     [allStatTiles, directStatIds],
@@ -1526,6 +1538,8 @@ export default function SimplifiedMobileHome({
                   sub={tile.sub}
                   badge={tile.badge}
                   tone={tile.tone}
+                  privacyCategory={tile.id === "cgpa" ? "cgpa" : undefined}
+                  mobileBadgeBelow
                   className={cn(
                     tile.onClick && "transition-all hover:scale-[1.01] active:scale-[0.98] group",
                     tile.blur,
@@ -1703,7 +1717,7 @@ export default function SimplifiedMobileHome({
                             <span
                               className={cn(
                                 "text-xs font-semibold uppercase leading-none tracking-wider",
-                                isSelected ? "text-white/80" : "opacity-80",
+                                isSelected ? "text-primary-foreground" : "opacity-80",
                               )}
                             >
                               {item.dayCode}

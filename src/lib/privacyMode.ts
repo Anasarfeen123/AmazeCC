@@ -32,8 +32,7 @@ export const PRIVACY_CATEGORY_DETAILS: Record<PrivacyCategory, { label: string; 
  */
 export function privacyCategories(settings?: Partial<Settings> | null): PrivacyCategory[] {
   if (!settings) return [];
-  if (settings.privacyMode) return ["cgpa"];
-  if (settings.privacyMode === undefined && (settings.CGPAHidden || settings.blurGrades)) return ["cgpa"];
+  if (settings.privacyMode || settings.CGPAHidden || settings.blurGrades) return ["cgpa"];
   return [];
 }
 

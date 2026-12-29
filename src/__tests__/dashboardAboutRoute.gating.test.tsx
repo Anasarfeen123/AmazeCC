@@ -34,6 +34,7 @@ describe("DashboardAboutRoute (real exported route component)", () => {
   beforeEach(() => {
     ensureLocalStorage();
     localStorage.clear();
+    localStorage.setItem("designSystem", "neobrutalism");
     document.documentElement.dataset.designSystem = "neobrutalism";
   });
 

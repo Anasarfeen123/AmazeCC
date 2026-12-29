@@ -1,4 +1,5 @@
 import type { DesignSystemId } from "./types";
+import { getDesignSystem } from "./registry";
 
 export type FeatureDecision = {
   enabled: boolean;
@@ -50,7 +51,7 @@ export const KNOWN_FEATURES: FeatureDef[] = [
     label: "Tasks",
     description: "Task list / reminders (redesign extra, available in both designs).",
     extra: true,
-    defaultEnabled: true,
+    defaultEnabled: false,
   },
   {
     id: "quick-actions",
@@ -190,13 +191,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function readCurrentDesignSystem(): DesignSystemId {
-  try {
-    const v = localStorage.getItem("designSystem");
-    if (v === "classic" || v === "neobrutalism") return v;
-  } catch {
-    // ignore
-  }
-  return "neobrutalism";
+  return getDesignSystem();
 }
 
 function parseFlatDecisionMap(value: unknown): FeatureDecisionMap {

@@ -8,6 +8,7 @@ export interface UniCCStatsStripCard {
   value: ReactNode;
   onSelect?: () => void;
   ariaLabel?: string;
+  privacyCategory?: string;
 }
 
 export interface UniCCStatsStripProps {
@@ -24,6 +25,7 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
   return (
     <div
       aria-label="Dashboard statistics"
+      data-privacy-zone="home"
       className="overflow-x-auto snap-x snap-mandatory px-4"
       data-scrollable
       role="region"
@@ -34,7 +36,9 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
           const content = (
             <>
               <h3 className="text-sm font-semibold text-text-secondary">{card.label}</h3>
-              <p className="mt-2 text-3xl font-bold text-text-heading">{card.value}</p>
+              <p data-private={card.privacyCategory} className="mt-2 text-3xl font-bold text-text-heading">
+                {card.value}
+              </p>
             </>
           );
           const className = `${CARD_BASE_CLASS} w-[calc(50%-8px)] md:w-[calc(25%-12px)]`;

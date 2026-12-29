@@ -57,6 +57,7 @@ export interface InsightSlide {
   badgeClassName?: string;
   /** Blur class applied in place, e.g. `blur-[5px]` for the CGPA privacy toggle. */
   blur?: string;
+  privacyCategory?: string;
   /**
    * Accessible name for this slide's dot. Needed when the visible `label` is
    * identical across slides (e.g. two attendance tiles both labelled
@@ -75,6 +76,7 @@ export function InsightCarousel({
   pauseOnHover = true,
   ariaLabel,
   className = "",
+  mobileBadgeBelow = false,
 }: {
   slides: readonly InsightSlide[];
   carousel: CarouselState;
@@ -87,6 +89,7 @@ export function InsightCarousel({
   pauseOnHover?: boolean;
   ariaLabel?: string;
   className?: string;
+  mobileBadgeBelow?: boolean;
 }) {
   // Tracked separately from `paused` so that letting go of a touch while the
   // pointer is still over the tile does not resume autoplay underneath a
@@ -158,23 +161,36 @@ export function InsightCarousel({
       <div className="flex items-center justify-between gap-1 relative z-10 pointer-events-none">
         <span className={LABEL}>{slide.label}</span>
         {slide.badge ? (
-          <span className={cn(BADGE, slide.badgeClassName ?? TONE_BADGE[tone] ?? TONE_BADGE.zinc)}>{slide.badge}</span>
+          <span
+            className={cn(
+              mobileBadgeBelow && "hidden sm:inline-flex",
+              BADGE,
+              slide.badgeClassName ?? TONE_BADGE[tone] ?? TONE_BADGE.zinc,
+            )}
+          >
+            {slide.badge}
+          </span>
         ) : null}
       </div>
 
       <div className="flex min-h-0 flex-1 items-center min-w-0 relative z-10 pointer-events-none">
-        <p
-          data-private
-          className={cn(
-            "font-black font-outfit tracking-tight truncate block",
-            HEADLINE[headlineSize],
-            valueTone,
-            slide.valueClassName,
-            slide.blur && `select-none ${slide.blur}`,
-          )}
-        >
-          {slide.value}
-        </p>
+        <div className="min-w-0">
+          <p
+            data-private={slide.privacyCategory ?? ""}
+            className={cn(
+              "font-black font-outfit tracking-tight truncate block",
+              HEADLINE[headlineSize],
+              valueTone,
+              slide.valueClassName,
+              slide.blur && `select-none ${slide.blur}`,
+            )}
+          >
+            {slide.value}
+          </p>
+          {slide.badge && mobileBadgeBelow ? (
+            <span className="sm:hidden text-xs font-semibold text-text-secondary">{slide.badge}</span>
+          ) : null}
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-2 relative z-10">

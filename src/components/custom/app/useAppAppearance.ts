@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { privacyCategories } from "@/lib/privacyMode";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 const COLOR_PALETTES: Record<string, { accent: string; background?: string; surface?: string }> = {
   default: { accent: "" },
   neonPink: { accent: "#ff2bd6", background: "#fff7fd", surface: "#ffffff" },
@@ -11,11 +13,16 @@ const COLOR_PALETTES: Record<string, { accent: string; background?: string; surf
 };
 
 export function useAppAppearance(settings: any, theme: any) {
-  // Privacy mode: CSS in globals.css blurs every [data-private] value.
+  const designSystem = useDesignSystemId();
+  // Privacy mode covers CGPA on Home and the sidebar; legacy hide switches
+  // must stay covered when an older settings object is restored.
   useEffect(() => {
     if (typeof document === "undefined") return;
-    document.documentElement.classList.toggle("privacy-mode", Boolean(settings?.privacyMode));
-  }, [settings?.privacyMode]);
+    const root = document.documentElement;
+    root.classList.remove("privacy-mode");
+    root.classList.toggle("privacy-hide-cgpa", privacyCategories(settings).includes("cgpa"));
+    root.classList.toggle("hide-marker", settings?.privacyCoverStyle === "marker");
+  }, [settings?.privacyMode, settings?.CGPAHidden, settings?.blurGrades, settings?.privacyCoverStyle]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -70,7 +77,7 @@ export function useAppAppearance(settings: any, theme: any) {
       "--sidebar-ring",
     ];
 
-    if (!palette || settings.colorPalette === "default") {
+    if (!palette || !selectedPalette || selectedPalette === "default" || designSystem === "neobrutalism") {
       vars.forEach((name) => root.style.removeProperty(name));
       delete root.dataset.colorPalette;
       return;
@@ -83,7 +90,7 @@ export function useAppAppearance(settings: any, theme: any) {
     root.style.setProperty("--theme-accent", accent);
 
     if (isDarkMode) {
-      root.style.setProperty("--background", `color-mix(in oklab, ${accent} 4%, oklch(0.10 0 0))`);
+      root.style.removeProperty("--background");
       root.style.setProperty("--surface", `color-mix(in oklab, ${accent} 5%, oklch(0.20 0 0))`);
       root.style.setProperty("--surface-raised", `color-mix(in oklab, ${accent} 5%, oklch(0.23 0 0))`);
       root.style.setProperty("--surface-secondary", `color-mix(in oklab, ${accent} 6%, oklch(0.25 0 0))`);
@@ -132,7 +139,7 @@ export function useAppAppearance(settings: any, theme: any) {
     root.style.setProperty("--chart-1", accent);
     root.style.setProperty("--chart-2", `color-mix(in oklab, ${accent} 70%, #10b981)`);
     root.style.setProperty("--chart-3", `color-mix(in oklab, ${accent} 70%, #f59e0b)`);
-  }, [settings.colorPalette, settings.customPalette, theme]);
+  }, [settings.colorPalette, settings.customPalette, theme, designSystem]);
 
   // The card interior preference: `data-card-surface` on the root is what the
   // `.card-surface` rules in globals.css key on — absent or "gray" paints the

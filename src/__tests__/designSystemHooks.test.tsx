@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useFeatureDecisions, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import {
+  useEngineConfig,
+  useFeatureDecisions,
+  useResolvedScreen,
+  useSetDesignSystem,
+  useSetFontPreset,
+} from "@/lib/designSystem/useDesignSystem";
 import { setFeatureDecision } from "@/lib/designSystem";
 
 function ensureLocalStorage() {
@@ -53,5 +59,15 @@ describe("useFeatureDecisions (mounted)", () => {
 
     expect(result.current?.enabledFeatures).not.toContain("od-tracker");
     expect(result.current?.features).toContain("od-tracker");
+  });
+
+  it("updates engine-only subscribers when the look or font changes", () => {
+    const engine = renderHook(() => useEngineConfig());
+    const actions = renderHook(() => ({ setLook: useSetDesignSystem(), setFont: useSetFontPreset() }));
+    expect(engine.result.current.global.designSystem).toBe("classic");
+    act(() => actions.result.current.setLook("minimalist"));
+    expect(engine.result.current.global.designSystem).toBe("minimalist");
+    act(() => actions.result.current.setFont("geist"));
+    expect(engine.result.current.global.fontPreset).toBe("geist");
   });
 });

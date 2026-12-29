@@ -1,4 +1,4 @@
-export const APP_THEMES = ["light", "dark", "midnight"] as const;
+export const APP_THEMES = ["light", "dark"] as const;
 
 export type AppThemeId = (typeof APP_THEMES)[number];
 
@@ -12,9 +12,9 @@ export function isDarkTheme(theme?: string | null): boolean {
 
 export function themeDisplayLabel(theme?: string | null, resolvedTheme?: string | null): string {
   if (theme === "system") return "System";
-  if (isMidnightTheme(theme)) return "Midnight";
+  if (isMidnightTheme(theme)) return "Dark";
   const active = theme ?? resolvedTheme;
   if (active === "dark") return "Dark";
-  if (active === "midnight") return "Midnight";
+  if (active === "midnight") return "Dark";
   return "Light";
 }

@@ -85,6 +85,7 @@ describe("DashboardHomeFeature (heavy real route/component mount)", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(TODAY);
     installLocalStorage().clear();
+    localStorage.setItem("designSystem", "neobrutalism");
     document.documentElement.dataset.designSystem = "neobrutalism";
     Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 1200 });
   });
@@ -115,5 +116,17 @@ describe("DashboardHomeFeature (heavy real route/component mount)", () => {
     expect(container.querySelector('[data-screen="home"]')).toBeTruthy();
     expect(screen.queryByText("Attendance")).toBeNull();
     expect(screen.queryByText("Compact")).toBeNull();
+  });
+
+  it("removes the CGPA card on Home when privacy mode is on", () => {
+    const props = defaultProps();
+    render(
+      <DashboardHomeFeature
+        {...props}
+        settings={{ ...props.settings, showGpa: true, privacyMode: true, privacyRemoveCgpaCard: true }}
+      />,
+    );
+    expect(screen.queryByText("CGPA")).toBeNull();
+    expect(screen.queryByText("9.15")).toBeNull();
   });
 });

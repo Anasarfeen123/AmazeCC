@@ -261,7 +261,15 @@ export default function PageShell({
 
   return (
     <div className={`${shell} ${className}`.trim()}>
-      <div className={`${HEADER_ROOT} ${ACTION_ROW}`}>
+      {/* One title line and one row of buttons: centre them on each other, and end
+          the buttons where the cards below end. */}
+      <div
+        className={
+          layout === "title-inline" && !wrap
+            ? "flex items-center justify-between gap-3 pl-1"
+            : `${HEADER_ROOT} ${ACTION_ROW}`
+        }
+      >
         {back}
         {hideTitle ? <span className="flex-1" /> : titleBlock}
         {cluster}

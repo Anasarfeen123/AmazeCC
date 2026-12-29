@@ -1,7 +1,7 @@
 import { courseCredits } from "@/lib/credits";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { ChipTabs, EmptyPanel, IconButton, PageShell, SegmentedControl, StatTile } from "../shared/primitives";
+import { EmptyPanel, IconButton, OptionPicker, PageShell, SegmentedControl, StatTile } from "../shared/primitives";
 import {
   LIST_ROW,
   LIST_SHELL,
@@ -25,8 +25,15 @@ import { AnimatePresence } from "framer-motion";
 import PastGradeSheet from "./PastGradeSheet";
 import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 
-/** The four course-type pills above the list. Ordered, so `ChipTabs` scrolls rather than wraps. */
+/** The course types the list can be narrowed to. */
 type CourseTypeFilter = "all" | "theory" | "lab" | "embedded";
+
+const COURSE_TYPES: { value: CourseTypeFilter; label: string }[] = [
+  { value: "all", label: "All types" },
+  { value: "theory", label: "Theory" },
+  { value: "lab", label: "Lab" },
+  { value: "embedded", label: "Embedded" },
+];
 
 const ALL_SEMESTERS = "all";
 
@@ -791,10 +798,6 @@ export default function SimplifiedAcademicsPage({
       }
     >
       {/* ── SEARCH & FILTER STRIP ── */}
-      {/* A vertical stack, not a row: the house pattern (ClubHubTab, EventHubTab).
-          `ChipTabs` is `w-full` + `overflow-x-auto` by design, so it wants its own
-          line and to scroll horizontally. In a `sm:flex-row` it claims 100% width
-          and squeezes the search field instead. */}
       <div className="space-y-3">
         <SegmentedControl
           grow
@@ -805,30 +808,6 @@ export default function SimplifiedAcademicsPage({
           value={term}
           onChange={setTerm}
         />
-
-        {term === "past" ? (
-          pastSemesters.length > 1 ? (
-            <ChipTabs
-              options={[
-                { value: ALL_SEMESTERS, label: "All semesters" },
-                ...pastSemesters.map((s) => ({ value: s.semesterId, label: s.semesterName })),
-              ]}
-              value={pastSemester?.semesterId ?? ALL_SEMESTERS}
-              onChange={setPickedSemId}
-            />
-          ) : null
-        ) : (
-          <ChipTabs
-            options={[
-              { value: "all" as CourseTypeFilter, label: "All" },
-              { value: "theory", label: "Theory" },
-              { value: "lab", label: "Lab" },
-              { value: "embedded", label: "Embedded" },
-            ]}
-            value={selectedType}
-            onChange={setSelectedType}
-          />
-        )}
 
         {term === "past" && pastSemesters.length > 0 ? (
           <div className="summary-row grid grid-cols-2 gap-3">
@@ -843,29 +822,54 @@ export default function SimplifiedAcademicsPage({
                     ? "Worked out here"
                     : "Average of semesters"
               }
+              inlineSub
               privacyCategory="cgpa"
             />
             <StatTile
               label={pastSemester ? "GPA" : "Best GPA"}
               value={Number(gpaSemester?.gpa) > 0 ? Number(gpaSemester?.gpa).toFixed(2) : "—"}
               sub={gpaSemester?.semesterName}
-              wrapSub
+              inlineSub
               privacyCategory="cgpa"
             />
           </div>
         ) : null}
 
-        {/* Search Input */}
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search course code or name..."
-            aria-label="Search your courses"
-            className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-9 pr-4 text-xs sm:text-sm`}
-          />
+        {/* Search, with the one filter this tab has beside it */}
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search courses"
+              aria-label="Search your courses"
+              className={`${SEARCH_FIELD} border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface focus:shadow-none pl-9 pr-4 text-xs sm:text-sm`}
+            />
+          </div>
+          {term === "current" ? (
+            <OptionPicker
+              className="w-32 shrink-0"
+              aria-label="Course type"
+              searchable={false}
+              options={COURSE_TYPES}
+              value={selectedType}
+              onChange={(type) => setSelectedType(type as CourseTypeFilter)}
+            />
+          ) : pastSemesters.length > 1 ? (
+            <OptionPicker
+              className="w-40 shrink-0"
+              aria-label="Semester"
+              searchable={false}
+              options={[
+                { value: ALL_SEMESTERS, label: "All semesters" },
+                ...pastSemesters.map((s) => ({ value: s.semesterId, label: s.semesterName })),
+              ]}
+              value={pastSemester?.semesterId ?? ALL_SEMESTERS}
+              onChange={setPickedSemId}
+            />
+          ) : null}
         </div>
       </div>
 

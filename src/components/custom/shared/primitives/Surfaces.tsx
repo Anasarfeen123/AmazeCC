@@ -66,13 +66,14 @@ export function StatTile({
   variant = "default",
   // 144px on phones too (owner: tiles felt cramped once the status badge
   // wraps under the label at phone width).
-  height = "h-36",
+  height: fixedHeight,
   className = "",
   privacyCategory,
   meter,
   meterStyle = "ring",
   meterNote,
   wrapSub = false,
+  inlineSub = false,
 }: {
   /** `bar`: the number large with a thin bar under it (Home; team review: shorter cards). */
   meterStyle?: "ring" | "bar";
@@ -82,6 +83,8 @@ export function StatTile({
   meterNote?: ReactNode;
   /** Allow supporting text to wrap when the tile has room to grow. */
   wrapSub?: boolean;
+  /** A short card: a smaller value with the supporting text beside it, on one baseline. */
+  inlineSub?: boolean;
   /**
    * Brand stat-card variants: `default` = surface card; `highlight` = solid
    * ochre card with ink text (the one loud card in a row); `primary` = teal
@@ -109,6 +112,7 @@ export function StatTile({
 }) {
   // "neutral"/"default" means "no tint" — plain heading ink rather than a
   // toned-down grey, so an uncoloured tile does not look disabled.
+  const height = fixedHeight ?? (inlineSub ? "gap-1.5 !p-3" : "h-36");
   const loud = variant !== "default";
   const valueTone =
     variant === "highlight"
@@ -251,6 +255,16 @@ export function StatTile({
             </span>
           </div>
           {sub ? <div className={`min-w-0 font-label text-xs leading-tight ${subTone}`}>{sub}</div> : null}
+        </div>
+      ) : inlineSub ? (
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <p
+            data-private={privacyCategory ?? "all"}
+            className={`font-display text-xl font-bold leading-tight tabular-nums ${valueTone}`}
+          >
+            {value}
+          </p>
+          {sub ? <p className={`min-w-0 text-xs ${subTone}`}>{sub}</p> : null}
         </div>
       ) : (
         <>

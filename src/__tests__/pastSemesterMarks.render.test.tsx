@@ -37,7 +37,8 @@ describe("past semester marks", () => {
 
     // All semesters at once, then just one.
     expect(screen.getByText("Calculus")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("tab")[2]);
+    fireEvent.click(screen.getByRole("button", { name: "Semester" }));
+    fireEvent.click(screen.getAllByRole("option")[2]);
     expect(screen.queryByText("Physics")).toBeNull();
     fireEvent.click(screen.getByText("Calculus"));
     expect(open).toHaveBeenCalledWith("BMAT101L");

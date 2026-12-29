@@ -2422,21 +2422,25 @@ export default function CourseDetailSubpage({
                 ].map(({ label, entry, note }) => (
                   // The grade first, what it is under it, then a gap before the details.
                   <div key={label} className={TILE}>
-                    <p
-                      data-private="marks"
-                      className={`font-display text-4xl font-bold leading-none ${
-                        TONE_TEXT[entry ? toneForGrade(historyLetter(entry)) : "neutral"] ?? "text-hero"
-                      }`}
-                    >
-                      {(entry && historyLetter(entry)) || "—"}
-                    </p>
-                    <p className="mt-1.5 text-sm font-semibold text-text-heading">{label}</p>
-                    <div className="mt-4 text-xs text-text-muted">
-                      {entry ? <p>{historyTermLabel(entry.semester)}</p> : null}
-                      <p data-private="marks" className="mt-0.5">
-                        {note}
+                    <div className="flex items-start justify-between gap-2">
+                      <p
+                        data-private="marks"
+                        className={`font-display text-4xl font-bold leading-none ${
+                          TONE_TEXT[entry ? toneForGrade(historyLetter(entry)) : "neutral"] ?? "text-hero"
+                        }`}
+                      >
+                        {(entry && historyLetter(entry)) || "—"}
                       </p>
+                      {entry ? (
+                        <span className="shrink-0 whitespace-nowrap rounded-[6px] border border-border-ink bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground">
+                          {historyTermLabel(entry.semester)}
+                        </span>
+                      ) : null}
                     </div>
+                    <p className="mt-1.5 text-sm font-semibold text-text-heading">{label}</p>
+                    <p data-private="marks" className="mt-4 text-xs text-text-muted">
+                      {note}
+                    </p>
                   </div>
                 ))}
               </div>

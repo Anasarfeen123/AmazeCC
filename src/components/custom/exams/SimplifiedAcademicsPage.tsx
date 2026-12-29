@@ -577,7 +577,7 @@ export default function SimplifiedAcademicsPage({
     const displayCode = norm.baseCode || norm.code || course.courseCode;
     const displayTitle = norm.title || course.courseTitle;
 
-    const credits = courseCredits(course);
+    const credits = courseCredits(course, course.isCurrent ? attendanceData?.attendance : null);
     const grandWeightage = calculateGrandWeightage(course);
 
     return (

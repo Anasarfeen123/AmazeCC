@@ -1,4 +1,5 @@
 "use client";
+import { courseCredits } from "@/lib/credits";
 import AttendanceBar from "../attendance/AttendanceBar";
 import SubjectSkipPlan, { type SkipWindow } from "../attendance/SubjectSkipPlan";
 import { CAT_LOCK_OFFSET_DAYS, lockDateFor } from "@/lib/attendancePredictor";
@@ -1306,6 +1307,13 @@ export default function CourseDetailSubpage({
   ];
 
   const totalCredits = useMemo(() => {
+    // Every row VTOP lists for the course, so a project part counts too.
+    const past = pastSemesterData?.[selectedGroup?.semesterSubId]?.attendance?.attendance;
+    const fromRows = courseCredits(
+      { courseCode: selectedGroup?.courseCode },
+      selectedGroup?.semesterSubId === "Current" ? attendanceData?.attendance : past,
+    );
+    if (fromRows > 0) return fromRows;
     const thCreds = selectedGroup?.theory
       ? getCourseCredits(selectedGroup.theory)
       : Number(theoryAttItem?.credits) || 0;
@@ -1315,7 +1323,7 @@ export default function CourseDetailSubpage({
     const singleCred =
       Number(mainCourse?.credits) || Number(theoryAttItem?.credits) || Number(labAttItem?.credits) || 0;
     return singleCred > 0 ? singleCred : null;
-  }, [selectedGroup, theoryAttItem, labAttItem, mainCourse]);
+  }, [selectedGroup, theoryAttItem, labAttItem, mainCourse, attendanceData, pastSemesterData]);
 
   const totalWeeklyClassesCount = useMemo(() => {
     if (dayCardsMap) {

@@ -1,6 +1,7 @@
+import type { GradedBoundary } from "@/lib/gradeBoundaries";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import type { AssessmentItem, CourseItem } from "@/types/data/marks";
-import type { GradeBreakdown, GradeItem, GradeResultsMap } from "@/types/data/allgrades";
+import type { GradeBreakdown, GradeItem, GradeRange, GradeResultsMap } from "@/types/data/allgrades";
 
 /**
  * Grade history, as numbers.
@@ -670,4 +671,21 @@ export function defaultCompareTarget(rows: readonly SemesterRow[], id: string): 
   const i = graded.findIndex((r) => r.id === id);
   if (i < 0 || graded.length < 2) return null;
   return graded[i - 1] ?? graded[i + 1] ?? null;
+}
+
+/**
+ * The cut-offs VTOP published with a grade (`{ S: ">=87", A: ">=73 and <87" }`)
+ * as the ladder the grade meter draws. Null when any cut-off is missing or out
+ * of order: a wrong meter is worse than none.
+ */
+export function publishedBoundaries(range: GradeRange | undefined): GradedBoundary[] | null {
+  if (!range) return null;
+  const out: GradedBoundary[] = [];
+  for (const grade of ["S", "A", "B", "C", "D", "E"] as const) {
+    const limit = Number(/>=?\s*(\d+(?:\.\d+)?)/.exec(String(range[grade] ?? ""))?.[1] ?? NaN);
+    const above = out[out.length - 1]?.limit ?? 101;
+    if (!Number.isFinite(limit) || limit <= 0 || limit >= above) return null;
+    out.push({ grade, limit });
+  }
+  return [...out, { grade: "F", limit: 0 }];
 }

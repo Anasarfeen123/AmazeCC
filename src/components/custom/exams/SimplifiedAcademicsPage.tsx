@@ -2,7 +2,15 @@ import { courseCredits } from "@/lib/credits";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { ChipTabs, EmptyPanel, IconButton, PageShell, SegmentedControl, StatTile } from "../shared/primitives";
-import { LIST_ROW, LIST_SHELL, PRIMARY_BUTTON, SEARCH_FIELD, TEXT_CAPTION, TILE_INTERACTIVE_ROW } from "@/lib/uiTokens";
+import {
+  LIST_ROW,
+  LIST_SHELL,
+  PRIMARY_BUTTON,
+  SEARCH_FIELD,
+  TEXT_CAPTION,
+  TILE_INTERACTIVE_ROW,
+  TONE_BADGE,
+} from "@/lib/uiTokens";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { loadFrozenPastSemesters } from "@/lib/pastDataSync";
 import { BarChart3, BookOpen, ChevronRight, History, RefreshCcw, Search, Sparkles } from "lucide-react";
@@ -11,7 +19,10 @@ import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import { resolveCgpa } from "@/lib/gradesEffective";
-import { cumulativeGpa, semesterRows } from "@/lib/gradeHistory";
+import { cumulativeGpa, semesterRows, toneForGrade } from "@/lib/gradeHistory";
+import { useMediaQuery } from "@/lib/useMediaQuery";
+import { AnimatePresence } from "framer-motion";
+import PastGradeSheet from "./PastGradeSheet";
 import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 
 /** The four course-type pills above the list. Ordered, so `ChipTabs` scrolls rather than wraps. */
@@ -514,6 +525,7 @@ export default function SimplifiedAcademicsPage({
                 credits: Number(c.creditsEarned || c.credits) || 0,
                 grade: c.grade || c.courseGrade,
                 grandTotal: c.grandTotal,
+                range: c.range,
                 theory: {
                   courseType: c.courseType || "Theory",
                   courseCode: cleanCode,
@@ -527,6 +539,7 @@ export default function SimplifiedAcademicsPage({
               const existing = semMap.get(cleanCode);
               if (c.grade || c.courseGrade) existing.grade = c.grade || c.courseGrade;
               existing.grandTotal = c.grandTotal;
+              existing.range = c.range;
             }
           });
 
@@ -619,6 +632,50 @@ export default function SimplifiedAcademicsPage({
     }
   };
 
+  // ── ONE FINISHED COURSE: the Grade predictor's row and sheet ──
+  const isPhone = useMediaQuery("(max-width: 767px)");
+  const [openGrade, setOpenGrade] = useState<{ course: any; semester: string } | null>(null);
+
+  const renderPastRow = (course: any, semester: string) => {
+    const total = finishedTotal(course, calculateGrandWeightage(course));
+    const credits = courseCredits(course, null);
+    const type = course.theory && course.lab ? "ETL" : course.lab ? "LO" : "TH";
+    return (
+      <button
+        key={course.courseCode}
+        type="button"
+        onClick={() =>
+          isPhone && course.grade ? setOpenGrade({ course, semester }) : handleCourseClick(course.courseCode)
+        }
+        className={`${LIST_ROW} cursor-pointer`}
+      >
+        <span
+          data-private="marks"
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border font-outfit text-sm font-black ${
+            TONE_BADGE[toneForGrade(course.grade)] ?? TONE_BADGE.zinc
+          }`}
+        >
+          {course.grade || "–"}
+        </span>
+        <span className="min-w-0 flex-1 text-left">
+          <span className="line-clamp-2 font-outfit text-sm font-bold leading-tight text-text-heading">
+            {course.courseTitle}
+          </span>
+          <span className="mt-0.5 block truncate text-xs font-medium text-text-muted">
+            {[course.courseCode, type, credits > 0 ? `${credits} cr` : ""].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        <span
+          data-private="marks"
+          className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-text-heading"
+        >
+          {total}
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
+      </button>
+    );
+  };
+
   // ── RENDER INDIVIDUAL COURSE PILL ──
   const renderCoursePill = (course: any) => {
     const isEmbedded = Boolean(course.theory && course.lab);
@@ -670,16 +727,7 @@ export default function SimplifiedAcademicsPage({
               </p>
             </div>
             <div className="flex shrink-0 items-start gap-1 text-right">
-              {course.grade ? (
-                <div>
-                  <p data-private="marks" className="font-display text-xl font-bold leading-none text-text-heading">
-                    {course.grade}
-                  </p>
-                  <p data-private="marks" className="mt-1 whitespace-nowrap text-xs text-text-muted tabular-nums">
-                    {finishedTotal(course, grandWeightage) || "Final grade"}
-                  </p>
-                </div>
-              ) : grandWeightage.hasAssessments ? (
+              {grandWeightage.hasAssessments ? (
                 <div>
                   <p
                     data-private="marks"
@@ -701,7 +749,7 @@ export default function SimplifiedAcademicsPage({
               <ChevronRight className="mt-0.5 h-4 w-4 text-text-muted" aria-hidden />
             </div>
           </div>
-          {!course.grade && grandWeightage.hasAssessments && grandWeightage.percentage !== null ? (
+          {grandWeightage.hasAssessments && grandWeightage.percentage !== null ? (
             // Thicker bar with a visible track, filled in the course colour
             // (teammate review: the track was barely visible).
             <div
@@ -837,7 +885,7 @@ export default function SimplifiedAcademicsPage({
                       </p>
                     ) : null}
                   </div>
-                  <div className={`${LIST_SHELL} divide-y-0`}>{s.courses.map(renderCoursePill)}</div>
+                  <div className={LIST_SHELL}>{s.courses.map((c) => renderPastRow(c, s.semesterName))}</div>
                 </section>
               ))}
             </div>
@@ -957,6 +1005,27 @@ export default function SimplifiedAcademicsPage({
           ) : null}
         </div>
       </div>
+
+      <AnimatePresence>
+        {openGrade ? (
+          <PastGradeSheet
+            course={{
+              title: openGrade.course.courseTitle,
+              code: openGrade.course.courseCode,
+              semester: openGrade.semester,
+              grade: openGrade.course.grade,
+              total: isJunkOrEmpty(openGrade.course.grandTotal) ? null : getNumericValue(openGrade.course.grandTotal),
+              range: openGrade.course.range,
+            }}
+            onClose={() => setOpenGrade(null)}
+            onOpenDetails={() => {
+              const code = openGrade.course.courseCode;
+              setOpenGrade(null);
+              handleCourseClick(code);
+            }}
+          />
+        ) : null}
+      </AnimatePresence>
     </PageShell>
   );
 }

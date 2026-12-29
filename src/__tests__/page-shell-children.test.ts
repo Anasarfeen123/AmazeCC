@@ -47,10 +47,11 @@ const EXPECTED: ReadonlyArray<{
   {
     file: "src/components/custom/exams/SimplifiedAcademicsPage.tsx",
     shells: [
-      // My Courses & Marks — three siblings under the shell.
+      // My Courses & Marks — three sections under the shell.
       // A single `div:row` here means a section got trapped in the
       // search/filter row, which is exactly the bug this test exists for.
-      ["div:stack", "div:stack", "div:stack"],
+      // The fourth is the past-grade sheet, which draws over the page.
+      ["div:stack", "div:stack", "div:stack", "AnimatePresence:div"],
     ],
   },
   {

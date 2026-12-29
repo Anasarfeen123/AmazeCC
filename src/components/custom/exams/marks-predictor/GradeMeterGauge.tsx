@@ -86,8 +86,12 @@ export default function GradeMeterGauge({
   selectedGrade = null,
   onSelectGrade,
   compactFBand = true,
+  publishedGrade,
 }: {
-  prediction: CoursePredictionResult;
+  prediction: Pick<CoursePredictionResult, "currentStandingPct" | "boundaries"> & {
+    /** Only its presence matters here: null means nothing has been marked. */
+    optimalGrade: unknown;
+  };
   classStats: ClassStats | null;
   segments: GaugeSegment[];
   selectedGrade?: string | null;
@@ -95,12 +99,14 @@ export default function GradeMeterGauge({
   onSelectGrade?: (grade: string | null) => void;
   /** Compact the F band to 10% of the arc so S–E get the rest (default). */
   compactFBand?: boolean;
+  /** A finished course's official grade; wins over reading the mark on the ladder. */
+  publishedGrade?: string;
 }) {
   // No mark entered yet → no needle and no letter: a pace cannot be read from
   // a course with nothing released (the engine's own rule, `optimalGrade`).
   const hasMark = prediction.optimalGrade !== null;
   const mark = Math.max(0, Math.min(100, prediction.currentStandingPct));
-  const grade = hasMark ? gradeAt(mark, prediction.boundaries) : null;
+  const grade = hasMark ? (publishedGrade ?? gradeAt(mark, prediction.boundaries)) : null;
   const mean = classStats && classStats.count > 0 ? classStats.mean : null;
 
   const fTop = segments.find((s) => s.grade === "F")?.to ?? 0;

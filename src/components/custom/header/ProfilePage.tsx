@@ -3548,6 +3548,7 @@ export default function ProfilePage({
                                         />
                                         <div className="flex items-center gap-2 shrink-0">
                                           <span
+                                            data-settings-summary={summary.tone || "default"}
                                             className={cn(
                                               "text-sm font-black font-outfit tracking-tight leading-none truncate max-w-24 sm:max-w-32",
                                               summary.tone === "emerald"
@@ -3556,7 +3557,7 @@ export default function ProfilePage({
                                                   ? "text-red-600 dark:text-red-400"
                                                   : summary.tone === "amber"
                                                     ? "text-amber-600 dark:text-amber-400"
-                                                    : "text-zinc-700 dark:text-zinc-200",
+                                                    : "text-text-secondary",
                                             )}
                                           >
                                             {summary.value}

@@ -58,7 +58,7 @@ describe("DesktopCourseDetail / DesktopCourseDetailPane", () => {
     expect(screen.getByText("Recent Attendance History")).toBeDefined();
     expect(screen.getByText("5 total records")).toBeDefined();
     expect(screen.getByText("02-Nov-2026")).toBeDefined();
-    expect(screen.getByText("Get notes")).toBeDefined();
+    expect(screen.queryByText("Get notes")).toBeNull();
 
     // Checks view full history button
     const button = screen.getByRole("button", { name: /full history and heatmap/i });

@@ -79,7 +79,8 @@ it("hides recorded attendance details in the day sheet when attendance privacy i
     onConnectMoodle: () => {},
   };
   const { rerender } = render(<DayDetailSheet {...props} />);
-  expect(screen.getByText("1 missed")).toBeTruthy();
+  expect(screen.getByText(/1 absent/)).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Get notes" })).toBeNull();
   rerender(<DayDetailSheet {...props} hideAttendance />);
   expect(screen.queryByText("1 missed")).toBeNull();
   expect(screen.queryByText(/1 absent/)).toBeNull();

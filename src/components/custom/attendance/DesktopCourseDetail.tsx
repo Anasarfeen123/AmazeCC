@@ -3,7 +3,7 @@
 import { TONE_BADGE } from "@/lib/uiTokens";
 import { facultyDisplayName } from "@/lib/displayNames";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import EmptyState from "../shared/EmptyState";
 import { findOfficialOdWhy } from "@/lib/officialOd";
@@ -53,39 +53,6 @@ export default function DesktopCourseDetail({
     } else {
       setInternalSkips(next);
     }
-  };
-
-  const [notesTracker, setNotesTracker] = useState<Record<string, Record<string, boolean>>>({});
-  useEffect(() => {
-    try {
-      const saved =
-        typeof window !== "undefined" && window.localStorage
-          ? window.localStorage.getItem("uniCC_notes_tracker")
-          : null;
-      if (saved) setNotesTracker(JSON.parse(saved));
-    } catch (e) {
-      console.error(e);
-    }
-  }, []);
-
-  const toggleNotes = (dateStr: string) => {
-    const key = item?.courseCode || item?.code;
-    if (!key) return;
-    setNotesTracker((prev) => {
-      const newState = {
-        ...prev,
-        [key]: {
-          ...(prev[key] || {}),
-          [dateStr]: !prev[key]?.[dateStr],
-        },
-      };
-      try {
-        localStorage.setItem("uniCC_notes_tracker", JSON.stringify(newState));
-      } catch (e) {
-        console.error(e);
-      }
-      return newState;
-    });
   };
 
   const handleViewFullPage = () => {
@@ -356,8 +323,6 @@ export default function DesktopCourseDetail({
                 const status = (d.status || "").toLowerCase();
                 const isPresent = status === "present";
                 const isAbsent = status === "absent";
-                const courseKey = item.courseCode || norm.code || item.code || "";
-                const hasNotes = notesTracker[courseKey]?.[d.date] === true;
                 const isOD = status === "on duty" || status === "partial od";
                 const officialWhy = isOD ? findOfficialOdWhy(d.date) : [];
 
@@ -383,19 +348,6 @@ export default function DesktopCourseDetail({
                         )}
                       </div>
                     </div>
-
-                    {!isPresent && (
-                      <button
-                        onClick={() => toggleNotes(d.date)}
-                        className={`inline-flex min-h-9 shrink-0 items-center rounded-[8px] border-2 border-border-ink px-2.5 font-mono text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${
-                          hasNotes
-                            ? "bg-success-surface text-success-foreground"
-                            : "bg-surface text-text-primary hover:bg-surface-secondary cursor-pointer"
-                        }`}
-                      >
-                        {hasNotes ? "Notes saved" : "Get notes"}
-                      </button>
-                    )}
                   </div>
                 );
               })}

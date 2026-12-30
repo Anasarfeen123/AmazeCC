@@ -340,7 +340,6 @@ export default function AttendanceCalendarView({
             >
               <div className="space-y-3 pt-1">
                 {selectedOverallDate.missedClasses.map((c, idx) => {
-                  const isSecured = notesTracker[c.courseCode]?.[selectedOverallDate.date] === true;
                   return (
                     <div
                       key={idx}
@@ -352,17 +351,6 @@ export default function AttendanceCalendarView({
                           {c.courseCode} • {c.status}
                         </p>
                       </div>
-                      <button
-                        onClick={(e) => toggleIndividualNote(selectedOverallDate.date, c.courseCode, e)}
-                        className={`flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all shrink-0 active:scale-95 ${
-                          isSecured
-                            ? "bg-success-surface text-success-foreground"
-                            : "bg-surface border border-border-ink text-text-muted hover:bg-surface-secondary "
-                        }`}
-                      >
-                        {isSecured ? <CheckCircle2 size={14} /> : <FileText size={14} />}
-                        {isSecured ? "Secured" : "Get Notes"}
-                      </button>
                     </div>
                   );
                 })}
@@ -551,7 +539,6 @@ export default function AttendanceCalendarView({
           >
             <div className="space-y-3 pt-1">
               {selectedOverallDate.missedClasses.map((c, idx) => {
-                const isSecured = notesTracker[c.courseCode]?.[selectedOverallDate.date] === true;
                 return (
                   <div
                     key={idx}
@@ -563,17 +550,6 @@ export default function AttendanceCalendarView({
                         {c.courseCode} • {c.status}
                       </p>
                     </div>
-                    <button
-                      onClick={(e) => toggleIndividualNote(selectedOverallDate.date, c.courseCode, e)}
-                      className={`flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all shrink-0 active:scale-95 ${
-                        isSecured
-                          ? "bg-success-surface text-success-foreground"
-                          : "bg-surface border border-border-ink text-text-muted hover:bg-surface-secondary "
-                      }`}
-                    >
-                      {isSecured ? <CheckCircle2 size={14} /> : <FileText size={14} />}
-                      {isSecured ? "Secured" : "Get Notes"}
-                    </button>
                   </div>
                 );
               })}

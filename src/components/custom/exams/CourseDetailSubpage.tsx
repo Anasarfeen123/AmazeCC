@@ -26,16 +26,7 @@ import {
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
-import {
-  LIST_ROW,
-  TILE,
-  TILE_CARD,
-  TONE_BADGE,
-  TONE_ICON_TILE,
-  TONE_TEXT,
-  TEXT_BLOCK,
-  SPINNER_ICON,
-} from "@/lib/uiTokens";
+import { LIST_ROW, TILE, TILE_CARD, TONE_ICON_TILE, TONE_TEXT, TEXT_BLOCK, SPINNER_ICON } from "@/lib/uiTokens";
 import PublishedBreakdown from "./PublishedBreakdown";
 import { toneForGrade, gradePoints } from "@/lib/gradeHistory";
 import { buildAttendanceDayCardsMap, ATTENDANCE_DAYS } from "@/lib/attendanceTimetable";
@@ -48,9 +39,7 @@ import {
   FileText,
   Calendar,
   MessageSquare,
-  CheckCircle2,
   Gauge,
-  FileText as FileTextIcon,
   Download,
   FileDown,
   Paperclip,
@@ -1683,7 +1672,6 @@ export default function CourseDetailSubpage({
                     const isPresent = st === "present";
                     const isAbsent = st === "absent";
                     const tone = isPresent ? "emerald" : isAbsent ? "red" : "amber";
-                    const hasNotes = notesTracker[item?.courseCode || ""]?.[h.date] === true;
                     return (
                       <div key={i} className={LIST_ROW}>
                         <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
@@ -1695,19 +1683,6 @@ export default function CourseDetailSubpage({
                             <span className={`block text-xs font-medium mt-0.5 ${TONE_TEXT[tone]}`}>{h.status}</span>
                           </span>
                         </span>
-                        {!isPresent && (
-                          <button
-                            onClick={() => toggleNotes(h.date, item?.courseCode || "")}
-                            className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shrink-0 cursor-pointer ${
-                              hasNotes
-                                ? TONE_BADGE.emerald
-                                : "bg-surface-secondary text-text-secondary border-border-muted dark:border-border"
-                            }`}
-                          >
-                            {hasNotes ? <CheckCircle2 size={14} /> : <FileTextIcon size={14} />}
-                            <span className="hidden sm:inline">{hasNotes ? "Secured" : "Get Notes"}</span>
-                          </button>
-                        )}
                       </div>
                     );
                   })}

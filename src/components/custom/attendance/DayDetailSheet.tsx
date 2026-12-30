@@ -10,12 +10,10 @@ import {
   Clock,
   Download,
   ExternalLink,
-  FileText,
   Flag,
   GraduationCap,
   ListChecks,
   Sparkles,
-  StickyNote,
 } from "lucide-react";
 import { cn } from "@amazecontinuityprojects/amazeui";
 import BottomSheet from "../shared/BottomSheet";
@@ -221,7 +219,6 @@ export default function DayDetailSheet({
   const papers = examsOn(day).length;
   const assignments = events.filter((e) => e.kind === "assignment");
   const overdue = assignments.filter((e) => e.dueAt && e.dueAt.getTime() < Date.now());
-  const missed = attendance.courses.filter((c) => c.status.toLowerCase() !== "present");
 
   const summary = !classesToday
     ? papers > 0
@@ -481,51 +478,6 @@ export default function DayDetailSheet({
             than dropped, which is what the old filters did. */}
         {grouped && grouped.events.length > 0 ? (
           <EventSection title="College events" icon={Sparkles} events={grouped.events} />
-        ) : null}
-
-        {/* ── Notes ── */}
-        {!hideAttendance && missed.length > 0 ? (
-          <section className="space-y-2.5">
-            <SectionHeader
-              icon={StickyNote}
-              title="Get notes"
-              count={missed.filter((c) => notes.hasNotes(c.courseCode, c.rawDate)).length}
-              right={
-                <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-md bg-danger-surface text-danger-foreground border border-border-ink">
-                  {missed.length} missed
-                </span>
-              }
-            />
-            <ListShell>
-              {missed.map((c) => {
-                const secured = notes.hasNotes(c.courseCode, c.rawDate);
-                return (
-                  <div key={c.courseCode} className="flex items-center gap-3 py-3 px-4">
-                    <div className={TEXT_BLOCK}>
-                      <ListRowText
-                        title={c.courseTitle || c.courseCode}
-                        titleTag="h4"
-                        subtitle={`${c.courseCode} · ${c.status}`}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => notes.onToggleNotes(c.courseCode, c.rawDate)}
-                      className={cn(
-                        "shrink-0 flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all cursor-pointer active:scale-95",
-                        secured
-                          ? "bg-success-surface border-border-ink text-success-foreground dark:border-border-ink dark:text-success-foreground"
-                          : "bg-surface border-border-ink text-text-muted hover:bg-surface-secondary",
-                      )}
-                    >
-                      {secured ? <CheckCircle2 size={14} /> : <FileText size={14} />}
-                      <span className="hidden sm:inline">{secured ? "Secured" : "Get Notes"}</span>
-                    </button>
-                  </div>
-                );
-              })}
-            </ListShell>
-          </section>
         ) : null}
 
         {/* ── Footer ── */}

@@ -29,7 +29,7 @@ export default function UniccPermissionSheet() {
               Our servers are taking a break. We can still load your data through UniCC, a student project we trust.
             </p>
             <p>
-              It uses your current VTOP session, and your Moodle login if you saved one. Your VTOP password isn&apos;t
+              It uses your current VTOP session, and your LMS login if you saved one. Your VTOP password isn&apos;t
               sent.
             </p>
             <div className="space-y-2">

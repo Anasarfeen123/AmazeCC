@@ -307,8 +307,8 @@ export default function PushNotificationManager() {
               onChange={(on) => updateSettingField("notifyExamAlerts", on)}
             />
             <SettingSwitch
-              title="Moodle assignments"
-              hint="The evening before and 2 hours before, once Moodle is connected."
+              title="LMS assignments"
+              hint="The evening before and 2 hours before, once LMS is connected."
               checked={settings.notifyAssignments !== false}
               onChange={(on) => updateSettingField("notifyAssignments", on)}
             />

@@ -74,7 +74,7 @@ const roadmap = [
   {
     status: "Planned",
     title: "Reminders",
-    desc: "Reminders for classes, exams and Moodle deadlines.",
+    desc: "Reminders for classes, exams and LMS deadlines.",
   },
   { status: "Backlog", title: "Expense Manager", desc: "Log pocket money and food purchases inside hostel tabs." },
 ];

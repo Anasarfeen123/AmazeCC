@@ -128,7 +128,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
     <div className="space-y-4">
       {customs.length === 0 ? (
         <p className="px-1 text-sm leading-relaxed text-text-muted">
-          Make a sync that gets only what you want, like just Moodle and exams.
+          Make a sync that gets only what you want, like just LMS and exams.
         </p>
       ) : (
         <ul className="space-y-3">

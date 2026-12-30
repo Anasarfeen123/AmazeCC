@@ -14,7 +14,7 @@ export default function MoodleDisplay({ moodleData, handleFetchMoodle, setMoodle
         <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
           {/* Mobile View: Inline Center */}
           <h1 className="md:hidden font-bold">
-            Moodle/LMS Data
+            LMS Data
             <FetchButton
               onClick={() => handleFetchMoodle()}
               size="sm"
@@ -24,7 +24,7 @@ export default function MoodleDisplay({ moodleData, handleFetchMoodle, setMoodle
           </h1>
 
           {/* Desktop View: Left Aligned Heading + Right Aligned Button */}
-          <h1 className="hidden md:block text-2xl font-bold text-left">Moodle/LMS Data</h1>
+          <h1 className="hidden md:block text-2xl font-bold text-left">LMS Data</h1>
           <div className="hidden md:flex items-center justify-end">
             <FetchButton onClick={() => handleFetchMoodle()} icon={<RefreshCcw className="w-4 h-4" />}>
               <span className="text-sm">Reload</span>
@@ -64,7 +64,7 @@ export default function MoodleDisplay({ moodleData, handleFetchMoodle, setMoodle
       <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
         {/* Mobile View: Inline Center */}
         <h1 className="md:hidden text-xl font-bold text-center text-text-heading">
-          Moodle Upcoming Exams / Assignments
+          LMS Upcoming Exams / Assignments
           <FetchButton
             onClick={() => handleFetchMoodle()}
             size="sm"
@@ -75,7 +75,7 @@ export default function MoodleDisplay({ moodleData, handleFetchMoodle, setMoodle
 
         {/* Desktop View: Left Aligned Heading + Right Aligned Button */}
         <h1 className="hidden md:block text-2xl lg:text-3xl font-bold text-left text-text-heading">
-          Moodle Upcoming Exams / Assignments
+          LMS Upcoming Exams / Assignments
         </h1>
         <div className="hidden md:flex items-center justify-end">
           <FetchButton onClick={() => handleFetchMoodle()} icon={<RefreshCcw size={16} />}>
@@ -173,7 +173,7 @@ export default function MoodleDisplay({ moodleData, handleFetchMoodle, setMoodle
           className="w-full max-w-md px-4 py-2 rounded-lg font-medium flex items-center justify-center bg-coral hover:bg-coral text-white transition-colors"
         >
           <LogOut className="w-4 h-4 mr-1" />
-          Log Out Moodle
+          Log Out LMS
         </button>
       </div>
     </div>
@@ -195,7 +195,7 @@ export function MoodleUserPassForm({ handleFetchMoodle, IDs }) {
 
   return (
     <div className="flex flex-col items-center justify-center gap-6 p-6 text-center">
-      <h2 className="text-xl font-semibold text-text-primary">Enter Moodle Credentials</h2>
+      <h2 className="text-xl font-semibold text-text-primary">Enter LMS Credentials</h2>
 
       <form onSubmit={handleSubmit} className="flex flex-col w-full max-w-sm gap-4">
         <div className="flex flex-col text-left">
@@ -204,7 +204,7 @@ export function MoodleUserPassForm({ handleFetchMoodle, IDs }) {
             className="px-4 py-2 rounded-lg border border-border-ink bg-white text-text-heading 
                           
                         focus:outline-none focus:ring-2 focus-visible:ring-ring transition"
-            placeholder="Enter Moodle username"
+            placeholder="Enter LMS username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
@@ -217,7 +217,7 @@ export function MoodleUserPassForm({ handleFetchMoodle, IDs }) {
             className="px-4 py-2 rounded-lg border border-border-ink bg-white text-text-heading 
                           
                         focus:outline-none focus:ring-2 focus-visible:ring-ring transition"
-            placeholder="Enter Moodle password"
+            placeholder="Enter LMS password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />

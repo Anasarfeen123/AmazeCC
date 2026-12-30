@@ -71,8 +71,8 @@ export function ReloadButton({
  * silently breaks.
  *
  * `aria-label` is separate from `title` because the two say different things —
- * the visible tooltip is "Open in Moodle", the accessible name is "Open <course>
- * in Moodle" — and the row it sits in has no other text to derive from.
+ * the visible tooltip is "Open in LMS", the accessible name is "Open <course>
+ * in LMS" — and the row it sits in has no other text to derive from.
  */
 export function IconLink({
   href,

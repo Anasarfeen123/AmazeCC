@@ -7,7 +7,7 @@ import BottomSheet from "../shared/BottomSheet";
 import { moodleDataAtom, tasksAtom } from "@/store/dataAtoms";
 import { previewMoodleImport, importMoodleTasks } from "@/lib/moodleImport";
 import { clickable } from "@/lib/a11y";
-import { FOCUS_RING, } from "@/lib/uiTokens";
+import { FOCUS_RING } from "@/lib/uiTokens";
 
 interface MoodleImportModalProps {
   isOpen: boolean;
@@ -66,11 +66,11 @@ export default function MoodleImportModal({ isOpen, onClose, onImportComplete }:
       onClose={onClose}
       overlayId="moodle-import-modal"
       maxWidth="max-w-lg"
-      title="Import from Moodle LMS"
+      title="Import from LMS"
       subtitle="Sync pending digital assignments into your timetable tasks"
       icon={<Download className="w-5 h-5" />}
       accent="bg-warning-surface text-warning-foreground border-border-ink"
-      closeLabel="Close Moodle import"
+      closeLabel="Close LMS import"
     >
       <div className="flex flex-col max-h-[80vh] text-left">
         {/* Assignment list */}
@@ -78,8 +78,8 @@ export default function MoodleImportModal({ isOpen, onClose, onImportComplete }:
           {previews.length === 0 ? (
             <div className="py-10 text-center space-y-2">
               <BookOpen className="w-8 h-8 text-text-muted mx-auto" />
-              <p className="text-xs font-semibold text-text-muted">No LMS assignments found in Moodle data.</p>
-              <p className="text-xs text-text-muted">Make sure you are logged in to LMS or have synced Moodle.</p>
+              <p className="text-xs font-semibold text-text-muted">No assignments found in LMS data.</p>
+              <p className="text-xs text-text-muted">Make sure you are logged in to LMS or have synced LMS.</p>
             </div>
           ) : (
             <>

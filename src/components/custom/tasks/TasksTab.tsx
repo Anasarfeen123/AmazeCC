@@ -93,7 +93,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
   const [prefilledTitle, setPrefilledTitle] = useState<string>("");
   const [prefilledStatus, setPrefilledStatus] = useState<TaskStatus>("pending");
 
-  // Moodle modal state
+  // LMS modal state
   const [isMoodleModalOpen, setIsMoodleModalOpen] = useState(false);
 
   // Filter state
@@ -453,7 +453,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
         onDelete={handleDeleteTask}
       />
 
-      {/* Moodle Import Modal */}
+      {/* LMS Import Modal */}
       <MoodleImportModal
         isOpen={isMoodleModalOpen}
         onClose={() => setIsMoodleModalOpen(false)}

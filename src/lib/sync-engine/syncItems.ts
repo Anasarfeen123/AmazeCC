@@ -11,7 +11,7 @@ export const SYNC_GROUPS: readonly { name: string; items: readonly SyncItem[] }[
       { op: "attendanceMarks", label: "Attendance & marks" },
       { op: "marksStats", label: "Class averages" },
       { op: "ffcs", label: "Exams & FFCS" },
-      { op: "lms", label: "Moodle" },
+      { op: "lms", label: "LMS" },
       { op: "coursePage", label: "Course pages" },
       { op: "calendar", label: "Calendar" },
       { op: "officialOd", label: "Official OD" },

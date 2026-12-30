@@ -73,7 +73,7 @@ const sections: LegalSection[] = [
       <p>
         AmazeCC never handles money. &ldquo;Pay now&rdquo; and similar buttons open the official payment or event
         portal, and anything you do there is under that portal&rsquo;s own terms. The same goes for VTOP, the Events
-        portal, the library, Moodle and VITOL.
+        portal, the library, LMS and VITOL.
       </p>
     ),
   },

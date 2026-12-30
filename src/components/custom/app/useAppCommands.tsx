@@ -1111,7 +1111,7 @@ export function useAppCommands(input: AppCommandInputs) {
       }
     }
 
-    // ── Moodle / LMS Assignments ──
+    // ── LMS / LMS Assignments ──
     if (Array.isArray(moodleData) && moodleData.length > 0) {
       const pending = moodleData.filter((a: any) => !a.done);
       const completed = moodleData.filter((a: any) => a.done);

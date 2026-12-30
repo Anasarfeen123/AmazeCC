@@ -517,7 +517,7 @@ export default function StudentReportPage() {
     ["exams", "Current semester exam schedule", "CAT and FAT schedules", "Attendance & exams"],
     ["events", "Registered events", "Event registrations and payment status", "Campus & admin"],
     ["finance", "Financial records", "Dues, receipts, and wallet information", "Campus & admin"],
-    ["services", "Other student services", "Transport, library, and Moodle details", "Campus & admin"],
+    ["services", "Other student services", "Transport, library, and LMS details", "Campus & admin"],
   ] as const;
   type SegmentKey = (typeof segmentOptions)[number][0];
   const segmentGroups = ["Academics", "Attendance & exams", "Campus & admin"] as const;
@@ -2442,7 +2442,7 @@ export default function StudentReportPage() {
                       )}
                       {segments.services && snapshot.moodle.length > 0 && (
                         <>
-                          <h3>Moodle</h3>
+                          <h3>LMS</h3>
                           <Table headers={["Course", "Activity", "Due", "Status"]}>
                             {snapshot.moodle.map((item: any, i: number) => (
                               <tr key={i}>

@@ -5,11 +5,11 @@ import BottomSheet from "../shared/BottomSheet";
 import { MoodleUserPassForm } from "../exams/MoodleDisplay";
 
 /**
- * Moodle credentials.
+ * LMS credentials.
  *
  * Pulled out of the old calendar page, where it was an inline `AnimatePresence`
  * around a `BottomSheet` that only the page could open. Now the day sheet opens
- * it too — that is the only place it makes sense to offer, because a Moodle
+ * it too — that is the only place it makes sense to offer, because an LMS
  * deadline is the thing the user is looking at when they realise they have not
  * connected it yet.
  *
@@ -34,9 +34,9 @@ export default function MoodleConnectSheet({
           onClose={onClose}
           overlayId="moodle-connect"
           maxWidth="max-w-md"
-          title="Connect Moodle"
+          title="Connect LMS"
           subtitle="Sign in once to sync assignments into the calendar."
-          closeLabel="Close Moodle connection"
+          closeLabel="Close LMS connection"
         >
           <div className="space-y-5">
             <MoodleUserPassForm handleFetchMoodle={handleFetchMoodle} IDs={IDs} />

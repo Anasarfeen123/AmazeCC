@@ -142,12 +142,12 @@ export function useDashboardDataActions() {
       setIsReloading(true);
       try {
         const mergedData = await runPageSync<any>({
-          title: "Moodle Data",
+          title: "LMS Data",
           steps: [{ op: "lms", args: { username, pass }, apply: setMoodleData }],
-          doneLine: "Moodle data fetched successfully",
+          doneLine: "LMS data fetched successfully",
         });
         if (mergedData && !Array.isArray(mergedData)) {
-          throw new Error("Moodle data came back in an unexpected shape");
+          throw new Error("LMS data came back in an unexpected shape");
         }
       } catch (error) {
         console.error(error);

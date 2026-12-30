@@ -862,7 +862,7 @@ export default function SimplifiedMobileHome({
   }, [calendarMonths]);
 
   // Integrated Calendar week days with accurate month-matched event detection
-  /** Everything the calendar, the exam list and Moodle say about one date. */
+  /** Everything the calendar, the exam list and LMS say about one date. */
   const describeDay = useCallback(
     (d: Date) => {
       const code = dayNames[d.getDay()];

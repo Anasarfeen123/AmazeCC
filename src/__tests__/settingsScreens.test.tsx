@@ -83,13 +83,13 @@ describe("settings pages", () => {
     render(<SyncModeEditorContent onChanged={onChanged} />);
     fireEvent.click(screen.getByRole("button", { name: "New sync" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Exam week" } });
-    fireEvent.click(screen.getByRole("button", { name: "Moodle" }));
+    fireEvent.click(screen.getByRole("button", { name: "LMS" }));
     fireEvent.click(screen.getByRole("button", { name: "Make sync" }));
     expect(onChanged.mock.calls[0][0][0]).toMatchObject({
       label: "Exam week",
       steps: [{ op: "attendanceMarks" }, { op: "lms" }],
     });
-    expect(screen.getByText("Attendance & marks, Moodle")).toBeTruthy();
+    expect(screen.getByText("Attendance & marks, LMS")).toBeTruthy();
   });
 
   it("leaves things out of the built-in syncs and brings them back", () => {

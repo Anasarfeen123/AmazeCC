@@ -402,7 +402,7 @@ export default function CalendarSubpage({
 
         // A deadline is an obligation, not a description of the day. Folding
         // one under "Republic Day" would bury the thing that actually costs
-        // marks, so a task or a Moodle deadline keeps a row of its own even on
+        // marks, so a task or an LMS deadline keeps a row of its own even on
         // a date a holiday or a CAT already owns.
         day.events.forEach((event) => {
           if (event.kind !== "assignment") return;
@@ -543,7 +543,7 @@ export default function CalendarSubpage({
 
   // Header (owner: the reload icon, bare text and More button looked like
   // three different controls). One family now: "Add to calendar" is the
-  // labelled main action and never folds; reload, circulars and Moodle are
+  // labelled main action and never folds; reload, circulars and LMS are
   // the same bordered buttons and fold into More when the row is full.
   const HEADER_BTN = `${ICON_BUTTON} gap-1.5 !px-3 font-mono text-xs font-semibold uppercase tracking-[0.06em] disabled:opacity-50`;
   const actions = (
@@ -577,9 +577,9 @@ export default function CalendarSubpage({
         Biometric log
       </button>
       {!isMoodleConnected ? (
-        <button type="button" onClick={() => setMoodleOpen(true)} title="Connect Moodle" className={HEADER_BTN}>
+        <button type="button" onClick={() => setMoodleOpen(true)} title="Connect LMS" className={HEADER_BTN}>
           <BookOpen className="h-4 w-4" aria-hidden />
-          Moodle
+          LMS
         </button>
       ) : null}
     </>
@@ -753,7 +753,7 @@ export default function CalendarSubpage({
           <EmptyPanel
             variant="dashed"
             title="Nothing scheduled ahead."
-            description="Exams, holidays and Moodle deadlines show up here."
+            description="Exams, holidays and LMS deadlines show up here."
           />
         ) : (
           <ListShell>

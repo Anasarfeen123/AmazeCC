@@ -384,8 +384,8 @@ export default function DayDetailSheet({
         {/* ── Tasks ── */}
         {/*
          * Read from the day model, not from the task store. The model merges
-         * task-store tasks and Moodle deadlines into one `assignment` list, so
-         * this section cannot disagree with the grid — which is how a Moodle
+         * task-store tasks and LMS deadlines into one `assignment` list, so
+         * this section cannot disagree with the grid — which is how an LMS
          * deadline came to show as a dot on the cell and then "Nothing due
          * today" in the sheet.
          */}
@@ -415,16 +415,16 @@ export default function DayDetailSheet({
                             {event.url ? (
                               <IconLink
                                 href={event.url}
-                                title="Open in Moodle"
-                                ariaLabel={`Open ${event.title} in Moodle`}
+                                title="Open in LMS"
+                                ariaLabel={`Open ${event.title} in LMS`}
                                 className="p-2.5 min-h-11 min-w-11 flex items-center justify-center"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
                               </IconLink>
                             ) : null}
                             {event.taskId ? (
-                              // Only a task-store entry can be cycled; a Moodle
-                              // deadline is marked done in Moodle, not here.
+                              // Only a task-store entry can be cycled; an LMS
+                              // deadline is marked done in LMS, not here.
                               <IconButton
                                 onClick={() => onCycleTask(event.taskId!)}
                                 title="Cycle status"
@@ -448,9 +448,9 @@ export default function DayDetailSheet({
 
           <div className="flex flex-wrap items-center gap-2">
             {!isMoodleConnected ? (
-              <GhostButton onClick={onConnectMoodle} title="Connect Moodle to sync assignments">
+              <GhostButton onClick={onConnectMoodle} title="Connect LMS to sync assignments">
                 <BookOpen className="w-3.5 h-3.5" />
-                Connect Moodle
+                Connect LMS
               </GhostButton>
             ) : null}
             {overdue.length > 0 ? (
@@ -578,8 +578,8 @@ function EventRow({ event }: { event: CalendarDayEvent }) {
             event.url ? (
               <IconLink
                 href={event.url}
-                title="Open in Moodle"
-                ariaLabel={`Open ${event.title} in Moodle`}
+                title="Open in LMS"
+                ariaLabel={`Open ${event.title} in LMS`}
                 className="p-2.5 min-h-11 min-w-11 flex items-center justify-center"
               >
                 <ExternalLink className="w-3.5 h-3.5" />

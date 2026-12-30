@@ -71,7 +71,7 @@ const sections: LegalSection[] = [
           body: (
             <>
               <p>
-                If you turn on <strong>Private sign-in</strong>, your VTOP, Events and Moodle passwords are encrypted in
+                If you turn on <strong>Private sign-in</strong>, your VTOP, Events and LMS passwords are encrypted in
                 your browser and only VIT can open them. They pass through our server, which can&rsquo;t read them. The
                 same goes for the list of your other college logins on VTOP.
               </p>
@@ -144,8 +144,8 @@ const sections: LegalSection[] = [
         <p>
           <strong>UniCC</strong> is a separate project that we trust but do not run. If our servers do not answer, the
           app asks whether to load your data through it, and remembers if you agree. UniCC then receives your VTOP
-          session, which gives access to your VTOP account until the session ends, and your Moodle login if you saved
-          one. Your VTOP password is not sent. You can withdraw permission in Settings, under Advanced, then Servers.
+          session, which gives access to your VTOP account until the session ends, and your LMS login if you saved one.
+          Your VTOP password is not sent. You can withdraw permission in Settings, under Advanced, then Servers.
         </p>
       </>
     ),
@@ -218,7 +218,7 @@ const sections: LegalSection[] = [
     title: "Other services you reach through AmazeCC",
     body: (
       <p>
-        Some features talk to other VIT services on your behalf (VTOP, the Events portal, the library, Moodle, VITOL).
+        Some features talk to other VIT services on your behalf (VTOP, the Events portal, the library, LMS, VITOL).
         &ldquo;Pay now&rdquo; buttons open the official payment page; AmazeCC never handles payments. Those services
         have their own policies.
       </p>

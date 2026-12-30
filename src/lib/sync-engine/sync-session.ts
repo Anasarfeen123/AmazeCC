@@ -416,7 +416,7 @@ const OP_LABELS: Record<string, { label: string; delta: number }> = {
   fresher: { label: "Fresher / EPT data", delta: 5 },
   buses: { label: "Bus routes", delta: 5 },
   bulk: { label: "Additional records cache", delta: 5 },
-  lms: { label: "Moodle data", delta: 10 },
+  lms: { label: "LMS data", delta: 10 },
   social: { label: "Friends & groups", delta: 5 },
 };
 
@@ -437,7 +437,7 @@ const UNICC_ROUTE_LABELS: Record<string, string> = {
   calendar: "academic calendar",
   schedule: "exam schedule",
   hostel: "hostel details",
-  "lms-data": "Moodle data",
+  "lms-data": "LMS data",
   "vitol-data": "VITOL data",
 };
 

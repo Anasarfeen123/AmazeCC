@@ -355,7 +355,7 @@ describe("routing visibility in the log", () => {
     const texts = getSyncSessionSnapshot().lines.map((l) => l.text);
     // "login" and "lms-data" are internal names; the log is not an API reference.
     expect(texts).toContain("sign-in served by UniCC API");
-    expect(texts).toContain("Moodle data served by UniCC API");
+    expect(texts).toContain("LMS data served by UniCC API");
   });
 
   it("records nothing when no session is open", async () => {

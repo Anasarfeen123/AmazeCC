@@ -1223,8 +1223,8 @@ defineOp({
   name: "lms",
   auth: "vtop",
   meta: {
-    label: "Moodle data",
-    description: "LMS courses and deadlines. Needs Moodle credentials when passed.",
+    label: "LMS data",
+    description: "LMS courses and deadlines. Needs LMS credentials when passed.",
     category: "academics",
     cost: "heavy",
   },

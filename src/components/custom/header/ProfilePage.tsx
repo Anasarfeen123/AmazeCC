@@ -973,10 +973,10 @@ export default function ProfilePage({
           </div>
         </div>
         <div className={TILE_CARD}>
-          <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">Moodle (LMS)</p>
+          <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">LMS</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1.5">
-              <span className="font-label text-xs font-bold text-text-muted block">Moodle username</span>
+              <span className="font-label text-xs font-bold text-text-muted block">LMS username</span>
               <input
                 type="text"
                 value={lmsUsername}
@@ -987,7 +987,7 @@ export default function ProfilePage({
             </label>
 
             <label className="block space-y-1.5">
-              <span className="font-label text-xs font-bold text-text-muted block">Moodle password</span>
+              <span className="font-label text-xs font-bold text-text-muted block">LMS password</span>
               <span className="relative block">
                 <input
                   type={showLmsPassword ? "text" : "password"}
@@ -1012,7 +1012,7 @@ export default function ProfilePage({
           <div className="mt-4">
             <button type="button" onClick={saveLms} className={`${ACTION_BUTTON} bg-surface text-text-primary`}>
               <Save className="w-4 h-4" aria-hidden />
-              <span role="status">{lmsSaved ? "Saved" : "Save Moodle login"}</span>
+              <span role="status">{lmsSaved ? "Saved" : "Save LMS login"}</span>
             </button>
           </div>
           <p className="mt-3 text-xs text-text-secondary dark:text-text-muted font-medium">
@@ -1349,7 +1349,7 @@ export default function ProfilePage({
             <div className="space-y-2 rounded-[10px] border-2 border-border-ink p-4">
               <p className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">Removed</p>
               <ul className="list-disc space-y-1 pl-5 text-sm text-text-primary">
-                <li>Saved VTOP, Moodle, library and VITOL logins on this device</li>
+                <li>Saved VTOP, LMS, library and VITOL logins on this device</li>
                 <li>The active VTOP and EventHub sessions</li>
               </ul>
             </div>

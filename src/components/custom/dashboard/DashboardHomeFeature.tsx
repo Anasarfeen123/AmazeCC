@@ -7,6 +7,7 @@ import type { UnifiedUserIdentity } from "@/types";
 import LookSwitchCard from "../shared/LookSwitchCard";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
 import NewLookHome from "../mobile/NewLookHome";
+import UniCCHome from "../mobile/UniCCHome";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { isFeatureEnabled } from "@/lib/designSystem/features";
@@ -71,25 +72,34 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
     <ScreenFrame screenId="home">
       <div data-privacy-zone="home" className="contents">
         <AppLockGate enabled={appLockEnabled}>
-          <div className="space-y-4">
-            <LookSwitchCard dismissible />
-            {tasksEnabled ? <TasksPanel /> : null}
-            {gamesEnabled ? <GamesPanel /> : null}
-            {designSystem === "neobrutalism" ? (
-              <NewLookHome
-                {...enhancedProps}
-                attendanceSummaryEnabled={attendanceSummaryEnabled}
-                upcomingClassesEnabled={upcomingClassesEnabled}
-              />
-            ) : (
-              <SimplifiedHome
-                {...enhancedProps}
-                quickActionsEnabled={quickActionsEnabled}
-                attendanceSummaryEnabled={attendanceSummaryEnabled && designSystem !== "minimalist"}
-                upcomingClassesEnabled={upcomingClassesEnabled}
-              />
-            )}
-          </div>
+          {designSystem === "minimalist" ? (
+            <UniCCHome
+              attendanceData={enhancedProps.attendanceData}
+              settings={enhancedProps.settings}
+              setActiveTab={enhancedProps.setActiveTab}
+              setActiveAttendanceSubTab={enhancedProps.setActiveAttendanceSubTab}
+            />
+          ) : (
+            <div className="space-y-4">
+              <LookSwitchCard dismissible />
+              {tasksEnabled ? <TasksPanel /> : null}
+              {gamesEnabled ? <GamesPanel /> : null}
+              {designSystem === "neobrutalism" ? (
+                <NewLookHome
+                  {...enhancedProps}
+                  attendanceSummaryEnabled={attendanceSummaryEnabled}
+                  upcomingClassesEnabled={upcomingClassesEnabled}
+                />
+              ) : (
+                <SimplifiedHome
+                  {...enhancedProps}
+                  quickActionsEnabled={quickActionsEnabled}
+                  attendanceSummaryEnabled={attendanceSummaryEnabled}
+                  upcomingClassesEnabled={upcomingClassesEnabled}
+                />
+              )}
+            </div>
+          )}
         </AppLockGate>
       </div>
     </ScreenFrame>

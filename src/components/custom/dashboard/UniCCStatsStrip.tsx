@@ -16,7 +16,7 @@ export interface UniCCStatsStripProps {
 }
 
 const CARD_BASE_CLASS =
-  "flex min-h-24 flex-col items-center justify-center rounded-xl border border-border-muted bg-surface p-4 text-center transition-[background-color,border-color] duration-150 motion-reduce:transition-none";
+  "flex min-h-24 flex-col items-center justify-center rounded-xl border border-border-muted bg-surface p-3.5 text-center transition-[background-color,border-color] duration-150 motion-reduce:transition-none";
 const CARD_FOCUS_CLASS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
@@ -26,7 +26,7 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
     <div
       aria-label="Dashboard statistics"
       data-privacy-zone="home"
-      className="mx-auto w-full max-w-6xl px-4 pt-4"
+      className="mx-auto w-full max-w-6xl px-4 py-3"
       role="region"
     >
       <div className="grid grid-cols-2 gap-3 md:grid-flow-col md:auto-cols-fr">

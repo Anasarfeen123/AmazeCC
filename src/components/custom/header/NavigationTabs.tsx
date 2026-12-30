@@ -794,22 +794,26 @@ function NavigationTabs({
         {
           item: {
             id: "home",
-            label: "Home",
-            icon: Home,
-            isActive: activeTab === "home" && !isAppLibraryOpen,
+            label: "Attendance",
+            icon: CalendarCheck,
+            isActive:
+              (activeTab === "home" ||
+                activeTab === "calendar" ||
+                activeTab === "od" ||
+                activeTab === "predictor" ||
+                activeTab === "circulars") &&
+              !isAppLibraryOpen,
             onSelect: () => {
               setIsAppLibraryOpen(false);
               selectTab("home");
             },
           },
-          label: "Home",
+          label: "Attendance",
         },
-        { item: studyItems.find((item) => item.id === "calendar"), label: "Attendance" },
         { item: studyItems.find((item) => item.id === "academics"), label: "Exams" },
         { item: campusItems.find((item) => item.id === "hostel"), label: "Hostel" },
-        { item: accountItems.find((item) => item.id === "profile"), label: "Settings" },
       ].flatMap(({ item, label }) => (item ? [{ ...item, label }] : [])),
-    [accountItems, studyItems, campusItems, activeTab, isAppLibraryOpen, selectTab],
+    [studyItems, campusItems, activeTab, isAppLibraryOpen, selectTab],
   );
 
   const pinnedItems = useMemo(() => {
@@ -1258,19 +1262,31 @@ function NavigationTabs({
         <header
           data-shell-experience={shellExperience.shellId}
           data-shell-navigation={shellExperience.navigationLayout}
-          className="sticky top-0 z-30 flex w-full min-w-0 flex-wrap items-center gap-2 border-b border-border-muted bg-surface px-3 py-2 sm:flex-nowrap sm:px-4"
+          className="sticky top-0 z-30 flex w-full min-w-0 items-stretch border-b border-border-muted bg-surface"
         >
-          <span className="order-1 mr-auto text-sm font-bold tracking-tight text-text-heading sm:order-none sm:mr-3 sm:shrink-0">
-            AmazeCC
-          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setIsAppLibraryOpen(false);
+              selectTab("profile");
+            }}
+            aria-label="Settings"
+            title="Settings"
+            className={`inline-flex h-12 w-12 shrink-0 items-center justify-center border-r border-border-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              activeTab === "profile" && !isAppLibraryOpen
+                ? "bg-blue-600 text-white"
+                : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"
+            }`}
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+          </button>
           <nav
             data-unicc-navigation="true"
             aria-label="Primary navigation"
-            className="order-3 min-w-0 basis-full overflow-x-auto sm:order-none sm:flex-1 sm:basis-auto"
+            className="flex min-w-0 flex-1 items-stretch"
           >
-            <div className="flex min-w-max items-center gap-1">
+            <div className="grid w-full grid-cols-3">
               {uniccPrimaryItems.map((item) => {
-                const ItemIcon = item.icon;
                 return (
                   <button
                     key={item.id}
@@ -1279,14 +1295,12 @@ function NavigationTabs({
                     onClick={() => handleUniCCTabTap(item)}
                     onKeyDown={handleUniCCTabKeyDown}
                     aria-current={item.isActive ? "page" : undefined}
-                    aria-label={
-                      hasSectionHome(item.id === "calendar" ? "attendance" : item.id)
-                        ? `${item.label} — double tap for home`
-                        : item.label
-                    }
-                    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-2 sm:px-3 sm:text-sm ${item.isActive ? "bg-surface-secondary text-text-heading" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
+                    className={`inline-flex h-12 w-full items-center justify-center px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
+                      item.isActive
+                        ? "bg-blue-600 text-white"
+                        : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"
+                    }`}
                   >
-                    <ItemIcon className="h-4 w-4" aria-hidden="true" />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -1296,14 +1310,14 @@ function NavigationTabs({
           <div
             role="group"
             aria-label="Navigation actions"
-            className="order-2 flex shrink-0 items-center gap-1 sm:order-none sm:ml-auto"
+            className="flex shrink-0 items-stretch border-l border-border-muted"
           >
             <button
               type="button"
               onClick={openCommandPalette}
               aria-label="Search"
               title="Search"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+              className="hidden h-12 w-11 items-center justify-center text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:inline-flex"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1313,7 +1327,7 @@ function NavigationTabs({
               aria-label={isAppLibraryOpen ? "Close modules" : "Open modules"}
               title="Modules"
               aria-expanded={isAppLibraryOpen}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${isAppLibraryOpen ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
+              className={`hidden h-12 w-11 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:inline-flex ${isAppLibraryOpen ? "bg-blue-600 text-white" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
             >
               <Blocks className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1323,7 +1337,7 @@ function NavigationTabs({
               aria-label={isSpinning ? "Reloading data" : "Reload data"}
               title={isSpinning ? "Reloading..." : "Reload"}
               aria-live="polite"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+              className="inline-flex h-12 w-12 items-center justify-center bg-blue-600 text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <RefreshCcw className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden="true" />
             </button>

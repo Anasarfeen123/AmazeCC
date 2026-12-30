@@ -2112,3 +2112,13 @@ html[data-motion="reduced"] .brutal-press {
 .dark[data-design-system="neobrutalism"] .stat-loud [data-attendance-arc].bg-teal {
   background-color: var(--hero-number);
 }
+
+/* The original redesign uses sentence-case labels, scoped to its look. */
+[data-design-system="neobrutalism"] :is(.font-mono, .font-display, .brutal-label) {
+  font-variant-numeric: tabular-nums;
+}
+[data-design-system="neobrutalism"] :is(.font-mono, .font-display, .font-label).uppercase,
+[data-design-system="neobrutalism"] .brutal-label {
+  text-transform: none;
+  letter-spacing: normal;
+}

@@ -1,5 +1,6 @@
 "use client";
 import NavigationTabs from "./header/NavigationTabs";
+import LatestNavigationTabs from "./header/LatestNavigationTabs";
 import { useState, useEffect, useCallback, memo } from "react";
 import { useAtom } from "jotai";
 import {
@@ -26,8 +27,14 @@ import {
 import type { UnifiedUserIdentity } from "@/types";
 import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
-import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import {
+  useDesignSystemId,
+  useResolvedScreen,
+  useEngineConfig,
+  useFeatureDecisions,
+} from "@/lib/designSystem/useDesignSystem";
 import { resolveRouteScreenId } from "@/lib/designSystem/routeScreens";
+import { shouldUseOriginalRedesignNavigation } from "@/lib/ui-engine/core/latestNavigation";
 import { getShellExperience } from "@/lib/ui-engine/core/shells";
 import { shouldShowGpa } from "@/lib/settingsVisibility";
 import { privacyCategories } from "@/lib/privacyMode";
@@ -93,6 +100,8 @@ function DashboardContent({
   const [registeredEvents, setRegisteredEvents] = useAtom(registeredEventsAtom);
   const [settings, setSettings] = useAtom(settingsAtom);
   const designSystemId = useDesignSystemId();
+  const engineConfig = useEngineConfig();
+  const navDecisions = useFeatureDecisions();
   const homeScreen = useResolvedScreen("home");
   const shellId = getShellExperience(designSystemId).shellId;
   const contentFrameSpacingClass =
@@ -351,12 +360,20 @@ function DashboardContent({
     );
   }
 
+  const NavigationComponent = shouldUseOriginalRedesignNavigation(
+    shellId,
+    engineConfig,
+    navDecisions,
+    resolveRouteScreenId(activeTab),
+  )
+    ? LatestNavigationTabs
+    : NavigationTabs;
   return (
     <div
       className={`dashboard-shell w-full ${shellId === "unicc" ? "max-w-none" : "max-w-md md:max-w-full"} mx-auto overflow-visible`}
       data-shell-experience={shellId}
     >
-      <NavigationTabs
+      <NavigationComponent
         activeTab={activeTab}
         activeScreenId={resolveRouteScreenId(activeTab)}
         onCollapseScreenChange={onCollapseScreenChange}
@@ -429,7 +446,13 @@ function DashboardContent({
           onClose={() => setShowFeedbackStatus(false)}
           loginToVTOP={loginToVTOP}
         />
-        <div className="px-6 py-4 md:p-6 lg:p-10 max-w-7xl mx-auto w-full">
+        <div
+          className={
+            shellId === "anas"
+              ? "px-4 py-4 sm:px-6 md:p-6 lg:p-10 max-w-7xl 2xl:max-w-[1440px] mx-auto w-full"
+              : "px-6 py-4 md:p-6 lg:p-10 max-w-7xl mx-auto w-full"
+          }
+        >
           <DashboardRoute route="home">
             <DashboardHomeFeature
               attendanceData={attendanceData}
@@ -503,6 +526,9 @@ function DashboardContent({
               settings={settings}
               loginToVTOP={loginToVTOP}
               handleFetchGrades={handleAllGradesFetch}
+              onSyncMarks={() => {
+                void handleReloadRequest();
+              }}
               handleScheduleFetch={handleFetchSchedule}
               courseDashboardTarget={courseDashboardTarget}
               onClearCourseTarget={clearCourseTarget}

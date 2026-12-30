@@ -10,6 +10,7 @@ import type { AllGradesRes } from "@/types/data/allgrades";
 import type { Settings } from "@/store/settingsAtoms";
 import type { Creds } from "../exams/courseHelpers";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 
 interface DashboardAcademicsFeatureProps {
@@ -26,6 +27,7 @@ interface DashboardAcademicsFeatureProps {
   settings: Settings;
   loginToVTOP: () => Promise<Creds>;
   handleFetchGrades: () => Promise<unknown>;
+  onSyncMarks?: () => void;
   handleScheduleFetch: () => Promise<unknown>;
   courseDashboardTarget: { courseCode: string; targetTab?: string } | null;
   onClearCourseTarget: () => void;
@@ -62,11 +64,13 @@ export default function DashboardAcademicsFeature({
   settings,
   loginToVTOP,
   handleFetchGrades,
+  onSyncMarks,
   handleScheduleFetch,
   courseDashboardTarget,
   onClearCourseTarget,
   resetKey,
 }: DashboardAcademicsFeatureProps) {
+  const isNewLook = useDesignSystemId() === "neobrutalism";
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const unifiedMarks = useAtomValue(unifiedMarksAtom);
   void unifiedMarks;
@@ -101,8 +105,14 @@ export default function DashboardAcademicsFeature({
         {(activeSubTab === "courses-simplified" ||
           activeSubTab === "simplified-academics" ||
           activeSubTab === "overview" ||
-          activeSubTab === "course-dashboard") && (
+          activeSubTab === "course-dashboard" ||
+          (isNewLook && marksEnabled && activeSubTab === "grades")) && (
           <CourseDashboard
+            key={isNewLook && activeSubTab === "grades" ? "past" : "current"}
+            startOnPast={isNewLook && activeSubTab === "grades"}
+            gradesData={gradesData}
+            onSyncGrades={handleFetchGrades}
+            onSyncMarks={onSyncMarks}
             marksData={marksData}
             allGradesData={allGradesData}
             pastSemesterData={pastSemesterData}
@@ -119,7 +129,7 @@ export default function DashboardAcademicsFeature({
           />
         )}
 
-        {marksEnabled && activeSubTab === "grades" && (
+        {!isNewLook && marksEnabled && activeSubTab === "grades" && (
           <MarksHistoryTab
             data={allGradesData}
             marksData={marksData}

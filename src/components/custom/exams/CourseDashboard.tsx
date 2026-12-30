@@ -1,6 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
+import LatestAcademicsPage from "./LatestAcademicsPage";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import SimplifiedAcademicsPage from "./SimplifiedAcademicsPage";
+import LatestCourseDetailSubpage from "./LatestCourseDetailSubpage";
 import CourseDetailSubpage from "./CourseDetailSubpage";
 import { Creds } from "./courseHelpers";
 import { getTypedStorageItem, removeTypedStorageItem } from "@/lib/storage";
@@ -20,6 +23,10 @@ export default function CourseDashboard({
   targetTab,
   onClearTarget,
   resetKey,
+  gradesData,
+  startOnPast,
+  onSyncGrades,
+  onSyncMarks,
 }: {
   marksData: any;
   attendanceData: any;
@@ -34,17 +41,22 @@ export default function CourseDashboard({
   targetTab?: string;
   onClearTarget?: () => void;
   resetKey?: number;
+  gradesData?: any;
+  startOnPast?: boolean;
+  onSyncGrades?: () => void;
+  onSyncMarks?: () => void;
 }) {
+  const isNewLook = useDesignSystemId() === "neobrutalism";
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
-  const [initialTab, setInitialTab] = useState("overview");
+  const [initialTab, setInitialTab] = useState(isNewLook ? "auto" : "overview");
 
   useEffect(() => {
     if (resetKey !== undefined && resetKey > 0) {
       setSelectedCode(null);
-      setInitialTab("overview");
+      setInitialTab(isNewLook ? "auto" : "overview");
       onClearTarget?.();
     }
-  }, [resetKey, onClearTarget]);
+  }, [resetKey, onClearTarget, isNewLook]);
 
   useEffect(() => {
     // 1. Target from props
@@ -64,7 +76,7 @@ export default function CourseDashboard({
       const rawTab = getTypedStorageItem("course_dashboard_tab");
       if (rawTarget) {
         let code = String(rawTarget);
-        let tab = rawTab || "overview";
+        let tab = rawTab || (isNewLook ? "auto" : "overview");
         if (typeof rawTarget === "string" && rawTarget.startsWith("{")) {
           try {
             const parsed = JSON.parse(rawTarget);
@@ -81,15 +93,31 @@ export default function CourseDashboard({
         removeTypedStorageItem("course_dashboard_tab");
       }
     } catch {}
-  }, [targetCourseCode, targetTab, onClearTarget]);
+  }, [targetCourseCode, targetTab, onClearTarget, isNewLook]);
 
   const handleSelectCourse = (code: string) => {
     setSelectedCode(code);
-    setInitialTab("overview");
+    setInitialTab(isNewLook ? "auto" : "overview");
   };
 
   // ---- LANDING VIEW: ALL COURSES & MARKS ----
   if (!selectedCode) {
+    if (isNewLook)
+      return (
+        <LatestAcademicsPage
+          marksData={marksData}
+          allGradesData={allGradesData}
+          pastSemesterData={pastSemesterData}
+          attendanceData={attendanceData}
+          loginToVTOP={loginToVTOP}
+          setActiveSubTab={setActiveSubTab}
+          gradesData={gradesData}
+          startOnPast={startOnPast}
+          onSyncGrades={onSyncGrades}
+          onSyncMarks={onSyncMarks}
+          onSelectCourse={handleSelectCourse}
+        />
+      );
     return (
       <SimplifiedAcademicsPage
         marksData={marksData}
@@ -104,8 +132,9 @@ export default function CourseDashboard({
     );
   }
 
+  const DetailComponent = isNewLook ? LatestCourseDetailSubpage : CourseDetailSubpage;
   return (
-    <CourseDetailSubpage
+    <DetailComponent
       marksData={marksData}
       attendanceData={attendanceData}
       allGradesData={allGradesData}

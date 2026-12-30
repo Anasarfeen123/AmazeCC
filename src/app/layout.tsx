@@ -1,4 +1,6 @@
-﻿import * as React from "react";
+import ViewportLookSync from "@/components/custom/theme/ViewportLookSync";
+import AppLockGate from "@/components/custom/app/AppLockGate";
+import * as React from "react";
 import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "@amazecontinuityprojects/amazeui";
 import { GoogleAnalytics } from "@next/third-parties/google";
@@ -9,9 +11,23 @@ import ServiceWorkerRegistrar from "../components/custom/ServiceWorkerRegistrar"
 import BackgroundPrefetch from "../components/custom/BackgroundPrefetch";
 import type { Viewport, Metadata } from "next";
 import Script from "next/script";
-import { Geist, Geist_Mono, DM_Sans } from "next/font/google";
+import { Geist, Geist_Mono, DM_Sans, Bricolage_Grotesque, Caveat } from "next/font/google";
 import "./globals.css";
 import { buildContentSecurityPolicy } from "@/lib/csp";
+
+const bricolage = Bricolage_Grotesque({
+  weight: ["600", "800"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-bricolage",
+});
+const caveat = Caveat({
+  weight: ["600", "700"],
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-caveat",
+});
 
 const geist = Geist({ weight: "variable", subsets: ["latin"], display: "swap", variable: "--font-geist" });
 const geistMono = Geist_Mono({
@@ -104,9 +120,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geist.className} ${geistMono.className} ${dmSans.className}`}
+      className={`${geist.className} ${geistMono.className} ${dmSans.className} ${bricolage.variable} ${caveat.variable}`}
     >
       <head>
+        <script
+          id="amaze-app-lock-early"
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("app_lock_v1"))document.documentElement.classList.add("app-locked")}catch(e){}`,
+          }}
+        />
         {/* Production only: Next.js dev mode needs eval for fast refresh. See lib/csp.ts. */}
         {process.env.NODE_ENV === "production" && (
           <meta httpEquiv="Content-Security-Policy" content={buildContentSecurityPolicy()} />
@@ -136,7 +158,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           id="amaze-design-system-early"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
-            __html: `(function(){var ds="classic";try{var p=/^[a-z0-9][a-z0-9_-]*$/i;var saved=localStorage.getItem("designSystem");if(typeof saved==="string"&&p.test(saved))ds=saved;else{var raw=localStorage.getItem("uiEngine.config.v1");if(raw){var cfg=JSON.parse(raw);var configured=cfg&&cfg.version===1&&cfg.global&&cfg.global.designSystem;if(typeof configured==="string"&&p.test(configured))ds=configured;}}}catch(e){}document.documentElement.dataset.designSystem=ds;})();`,
+            __html: `(function(){var ds="classic";try{var p=/^[a-z0-9][a-z0-9_-]*$/i;var saved=localStorage.getItem("designSystem");if(typeof saved==="string"&&p.test(saved))ds=saved;else{var raw=localStorage.getItem("uiEngine.config.v1");if(raw){var cfg=JSON.parse(raw);var configured=cfg&&cfg.version===1&&cfg.global&&cfg.global.designSystem;if(typeof configured==="string"&&p.test(configured))ds=configured;}}}catch(e){}document.documentElement.dataset.designSystem=ds;try{var viewport=document.querySelector('meta[name="viewport"]');if(viewport)viewport.content="width=device-width, initial-scale="+(ds==="neobrutalism"?"1":"0.85")+", viewport-fit=cover";}catch(e){}})();`,
           }}
         />
         <Script
@@ -175,11 +197,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           value={{ light: "light", dark: "dark" }}
         >
           <ThemeMidnightSync />
-          <MotionConfig reducedMotion="user">
-            <div id="main-content" tabIndex={-1} className="focus:outline-none">
-              {children}
-            </div>
-          </MotionConfig>
+          <ViewportLookSync />
+          <AppLockGate>
+            <MotionConfig reducedMotion="user">
+              <div id="main-content" tabIndex={-1} className="focus:outline-none">
+                {children}
+              </div>
+            </MotionConfig>
+          </AppLockGate>
         </ThemeProvider>
       </body>
       <GoogleAnalytics gaId="G-HGB7VDJKX0" />

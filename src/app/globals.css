@@ -912,3 +912,8 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+
+/* Keep prerendered content hidden until the app lock has checked access. */
+html.app-locked body > :not(.app-lock-screen) {
+  display: none !important;
+}

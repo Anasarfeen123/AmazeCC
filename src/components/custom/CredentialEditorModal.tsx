@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmItsYou } from "@/lib/appLock";
 import { FOCUS_RING } from "@/lib/uiTokens";
 import { useState } from "react";
 import { syncEngine } from "@/lib/sync-engine";
@@ -79,7 +80,9 @@ export default function CredentialEditorModal({ open, onClose, onSaved }: Props)
                 />
                 <button
                   type="button"
-                  onClick={() => setShow((s) => !s)}
+                  onClick={async () => {
+                    if (show || (await confirmItsYou())) setShow(!show);
+                  }}
                   style={btnStyle}
                   className={`${FOCUS_RING} focus-visible:ring-offset-2`}
                 >

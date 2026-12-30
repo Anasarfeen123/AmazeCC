@@ -63,9 +63,9 @@ import {
   isExamDay as calendarIsExamDay,
 } from "@/lib/calendarDay";
 import { isLabFatMarked, labFatPapersByDate, labSlotTokens, type LabFatPaper } from "@/lib/labFatWeek";
-import { TEXT_BLOCK } from "@/lib/uiTokens";
+import { TEXT_BLOCK } from "@/lib/latestUiTokens";
 import { cn } from "@amazecontinuityprojects/amazeui";
-import { ICON_BUTTON, TONE_BADGE, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { ICON_BUTTON, TONE_BADGE, TONE_ICON_TILE } from "@/lib/latestUiTokens";
 import { facultyDisplayName, facultyTitleCase, greetingName } from "@/lib/displayNames";
 import { privacyCategories, type PrivacyCategory } from "@/lib/privacyMode";
 import BrandLogo from "../shared/BrandLogo";
@@ -85,7 +85,7 @@ import { facultyGroupKey } from "../exams/FFCS/logic/facultyGroups";
 import { getSelectedFinalSemesterId, mapToFinalSemesterId } from "@/lib/ffcsReports";
 import { useDayKey, useNow, useNowHour, useNowMinute } from "@/lib/useNow";
 import { clickable } from "@/lib/a11y";
-import { GHOST_BUTTON } from "@/lib/uiTokens";
+import { GHOST_BUTTON } from "@/lib/latestUiTokens";
 
 interface SimplifiedMobileHomeProps {
   attendanceData: any;

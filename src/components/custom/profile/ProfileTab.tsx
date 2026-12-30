@@ -4,6 +4,9 @@ import { useState, useEffect } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom } from "@/store";
 import ProfilePage from "../header/ProfilePage";
+import LatestProfilePage from "../header/LatestProfilePage";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
+import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { clearApiCache } from "../exams/GenericApiView";
 
 interface ProfileTabProps {
@@ -74,24 +77,29 @@ export default function ProfileTab(props: ProfileTabProps) {
   const resolvedUsername = username || unifiedIdentity.regNumber;
   const resolvedFriendlyName = props.friendlyName || unifiedIdentity.friendlyName;
 
+  const isNewLook = useDesignSystemId() === "neobrutalism";
+  const SettingsPage = isNewLook ? LatestProfilePage : ProfilePage;
+  const content = (
+    <SettingsPage
+      {...profilePageProps}
+      loginToVTOP={loginToVTOP}
+      username={resolvedUsername}
+      friendlyName={resolvedFriendlyName}
+      password={password}
+      setPassword={setPassword}
+      creds={creds}
+      refreshKey={refreshKey}
+      onReload={reload}
+      onRunSyncMode={onRunSyncMode}
+      // "settings" is the category hub. It was "profile", which is a section
+      // id, so an unset sub-tab skipped the hub and dropped the user straight
+      // into Student Profile.
+      mode={activeProfileSubTab || "settings"}
+    />
+  );
   return (
     <div className="animate-fadeIn w-full max-w-7xl mx-auto">
-      <ProfilePage
-        {...profilePageProps}
-        loginToVTOP={loginToVTOP}
-        username={resolvedUsername}
-        friendlyName={resolvedFriendlyName}
-        password={password}
-        setPassword={setPassword}
-        creds={creds}
-        refreshKey={refreshKey}
-        onReload={reload}
-        onRunSyncMode={onRunSyncMode}
-        // "settings" is the category hub. It was "profile", which is a section
-        // id, so an unset sub-tab skipped the hub and dropped the user straight
-        // into Student Profile.
-        mode={activeProfileSubTab || "settings"}
-      />
+      {isNewLook ? <ScreenFrame screenId="settings">{content}</ScreenFrame> : content}
     </div>
   );
 }

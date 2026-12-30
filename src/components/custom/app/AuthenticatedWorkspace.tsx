@@ -9,6 +9,9 @@ import AppIntroExperience from "./AppIntroExperience";
 // already in localStorage — the exact "needs a fast connection" feeling.
 import DashboardContent from "../Dashboard";
 import { useDashboardScreenHistory } from "../dashboard/useDashboardScreenHistory";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
+import { SIGN_IN_PARAM } from "@/lib/signInReturn";
+import { getAssetPath } from "@/lib/utils";
 import type { IntroLogin } from "../onboarding/OnboardingIntro";
 
 interface AuthenticatedWorkspaceProps {
@@ -35,6 +38,7 @@ interface AuthenticatedWorkspaceProps {
 
 /** Owns the signed-in experience boundary and its dashboard history wiring. */
 export default function AuthenticatedWorkspace(props: AuthenticatedWorkspaceProps) {
+  const isNewLook = useDesignSystemId() === "neobrutalism";
   const isLoggedIn = useAtomValue(isLoggedInAtom);
   const demoMode = useAtomValue(demoModeAtom);
   const showIntro = useAtomValue(showIntroAtom);
@@ -67,11 +71,45 @@ export default function AuthenticatedWorkspace(props: AuthenticatedWorkspaceProp
 
   return (
     <>
-      {demoMode && (
-        <div className="top-0 left-0 w-full bg-blue-500 text-white text-center py-2 font-medium">
-          ℹ️ You are in Demo Mode. Data shown is for demonstration purposes only.
-        </div>
-      )}
+      {demoMode &&
+        (isNewLook ? (
+          <div
+            role="status"
+            className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b-2 sm:justify-center border-border-ink bg-highlight px-3 py-2 text-sm text-highlight-foreground md:pl-[88px] lg:pl-[296px]"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="rounded-[6px] border-2 border-border-ink bg-text-primary px-1.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-background">
+                Demo
+              </span>
+              <span className="text-[13px] leading-tight">
+                Sample data<span className="hidden sm:inline">, not your records</span>.
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  props.handleLogOutRequest();
+                  window.location.assign(getAssetPath(`/?${SIGN_IN_PARAM}=1`));
+                }}
+                className="inline-flex min-h-9 items-center rounded-[8px] border-2 border-border-ink bg-primary px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press"
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                onClick={() => props.handleLogOutRequest()}
+                className="inline-flex min-h-9 items-center rounded-[8px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary"
+              >
+                Leave demo
+              </button>
+            </span>
+          </div>
+        ) : (
+          <div className="top-0 left-0 w-full bg-blue-500 text-white text-center py-2 font-medium">
+            ℹ️ You are in Demo Mode. Data shown is for demonstration purposes only.
+          </div>
+        ))}
       <DashboardContent
         demoMode={demoMode}
         handleLogOutRequest={props.handleLogOutRequest}

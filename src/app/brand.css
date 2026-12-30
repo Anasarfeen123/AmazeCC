@@ -1682,13 +1682,13 @@ html[data-motion="reduced"] .brutal-press {
   color-scheme: light;
 }
 .dark[data-design-system="minimalist"] {
-  --background: oklch(0.145 0 0);
+  --background: #09090b;
   --foreground: oklch(0.985 0 0);
-  --surface: oklch(0.205 0 0);
-  --surface-raised: oklch(0.24 0 0);
-  --surface-secondary: oklch(0.269 0 0);
-  --surface-tertiary: oklch(0.32 0 0);
-  --surface-hover: oklch(0.269 0 0);
+  --surface: #121215;
+  --surface-raised: #18181b;
+  --surface-secondary: #1e1e22;
+  --surface-tertiary: #27272a;
+  --surface-hover: #1e1e22;
   --text-heading: oklch(0.985 0 0);
   --text-primary: oklch(0.985 0 0);
   --text-secondary: oklch(0.85 0 0);
@@ -1793,9 +1793,18 @@ html[data-motion="reduced"] .brutal-press {
   border-width: 1px !important;
 }
 
-/* UniCC (minimalist) as-is feel: neutral shadcn-like surfaces, no brutal offsets */
+/* UniCC (minimalist) as-is feel: neutral shadcn-like surfaces, no brutal offsets or dot grids */
 [data-design-system="minimalist"] {
   --radius: 0.625rem;
+  --page-dot: transparent;
+}
+[data-design-system="minimalist"] .page-dots,
+[data-design-system="minimalist"] .dashboard-content {
+  background-image: none !important;
+  background-color: var(--background) !important;
+}
+[data-design-system="minimalist"] .page-dots::before {
+  display: none !important;
 }
 [data-design-system="minimalist"] .card-surface {
   box-shadow: none !important;
@@ -1883,21 +1892,22 @@ html[data-motion="reduced"] .brutal-press {
   z-index: 40;
   top: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   width: 100%;
   min-width: 0;
-  min-height: 3.5rem;
+  min-height: 3.25rem;
   padding-block-start: env(safe-area-inset-top, 0px);
   padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-padding-inline: 0.75rem;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
   background: var(--surface);
   color: var(--text-primary);
   border-bottom: 1px solid var(--border-muted);
+}
+@media (min-width: 640px) {
+  [data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] {
+    flex-wrap: nowrap;
+  }
 }
 [data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]) {
   display: inline-flex;

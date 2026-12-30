@@ -158,7 +158,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           id="amaze-design-system-early"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
-            __html: `(function(){var ds="classic";try{var p=/^[a-z0-9][a-z0-9_-]*$/i;var saved=localStorage.getItem("designSystem");if(typeof saved==="string"&&p.test(saved))ds=saved;else{var raw=localStorage.getItem("uiEngine.config.v1");if(raw){var cfg=JSON.parse(raw);var configured=cfg&&cfg.version===1&&cfg.global&&cfg.global.designSystem;if(typeof configured==="string"&&p.test(configured))ds=configured;}}}catch(e){}document.documentElement.dataset.designSystem=ds;try{var viewport=document.querySelector('meta[name="viewport"]');if(viewport)viewport.content="width=device-width, initial-scale="+(ds==="neobrutalism"?"1":"0.85")+", viewport-fit=cover";}catch(e){}})();`,
+            __html: `(function(){var ds="classic";try{var p=/^[a-z0-9][a-z0-9_-]*$/i;var saved=localStorage.getItem("designSystem");if(typeof saved==="string"&&p.test(saved))ds=saved;else{var raw=localStorage.getItem("uiEngine.config.v1");if(raw){var cfg=JSON.parse(raw);var configured=cfg&&cfg.version===1&&cfg.global&&cfg.global.designSystem;if(typeof configured==="string"&&p.test(configured))ds=configured;}}}catch(e){}document.documentElement.dataset.designSystem=ds;try{var viewport=document.querySelector('meta[name="viewport"]');if(viewport)viewport.content="width=device-width, initial-scale="+(ds==="neobrutalism"||ds==="minimalist"?"1":"0.85")+", viewport-fit=cover";}catch(e){}})();`,
           }}
         />
         <Script

@@ -791,12 +791,25 @@ function NavigationTabs({
   const uniccPrimaryItems = useMemo<NavItem[]>(
     () =>
       [
-        { item: accountItems.find((item) => item.id === "profile"), label: "Settings" },
+        {
+          item: {
+            id: "home",
+            label: "Home",
+            icon: Home,
+            isActive: activeTab === "home" && !isAppLibraryOpen,
+            onSelect: () => {
+              setIsAppLibraryOpen(false);
+              selectTab("home");
+            },
+          },
+          label: "Home",
+        },
         { item: studyItems.find((item) => item.id === "calendar"), label: "Attendance" },
         { item: studyItems.find((item) => item.id === "academics"), label: "Exams" },
         { item: campusItems.find((item) => item.id === "hostel"), label: "Hostel" },
+        { item: accountItems.find((item) => item.id === "profile"), label: "Settings" },
       ].flatMap(({ item, label }) => (item ? [{ ...item, label }] : [])),
-    [accountItems, studyItems, campusItems],
+    [accountItems, studyItems, campusItems, activeTab, isAppLibraryOpen, selectTab],
   );
 
   const pinnedItems = useMemo(() => {
@@ -1247,10 +1260,13 @@ function NavigationTabs({
           data-shell-navigation={shellExperience.navigationLayout}
           className="sticky top-0 z-30 flex w-full min-w-0 flex-wrap items-center gap-2 border-b border-border-muted bg-surface px-3 py-2 sm:flex-nowrap sm:px-4"
         >
+          <span className="order-1 mr-auto text-sm font-bold tracking-tight text-text-heading sm:order-none sm:mr-3 sm:shrink-0">
+            AmazeCC
+          </span>
           <nav
             data-unicc-navigation="true"
             aria-label="Primary navigation"
-            className="order-2 min-w-0 basis-full overflow-x-auto sm:order-none sm:flex-1 sm:basis-auto"
+            className="order-3 min-w-0 basis-full overflow-x-auto sm:order-none sm:flex-1 sm:basis-auto"
           >
             <div className="flex min-w-max items-center gap-1">
               {uniccPrimaryItems.map((item) => {
@@ -1268,7 +1284,7 @@ function NavigationTabs({
                         ? `${item.label} — double tap for home`
                         : item.label
                     }
-                    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info sm:gap-2 sm:px-3 sm:text-sm ${item.isActive ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
+                    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-2 sm:px-3 sm:text-sm ${item.isActive ? "bg-surface-secondary text-text-heading" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
                   >
                     <ItemIcon className="h-4 w-4" aria-hidden="true" />
                     <span>{item.label}</span>
@@ -1280,9 +1296,8 @@ function NavigationTabs({
           <div
             role="group"
             aria-label="Navigation actions"
-            className="order-1 flex w-full shrink-0 items-center gap-1 sm:order-none sm:w-auto"
+            className="order-2 flex shrink-0 items-center gap-1 sm:order-none sm:ml-auto"
           >
-            <span className="mr-auto text-sm font-bold text-text-heading sm:hidden">AmazeCC</span>
             <button
               type="button"
               onClick={openCommandPalette}

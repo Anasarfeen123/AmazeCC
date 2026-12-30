@@ -16,32 +16,33 @@ export interface UniCCStatsStripProps {
 }
 
 const CARD_BASE_CLASS =
-  "flex min-h-32 shrink-0 snap-start flex-col items-center justify-center rounded-2xl border border-border-muted bg-surface p-5 text-center shadow-sm transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none";
+  "flex min-h-24 flex-col items-center justify-center rounded-xl border border-border-muted bg-surface p-4 text-center transition-[background-color,border-color] duration-150 motion-reduce:transition-none";
 const CARD_FOCUS_CLASS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-/** A horizontally scrollable row of compact dashboard statistics. */
+/** A responsive, balanced strip of compact dashboard statistics for UniCC. */
 export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
   return (
     <div
       aria-label="Dashboard statistics"
       data-privacy-zone="home"
-      className="overflow-x-auto snap-x snap-mandatory px-4"
-      data-scrollable
+      className="mx-auto w-full max-w-6xl px-4 pt-4"
       role="region"
-      tabIndex={0}
     >
-      <div className="flex gap-4 px-2 py-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-flow-col md:auto-cols-fr">
         {cards.map((card) => {
           const content = (
             <>
-              <h3 className="text-sm font-semibold text-text-secondary">{card.label}</h3>
-              <p data-private={card.privacyCategory} className="mt-2 text-3xl font-bold text-text-heading">
+              <h3 className="text-xs font-medium uppercase tracking-wider text-text-muted">{card.label}</h3>
+              <p
+                data-private={card.privacyCategory}
+                className="mt-1.5 text-2xl font-bold tracking-tight text-text-heading"
+              >
                 {card.value}
               </p>
             </>
           );
-          const className = `${CARD_BASE_CLASS} w-[calc(50%-8px)] md:w-[calc(25%-12px)]`;
+          const className = CARD_BASE_CLASS;
 
           return card.onSelect ? (
             <button

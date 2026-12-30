@@ -146,6 +146,19 @@ export default function UniCCHome({
                 type="button"
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                onKeyDown={(event) => {
+                  const index = visibleDays.indexOf(day);
+                  let next: number;
+                  if (event.key === "ArrowRight") next = (index + 1) % visibleDays.length;
+                  else if (event.key === "ArrowLeft") next = (index - 1 + visibleDays.length) % visibleDays.length;
+                  else if (event.key === "Home") next = 0;
+                  else if (event.key === "End") next = visibleDays.length - 1;
+                  else return;
+                  event.preventDefault();
+                  setSelectedDay(visibleDays[next]);
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+                }}
                 onClick={() => setSelectedDay(day)}
                 className={`min-w-[54px] rounded-lg border px-3.5 py-2 text-xs font-semibold tracking-wide transition-colors ${
                   active

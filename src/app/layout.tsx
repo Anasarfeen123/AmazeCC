@@ -119,6 +119,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      style={{ "--font-unicc": geist.style.fontFamily } as React.CSSProperties}
       suppressHydrationWarning
       className={`${geist.className} ${geistMono.className} ${dmSans.className} ${bricolage.variable} ${caveat.variable}`}
     >

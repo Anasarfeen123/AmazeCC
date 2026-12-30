@@ -16,7 +16,7 @@ export interface UniCCStatsStripProps {
 }
 
 const CARD_BASE_CLASS =
-  "flex min-h-24 flex-col items-center justify-center rounded-xl border border-border-muted bg-surface p-3.5 text-center transition-[background-color,border-color] duration-150 motion-reduce:transition-none";
+  "flex min-h-20 flex-col items-center justify-center rounded-xl border border-border-muted bg-surface p-3.5 text-center transition-[background-color,border-color] duration-150 motion-reduce:transition-none";
 const CARD_FOCUS_CLASS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
@@ -33,10 +33,10 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
         {cards.map((card) => {
           const content = (
             <>
-              <h3 className="text-xs font-medium uppercase tracking-wider text-text-muted">{card.label}</h3>
+              <h3 className="text-xs font-medium tracking-normal text-text-muted">{card.label}</h3>
               <p
                 data-private={card.privacyCategory}
-                className="mt-1.5 text-2xl font-bold tracking-tight text-text-heading"
+                className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-text-heading"
               >
                 {card.value}
               </p>
@@ -47,6 +47,7 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
           return card.onSelect ? (
             <button
               key={card.id}
+              data-unicc-stat={card.id}
               aria-label={card.ariaLabel}
               className={`${className} ${CARD_FOCUS_CLASS} cursor-pointer hover:border-border-strong hover:bg-surface-secondary`}
               onClick={card.onSelect}
@@ -55,7 +56,7 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
               {content}
             </button>
           ) : (
-            <article key={card.id} aria-label={card.ariaLabel} className={className}>
+            <article key={card.id} data-unicc-stat={card.id} aria-label={card.ariaLabel} className={className}>
               {content}
             </article>
           );

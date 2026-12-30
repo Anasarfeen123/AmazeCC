@@ -2133,3 +2133,28 @@ html[data-motion="reduced"] .brutal-press {
 .dark[data-design-system="neobrutalism"] :is(.calendar-day-cell, .calendar-day-swatch).bg-warning-surface {
   background-color: color-mix(in oklab, #f9bc60 26%, var(--surface));
 }
+
+/* UniCC is a quiet, flat workspace in either theme. Keep inherited brand
+   decoration out of nested screen frames as well as the dashboard wrapper. */
+:root[data-design-system="minimalist"],
+.dark[data-design-system="minimalist"],
+.dark.night[data-design-system="minimalist"] {
+  --page-dot: transparent;
+  --page-glow: transparent;
+  --page-glow-2: transparent;
+}
+[data-design-system="minimalist"] :is(.shadow-brutal, .shadow-brutal-sm, .shadow-brutal-md, .shadow-brutal-lg) {
+  box-shadow: none !important;
+}
+[data-design-system="minimalist"] [data-unicc-stat] {
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+/* Match UniCC's public Geist-based typography within this look. */
+:root[data-design-system="minimalist"] {
+  --font-sans: var(--font-unicc), ui-sans-serif, system-ui, sans-serif;
+}
+[data-design-system="minimalist"] .dashboard-shell {
+  font-family: var(--font-unicc), ui-sans-serif, system-ui, sans-serif;
+}

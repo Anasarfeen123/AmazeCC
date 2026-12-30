@@ -2167,3 +2167,21 @@ html[data-motion="reduced"] .brutal-press {
   text-overflow: clip;
   overflow-wrap: anywhere;
 }
+
+/* Leave room for readable primary labels on narrow phones. Modules keeps
+   search accessible, so the extra search shortcut can wait until tablet. */
+@media (max-width: 639px) {
+  [data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] > button,
+  [data-shell-experience="unicc"] [aria-label="Navigation actions"] > button {
+    width: 2.25rem;
+    padding-inline: 0.5rem;
+  }
+  [data-shell-experience="unicc"] [aria-label="Navigation actions"] > button[aria-label="Search"] {
+    display: none;
+  }
+  [data-shell-experience="unicc"] [data-unicc-nav-item] {
+    min-width: 0;
+    padding-inline: 0.25rem;
+    font-size: 0.75rem;
+  }
+}

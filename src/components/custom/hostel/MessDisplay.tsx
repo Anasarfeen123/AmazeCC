@@ -293,7 +293,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
           <h1 className="text-balance text-2xl sm:text-3xl font-black text-text-heading leading-tight font-outfit">
             Hostel Mess Schedule
           </h1>
-          <p className={`${TEXT_CAPTION} mt-0.5 font-medium flex items-center gap-1.5`}>
+          <p className={`${TEXT_CAPTION} mt-0.5 font-medium flex flex-wrap items-center gap-1.5`}>
             <span>{currentMonth} Schedule</span>
             <span>•</span>
             {smartMode ? (
@@ -374,7 +374,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
       {/* Meals Cards Display */}
       {todayMenu ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between px-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <span className="text-xs font-bold uppercase tracking-wider text-text-muted font-outfit">
               {activeDay} Menu ({gender} • {type})
             </span>
@@ -398,7 +398,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
                     <button
                       key={meal.name}
                       onClick={() => setActiveMealMobile(meal.name)}
-                      className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className={`min-w-0 flex-1 py-2 text-xs font-bold rounded-lg transition-all text-center flex flex-col min-[400px]:flex-row items-center justify-center gap-1.5 cursor-pointer ${
                         isActive ? "bg-surface text-primary shadow-xs" : "text-text-muted hover:text-text-heading"
                       }`}
                     >

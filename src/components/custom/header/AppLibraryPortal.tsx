@@ -231,6 +231,7 @@ const AppLibraryPortal = memo(
     return createPortal(
       <AppLibrary
         open={open}
+        desktop={designSystemId === "minimalist"}
         onClose={onClose}
         title="App Library"
         subtitle="Select a module to open"

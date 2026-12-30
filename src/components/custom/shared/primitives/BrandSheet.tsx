@@ -26,6 +26,7 @@ export interface BrandSheetProps {
   children?: ReactNode;
   headerRight?: ReactNode;
   className?: string;
+  desktop?: boolean;
 }
 
 export function BrandSheet({
@@ -41,6 +42,7 @@ export function BrandSheet({
   children,
   headerRight,
   className = "",
+  desktop = false,
 }: BrandSheetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(panelRef, open);
@@ -72,7 +74,7 @@ export function BrandSheet({
             transition={{ duration: 0.18 }}
             onClick={onClose}
             aria-hidden
-            className="fixed inset-0 z-[55] md:hidden"
+            className={`fixed inset-0 z-[55] ${desktop ? "" : "md:hidden"}`}
           >
             <m.div className="absolute inset-0 bg-black/45" style={{ opacity: scrimOpacity }} />
           </m.div>
@@ -85,7 +87,7 @@ export function BrandSheet({
             animate={{ y: 0, transition: SHEET_ENTER }}
             exit={{ y: "100%", transition: SHEET_EXIT }}
             {...dragProps}
-            className={`fixed bottom-0 left-0 right-0 z-[60] flex h-[86dvh] max-h-[86dvh] flex-col overflow-hidden rounded-t-[2rem] border-t border-zinc-200/70 bg-gray-50/98 shadow-[0_-15px_40px_-15px_rgba(0,0,0,0.3)] md:hidden dark:border-zinc-800/80 dark:bg-black/98 ${className}`.trim()}
+            className={`fixed bottom-0 left-0 right-0 z-[60] flex h-[86dvh] max-h-[86dvh] flex-col overflow-hidden rounded-t-[2rem] border-t border-zinc-200/70 bg-gray-50/98 shadow-[0_-15px_40px_-15px_rgba(0,0,0,0.3)] ${desktop ? "md:left-auto md:top-0 md:h-dvh md:max-h-dvh md:w-[min(40rem,100vw)] md:rounded-none md:border-l" : "md:hidden"} dark:border-zinc-800/80 dark:bg-black/98 ${className}`.trim()}
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", y }}
           >
             {/* Grabber + header: drag down to close. */}

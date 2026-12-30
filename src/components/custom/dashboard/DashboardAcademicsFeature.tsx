@@ -46,6 +46,7 @@ function FeatureLoading() {
 const CourseDashboard = dynamic(() => import("../exams/CourseDashboard"), { loading: FeatureLoading });
 const MarksHistoryTab = dynamic(() => import("../exams/MarksHistoryTab"), { loading: FeatureLoading });
 const CurriculumPage = dynamic(() => import("../exams/CurriculumPage"), { loading: FeatureLoading });
+const LatestCurriculumPage = dynamic(() => import("../exams/LatestCurriculumPage"), { loading: FeatureLoading });
 const ExamSchedule = dynamic(() => import("../exams/ScheduleDisplay"), { loading: FeatureLoading });
 const MarksPredictorTab = dynamic(() => import("../exams/MarksPredictorTab"), { loading: FeatureLoading });
 
@@ -140,18 +141,23 @@ export default function DashboardAcademicsFeature({
           />
         )}
 
-        {gpaEnabled && (activeSubTab === "curriculum" || activeSubTab === "cgpa-predictor") && (
-          <CurriculumPage
-            marksData={marksData}
-            allGradesData={allGradesData}
-            gradesData={gradesData}
-            attendance={effectiveAttendance}
-            handleFetchGrades={handleFetchGrades}
-            setActiveSubTab={setActiveSubTab}
-            loginToVTOP={loginToVTOP}
-            initialScreen={activeSubTab === "cgpa-predictor" ? "planner" : undefined}
-          />
-        )}
+        {gpaEnabled &&
+          (activeSubTab === "curriculum" || activeSubTab === "cgpa-predictor") &&
+          (() => {
+            const ActiveCurriculumPage = isNewLook ? LatestCurriculumPage : CurriculumPage;
+            return (
+              <ActiveCurriculumPage
+                marksData={marksData}
+                allGradesData={allGradesData}
+                gradesData={gradesData}
+                attendance={effectiveAttendance}
+                handleFetchGrades={handleFetchGrades}
+                setActiveSubTab={setActiveSubTab}
+                loginToVTOP={loginToVTOP}
+                initialScreen={activeSubTab === "cgpa-predictor" ? "planner" : undefined}
+              />
+            );
+          })()}
 
         {examScheduleEnabled && activeSubTab === "schedule" && (
           <ExamSchedule

@@ -25,8 +25,10 @@ import {
   authorizedIDAtom,
   defaultSettings,
   activeTabAtom,
+  tasksAtom,
   LATEST_SEMESTER_ID,
 } from "@/store";
+import { demoTasks, rebaseDemoDates } from "@/lib/demoDates";
 import { pendingInviteHandleAtom } from "@/store/socialAtoms";
 import { activeToolsSubTabAtom } from "@/store/uiAtoms";
 import { INVITE_PARAM, handleFromInvite, isValidHandle } from "@/lib/social/handle";
@@ -101,6 +103,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   const [isLoggedIn, setIsLoggedIn] = useAtom(isLoggedInAtom);
   const [authorizedID, setAuthorizedID] = useAtom(authorizedIDAtom);
   const setMoodleData = useSetAtom(moodleDataAtom);
+  const setTasks = useSetAtom(tasksAtom);
   const [demoMode, setDemoMode] = useAtom(demoModeAtom);
   const [settings, setSettings] = useAtom(settingsAtom);
   const setRegisteredEvents = useSetAtom(registeredEventsAtom);
@@ -392,7 +395,8 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   }, [handleLogin, setIsReloading]);
 
   const handleDemoClick = async () => {
-    const demoData = await (await fetch("/data/demoData.json")).json();
+    const rawDemoData = await (await fetch("/data/demoData.json")).json();
+    const demoData = rebaseDemoDates(rawDemoData);
     setDemoMode(true);
     setTypedStorageItem("demoMode", "true");
     setIDs({
@@ -416,6 +420,9 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     }
     if ((demoData as any).profile) {
       setTypedStorageItem("profile", (demoData as any).profile);
+    }
+    if (!storage.tasks.get()?.length) {
+      setTasks(demoTasks());
     }
     setIsLoggedIn(true);
   };

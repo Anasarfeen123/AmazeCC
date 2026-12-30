@@ -7,10 +7,11 @@ import type { Creds } from "../exams/courseHelpers";
 
 import HostelOverview from "../hostel/HostelOverview";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
-import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 
 const MessDisplay = dynamic(() => import("../hostel/MessDisplay"));
 const LaundryDisplay = dynamic(() => import("../hostel/LaundryDisplay"));
+const LatestLaundryDisplay = dynamic(() => import("../hostel/LatestLaundryDisplay"));
 const LeaveDisplay = dynamic(() => import("../hostel/LeaveDisplay"));
 const HostelCounsellingView = dynamic(() => import("../hostel/HostelCounsellingView"));
 const PaymentsTab = dynamic(() => import("../PaymentsTab"));
@@ -33,6 +34,8 @@ export default function DashboardHostelFeature({
   loginToVTOP,
   onSystemBack,
 }: DashboardHostelFeatureProps) {
+  const isNewLook = useDesignSystemId() === "neobrutalism";
+  const ActiveLaundryDisplay = isNewLook ? LatestLaundryDisplay : LaundryDisplay;
   const [counsellingRefreshKey, setCounsellingRefreshKey] = useState(0);
   const hostelScreen = useResolvedScreen("hostel");
   const messEnabled = hostelScreen?.enabledFeatures.includes("mess-menu") ?? true;
@@ -55,7 +58,7 @@ export default function DashboardHostelFeature({
           <MessDisplay hostelData={hostelData} handleHostelDetailsFetch={onFetchHostelDetails} />
         )}
         {laundryEnabled && activeSubTab === "laundry" && (
-          <LaundryDisplay hostelData={hostelData} handleHostelDetailsFetch={onFetchHostelDetails} />
+          <ActiveLaundryDisplay hostelData={hostelData} handleHostelDetailsFetch={onFetchHostelDetails} />
         )}
         {outingEnabled && activeSubTab === "leave" && (
           <LeaveDisplay leaveData={hostelData.leaveHistory} handleHostelDetailsFetch={onFetchHostelDetails} />

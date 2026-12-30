@@ -1,7 +1,7 @@
 "use client";
 
 import { getAssetPath } from "@/lib/utils";
-import { rebaseDemoDates } from "@/lib/demoDates";
+import { demoTasks, rebaseDemoDates } from "@/lib/demoDates";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useSetAtom } from "jotai";
 import {
@@ -130,7 +130,8 @@ export function useAppBootstrap() {
     if (storedRegisteredEvents) setRegisteredEvents(storedRegisteredEvents);
 
     try {
-      setTasks(migrateCustomHomework());
+      const existingTasks = migrateCustomHomework();
+      setTasks(isDemoStored && existingTasks.length === 0 ? demoTasks() : existingTasks);
     } catch {}
 
     try {

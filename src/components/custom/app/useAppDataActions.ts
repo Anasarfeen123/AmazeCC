@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback } from "react";
-import { DEFAULT_SEMESTER_ID } from "@/store";
+import { useSetAtom } from "jotai";
+import { DEFAULT_SEMESTER_ID, tasksAtom } from "@/store";
+import { demoTasks, rebaseDemoDates } from "@/lib/demoDates";
 import { syncEngine, cancelAllRequests } from "@/lib/sync-engine";
 import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { syncPastSemesters } from "@/lib/pastDataSync";
@@ -63,6 +65,7 @@ export function useAppDataActions({
   setOfficialOdData,
   setAttendanceAndOD,
 }: AppDataActionOptions) {
+  const setTasks = useSetAtom(tasksAtom);
   const loginToVTOP = useCallback(async () => {
     if (demoMode || IDs.VtopUsername === "demo") {
       return { cookies: [], authorizedID: "DEMO123", csrf: "" };
@@ -79,7 +82,8 @@ export function useAppDataActions({
   const handleLogin = useCallback(
     async (currSemesterID = DEFAULT_SEMESTER_ID, loginIds?: Ids) => {
       if (demoMode || IDs.VtopUsername === "demo") {
-        const demoData = await (await fetch("/data/demoData.json")).json();
+        const rawDemoData = await (await fetch("/data/demoData.json")).json();
+        const demoData = rebaseDemoDates(rawDemoData);
         setDemoMode(true);
         storage.demoMode.set(true);
         setIsReloading(true);
@@ -111,6 +115,9 @@ export function useAppDataActions({
         }
         if ((demoData as any).profile) {
           setTypedStorageItem("profile", (demoData as any).profile);
+        }
+        if (!storage.tasks.get()?.length) {
+          setTasks(demoTasks());
         }
         setIsLoggedIn(true);
         setIsReloading(false);

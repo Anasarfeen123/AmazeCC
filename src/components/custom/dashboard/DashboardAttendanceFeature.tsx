@@ -44,7 +44,9 @@ import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 
 const CircularsTab = dynamic(() => import("../exams/CircularsTab"));
 const OverallAttendancePredictor = dynamic(() => import("../attendance/OverallAttendancePredictor"));
+const LatestOverallAttendancePredictor = dynamic(() => import("../attendance/LatestOverallAttendancePredictor"));
 const ODTrackerSubpage = dynamic(() => import("../attendance/ODTrackerSubpage"));
+const LatestODTrackerSubpage = dynamic(() => import("../attendance/LatestODTrackerSubpage"));
 
 /** Attendance, calendar, predictor, circulars, and OD screens (screen-definition driven). */
 export default function DashboardAttendanceFeature({
@@ -71,6 +73,8 @@ export default function DashboardAttendanceFeature({
 }: DashboardAttendanceFeatureProps) {
   const isNewLook = useDesignSystemId() === "neobrutalism";
   const CalendarComponent = isNewLook ? LatestCalendarSubpage : CalendarSubpage;
+  const PredictorComponent = isNewLook ? LatestOverallAttendancePredictor : OverallAttendancePredictor;
+  const OdTrackerComponent = isNewLook ? LatestODTrackerSubpage : ODTrackerSubpage;
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const unifiedIdentity = useAtomValue(unifiedIdentityAtom);
   const attendance: NormalizedCourse[] | any[] =
@@ -140,7 +144,7 @@ export default function DashboardAttendanceFeature({
         )}
 
         {activeSubTab === "predictor" && predictorBundle && (
-          <OverallAttendancePredictor
+          <PredictorComponent
             attendanceData={attendance}
             analyzeCalendars={predictorBundle.results}
             dayCardsMap={predictorBundle.dayCardsMap}
@@ -152,7 +156,7 @@ export default function DashboardAttendanceFeature({
         )}
 
         {odTrackerEnabled && activeSubTab === "od" && (
-          <ODTrackerSubpage
+          <OdTrackerComponent
             ODhoursData={ODhoursData}
             attendanceData={attendance}
             onBack={onSystemBack}

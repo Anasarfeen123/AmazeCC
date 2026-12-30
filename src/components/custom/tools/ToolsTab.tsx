@@ -11,6 +11,8 @@ import SocialTab from "../social/SocialTab";
 import CabShareTab from "../hostel/CabShare/CabShareTab";
 import QBankSubpage from "../qbank/QBankSubpage";
 import OverallAttendancePredictor from "../attendance/OverallAttendancePredictor";
+import LatestOverallAttendancePredictor from "../attendance/LatestOverallAttendancePredictor";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import { buildAttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import { buildMilestoneDates } from "@/lib/milestoneDates";
 import MarksPredictorTab from "../exams/MarksPredictorTab";
@@ -59,6 +61,7 @@ export default function ToolsTab({
   isDayscholarWithBus,
   handleReloadRequest,
 }: ToolsTabProps) {
+  const isNewLook = useDesignSystemId() === "neobrutalism";
   const [predictorStartRaw, setPredictorStart] = useAtom(predictorStartCourseAtom);
   const [predictorStart, setPredictorCourse] = useState(predictorStartRaw);
   useEffect(() => {
@@ -142,15 +145,20 @@ export default function ToolsTab({
 
         {activeToolsSubTab === "attendance-predictor" && predictorBundle && (
           <div>
-            <OverallAttendancePredictor
-              attendanceData={attendanceData?.attendance || []}
-              analyzeCalendars={predictorBundle.results}
-              dayCardsMap={predictorBundle.dayCardsMap}
-              impDates={predictorBundle.impDates}
-              isDayscholarWithBus={isDayscholarWithBus}
-              decimalValues={decimalValues}
-              onBack={onSystemBack ?? (() => setActiveToolsSubTab("overview"))}
-            />
+            {(() => {
+              const ActivePredictor = isNewLook ? LatestOverallAttendancePredictor : OverallAttendancePredictor;
+              return (
+                <ActivePredictor
+                  attendanceData={attendanceData?.attendance || []}
+                  analyzeCalendars={predictorBundle.results}
+                  dayCardsMap={predictorBundle.dayCardsMap}
+                  impDates={predictorBundle.impDates}
+                  isDayscholarWithBus={isDayscholarWithBus}
+                  decimalValues={decimalValues}
+                  onBack={onSystemBack ?? (() => setActiveToolsSubTab("overview"))}
+                />
+              );
+            })()}
           </div>
         )}
 

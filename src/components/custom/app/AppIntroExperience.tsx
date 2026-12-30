@@ -37,6 +37,8 @@ interface AppIntroExperienceProps {
   intro?: {
     initialPhase: "login" | "welcome";
     login: import("../onboarding/OnboardingIntro").IntroLogin;
+    onTryDemo?: () => Promise<void>;
+    onGoHome?: () => void;
   };
   /** Fired once onboarding finishes so the caller can release the hero. */
   onFinished?: () => void;

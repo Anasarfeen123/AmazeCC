@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 
 /**
  * Rejected sign-in on the first-run intro.
@@ -87,9 +87,11 @@ function failWith(text: string) {
   };
 }
 
-function renderIntro(onChangePassword = vi.fn()) {
+function renderIntro(onChangePassword = vi.fn(), onTryDemo?: () => Promise<void>, onGoHome?: () => void) {
   return render(
     <OnboardingIntro
+      onGoHome={onGoHome}
+      onTryDemo={onTryDemo}
       initialPhase="login"
       login={{
         username: "VITUSER12345",
@@ -163,5 +165,33 @@ describe("intro sign-in rejection", () => {
     fireEvent.click(screen.getByRole("button", { name: /new here\? create an amaze id/i }));
 
     expect(signInInteractive).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sign-in navigation", () => {
+  it("returns home through the entry controller without reopening saved sign-in", () => {
+    const onGoHome = vi.fn();
+    renderIntro(vi.fn(), undefined, onGoHome);
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    expect(onGoHome).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers home and opens sample data without signing in", async () => {
+    const onTryDemo = vi.fn().mockResolvedValue(undefined);
+    renderIntro(vi.fn(), onTryDemo);
+    expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/");
+    expect(screen.getByLabelText("VTOP user ID")).toBeTruthy();
+    expect(screen.getByLabelText("Password")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try demo" }));
+    await waitFor(() => expect(screen.getByText("You're all set")).toBeTruthy());
+    expect(onTryDemo).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps sign-in and demo retry available if sample data cannot load", async () => {
+    renderIntro(vi.fn(), vi.fn().mockRejectedValue(new Error("offline")));
+    fireEvent.click(screen.getByRole("button", { name: "Try demo" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Couldn’t open the demo"));
+    expect(screen.getByRole("heading", { name: "Sign in to VTOP" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try demo" }).hasAttribute("disabled")).toBe(false);
   });
 });

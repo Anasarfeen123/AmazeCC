@@ -524,6 +524,8 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
               // "Try the demo" and a saved session skip straight to the welcome
               // beat; everyone else lands on page one of onboarding: sign in.
               initialPhase: initialIntent === "demo" || isLoggedIn || demoMode ? "welcome" : "login",
+              onTryDemo: handleDemoClick,
+              onGoHome: onSignedOut,
               login: {
                 username: IDs.VtopUsername,
                 password: IDs.VtopPassword,

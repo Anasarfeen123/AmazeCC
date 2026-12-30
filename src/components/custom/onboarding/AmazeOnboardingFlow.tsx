@@ -82,6 +82,8 @@ interface AmazeOnboardingFlowProps {
   intro?: {
     initialPhase: Exclude<IntroPhase, "sync">;
     login: import("./OnboardingIntro").IntroLogin;
+    onTryDemo?: () => Promise<void>;
+    onGoHome?: () => void;
   };
   settings: any;
   setSettings: (fn: any) => void;
@@ -871,7 +873,15 @@ export default function AmazeOnboardingFlow({
   };
 
   if (!introDone && intro) {
-    return <OnboardingIntro initialPhase={intro.initialPhase} login={intro.login} onDone={() => setIntroDone(true)} />;
+    return (
+      <OnboardingIntro
+        initialPhase={intro.initialPhase}
+        login={intro.login}
+        onTryDemo={intro.onTryDemo}
+        onGoHome={intro.onGoHome}
+        onDone={() => setIntroDone(true)}
+      />
+    );
   }
 
   if (shouldAutoSelectInterface) return null;

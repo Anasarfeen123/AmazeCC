@@ -22,12 +22,16 @@ import OnboardingBackdrop from "./OnboardingBackdrop";
 import { useAtomValue } from "jotai";
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
+  ChevronDown,
+  LockKeyhole,
+  Play,
   Loader2,
   Server,
 } from "lucide-react";
@@ -63,6 +67,8 @@ export interface IntroLogin {
 interface OnboardingIntroProps {
   initialPhase: Exclude<IntroPhase, "sync">;
   login: IntroLogin;
+  onTryDemo?: () => Promise<void>;
+  onGoHome?: () => void;
   /** Called once the student continues past the welcome screen. */
   onDone: () => void;
 }
@@ -70,13 +76,36 @@ interface OnboardingIntroProps {
 /** Don't flash past the loading screen on a warm cache — but don't stall either. */
 const MIN_SYNC_FACE_MS = 1400;
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, signIn = false }: { children: React.ReactNode; signIn?: boolean }) {
   return (
     // Brand page background (dot grid + glows, brand.css) and the campus art
     // along the bottom edge, faded (user: "no background in sign in?").
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-background px-4 text-text-primary select-none animate-in fade-in duration-200 sm:px-8">
-      <OnboardingBackdrop />
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+1.75rem)] sm:pb-[calc(env(safe-area-inset-bottom,0px)+1.75rem)]">
+    <div
+      className={`fixed inset-0 z-50 flex flex-col overflow-hidden bg-background text-text-primary animate-in fade-in duration-200 ${signIn ? "signin-page" : "px-4 sm:px-8"}`}
+    >
+      {signIn ? (
+        <div className="signin-campus-backdrop" aria-hidden="true">
+          <img
+            src={getAssetPath("/landing/campus-day.webp")}
+            alt=""
+            width={1672}
+            height={941}
+            className="dark:hidden"
+          />
+          <img
+            src={getAssetPath("/landing/campus-night.webp")}
+            alt=""
+            width={1671}
+            height={941}
+            className="hidden dark:block"
+          />
+        </div>
+      ) : (
+        <OnboardingBackdrop />
+      )}
+      <div
+        className={`relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto ${signIn ? "signin-scroll" : "pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+1.75rem)] sm:pb-[calc(env(safe-area-inset-bottom,0px)+1.75rem)]"}`}
+      >
         {children}
       </div>
     </div>
@@ -87,16 +116,17 @@ function Brand() {
   return <BrandLogo size="md" tagline />;
 }
 
-function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <label className="font-label text-sm font-semibold text-text-muted">{children}</label>;
+function FieldLabel({ children, htmlFor }: { children: React.ReactNode; htmlFor: string }) {
+  return (
+    <label htmlFor={htmlFor} className="signin-label">
+      {children}
+    </label>
+  );
 }
 
 const inputClass =
   // text-base: iOS zooms the page when a field under 16px is focused.
-  "min-h-12 w-full rounded-[10px] border-2 border-border-ink bg-background px-4 py-2.5 text-base font-bold text-text-heading transition-colors placeholder:font-normal placeholder:text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ochre sm:text-sm";
-
-const ctaClass =
-  "flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] border-3 border-border-ink bg-primary px-5 font-mono text-sm font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-md brutal-press cursor-pointer disabled:opacity-70";
+  "signin-input";
 
 /** Mount ids are internal; students see plain names plus any consequence. */
 function serverLabel(id: string, name: string): string {
@@ -106,12 +136,27 @@ function serverLabel(id: string, name: string): string {
   return name || "AmazeCC";
 }
 
-export default function OnboardingIntro({ initialPhase, login, onDone }: OnboardingIntroProps) {
+export default function OnboardingIntro({ initialPhase, login, onTryDemo, onGoHome, onDone }: OnboardingIntroProps) {
   const [phase, setPhase] = useState<IntroPhase>(initialPhase);
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const syncStartedAt = useRef(0);
+  const [openingDemo, setOpeningDemo] = useState(false);
+
+  const openDemo = async () => {
+    if (!onTryDemo || openingDemo) return;
+    setOpeningDemo(true);
+    setLocalError(null);
+    try {
+      await onTryDemo();
+      setPhase("welcome");
+    } catch {
+      setLocalError("Couldn’t open the demo. Please try again.");
+    } finally {
+      setOpeningDemo(false);
+    }
+  };
 
   const [activeApi, setActiveApi] = useState("");
   const uniccTarget = useUniccTarget();
@@ -233,220 +278,270 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
   const error = localError ?? login.error ?? lastSessionError;
 
   return (
-    <Shell>
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 py-2">
-        {phase === "login" && (
-          <div className="grid w-full animate-in fade-in slide-in-from-bottom-4 duration-300 gap-6 lg:grid-cols-2 lg:items-center lg:gap-10">
-            {/* Amaze ID — one account for every AmazeCC app */}
-            {/* Phones: after the VTOP form (it was the first thing on screen, above
-                the heading, and pushed the form below the fold). */}
-            <div className="brand-sidebar order-last rounded-[14px] border-3 border-border-ink p-4 shadow-brutal-md sm:p-5 lg:order-first lg:col-span-2">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="min-w-0">
-                    <p className="font-label text-xs font-bold text-ochre">Amaze ID</p>
-                    <p className="font-display text-base font-bold text-cream">One account for every AmazeCC app</p>
-                    <p className="text-sm text-text-muted">
-                      Club Hub, Admin Portal, GoRoBo and more, with VTOP as an optional link.
-                    </p>
-                  </div>
+    <Shell signIn={phase === "login"}>
+      {phase === "login" ? (
+        <div className="signin-frame">
+          <header className="signin-header">
+            <BrandLogo size="md" />
+            <a
+              href={getAssetPath("/")}
+              onClick={(event) => {
+                if (onGoHome) {
+                  event.preventDefault();
+                  onGoHome();
+                }
+              }}
+              className="signin-home"
+            >
+              <ArrowLeft size={15} aria-hidden /> Home
+            </a>
+          </header>
+          <main className="signin-layout">
+            <aside className="signin-pitch">
+              <p className="signin-eyebrow">Your campus companion</p>
+              <h2>
+                Your VIT life,
+                <br />
+                <span>all in one place.</span>
+              </h2>
+              <p>Attendance, marks, your timetable and campus services. Straight from VTOP.</p>
+              <div className="signin-campus-card" aria-hidden="true">
+                <img
+                  src={getAssetPath("/landing/campus-day.webp")}
+                  alt=""
+                  width={1672}
+                  height={941}
+                  className="dark:hidden"
+                />
+                <img
+                  src={getAssetPath("/landing/campus-night.webp")}
+                  alt=""
+                  width={1671}
+                  height={941}
+                  className="hidden dark:block"
+                />
+                <div className="signin-campus-labels">
+                  <span>Attendance</span>
+                  <span>Marks</span>
+                  <span>Timetable</span>
                 </div>
-
-                {amazeIdUser ? (
-                  <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-border-ink bg-success-surface px-3 py-2">
-                    <CheckCircle2 size={17} className="shrink-0 text-success-foreground" />
-                    <div className="min-w-0">
-                      <p className="max-w-[190px] truncate text-xs font-bold text-success-foreground">
-                        {amazeIdUser.name}
-                      </p>
-                      <p className="max-w-[190px] truncate text-xs text-success-foreground">{amazeIdUser.email}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void signOutApp().then(() => setAmazeIdUser(null));
-                      }}
-                      className="shrink-0 text-xs font-bold text-text-muted underline underline-offset-2 transition-colors hover:text-text-secondary"
-                    >
-                      Sign out
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-                    <button
-                      type="button"
-                      onClick={signInInteractive}
-                      className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-2 border-obsidian bg-ochre px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm brutal-press"
-                    >
-                      Sign in with Amaze ID
-                      <ArrowRight size={12} strokeWidth={3} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={signInInteractive}
-                      className="min-h-11 text-center font-label text-xs font-bold text-cream underline underline-offset-4 hover:text-ochre"
-                    >
-                      New here? Create an Amaze ID
-                    </button>
-                  </div>
-                )}
               </div>
-            </div>
-
-            {/* Pitch (design language of the hero pages) */}
-            <div className="space-y-3 text-left sm:space-y-4">
-              <Brand />
-              {/* No step number: the setup steps after sign-in count from 1
-                  again, so "Step 1 of 4" here contradicted "Step 1 of 5". */}
-              <p className="font-hand text-2xl font-bold leading-none text-primary">{"Hey there!"}</p>
-              <h1 className="font-title text-[28px] font-extrabold leading-[1.05] text-text-heading sm:text-[40px]">
-                Bring your VIT life
-                <span className="block text-hero">into one place.</span>
-              </h1>
-              <p className="hidden max-w-md text-base leading-relaxed text-text-muted sm:block">
-                Sign in with your VTOP credentials and we will pull attendance, grades, your timetable and campus
-                services straight from the source.
-              </p>
-              <ul className="flex flex-wrap gap-2">
-                {[
-                  { text: "Saved encrypted on this device", cls: "bg-mint" },
-                  { text: "Straight from VTOP", cls: "bg-ochre" },
-                  { text: "Free, no ads", cls: "bg-coral" },
-                ].map((item, i) => (
-                  <li
-                    key={item.text}
-                    className={`rounded-[8px] border-2 border-obsidian ${item.cls} px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm ${i % 2 ? "rotate-1" : "-rotate-1"}`}
-                  >
-                    {item.text}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Sign-in card */}
-            <div className="rounded-[14px] border-3 border-border-ink bg-surface p-4 shadow-brutal-lg sm:p-6">
-              <form onSubmit={submit} className="space-y-4 text-left">
-                <div className="space-y-1 border-b-2 border-border-ink pb-3">
-                  <h2 className="font-title text-xl font-extrabold text-text-heading">Sign in to VTOP</h2>
-                  <p className="text-xs text-text-muted">Just your user ID and password.</p>
+            </aside>
+            <div className="signin-column">
+              <section className="signin-card" aria-labelledby="signin-heading">
+                <div className="signin-card-heading">
+                  <p className="signin-greeting">Hey there!</p>
+                  <h1 id="signin-heading">
+                    Sign in to <span>VTOP</span>
+                  </h1>
+                  <p>Your VIT life, all in one place.</p>
                 </div>
+                <form onSubmit={submit} className="signin-form">
+                  {usingUnicc && (
+                    <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border-2 border-border-ink bg-warning-surface px-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        checked={uniccConsent}
+                        onChange={(e) => setUniccConsent(e.target.checked)}
+                        disabled={submitting}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
+                      />
+                      <span className="text-xs leading-relaxed text-warning-foreground">
+                        I understand that UniCC (<strong>{UNICC_HOST}</strong>), a separate project, will use my VTOP
+                        session and any LMS login I save to load my data. My VTOP password isn&apos;t sent to it.
+                      </span>
+                    </label>
+                  )}
 
-                <div className="flex min-h-11 items-center justify-between gap-3 rounded-[10px] border-2 border-border-muted bg-background px-3 py-1.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-text-muted">
-                    <Server size={13} className="text-text-muted" />
-                    Sign-in server
-                  </div>
-                  <SelectField
-                    value={targetValue}
-                    onChange={handleApiChange}
-                    options={mountOptions.map((m) => ({ value: m.id, label: serverLabel(m.id, m.name) }))}
-                    searchable={false}
-                    size="sm"
-                    role="group"
-                    aria-label="Sign-in server"
-                    className="w-auto shrink-0"
-                    triggerClassName="[&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-primary"
-                  />
-                </div>
-
-                {usingUnicc && (
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border-2 border-border-ink bg-warning-surface px-3 py-2.5">
+                  <div className="space-y-1.5">
+                    <FieldLabel htmlFor="intro-vtop-username">VTOP user ID</FieldLabel>
                     <input
-                      type="checkbox"
-                      checked={uniccConsent}
-                      onChange={(e) => setUniccConsent(e.target.checked)}
-                      disabled={submitting}
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
-                    />
-                    <span className="text-xs leading-relaxed text-warning-foreground">
-                      I understand that UniCC (<strong>{UNICC_HOST}</strong>), a separate project, will use my VTOP
-                      session and any Moodle login I save to load my data. My VTOP password isn&apos;t sent to it.
-                    </span>
-                  </label>
-                )}
-
-                <div className="space-y-1.5">
-                  <FieldLabel>VTOP user ID</FieldLabel>
-                  <input
-                    className={`${inputClass} uppercase`}
-                    value={login.username}
-                    onChange={(e) => login.setUsername(e.target.value)}
-                    placeholder="E.g., VITUSER12345"
-                    autoComplete="username"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    disabled={submitting}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <FieldLabel>Password</FieldLabel>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      className={`${inputClass} pr-11`}
-                      value={login.password}
-                      onChange={(e) => login.setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      autoComplete="current-password"
+                      id="intro-vtop-username"
+                      className={`${inputClass} uppercase`}
+                      value={login.username}
+                      onChange={(e) => login.setUsername(e.target.value)}
+                      placeholder="Enter your VTOP user ID"
+                      autoComplete="username"
+                      autoCapitalize="characters"
+                      spellCheck={false}
                       disabled={submitting}
                       required
                     />
-                    <button
-                      type="button"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-text-muted transition-colors hover:text-text-heading"
-                    >
-                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
                   </div>
-                </div>
 
-                <PrivateSignInOption disabled={submitting} />
+                  <div className="space-y-1.5">
+                    <FieldLabel htmlFor="intro-vtop-password">Password</FieldLabel>
+                    <div className="relative">
+                      <input
+                        id="intro-vtop-password"
+                        type={showPassword ? "text" : "password"}
+                        className={`${inputClass} pr-14`}
+                        value={login.password}
+                        onChange={(e) => login.setPassword(e.target.value)}
+                        placeholder="Enter your password"
+                        autoComplete="current-password"
+                        disabled={submitting}
+                        required
+                      />
+                      <button
+                        type="button"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[8px] text-text-muted transition-colors hover:text-text-heading"
+                      >
+                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
+                  </div>
 
-                <p className="text-xs leading-relaxed text-text-muted">
-                  Stored here: your VTOP user ID and password, cached in this browser.{" "}
-                  {privateSignIn ? "" : "Sign-in runs through the server selected above."}
-                </p>
+                  <details className="signin-options">
+                    <summary className="signin-disclosure">
+                      Sign-in options <ChevronDown size={15} aria-hidden />
+                    </summary>
+                    <div className="space-y-3 pt-2">
+                      <div className="flex min-w-0 flex-col gap-2 rounded-[8px] border border-border-ink bg-background p-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-2 text-xs font-bold text-text-muted">
+                          <Server size={13} className="text-text-muted" />
+                          Sign-in server
+                        </div>
+                        <SelectField
+                          value={targetValue}
+                          onChange={handleApiChange}
+                          options={mountOptions.map((m) => ({ value: m.id, label: serverLabel(m.id, m.name) }))}
+                          searchable={false}
+                          size="sm"
+                          role="group"
+                          aria-label="Sign-in server"
+                          className="min-w-0 w-full sm:w-auto"
+                          triggerClassName="[&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-primary"
+                        />
+                      </div>
+                      <PrivateSignInOption disabled={submitting} />
 
-                {error && (
-                  <SignInRejection
-                    authFailure={authFailure}
-                    message={error}
-                    onChangePassword={login.onChangePassword}
-                  />
-                )}
+                      <p className="text-xs leading-relaxed text-text-muted">
+                        Stored here: your VTOP user ID and password, cached in this browser.{" "}
+                        {privateSignIn ? "" : "Sign-in runs through the server selected above."}
+                      </p>
+                    </div>
+                  </details>
 
-                <button
-                  type="submit"
-                  className={`${ctaClass} disabled:cursor-not-allowed disabled:opacity-50`}
-                  disabled={submitting || (usingUnicc && !uniccConsent)}
-                >
-                  {submitting ? <Loader2 size={15} className="animate-spin" /> : null}
-                  <span>{submitting ? "Signing in…" : "Continue"}</span>
-                  {!submitting && <ArrowRight size={15} />}
-                </button>
+                  {error && (
+                    <SignInRejection
+                      authFailure={authFailure}
+                      message={error}
+                      onChangePassword={login.onChangePassword}
+                    />
+                  )}
 
-                <div className="flex flex-col gap-2 pt-1 text-xs text-text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                  <span>Saved encrypted on this device; sent only to sign you in.</span>
-                  <a
-                    href={getAssetPath("/ffcs/")}
-                    className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4 sm:min-h-0"
+                  <button
+                    type="submit"
+                    className="signin-submit"
+                    disabled={submitting || openingDemo || (usingUnicc && !uniccConsent)}
                   >
-                    Skip — open FFCS Planner
-                  </a>
-                </div>
-              </form>
+                    {submitting ? <Loader2 size={15} className="animate-spin" /> : null}
+                    <span>{submitting ? "Signing in…" : "Sign in"}</span>
+                    {!submitting && <ArrowRight size={15} />}
+                  </button>
+
+                  <p className="signin-trust">
+                    <LockKeyhole size={13} aria-hidden /> Saved encrypted on this device.
+                  </p>
+                </form>
+              </section>
+              {onTryDemo && (
+                <button
+                  type="button"
+                  onClick={openDemo}
+                  disabled={openingDemo}
+                  aria-label={openingDemo ? "Opening demo…" : "Try demo"}
+                  className="signin-demo"
+                >
+                  <span className="signin-demo-icon">
+                    <Play size={18} aria-hidden />
+                  </span>
+                  <span className="signin-demo-copy">
+                    <span>{openingDemo ? "Opening demo…" : "Try the demo"}</span>
+                    <span>Explore with sample data. No sign-in needed.</span>
+                  </span>
+                  <ArrowRight className="signin-demo-arrow" size={18} aria-hidden />
+                </button>
+              )}
+              <footer className="signin-footer">
+                <a href={getAssetPath("/ffcs/")} className="signin-ffcs">
+                  FFCS planner <span>No sign-in needed</span>
+                  <ArrowRight size={14} aria-hidden />
+                </a>
+                <details className="signin-account">
+                  <summary className="signin-disclosure">
+                    Amaze ID & other apps <ChevronDown size={15} aria-hidden />
+                  </summary>
+                  <div className="pt-3">
+                    <div className="flex flex-col gap-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="min-w-0">
+                          <p className="font-label text-xs font-bold text-text-heading">Amaze ID</p>
+                          <p className="font-display text-base font-bold text-text-heading">
+                            One account for every AmazeCC app
+                          </p>
+                          <p className="text-sm text-text-muted">
+                            Club Hub, Admin Portal, GoRoBo and more, with VTOP as an optional link.
+                          </p>
+                        </div>
+                      </div>
+
+                      {amazeIdUser ? (
+                        <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-border-ink bg-success-surface px-3 py-2">
+                          <CheckCircle2 size={17} className="shrink-0 text-success-foreground" />
+                          <div className="min-w-0">
+                            <p className="max-w-[190px] truncate text-xs font-bold text-success-foreground">
+                              {amazeIdUser.name}
+                            </p>
+                            <p className="max-w-[190px] truncate text-xs text-success-foreground">
+                              {amazeIdUser.email}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void signOutApp().then(() => setAmazeIdUser(null));
+                            }}
+                            className="shrink-0 text-xs font-bold text-text-muted underline underline-offset-2 transition-colors hover:text-text-secondary"
+                          >
+                            Sign out
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex shrink-0 flex-col gap-2">
+                          <button
+                            type="button"
+                            onClick={signInInteractive}
+                            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-2 border-obsidian bg-ochre px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm brutal-press"
+                          >
+                            Sign in with Amaze ID
+                            <ArrowRight size={12} strokeWidth={3} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={signInInteractive}
+                            className="min-h-11 text-center font-label text-xs font-bold text-text-heading underline underline-offset-4 hover:text-text-heading"
+                          >
+                            New here? Create an Amaze ID
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </details>
+              </footer>
             </div>
-          </div>
-        )}
-
-        {phase === "sync" && <SyncFace progress={session.progress} lines={session.lines} title={session.title} />}
-
-        {phase === "welcome" && <WelcomeFace onDone={onDone} />}
-      </div>
+          </main>
+        </div>
+      ) : (
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 py-2">
+          {phase === "sync" && <SyncFace progress={session.progress} lines={session.lines} title={session.title} />}
+          {phase === "welcome" && <WelcomeFace onDone={onDone} />}
+        </div>
+      )}
     </Shell>
   );
 }

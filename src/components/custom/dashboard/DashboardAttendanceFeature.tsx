@@ -37,7 +37,9 @@ interface DashboardAttendanceFeatureProps {
 }
 
 import CalendarSubpage from "../attendance/CalendarSubpage";
+import LatestCalendarSubpage from "../attendance/LatestCalendarSubpage";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 
 const CircularsTab = dynamic(() => import("../exams/CircularsTab"));
@@ -67,6 +69,8 @@ export default function DashboardAttendanceFeature({
   loginToVTOP,
   resetKey,
 }: DashboardAttendanceFeatureProps) {
+  const isNewLook = useDesignSystemId() === "neobrutalism";
+  const CalendarComponent = isNewLook ? LatestCalendarSubpage : CalendarSubpage;
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const unifiedIdentity = useAtomValue(unifiedIdentityAtom);
   const attendance: NormalizedCourse[] | any[] =
@@ -111,7 +115,7 @@ export default function DashboardAttendanceFeature({
     <ScreenFrame screenId="attendance">
       <div>
         {calendarEnabled && activeSubTab === "calendar" && (
-          <CalendarSubpage
+          <CalendarComponent
             calendars={calendarData?.calendars}
             calendarType={settings.calendarType}
             handleCalendarFetch={handleCalendarFetch}
@@ -127,6 +131,7 @@ export default function DashboardAttendanceFeature({
             onOpenCourse={onOpenCourse}
             onBack={onSystemBack}
             dayDetailEnabled={dayDetailEnabled}
+            {...(isNewLook ? { odTrackerEnabled } : {})}
           />
         )}
 

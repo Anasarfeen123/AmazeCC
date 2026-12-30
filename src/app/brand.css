@@ -2122,3 +2122,11 @@ html[data-motion="reduced"] .brutal-press {
   text-transform: none;
   letter-spacing: normal;
 }
+
+/* Preserve the original redesigned calendar tints without changing other looks. */
+[data-design-system="neobrutalism"] :is(.calendar-day-cell, .calendar-day-swatch).bg-warning-surface {
+  background-color: color-mix(in oklab, #f9bc60 40%, var(--surface));
+}
+.dark[data-design-system="neobrutalism"] :is(.calendar-day-cell, .calendar-day-swatch).bg-warning-surface {
+  background-color: color-mix(in oklab, #f9bc60 26%, var(--surface));
+}

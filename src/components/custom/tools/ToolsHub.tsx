@@ -197,10 +197,15 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className={TEXT_BLOCK}>
-                  <h3 className="text-balance text-xs sm:text-sm font-bold text-text-heading font-outfit tracking-tight truncate">
+                  <h3
+                    data-tool-title
+                    className="text-balance text-xs sm:text-sm font-bold text-text-heading font-outfit tracking-tight truncate"
+                  >
                     {tool.title}
                   </h3>
-                  <p className={`${TEXT_CAPTION} font-medium truncate mt-0.5`}>{tool.subtitle}</p>
+                  <p data-tool-description className={`${TEXT_CAPTION} font-medium truncate mt-0.5`}>
+                    {tool.subtitle}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />

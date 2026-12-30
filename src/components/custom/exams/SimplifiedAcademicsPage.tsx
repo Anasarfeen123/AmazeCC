@@ -622,10 +622,12 @@ export default function SimplifiedAcademicsPage({
             </div>
 
             {/* Course Title */}
-            <p className="text-xs text-text-primary font-bold truncate mt-0.5 font-outfit">{displayTitle}</p>
+            <p data-course-title className="text-xs text-text-primary font-bold truncate mt-0.5 font-outfit">
+              {displayTitle}
+            </p>
 
             {/* Subtitle containing course type, credits and slot */}
-            <p className="text-xs text-text-muted font-medium truncate mt-0.5">
+            <p data-course-description className="text-xs text-text-muted font-medium truncate mt-0.5">
               {courseTypeLabel}
               {credits > 0 ? ` • ${credits} Credits` : ""}
               {norm.slotDisplay || main?.slotName || main?.slot

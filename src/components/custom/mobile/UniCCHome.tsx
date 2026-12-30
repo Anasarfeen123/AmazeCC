@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Calendar as CalendarIcon, Clock, Fingerprint, MapPin } from "lucide-react";
 import { buildAttendanceDayCardsMap, parseAttendanceTime } from "@/lib/attendanceTimetable";
+import { formatPercent } from "@/lib/percent";
 import { skipAllowance } from "@/lib/attendancePredictor";
 import { getTargetAttendancePct } from "@/store/settingsAtoms";
 import type { Settings } from "@/store/settingsAtoms";
@@ -26,16 +27,33 @@ function todayWeekday(): Weekday {
   return map[idx] ?? "MON";
 }
 
-function CircularRing({ pct }: { pct: number }) {
-  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+export function UniCCAttendanceRing({
+  pct,
+  target,
+  oneDecimal = false,
+}: {
+  pct: number;
+  target: number;
+  oneDecimal?: boolean;
+}) {
+  const clamped = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
+  const display = formatPercent(clamped, oneDecimal);
   const r = 28;
   const c = 2 * Math.PI * r;
   const dash = c - (clamped / 100) * c;
-  const stroke = clamped > 75 ? "#22c55e" : clamped === 75 ? "#eab308" : "#ef4444";
+  const stroke = clamped > target ? "#22c55e" : clamped === target ? "#eab308" : "#ef4444";
 
   return (
     <div className="flex shrink-0 flex-col items-center">
-      <div className="relative flex h-[72px] w-[72px] items-center justify-center">
+      <div
+        role="meter"
+        aria-label="Attendance"
+        aria-valuenow={clamped}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuetext={`${display}%, target ${target}%`}
+        className="relative flex h-[72px] w-[72px] items-center justify-center"
+      >
         <svg className="h-[72px] w-[72px] -rotate-90" viewBox="0 0 68 68" aria-hidden="true">
           <circle
             cx="34"
@@ -58,7 +76,7 @@ function CircularRing({ pct }: { pct: number }) {
             strokeDashoffset={dash}
           />
         </svg>
-        <span className="absolute text-sm font-bold tabular-nums text-text-heading">{clamped}%</span>
+        <span className="absolute text-sm font-bold tabular-nums text-text-heading">{display}%</span>
       </div>
       <span className="mt-1 text-[11px] font-medium text-text-muted">Attendance</span>
     </div>
@@ -92,10 +110,11 @@ export default function UniCCHome({
     return satCount > 0 ? [...WEEKDAYS] : ["MON", "TUE", "WED", "THU", "FRI"];
   }, [dayCardsMap]);
 
-  const cards = useMemo(() => dayCardsMap[selectedDay] ?? [], [dayCardsMap, selectedDay]);
+  const activeDay = visibleDays.includes(selectedDay) ? selectedDay : visibleDays[0];
+  const cards = useMemo(() => dayCardsMap[activeDay] ?? [], [dayCardsMap, activeDay]);
   const targetPct = getTargetAttendancePct(settings.targetAttendance);
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
-  const isToday = selectedDay === todayWeekday();
+  const isToday = new Date().getDay() !== 0 && activeDay === todayWeekday();
 
   if (showBiometric) {
     return (
@@ -139,7 +158,7 @@ export default function UniCCHome({
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="Weekday">
           {visibleDays.map((day) => {
-            const active = day === selectedDay;
+            const active = day === activeDay;
             return (
               <button
                 key={day}
@@ -175,7 +194,7 @@ export default function UniCCHome({
         {/* Subject cards grid */}
         {cards.length === 0 ? (
           <div className="mt-6 rounded-xl border border-border-muted bg-surface p-8 text-center">
-            <p className="text-sm font-medium text-text-secondary">No classes scheduled for {selectedDay}.</p>
+            <p className="text-sm font-medium text-text-secondary">No classes scheduled for {activeDay}.</p>
           </div>
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -239,7 +258,7 @@ export default function UniCCHome({
                 >
                   <div className="flex w-full items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <h3 className="truncate text-base font-bold text-text-heading">{title}</h3>
+                      <h3 className="break-words text-base font-bold leading-snug text-text-heading">{title}</h3>
                       {slot ? <p className="text-xs font-medium text-text-muted">{slot}</p> : null}
                       {venue ? (
                         <p className="flex items-center gap-1.5 text-xs text-text-secondary">
@@ -263,7 +282,7 @@ export default function UniCCHome({
                         Classes Attended: {attended}/{total}
                       </p>
                     </div>
-                    <CircularRing pct={pct} />
+                    <UniCCAttendanceRing pct={pct} target={targetPct} oneDecimal={settings.decimalValues} />
                   </div>
                   <p className={`mt-3 text-xs font-medium ${statusTone}`}>{statusText}</p>
                 </button>

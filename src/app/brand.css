@@ -2158,3 +2158,12 @@ html[data-motion="reduced"] .brutal-press {
 [data-design-system="minimalist"] .dashboard-shell {
   font-family: var(--font-unicc), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Course names must remain readable in narrow UniCC course rows. */
+[data-design-system="minimalist"]
+  :is([data-course-title], [data-course-description], [data-tool-title], [data-tool-description]) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}

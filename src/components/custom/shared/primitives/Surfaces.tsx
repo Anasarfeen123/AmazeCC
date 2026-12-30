@@ -231,10 +231,14 @@ export function KeyValue({
 }) {
   return (
     <div
-      className={`p-3 rounded-2xl bg-surface-secondary dark:bg-background/50 border border-border-muted dark:border-border ${className}`.trim()}
+      className={`min-w-0 p-3 rounded-2xl bg-surface-secondary dark:bg-background/50 border border-border-muted dark:border-border ${className}`.trim()}
     >
       <span className="text-xs font-bold uppercase tracking-wider text-text-muted block mb-0.5">{label}</span>
-      <span className={`font-extrabold text-text-heading ${valueClassName}`.trim()}>{value}</span>
+      <span
+        className={`break-words [overflow-wrap:anywhere] font-extrabold text-text-heading ${valueClassName}`.trim()}
+      >
+        {value}
+      </span>
     </div>
   );
 }

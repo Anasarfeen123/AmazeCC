@@ -1204,12 +1204,13 @@ function NavigationTabs({
         <header
           data-shell-experience={shellExperience.shellId}
           data-shell-navigation={shellExperience.navigationLayout}
-          className="sticky top-0 z-30 flex w-full min-w-0 items-center gap-2 border-b border-border-muted bg-surface px-3 py-2 sm:px-4"
+          className="sticky top-0 z-30 flex w-full min-w-0 items-stretch border-b border-border-muted bg-surface"
         >
           <nav data-unicc-navigation="true" aria-label="Primary navigation" className="min-w-0 flex-1 overflow-x-auto">
-            <div className="flex min-w-max items-center gap-1">
+            <div className="flex w-full items-stretch">
               {uniccPrimaryItems.map((item) => {
                 const ItemIcon = item.icon;
+                const isSettings = item.id === "profile";
                 return (
                   <button
                     key={item.id}
@@ -1223,22 +1224,31 @@ function NavigationTabs({
                         ? `${item.label} — double tap for home`
                         : item.label
                     }
-                    className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${item.isActive ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
+                    title={item.label}
+                    className={`inline-flex h-11 items-center justify-center gap-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                      isSettings ? "w-12 shrink-0" : "flex-1 min-w-[5.5rem] px-3"
+                    } ${
+                      item.isActive
+                        ? "bg-primary text-primary-foreground font-semibold"
+                        : isSettings
+                          ? "bg-neutral-500/80 dark:bg-neutral-700 text-white hover:bg-neutral-600"
+                          : "bg-secondary/60 dark:bg-background text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                    }`}
                   >
-                    <ItemIcon className="h-4 w-4" aria-hidden="true" />
-                    <span>{item.label}</span>
+                    <ItemIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {!isSettings && <span>{item.label}</span>}
                   </button>
                 );
               })}
             </div>
           </nav>
-          <div role="group" aria-label="Navigation actions" className="flex shrink-0 items-center gap-1">
+          <div role="group" aria-label="Navigation actions" className="flex shrink-0 items-stretch">
             <button
               type="button"
               onClick={openCommandPalette}
               aria-label="Search"
               title="Search"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+              className="inline-flex h-11 w-10 items-center justify-center border-l border-border-muted bg-background text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1248,7 +1258,11 @@ function NavigationTabs({
               aria-label={isAppLibraryOpen ? "Close modules" : "Open modules"}
               title="Modules"
               aria-expanded={isAppLibraryOpen}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${isAppLibraryOpen ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
+              className={`inline-flex h-11 w-10 items-center justify-center border-l border-border-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                isAppLibraryOpen
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-background text-text-muted hover:bg-surface-hover hover:text-text-primary"
+              }`}
             >
               <Blocks className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1258,7 +1272,7 @@ function NavigationTabs({
               aria-label={isSpinning ? "Reloading data" : "Reload data"}
               title={isSpinning ? "Reloading..." : "Reload"}
               aria-live="polite"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+              className="inline-flex h-11 w-12 items-center justify-center bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <RefreshCcw className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden="true" />
             </button>

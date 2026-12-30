@@ -388,7 +388,7 @@ function DashboardContent({
         onOpenCommandPalette={onOpenCommandPalette}
       />
 
-      {shellId === "unicc" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
+      {shellId === "unicc" && activeTab !== "profile" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
 
       <div
         className={`dashboard-content relative bg-background min-h-[100dvh] text-text-primary transition-[padding] duration-300 ${contentFrameSpacingClass} w-full overflow-x-clip`}

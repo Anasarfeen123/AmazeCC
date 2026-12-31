@@ -879,8 +879,7 @@ html:not(.dark) .summary-row > :first-child :not([class*="bg-"]):not(.crayon-hid
   --page-dot: color-mix(in oklab, #001e1d 16%, transparent);
 }
 .dark {
-  /* Pure black: no dots, so the pixels stay off. */
-  --page-dot: transparent;
+  --page-dot: color-mix(in oklab, #7ec8c0 18%, transparent);
 }
 /* The dot grid stays fixed while the page scrolls. No glows: a gradient that
    means nothing is decoration (owner, 2026-12-28). */

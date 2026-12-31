@@ -368,7 +368,7 @@ export default function SimplifiedAcademicsPage({
 
   const resolvedPastSemesterData = useMemo(() => {
     if (pastSemesterData && typeof pastSemesterData === "object" && safeObjectKeys(pastSemesterData).length > 0) {
-      return pastSemesterData;
+      return { ...loadFrozenPastSemesters(resolvedAllGradesData), ...pastSemesterData };
     }
     if (typeof window !== "undefined") {
       try {
@@ -390,18 +390,40 @@ export default function SimplifiedAcademicsPage({
 
     const currentSemId = attendanceData?.semester;
 
-    // 1. From resolvedPastSemesterData
-    if (resolvedPastSemesterData && typeof resolvedPastSemesterData === "object") {
-      safeObjectKeys(resolvedPastSemesterData).forEach((semId) => {
+    // A selected VTOP semester can already have partial results. Keep all
+    // its marks/attendance courses when adding it to the past-results view.
+    const semesterData = { ...resolvedPastSemesterData };
+    const currentResults = resolvedAllGradesData?.grades?.[currentSemId];
+    const currentHasResults =
+      Array.isArray(currentResults?.grades) &&
+      currentResults.grades.some((c: any) => !isJunkOrEmpty(c?.grade || c?.courseGrade));
+    if (currentSemId && currentHasResults) {
+      semesterData[currentSemId] = {
+        ...semesterData[currentSemId],
+        marks: {
+          courses: [...(semesterData[currentSemId]?.marks?.courses ?? []), ...(marksData?.courses ?? [])],
+        },
+        attendance: {
+          attendance: [
+            ...(semesterData[currentSemId]?.attendance?.attendance ?? []),
+            ...(attendanceData?.attendance ?? []),
+          ],
+        },
+      };
+    }
+
+    // 1. Saved courses, including those whose grades are not released yet.
+    if (semesterData && typeof semesterData === "object") {
+      safeObjectKeys(semesterData).forEach((semId) => {
         if (
           !semId ||
-          semId === currentSemId ||
+          (semId === currentSemId && !currentHasResults) ||
           semId === "Current" ||
           semId === "curriculum" ||
           semId === "effectiveGrades"
         )
           return;
-        const semObj = resolvedPastSemesterData[semId];
+        const semObj = semesterData[semId];
         if (!semObj || typeof semObj !== "object") return;
         const semMap = new Map<string, any>();
 
@@ -572,7 +594,7 @@ export default function SimplifiedAcademicsPage({
 
     // Sort past semesters chronologically (most recent first)
     return list.sort((a, b) => b.semesterId.localeCompare(a.semesterId));
-  }, [resolvedPastSemesterData, resolvedAllGradesData, attendanceData]);
+  }, [resolvedPastSemesterData, resolvedAllGradesData, attendanceData, marksData]);
 
   // ── FILTER COURSES ──
   const filterCourseList = useCallback(
@@ -653,6 +675,7 @@ export default function SimplifiedAcademicsPage({
   const [openGrade, setOpenGrade] = useState<{ course: any; semester: string } | null>(null);
 
   const renderPastRow = (course: any, semester: string) => {
+    const hasGrade = !isJunkOrEmpty(course.grade) && String(course.grade).trim().toUpperCase() !== "N";
     const total = finishedTotal(course, calculateGrandWeightage(course));
     const credits = courseCredits(course, null);
     const type = course.theory && course.lab ? "ETL" : course.lab ? "LO" : "TH";
@@ -661,17 +684,18 @@ export default function SimplifiedAcademicsPage({
         key={course.courseCode}
         type="button"
         onClick={() =>
-          isPhone && course.grade ? setOpenGrade({ course, semester }) : handleCourseClick(course.courseCode)
+          isPhone && hasGrade ? setOpenGrade({ course, semester }) : handleCourseClick(course.courseCode)
         }
         className={`${LIST_ROW} cursor-pointer`}
       >
         <span
           data-private="marks"
+          aria-label={hasGrade ? `Grade ${course.grade}` : "Grade not released"}
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border font-outfit text-sm font-black ${
-            TONE_BADGE[toneForGrade(course.grade)] ?? TONE_BADGE.zinc
+            hasGrade ? (TONE_BADGE[toneForGrade(course.grade)] ?? TONE_BADGE.zinc) : "border-border-ink bg-obsidian"
           }`}
         >
-          {course.grade || "–"}
+          {hasGrade ? course.grade : <span className="sr-only">Grade not released</span>}
         </span>
         <span className="min-w-0 flex-1 text-left">
           <span className="line-clamp-2 font-outfit text-sm font-bold leading-tight text-text-heading">

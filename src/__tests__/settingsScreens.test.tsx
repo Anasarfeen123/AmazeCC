@@ -107,6 +107,23 @@ describe("settings pages", () => {
 });
 
 describe("past semesters", () => {
+  it("refreshes incomplete cached courses on explicit sync, including a selected term with results", async () => {
+    localStorage.setItem("frozen_att_NOW", JSON.stringify({ attendance: [{ courseCode: "ONE" }] }));
+    localStorage.setItem("frozen_marks_NOW", JSON.stringify({ courses: [{ courseCode: "ONE" }] }));
+    const request = vi.fn(async () => ({
+      attRes: { attendance: [{ courseCode: "ONE" }, { courseCode: "TWO" }] },
+      marksRes: { courses: [{ courseCode: "ONE" }, { courseCode: "TWO" }] },
+    }));
+    await getOp("pastAttendance")!.run({ request } as any, {
+      semesterId: "NOW",
+      allGradesRes: { grades: { NOW: {} } },
+      force: true,
+      includeSelected: true,
+    });
+    expect(request).toHaveBeenCalledOnce();
+    expect(localStorage.getItem("frozen_marks_NOW")).toContain("TWO");
+  });
+
   it("saves attendance and marks from the server's answer, and asks once per semester", async () => {
     const request = vi.fn(async () => ({
       attRes: { attendance: [{ courseCode: "BCSE101E" }] },

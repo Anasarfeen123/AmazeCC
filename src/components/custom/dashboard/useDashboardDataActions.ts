@@ -13,8 +13,6 @@ import {
   scheduleDataAtom,
   settingsAtom,
 } from "@/store";
-import { syncEngine } from "@/lib/sync-engine";
-import { appendSyncLine } from "@/lib/sync-engine/sync-session";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
 import { loadFrozenPastSemesters } from "@/lib/pastDataSync";
 
@@ -37,24 +35,18 @@ export function useDashboardDataActions() {
   const handleAllGradesFetch = useCallback(async () => {
     setIsReloading(true);
     try {
-      const fetchedGrades = await runPageSync<any>({
-        title: "All Grades",
-        steps: [{ op: "all-grades", apply: setAllGradesData }],
-        doneLine: "All grades reloaded successfully",
+      await runPageSync({
+        title: "Past semester marks & grades",
+        steps: [
+          { op: "all-grades", apply: setAllGradesData },
+          {
+            op: "pastAttendance",
+            args: { semesterId: settings.currSemesterID, force: true, includeSelected: true },
+            apply: () => setPastSemesterData(loadFrozenPastSemesters(null)),
+          },
+        ],
+        doneLine: "Past semester marks and grades reloaded successfully",
       });
-      if (!fetchedGrades) return;
-
-      appendSyncLine("Loading past semester data from cache…", "info");
-      setPastSemesterData(loadFrozenPastSemesters(fetchedGrades));
-      syncEngine
-        .sync("pastAttendance", {
-          semesterId: settings.currSemesterID,
-          allGradesRes: fetchedGrades,
-        })
-        .then(() => {
-          setPastSemesterData(loadFrozenPastSemesters(fetchedGrades));
-        })
-        .catch(() => {});
     } catch (error) {
       console.error(error);
     } finally {

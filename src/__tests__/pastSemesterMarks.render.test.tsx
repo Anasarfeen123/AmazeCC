@@ -114,4 +114,55 @@ describe("past semester marks", () => {
     fireEvent.change(search, { target: { value: "zzz" } });
     expect(screen.getByText("CGPA")).toBeTruthy();
   });
+  it("loads saved marks for a semester missing from the grades index", () => {
+    localStorage.setItem(
+      "frozen_marks_CH20252601",
+      JSON.stringify({
+        courses: [course("BMAT101L", "Calculus", "11")],
+      }),
+    );
+    try {
+      const open = vi.fn();
+      render(
+        <SimplifiedAcademicsPage
+          startOnPast
+          marksData={{ courses: [] }}
+          attendanceData={{ semester: "CH20262705", attendance: [] }}
+          allGradesData={{ grades: {} }}
+          onSelectCourse={open}
+        />,
+      );
+      expect(screen.getByText("11 / 15")).toBeTruthy();
+      expect(screen.getByLabelText("Grade not released").className).toContain("bg-obsidian");
+      fireEvent.click(screen.getByText("Calculus"));
+      expect(open).toHaveBeenCalledWith("BMAT101L");
+    } finally {
+      localStorage.removeItem("frozen_marks_CH20252601");
+    }
+  });
+  it("keeps every selected-semester course when only some grades are released", () => {
+    render(
+      <SimplifiedAcademicsPage
+        startOnPast
+        marksData={{ courses: [course("BCSE102", "Java", "77"), course("BMAT201", "Mathematics", "65")] }}
+        attendanceData={{
+          semester: "CH20262701",
+          attendance: [{ courseCode: "BPHY201", courseTitle: "Physics", courseType: "Theory Only" }],
+        }}
+        allGradesData={{
+          grades: {
+            CH20262701: {
+              gpa: "8.00",
+              grades: [{ courseCode: "BCSE102", courseTitle: "Java", grade: "B", grandTotal: "77" }],
+            },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText("Java")).toBeTruthy();
+    expect(screen.getByText("Mathematics")).toBeTruthy();
+    expect(screen.getByText("Physics")).toBeTruthy();
+    expect(screen.getByText("65 / 15")).toBeTruthy();
+    expect(screen.getAllByLabelText("Grade not released")).toHaveLength(2);
+  });
 });

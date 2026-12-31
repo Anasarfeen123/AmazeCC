@@ -965,21 +965,25 @@ defineOp({
     const allGradesRes =
       (args?.allGradesRes as { grades?: Record<string, unknown> }) || (storage.allGrades.get() as any) || {};
     const currSemesterID = args?.semesterId as string;
-    const pastSemesters = Object.keys(allGradesRes?.grades || {}).filter((s) => s !== currSemesterID);
+    const pastSemesters = Object.keys(allGradesRes?.grades || {}).filter(
+      (s) => args?.includeSelected || s !== currSemesterID,
+    );
     if (pastSemesters.length === 0) return;
-    // One at a time: a finished semester never changes, so each is asked for once and then kept.
+    const failures: unknown[] = [];
+    // Explicit page refresh also retries incomplete snapshots from partial results.
     for (const sem of pastSemesters) {
       const attKey = `frozen_att_${sem}` as const;
       const marksKey = `frozen_marks_${sem}` as const;
-      if (localStorage.getItem(attKey) && localStorage.getItem(marksKey)) continue;
+      if (!args?.force && localStorage.getItem(attKey) && localStorage.getItem(marksKey)) continue;
       try {
         const d: any = await ctx.request("attendance", { semesterId: sem }, { auth: "vtop", retry: { max: 0 } });
         if (d?.attRes?.attendance?.length) setTypedStorageItem(attKey, d.attRes);
         if (d?.marksRes?.courses?.length) setTypedStorageItem(marksKey, d.marksRes);
-      } catch {
-        // The next sync asks again for the ones that are missing.
+      } catch (error) {
+        failures.push(error);
       }
     }
+    if (args?.force && failures.length) throw failures[0];
   },
 });
 
